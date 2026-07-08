@@ -1,34 +1,22 @@
 {
-  "cSpell.words": [
-    "editorjs",
-    "fontsource",
-    "genid",
-    "grapoi",
-    "iconify",
-    "iconoir",
-    "mynaui",
-    "nodeify",
-    "preact",
-    "ptrs",
-    "rdfjs",
-    "rdfs",
-    "Rerenderer",
-    "shacl",
-    "shapething",
-    "skos",
-    "stsr",
-    "tseslint"
-  ],
-  "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit",
-    "source.organizeImports": "always",
-    "source.fixAll.eslint": "always"
+  "npm.scriptRunner": "vp",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "[javascript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
   },
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "editor.formatOnSave": true,
-  "deno.enable": false,
-  "deno.enablePaths": ["./scripts"],
-  "[json]": {
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescript]": {
     "editor.defaultFormatter": "denoland.vscode-deno"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "oxc.fmt.configPath": "./vite.config.ts",
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
   }
 }
