@@ -37,7 +37,7 @@ export function useWidget(
     ],
     // react-query treats a resolved `undefined` as an error ("Query data cannot be undefined"),
     // so the no-match case is represented as `null` instead.
-    queryFn: async () => (await property.widget(widgetPredicate, valueNode)) ?? null,
+    queryFn: async () => (await property.widget({ widgetPredicate, valueNode })) ?? null,
     placeholderData: keepPreviousData,
     ...noRefetch,
   });
