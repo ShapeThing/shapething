@@ -10,7 +10,6 @@
         sh:name "Address"@en, "Adres"@nl ;
         sh:path schema:address ;
         sh:nodeKind sh:BlankNode ;
-        shui:editor shui:BlankNodeEditor ;
 
         sh:property [
             sh:path schema:postalCode ;
