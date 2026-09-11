@@ -1,156 +1,20 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
-import { highlightMatches } from "@/helpers/highlightMatches.tsx";
-import { rdfs, sh } from "@/helpers/namespaces.ts";
+import { sh } from "@/helpers/namespaces.ts";
 import { valueNodeLabel } from "@/resolution/label.ts";
+import ClassHierarchyTree from "@/outputs/render/components/ClassHierarchyTree/index.tsx";
 import ValueChip from "@/outputs/render/components/ValueChip/index.tsx";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
-import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
-import type { BCP47 } from "@/types/BCP47.ts";
+import {
+  buildClassHierarchy,
+  filterClassTree,
+  flattenVisibleClassNodes,
+} from "@/structure/classHierarchy.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 import "./style.css";
-
-type ClassNode = {
-  term: NamedNode;
-  label: string;
-  children: ClassNode[];
-};
-
-// Walks rdfs:subClassOf downward from `root`, the same relation keepMostSpecificClasses in
-// PropertyUIElement.ts reads upward - both look for it on shapesGraph, since that's where this
-// codebase's fixtures declare ontology structure (rdfs:subClassOf, rdfs:label) alongside shapes.
-// Each class is itself a candidate/selected value of this property (see the chips row below), so
-// its label is a value node label (8.2.3) - checked in dataGraph before shapesGraph, same order.
-// `seen` guards against a cyclical subClassOf graph, which would otherwise recurse forever.
-function buildHierarchy(
-  shape: PropertyUIElement,
-  root: NamedNode,
-  seen: Set<string>,
-  languages: BCP47[],
-): ClassNode {
-  seen.add(root.value);
-  const children = shape.shapesGraph
-    .getQuads(null, rdfs("subClassOf"), root)
-    .map((quad) => quad.subject as NamedNode)
-    .filter((child) => !seen.has(child.value))
-    .map((child) => buildHierarchy(shape, child, seen, languages));
-
-  return {
-    term: root,
-    label: valueNodeLabel({ term: root, propertyShape: shape, languages }).value,
-    children,
-  };
-}
-
-// Keeps a node whose own label matches `query` together with its whole subtree (so a category hit
-// still shows what's under it), or - failing that - keeps it anyway if some descendant matches, but
-// trimmed down to only the matching branches. A non-matching node kept this way renders no row of
-// its own (see SubClassTreeNode's `matches` check) - it's only a structural carrier so its matching
-// descendants stay reachable in the tree, rather than the whole branch being pruned away.
-function filterTree(node: ClassNode, query: string): ClassNode | undefined {
-  if (node.label.toLowerCase().includes(query)) return node;
-
-  const filteredChildren = node.children
-    .map((child) => filterTree(child, query))
-    .filter((child): child is ClassNode => child !== undefined);
-
-  return filteredChildren.length > 0 ? { ...node, children: filteredChildren } : undefined;
-}
-
-// Pre-order list of the rows actually rendered as a selectable option - the order they appear in
-// the DOM top to bottom, used as the roving keyboard-nav index (see activeIndex below). While
-// searching, a node whose own label doesn't match `query` renders no row of its own (see
-// SubClassTreeNode below), so it's excluded here too; its children are still walked, since one of
-// them may match on its own even though this ancestor didn't.
-function flattenVisible(node: ClassNode, query: string): ClassNode[] {
-  const matches = !query || node.label.toLowerCase().includes(query);
-  const childItems = node.children.flatMap((child) => flattenVisible(child, query));
-  return matches ? [node, ...childItems] : childItems;
-}
-
-function SubClassTreeNode({
-  node,
-  query,
-  inputType,
-  groupName,
-  isChecked,
-  activeTerm,
-  rowRefs,
-  onToggle,
-}: {
-  node: ClassNode;
-  query: string;
-  inputType: "checkbox" | "radio";
-  groupName: string;
-  isChecked: (term: NamedNode) => boolean;
-  activeTerm: string | undefined;
-  rowRefs: RefObject<Map<string, HTMLLabelElement>>;
-  onToggle: (term: NamedNode, checked: boolean) => void;
-}) {
-  // filterTree keeps a non-matching node around when some descendant of it matches, purely as a
-  // tree-structure carrier - it renders no row of its own while searching, only whichever of its
-  // descendants actually match (see flattenVisible above, which the keyboard nav and rowRefs stay
-  // in sync with by applying this same check).
-  const matches = !query || node.label.toLowerCase().includes(query);
-
-  return (
-    <div className="st-subclass-tree__node">
-      {matches && (
-        <label
-          ref={(el) => {
-            if (el) rowRefs.current.set(node.term.value, el);
-            else rowRefs.current.delete(node.term.value);
-          }}
-          className={`st-option ${node.term.value === activeTerm ? "st-option--active" : ""}`}
-          // Keeps focus on the search input during the click, exactly like AutoCompleteEditor's and
-          // EnumSelectEditor's own result rows - without this, the mousedown shifts focus onto this
-          // label/input first, which fires the container's onBlur and closes the panel before the
-          // click that follows ever reaches this row, so the click intermittently does nothing. For
-          // the checkbox (multi-value) case, it also keeps the panel open across several picks -
-          // there's nowhere else for focus to land that onBlur would treat as "outside".
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          <input
-            type={inputType}
-            className="st-checkbox"
-            name={inputType === "radio" ? groupName : undefined}
-            checked={isChecked(node.term)}
-            onChange={(event) => onToggle(node.term, event.target.checked)}
-            // Keyboard nav is entirely driven by the search input above (arrow keys/enter, see
-            // onKeyDown below) - mirrors AutoCompleteEditor/EnumSelectEditor, whose result rows
-            // aren't part of the tab order either, and sidesteps radio groups' native arrow-key
-            // behaviour, which would otherwise apply a value the moment it's merely arrowed past.
-            tabIndex={-1}
-          />
-          {/* A single wrapping element, not the highlightMatches() array directly - .st-option is a
-          flex container with a `gap`, which would otherwise land between every text/mark fragment
-          the array produces instead of just once between the checkbox and the label. */}
-          <span>{highlightMatches(node.label, query, "st-subclass-tree__match")}</span>
-        </label>
-      )}
-      {node.children.length > 0 && (
-        <div className="st-subclass-tree__children">
-          {node.children.map((child) => (
-            <SubClassTreeNode
-              key={child.term.value}
-              node={child}
-              query={query}
-              inputType={inputType}
-              groupName={groupName}
-              isChecked={isChecked}
-              activeTerm={activeTerm}
-              rowRefs={rowRefs}
-              onToggle={onToggle}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function SubClassEditor({ shape, term, setTerm, labelledBy }: WidgetProps) {
   const { activeInterfaceLanguage } = useInterfaceLanguage();
@@ -178,18 +42,18 @@ export default function SubClassEditor({ shape, term, setTerm, labelledBy }: Wid
   const tree = useMemo(
     () =>
       rootClass?.termType === "NamedNode"
-        ? buildHierarchy(shape, rootClass, new Set(), [activeInterfaceLanguage])
+        ? buildClassHierarchy(shape, rootClass, new Set(), [activeInterfaceLanguage])
         : undefined,
     [shape, rootClass, activeInterfaceLanguage],
   );
 
   const query = search.trim().toLowerCase();
   const filteredTree = useMemo(
-    () => (tree && query ? filterTree(tree, query) : tree),
+    () => (tree && query ? filterClassTree(tree, query) : tree),
     [tree, query],
   );
   const visibleItems = useMemo(
-    () => (filteredTree ? flattenVisible(filteredTree, query) : []),
+    () => (filteredTree ? flattenVisibleClassNodes(filteredTree, query) : []),
     [filteredTree, query],
   );
   const activeTerm = visibleItems[activeIndex]?.term.value;
@@ -291,6 +155,12 @@ export default function SubClassEditor({ shape, term, setTerm, labelledBy }: Wid
             aria-labelledby={labelledBy}
             value={search}
             onFocus={openPanel}
+            // A single-valued pick closes the panel without ever blurring this input (see
+            // ClassHierarchyTree's row - its onMouseDown keeps focus right where it was) - so a
+            // second click straight back into an already-focused input fires no further "focus"
+            // event and would otherwise leave the panel stuck closed. onClick re-opens it
+            // regardless of whether focus actually moved.
+            onClick={openPanel}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
@@ -322,24 +192,16 @@ export default function SubClassEditor({ shape, term, setTerm, labelledBy }: Wid
 
       {isOpen && (
         <div className="st-subclass__panel">
-          <div className="st-subclass-tree" role={inputType === "radio" ? "radiogroup" : "group"}>
-            {filteredTree ? (
-              <SubClassTreeNode
-                node={filteredTree}
-                query={query}
-                inputType={inputType}
-                groupName={groupName}
-                isChecked={isChecked}
-                activeTerm={activeTerm}
-                rowRefs={rowRefs}
-                onToggle={toggle}
-              />
-            ) : (
-              <div className="st-subclass-tree__empty">
-                <Localized id="autocomplete-no-results">No results found</Localized>
-              </div>
-            )}
-          </div>
+          <ClassHierarchyTree
+            tree={filteredTree}
+            query={query}
+            inputType={inputType}
+            groupName={groupName}
+            isChecked={isChecked}
+            activeTerm={activeTerm}
+            rowRefs={rowRefs}
+            onToggle={toggle}
+          />
         </div>
       )}
     </div>
