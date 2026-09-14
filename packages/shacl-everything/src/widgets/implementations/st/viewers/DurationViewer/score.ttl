@@ -7,13 +7,6 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 st:DurationViewer rdfs:label "Duration"@en, "Tijdsduur"@nl .
 
-st:durationViewerScore40
-    a shui:WidgetScore ;
-    shui:viewer st:DurationViewer ;
-    shui:score 40 ;
-    shui:shapesGraphShape st:prefersDurationViewer ;
-.
-
 # Same signal DurationEditor/score.ttl auto-scores its own widget on: a value literal already
 # typed xsd:duration - beats LiteralViewer's generic isLiteral rule (score.ttl of that widget),
 # which otherwise ties at 1 for any literal this codebase has no dedicated viewer for.
@@ -33,14 +26,6 @@ st:durationViewerScore10
     shui:viewer st:DurationViewer ;
     shui:score 10 ;
     shui:shapesGraphShape st:hasDurationViewerDatatypeConstraint ;
-.
-
-st:prefersDurationViewer
-    a sh:NodeShape ;
-    sh:property [
-        sh:path shui:viewer ;
-        sh:hasValue st:DurationViewer ;
-    ] ;
 .
 
 st:isDurationViewerDurationLiteral
