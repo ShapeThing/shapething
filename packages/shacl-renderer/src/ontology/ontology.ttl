@@ -223,6 +223,27 @@ st:GeoRole
     rdfs:label "geo role"@en ;
     rdfs:comment "Marks the property that holds a resource's geometry, as a WKT or GeoJSON literal, so st:MapViewer can place the resource on the map."@en .
 
+st:StartDateRole
+    a shui:PropertyRole ;
+    rdfs:label "start date role"@en ;
+    rdfs:comment "Marks the property that holds when a resource takes place, as an xsd:date, xsd:dateTime or (with st:recurrence st:Yearly) xsd:gMonthDay, so calendar mode and st:CalendarViewer can place the resource in the calendar. An xsd:date or xsd:gMonthDay lasts the whole day, an xsd:dateTime starts at its time."@en .
+
+st:EndDateRole
+    a shui:PropertyRole ;
+    rdfs:label "end date role"@en ;
+    rdfs:comment "Marks the property that holds when a resource with a st:StartDateRole property ends, in the same datatypes. An end date (xsd:date) is the last day the resource takes place, so it is included. Without it the resource lasts its start day, or from its start time without an end."@en .
+
+st:recurrence
+    a rdf:Property ;
+    rdfs:label "recurrence"@en ;
+    rdfs:comment "On a st:StartDateRole property shape: how the date repeats. With st:Yearly the calendar shows the resource every year on the day and month of its date, for example a birthday, with how many years it is since the date when that has a year."@en ;
+    rdfs:domain sh:PropertyShape .
+
+st:Yearly
+    a rdfs:Resource ;
+    rdfs:label "yearly"@en ;
+    rdfs:comment "The value of st:recurrence that repeats a date every year on the same day and month. A date on 29 February is shown on 28 February in a year without that day."@en .
+
 # Facet filter shapes - written by the facet widgets into the filter shape facet mode submits,
 # not by shape authors. Each comes with an equivalent sh:sparql constraint.
 

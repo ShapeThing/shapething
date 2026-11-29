@@ -32,6 +32,37 @@ test("generate - fakes values via faker:generator annotations, respecting sh:min
   expect(familyName.object.value.length).toBeGreaterThan(0);
 });
 
+test("generate - picks from st:suggestedValues when the property has no faker:generator, so values repeat", async () => {
+  const shapesGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+        @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+        @prefix st: <http://shapething.com/> .
+
+        ex:Person a sh:NodeShape ;
+            sh:property [
+                sh:path ex:tag ;
+                sh:datatype xsd:string ;
+                sh:minCount 3 ;
+                st:suggestedValues ( "family" "work" ) ;
+            ] .
+    `,
+    "text/turtle",
+  );
+
+  const dataGraph = await generate({
+    shapesGraph,
+    focusNode: ex("person1"),
+    nodeShapes: [ex("Person")],
+    seed: 1,
+  });
+
+  const tags = dataGraph.getQuads(ex("person1"), ex("tag")).map((quad) => quad.object.value);
+  expect(tags.length).toBeGreaterThan(0);
+  for (const tag of tags) expect(["family", "work"]).toContain(tag);
+});
+
 test("generate - composes a faker:generator rdf:List of calls and literal separators into one string", async () => {
   const shapesGraph = await parseRdf(
     `

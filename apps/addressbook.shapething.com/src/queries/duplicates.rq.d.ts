@@ -5,7 +5,7 @@ import type { Prettify, TypedQuery } from '@shapething/typed-sparql'
 interface QueryResult {
   graph: NamedNode
   contact: NamedNode
-  name?: Literal
+  name: Literal
   email?: Literal
   telephone?: Literal
 }

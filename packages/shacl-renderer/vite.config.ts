@@ -145,7 +145,8 @@ export default defineConfig({
     // the build instead of silently bloating dist.
     deps: {
       alwaysBundle: [/\.css$/, /\?worker&url$/],
-      onlyBundle: [/\.css$/, /\?worker&url$/, "maplibre-gl", "photoswipe"],
+      // @fullcalendar/react: only its skeleton and theme CSS (ResourceCalendar), the code stays a dependency.
+      onlyBundle: [/\.css$/, /\?worker&url$/, "maplibre-gl", "photoswipe", "@fullcalendar/react"],
     },
   },
   test: {

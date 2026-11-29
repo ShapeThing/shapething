@@ -1,0 +1,33 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# st:StartDateRole marks the property that says when a resource takes place, st:EndDateRole the one
+# that says when it ends (an end date is included). An xsd:date is a whole day, an xsd:dateTime
+# keeps its time. Made-up events of a made-up choir.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Event ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en, "Naam"@nl ;
+        shui:propertyRole shui:LabelRole ;
+    ] , [
+        sh:path schema:startDate ;
+        sh:name "Start"@en, "Begin"@nl ;
+        shui:propertyRole st:StartDateRole ;
+    ] , [
+        sh:path schema:endDate ;
+        sh:name "End"@en, "Einde"@nl ;
+        shui:propertyRole st:EndDateRole ;
+    ] .
+
+ex:rehearsal a schema:Event ; schema:name "Rehearsal" ;
+    schema:startDate "2026-09-09T20:00:00"^^xsd:dateTime ;
+    schema:endDate "2026-09-09T22:00:00"^^xsd:dateTime .
+ex:weekend a schema:Event ; schema:name "Singing weekend" ;
+    schema:startDate "2026-09-18"^^xsd:date ; schema:endDate "2026-09-20"^^xsd:date .
+ex:concert a schema:Event ; schema:name "Autumn concert" ; schema:startDate "2026-09-26"^^xsd:date .

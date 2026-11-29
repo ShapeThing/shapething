@@ -1,5 +1,5 @@
 import type { BlankNode, Bindings, Source, Term } from "@rdfjs/types";
-import type { RdfStore } from "rdf-stores";
+import { RdfStore } from "rdf-stores";
 import { withCorsProxy } from "@/helpers/corsProxy.ts";
 import { factory } from "@/helpers/factory.ts";
 
@@ -101,6 +101,25 @@ export async function selectBindings(
     ...(fetchOverride ? { fetch: fetchOverride } : {}),
   } as never);
   return stream.toArray();
+}
+
+/** Runs a CONSTRUCT query against `source`, its triples in a fresh store. */
+export async function constructStore(
+  query: string,
+  source: QuerySource,
+  options: QueryOptions = {},
+): Promise<RdfStore> {
+  const engine = await getQueryEngine();
+  const fetchOverride =
+    options.fetch ??
+    (options.corsProxyUrl ? fetchWithCorsProxyFallback(options.corsProxyUrl) : undefined);
+  const stream = await engine.queryQuads(query, {
+    sources: [source.kind === "local" ? source.store : { type: "sparql", value: source.url }],
+    ...(fetchOverride ? { fetch: fetchOverride } : {}),
+  } as never);
+  const store = RdfStore.createDefault();
+  for (const quad of await stream.toArray()) store.addQuad(quad);
+  return store;
 }
 
 // The row type of a query string branded with one (e.g. a typed-sparql TypedQuery<Row>), else

@@ -118,18 +118,21 @@ test("reads version 4.0, with a number as a tel: URI and quoted parameters", () 
     emails: ["ada@example.org"],
     urls: ["https://example.org/ada"],
   });
-  // A birthday without a year has no place in the contact shape.
-  expect(parseVCards(file)[0].birthDate).toBeUndefined();
+  // A birthday without a year: a day and month (xsd:gMonthDay).
+  expect(parseVCards(file)[0].birthDate).toBe("--12-10");
 });
 
-test("birthdays with a year are kept, those without one or that aren't dates are not", () => {
+test("birthdays are kept, with or without a year, those that aren't dates are not", () => {
   const card = (bday: string) =>
     parseVCards(["BEGIN:VCARD", "VERSION:3.0", "FN:X", bday, "END:VCARD"].join("\r\n"))[0]
       .birthDate;
   expect(card("BDAY:1985-04-12T00:00:00Z")).toBe("1985-04-12");
   expect(card("BDAY:19850412")).toBe("1985-04-12");
-  expect(card("BDAY;X-APPLE-OMIT-YEAR=1604:1604-03-14")).toBeUndefined();
-  expect(card("BDAY:--0314")).toBeUndefined();
+  // Without a year: a day and month, --MM-DD.
+  expect(card("BDAY;X-APPLE-OMIT-YEAR=1604:1604-03-14")).toBe("--03-14");
+  expect(card("BDAY:--0314")).toBe("--03-14");
+  expect(card("BDAY:--03-14")).toBe("--03-14");
+  expect(card("BDAY:--13-01")).toBeUndefined();
   expect(card("BDAY;VALUE=text:circa 1800")).toBeUndefined();
   expect(card("BDAY:1985-13-40")).toBeUndefined();
 });

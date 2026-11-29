@@ -1,0 +1,9 @@
+/* As tall as its container when that has a height (100% of nothing is auto): the calendar then
+   takes what the header leaves - see ResourceCalendar's style and Environment.calendarOptions'
+   { height: "100%" }. */
+.st-calendar-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  height: 100%;
+}

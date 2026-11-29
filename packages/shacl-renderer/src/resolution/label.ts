@@ -1053,9 +1053,20 @@ type ValueNodeColorOptions = {
  * Undefined when V is a literal (no rdf:type of its own) or no such value exists.
  */
 export function valueNodeColor({ term, propertyShape }: ValueNodeColorOptions): string | undefined {
-  if (term.termType === "Literal") return undefined;
+  return resourceColor(term, propertyShape.dataGraph, propertyShape.shapesGraph);
+}
 
-  const { dataGraph, shapesGraph } = propertyShape;
+/**
+ * valueNodeColor for a resource on its own, without a property shape - its st:ColorRole is read
+ * from the node shapes of its own rdf:type either way. E.g. the color of a calendar event's
+ * classification (see calendar/events.ts).
+ */
+export function resourceColor(
+  term: Term,
+  dataGraph: RdfStore,
+  shapesGraph: RdfStore,
+): string | undefined {
+  if (term.termType === "Literal") return undefined;
 
   for (const value of colorRolePropertyPaths(term, dataGraph, shapesGraph).flatMap((path) =>
     walkPropertyPath(path, term, dataGraph),

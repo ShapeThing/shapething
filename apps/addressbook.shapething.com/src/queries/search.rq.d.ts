@@ -1,11 +1,16 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import type { Literal, NamedNode } from '@rdfjs/types'
+import type { BlankNode, Literal, NamedNode } from '@rdfjs/types'
 import type { Prettify, TypedQuery } from '@shapething/typed-sparql'
 
 interface QueryResult {
   graph: NamedNode
   contact: NamedNode
-  name?: Literal
+  labelPath?: NamedNode
+  labelOrder?: NamedNode | BlankNode | Literal
+  label?: Literal
+  familyName?: Literal
+  givenName?: Literal
+  classification?: Literal
   tag?: Literal
 }
 

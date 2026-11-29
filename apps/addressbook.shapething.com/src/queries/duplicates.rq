@@ -6,7 +6,10 @@ SELECT ?graph ?contact ?name ?email ?telephone WHERE {
   GRAPH ?graph {
     ?contact a schema:Person .
     FILTER(isIRI(?contact))
-    OPTIONAL { ?contact schema:name ?name . FILTER(isLiteral(?name)) }
+    OPTIONAL { ?contact schema:givenName ?givenName . FILTER(isLiteral(?givenName)) }
+    OPTIONAL { ?contact schema:familyName ?familyName . FILTER(isLiteral(?familyName)) }
+    # The name as the list shows it: the first and the last name.
+    BIND(CONCAT(COALESCE(STR(?givenName), ""), " ", COALESCE(STR(?familyName), "")) AS ?name)
     OPTIONAL { ?contact schema:email ?email . FILTER(isLiteral(?email)) }
     OPTIONAL { ?contact schema:telephone ?telephone . FILTER(isLiteral(?telephone)) }
   }

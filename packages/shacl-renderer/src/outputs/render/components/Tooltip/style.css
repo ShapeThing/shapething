@@ -21,6 +21,11 @@
   position-anchor: var(--tooltip-anchor);
   position-visibility: anchors-visible;
   margin: var(--size-2);
+  /* A popover in the top layer (see index.tsx): undo the popover UA styles that would center it,
+     size it to the viewport or clip the arrow. */
+  inset: auto;
+  height: auto;
+  overflow: visible;
 
   &[data-placement="left"] {
     position-area: center left;

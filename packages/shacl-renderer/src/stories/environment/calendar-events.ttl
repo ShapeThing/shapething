@@ -1,0 +1,22 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# Made-up events of a made-up community garden, shared by the calendar environment stories.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Event ;
+    sh:property [ sh:path schema:name ; sh:name "Name"@en ; shui:propertyRole shui:LabelRole ] ,
+        [ sh:path schema:startDate ; sh:name "Start"@en ; shui:propertyRole st:StartDateRole ] ,
+        [ sh:path schema:endDate ; sh:name "End"@en ; shui:propertyRole st:EndDateRole ] .
+
+ex:sowing a schema:Event ; schema:name "Sowing day" ; schema:startDate "2026-04-04"^^xsd:date .
+ex:workshop a schema:Event ; schema:name "Composting workshop" ;
+    schema:startDate "2026-04-08T19:30:00"^^xsd:dateTime ;
+    schema:endDate "2026-04-08T21:00:00"^^xsd:dateTime .
+ex:market a schema:Event ; schema:name "Seedling market" ;
+    schema:startDate "2026-04-17"^^xsd:date ; schema:endDate "2026-04-19"^^xsd:date .
+ex:sunday a schema:Event ; schema:name "Open Sunday" ; schema:startDate "2026-04-12"^^xsd:date .

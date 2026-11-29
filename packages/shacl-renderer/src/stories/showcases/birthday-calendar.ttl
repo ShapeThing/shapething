@@ -1,0 +1,63 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# Made-up contacts in a made-up address book. The birth date is the st:StartDateRole and repeats
+# every year (st:recurrence st:Yearly); the other roles show each contact in the calendar the way
+# the viewers show them anywhere else: a photo (shui:DepictionRole), else the class-wide cake icon
+# (shui:IconRole's sh:defaultValue), and the group a contact is in (shui:ClassificationRole),
+# colored by the group's own st:ColorRole.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en, "Naam"@nl ;
+        shui:propertyRole shui:LabelRole ;
+    ] , [
+        sh:path schema:birthDate ;
+        sh:name "Birthday"@en, "Verjaardag"@nl ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:gMonthDay ] ) ;
+        shui:propertyRole st:StartDateRole ;
+        st:recurrence st:Yearly ;
+    ] , [
+        sh:path schema:image ;
+        sh:name "Photo"@en, "Foto"@nl ;
+        shui:propertyRole shui:DepictionRole ;
+    ] , [
+        sh:path ex:icon ;
+        sh:defaultValue <./birthday-calendar-cake.svg> ;
+        shui:propertyRole shui:IconRole ;
+    ] , [
+        sh:path ex:group ;
+        sh:name "Group"@en, "Groep"@nl ;
+        sh:class ex:Group ;
+        shui:propertyRole shui:ClassificationRole ;
+    ] .
+
+<#groupShape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Group ;
+    sh:property [ sh:path rdfs:label ; shui:propertyRole shui:LabelRole ] ,
+        [ sh:path ex:colour ; shui:propertyRole st:ColorRole ] .
+
+ex:family a ex:Group ; rdfs:label "Family"@en, "Familie"@nl ; ex:colour "#b4235a" .
+ex:friends a ex:Group ; rdfs:label "Friends"@en, "Vrienden"@nl ; ex:colour "#0f766e" .
+ex:colleagues a ex:Group ; rdfs:label "Colleagues"@en, "Collega's"@nl ; ex:colour "#6d28d9" .
+
+ex:clara a schema:Person ; schema:name "Clara de Vries" ; schema:birthDate "1990-05-01"^^xsd:date ;
+    schema:image <./birthday-calendar-clara.svg> ; ex:group ex:colleagues .
+ex:bram a schema:Person ; schema:name "Bram Jansen" ; schema:birthDate "1985-05-14"^^xsd:date ;
+    schema:image <./birthday-calendar-bram.svg> ; ex:group ex:friends .
+ex:cor a schema:Person ; schema:name "Cor Bakker" ; schema:birthDate "--05-14"^^xsd:gMonthDay ;
+    ex:group ex:family .
+ex:dewi a schema:Person ; schema:name "Dewi Visser" ; schema:birthDate "2001-05-27"^^xsd:date ;
+    ex:group ex:family .
+ex:emma a schema:Person ; schema:name "Emma Smit" ; schema:birthDate "1996-06-03"^^xsd:date ;
+    ex:group ex:friends .
+ex:femke a schema:Person ; schema:name "Femke Mulder" ; schema:birthDate "2000-02-29"^^xsd:date ;
+    ex:group ex:colleagues .

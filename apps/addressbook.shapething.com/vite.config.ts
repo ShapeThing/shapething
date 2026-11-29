@@ -9,4 +9,16 @@ export default defineConfig({
   build: {
     sourcemap: true,
   },
+  // The renderer loads FullCalendar only when the birthdays calendar first shows. Found that late,
+  // Vite would optimize it then and reload the page - so it is optimized up front.
+  optimizeDeps: {
+    include: [
+      "@shapething/shacl-renderer > @fullcalendar/react",
+      "@shapething/shacl-renderer > @fullcalendar/react/daygrid",
+      "@shapething/shacl-renderer > @fullcalendar/react/timegrid",
+      "@shapething/shacl-renderer > @fullcalendar/react/list",
+      "@shapething/shacl-renderer > @fullcalendar/react/locales-all",
+      "@shapething/shacl-renderer > @fullcalendar/react/themes/classic",
+    ],
+  },
 });

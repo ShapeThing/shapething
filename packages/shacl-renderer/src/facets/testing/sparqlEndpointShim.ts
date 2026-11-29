@@ -1,5 +1,6 @@
 import type { Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
+import { Writer } from "n3";
 import { geosparqlExtensionFunctions } from "@/helpers/geosparqlFunctions.ts";
 import { getQueryEngine } from "@/helpers/queryEngine.ts";
 
@@ -20,7 +21,8 @@ function termToJson(term: Term): Record<string, string> {
 
 /**
  * A `fetch` that behaves like a SPARQL 1.1 Protocol endpoint serving `store` - every request's
- * query is answered by running it through Comunica against the local store, with GeoSPARQL
+ * query is answered by running it through Comunica against the local store (a CONSTRUCT as
+ * N-Triples), with GeoSPARQL
  * functions available the way a real GeoSPARQL-capable endpoint would have them. Lets tests run
  * the exact endpoint code path (Environment.facetsEndpoint: query text shipped over HTTP, SPARQL
  * JSON results parsed back) without a server. `requests` records every query text received.
@@ -46,7 +48,16 @@ export function sparqlEndpointFetch(store: RdfStore): typeof fetch & { requests:
         headers,
       });
     }
-    if (result.resultType !== "bindings") throw new Error("shim only answers SELECT/ASK");
+    if (result.resultType === "quads") {
+      const quads = await (await result.execute()).toArray();
+      const writer = new Writer({ format: "N-Triples" });
+      writer.addQuads(quads);
+      const text = await new Promise<string>((resolve, reject) =>
+        writer.end((error, output) => (error ? reject(error) : resolve(output ?? ""))),
+      );
+      return new Response(text, { headers: { "content-type": "application/n-triples" } });
+    }
+    if (result.resultType !== "bindings") throw new Error("shim only answers SELECT/ASK/CONSTRUCT");
 
     const variables = (await result.metadata()).variables.map((variable) => variable.value);
     const bindings = await (await result.execute()).toArray();

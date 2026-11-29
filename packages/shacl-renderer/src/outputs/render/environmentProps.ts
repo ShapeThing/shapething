@@ -7,9 +7,9 @@ import { termKey } from "@/helpers/termKey.ts";
  *
  * - **Live** props (LIVE_PROPS) are pure UI/behavior switches nothing in preprocessing reads - a
  *   change is simply merged into the Environment on the next render, keeping the form and its
- *   in-progress edits. `onSubmit` is live too, but handed down as a stable wrapper that always
- *   calls the latest callback, so an inline arrow function neither goes stale nor re-renders the
- *   whole form on every parent render.
+ *   in-progress edits. The callbacks (CALLBACK_PROPS) are live too, but each handed down as a
+ *   stable wrapper that always calls the latest callback, so an inline arrow function neither goes
+ *   stale nor re-renders the whole form on every parent render.
  * - Every other prop is an **identity** prop: it feeds preprocessing (graphs, focusNode,
  *   nodeShapes, mode, widgets, languages, ...), so a change rebuilds the Environment from scratch -
  *   a new edit session, discarding unsubmitted edits, the same as remounting with a new `key`.
@@ -17,8 +17,15 @@ import { termKey } from "@/helpers/termKey.ts";
  *   same prop, so it doesn't count as a change here - instead each write re-preprocesses the
  *   Environment in place, keeping the form and its edits (see EnvironmentContextProvider.tsx).
  */
-export const LIVE_PROPS = [
+export const CALLBACK_PROPS = [
   "onSubmit",
+  "onDirtyChange",
+] as const satisfies readonly (keyof RawEnvironment)[];
+
+const callbackProps = new Set<string>(CALLBACK_PROPS);
+
+export const LIVE_PROPS = [
+  ...CALLBACK_PROPS,
   "interfaceLanguage",
   "viewModeLabelLayout",
   "enableWidgetSwitching",
@@ -43,6 +50,12 @@ export const LIVE_PROPS = [
   "enableImageLightbox",
   "enableDefaultValuesInViewMode",
   "mapStyleUrl",
+  "filterShape",
+  "pageSize",
+  "calendarView",
+  "calendarDate",
+  "calendarViews",
+  "calendarOptions",
 ] as const satisfies readonly (keyof RawEnvironment)[];
 
 const liveProps = new Set<string>(LIVE_PROPS);
@@ -50,7 +63,7 @@ const liveProps = new Set<string>(LIVE_PROPS);
 export type LiveProps = Partial<Pick<RawEnvironment, (typeof LIVE_PROPS)[number]>>;
 
 /**
- * Every live prop's current value, `onSubmit` excluded (the caller wraps that one itself). An
+ * Every live prop's current value, the callbacks excluded (the caller wraps those itself). An
  * absent prop falls back to defaultEnvironment's value - not to whatever it was at mount - so
  * removing a prop really does restore the default.
  */
@@ -58,7 +71,7 @@ export function pickLiveProps(props: Record<string, unknown>): LiveProps {
   const defaults = defaultEnvironment as unknown as Record<string, unknown>;
   const live: Record<string, unknown> = {};
   for (const key of LIVE_PROPS) {
-    if (key === "onSubmit") continue;
+    if (callbackProps.has(key)) continue;
     const value = props[key] ?? defaults[key];
     if (value !== undefined) live[key] = value;
   }
@@ -128,6 +141,14 @@ function hash(text: string): string {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0).toString(36);
+}
+
+/**
+ * A key that changes exactly when a live prop's value does - structural like identityKey, so a
+ * store (e.g. Environment.filterShape) counts by identity rather than being walked.
+ */
+export function liveSignature(live: LiveProps): string {
+  return serialize(live);
 }
 
 /** A key that changes exactly when an identity prop (anything not in LIVE_PROPS) changes. */

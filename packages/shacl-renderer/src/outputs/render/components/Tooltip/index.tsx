@@ -114,6 +114,10 @@ export default function Tooltip({
   useLayoutEffect(() => {
     if (!showTooltip) return;
 
+    // In the top layer, above everything on the page whatever its z-index or stacking context -
+    // e.g. a calendar's later day headers, which would otherwise paint over a tooltip in an
+    // earlier day. "manual": it opens and closes with hover and focus, never by light dismiss.
+    tooltipRef.current?.showPopover?.();
     recompute();
 
     const observer = new ResizeObserver(recompute);
@@ -155,6 +159,7 @@ export default function Tooltip({
       {showTooltip && (
         <div
           ref={tooltipRef}
+          popover="manual"
           className="tooltip"
           data-placement={placement}
           style={

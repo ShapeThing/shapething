@@ -1,0 +1,41 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# A made-up family: its members shown in one calendar with st:CalendarViewer, each on their
+# birthday. The members' own shape (through sh:node) says which property is the date and that it
+# repeats every year.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Family ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:maxCount 1 ;
+    ] , [
+        sh:path schema:member ;
+        sh:name "Birthdays"@en, "Verjaardagen"@nl ;
+        sh:node <#memberShape> ;
+        shui:viewer st:CalendarViewer ;
+    ] .
+
+<#memberShape>
+    a sh:NodeShape ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ,
+        [
+            sh:path schema:birthDate ;
+            shui:propertyRole st:StartDateRole ;
+            st:recurrence st:Yearly ;
+        ] .
+
+<#data>
+    a ex:Family ;
+    schema:name "The Hendriksen family" ;
+    schema:member ex:pieter, ex:ilse, ex:ruben .
+
+ex:pieter schema:name "Pieter" ; schema:birthDate "1979-10-03"^^xsd:date .
+ex:ilse schema:name "Ilse" ; schema:birthDate "1981-10-21"^^xsd:date .
+ex:ruben schema:name "Ruben" ; schema:birthDate "2012-12-02"^^xsd:date .

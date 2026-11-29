@@ -1,0 +1,118 @@
+.st-resource-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--st-font-family);
+  font-size: var(--st-font-size-small);
+  line-height: 1.4;
+  color: var(--st-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-resource-table th,
+.st-resource-table td {
+  padding: var(--size-2) var(--size-3);
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--gray-2);
+}
+
+.st-resource-table th {
+  position: sticky;
+  top: 0;
+  z-index: var(--st-z-raised);
+  background: var(--gray-0);
+  border-bottom-color: var(--st-color-border);
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-smallest);
+  font-weight: var(--font-weight-6);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.st-resource-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.st-resource-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--st-primary-color) 4%, transparent);
+}
+
+.st-resource-table a {
+  color: var(--st-primary-color);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.st-resource-table__sort {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-1);
+
+  &:hover {
+    color: var(--st-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: 2px;
+    border-radius: var(--radius-1);
+  }
+
+  /* The sort icon: a mask in the text color, the size of body text rather than of the small
+     header label, so it reads at a glance. */
+  &::after {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 9l4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    opacity: 0.4;
+  }
+
+  &:hover::after {
+    opacity: 0.8;
+  }
+
+  &[data-sorted] {
+    color: var(--st-color-text);
+  }
+
+  &[data-sorted="ascending"]::after {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 14l5-5 5 5'/%3E%3C/svg%3E");
+    opacity: 1;
+  }
+
+  &[data-sorted="descending"]::after {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+    opacity: 1;
+  }
+}
+
+/* Several values stack, one per line. Each cell is as wide as its values on one line, up to 40
+   characters - a name or date never wraps, long text wraps at that width - and words stay whole:
+   a table too wide for its container scrolls (see .st-table-mode__scroller) instead. */
+.st-resource-table__values {
+  width: max-content;
+  max-width: 40ch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--size-1);
+  overflow-wrap: normal;
+  word-break: normal;
+
+  & .st-property-object__widget,
+  & .st-property-object__widget * {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
