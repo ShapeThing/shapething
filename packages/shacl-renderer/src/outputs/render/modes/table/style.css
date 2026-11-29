@@ -1,0 +1,32 @@
+.st-table-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  font-family: var(--st-font-family);
+  color: var(--st-color-text);
+}
+
+/* A table wider than the page scrolls on its own, the page itself doesn't. */
+.st-table-mode__scroller {
+  overflow-x: auto;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+.st-table-mode__empty {
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}
+
+.st-table-mode__pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-2);
+  font-size: var(--st-font-size-small);
+}
+
+.st-table-mode__range {
+  color: var(--st-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

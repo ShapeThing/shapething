@@ -236,18 +236,19 @@ code {
   padding-block: 0.75rem;
 }
 
-.book__folder {
+/* The logo and the app's name, as in the SHACL manager. */
+.book__brand {
   display: flex;
-  align-items: baseline;
-  gap: 0.25rem;
-  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.book__name {
-  overflow: hidden;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.book__logo {
+  height: 1.5rem;
 }
 
 /* A vCard file dragged over the page: the whole page takes it. */
@@ -287,15 +288,7 @@ code {
   grid-column: 2;
 }
 
-.finder__actions {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  gap: 0.5rem;
-  margin-inline-start: 1rem;
-}
-
-/* A button that is on, such as Tag people while picking: pressed in, in ink. */
+/* A button that is on, such as People or Birthdays: pressed in, in ink. */
 .button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--card);
@@ -389,6 +382,11 @@ code {
   scroll-margin-top: var(--finder-height);
 }
 
+/* Scrolled to from the birthdays calendar: the person lands just under the search too. */
+.ruled__row {
+  scroll-margin-top: var(--finder-height);
+}
+
 /* A letter's heading stays under the search while its people scroll by. */
 .letter__heading {
   position: sticky;
@@ -427,8 +425,12 @@ code {
   font-weight: 700;
 }
 
-/* An opened person: a card on the page, the red margin line down its side. */
+/* An opened person: a card on the page, the red margin line down its side. Its own stacking
+   context: what the renderer raises inside it (a hovered or focused field, its actions, at z-index
+   2 to 5) stays under the sticky search, letter headings and thumb index while the list scrolls.
+   Its tooltips are in the top layer, and editing is in a modal sheet. */
 .person__card {
+  isolation: isolate;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem 1rem 1.25rem;
   border-inline-start: 2px solid var(--margin-red);
@@ -712,6 +714,126 @@ span.thumb-index__tab {
   gap: 0.5rem;
 }
 
+/* People or birthdays: one switch, the two buttons joined. */
+.book__views {
+  display: flex;
+  margin-inline-end: 0.5rem;
+
+  & .button:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  & .button:last-child {
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+
+/* The book's menu: a popover the browser places right below its button. */
+.book__menu-button {
+  anchor-name: --book-menu;
+}
+
+.menu {
+  position-anchor: --book-menu;
+  position-area: bottom span-left;
+  inset: auto;
+  margin: 0.375rem 0 0;
+  min-width: 14rem;
+  padding: 0.375rem;
+  border: 1px solid var(--ruling);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 0.75rem 2rem color-mix(in oklab, var(--ink), transparent 80%);
+}
+
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible,
+.menu__item:has(input:focus-visible) {
+  background: var(--paper);
+  outline: none;
+}
+
+/* The hidden items, shown while Ctrl is held: their display would otherwise win over [hidden]. */
+.menu [hidden] {
+  display: none;
+}
+
+.menu__divider {
+  width: 100%;
+  margin: 0.375rem 0;
+  border: 0;
+  border-top: 1px solid var(--ruling);
+}
+
+/* A question, not a form: a narrow sheet with its answer buttons below. */
+.sheet--small {
+  width: min(28rem, calc(100vw - 2rem));
+  padding-top: 1.5rem;
+}
+
+.generate__field {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.sheet__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.button--danger {
+  border-color: var(--margin-red);
+  color: var(--margin-red);
+}
+
+/* The calendar is one page tall, never scrolled: the book is exactly the window's height, the calendar
+   takes what the header leaves, and the month is laid out to fit it - not as tall as its content. */
+.book--calendar {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-block-end: var(--gutter);
+
+  & .birthdays {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* While the calendar is still loading the renderer holds it in boxes of its own (afterwards they
+     take no room): those fill it too, so the month is never taller than it for a moment. */
+  & .st-settle-gate,
+  & .st-settle-gate__content {
+    height: 100%;
+  }
+}
+
 /* Merging: what the form holds now, above it. */
 .merge-notice {
   margin: 0 0 1rem;
@@ -797,22 +919,12 @@ span.thumb-index__tab {
   }
 
   .finder {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 1rem;
   }
 
   .finder__search {
     grid-column: 1;
-  }
-
-  .finder__actions {
-    grid-column: 2;
-    gap: 0.25rem;
-    margin-inline-start: 0.75rem;
-  }
-
-  .finder__actions .button {
-    padding-inline: 0.625rem;
   }
 
   .tagger__form {

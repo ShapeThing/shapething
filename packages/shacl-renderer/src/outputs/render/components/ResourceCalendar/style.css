@@ -1,0 +1,198 @@
+/* FullCalendar's classic theme, colored by the renderer's own tokens instead of its palette.css:
+   the variables are set on the calendar alone, so nothing leaks into the embedding page. */
+.st-calendar {
+  /* buttons (FullCalendar's own, e.g. a "+2 more" link; the toolbar is the renderer's) */
+  --fc-classic-button: var(--gray-1);
+  --fc-classic-button-border: var(--st-color-border);
+  --fc-classic-button-strong: var(--gray-3);
+  --fc-classic-button-strong-border: var(--gray-5);
+  --fc-classic-button-outline: color-mix(in srgb, var(--st-primary-color) 40%, transparent);
+  --fc-classic-button-foreground: var(--st-color-text);
+
+  /* primary */
+  --fc-classic-primary: var(--st-primary-color);
+  --fc-classic-primary-foreground: #fff;
+
+  /* calendar content */
+  --fc-classic-event: var(--st-primary-color);
+  --fc-classic-event-contrast: #fff;
+  --fc-classic-background-event: var(--st-primary-color);
+  --fc-classic-background-event-opacity: 12%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: color-mix(in srgb, var(--st-primary-color) 10%, transparent);
+  --fc-classic-today: color-mix(in srgb, var(--st-primary-color) 6%, transparent);
+  --fc-classic-now: var(--st-severity-error);
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+
+  /* neutral backgrounds */
+  --fc-classic-background: Canvas;
+  --fc-classic-faint: var(--gray-0);
+  --fc-classic-muted: var(--gray-1);
+  --fc-classic-strong: var(--gray-2);
+
+  /* neutral foregrounds */
+  --fc-classic-foreground: var(--st-color-text);
+  --fc-classic-faint-foreground: var(--gray-5);
+  --fc-classic-muted-foreground: var(--st-color-text-muted);
+
+  /* neutral borders */
+  --fc-classic-border: var(--gray-3);
+  --fc-classic-strong-border: var(--st-color-border);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  /* In a container with a height (calendar mode in one, or FullCalendar's { height: "100%" }):
+     the toolbar keeps its height, the calendar below it shrinks to what is left. With FullCalendar's
+     default height the calendar is as tall as its content, and none of this changes anything. */
+  flex: 1 1 auto;
+  min-height: 0;
+  font-family: var(--st-font-family);
+  font-size: var(--st-font-size-small);
+  color: var(--st-color-text);
+}
+
+.st-calendar > :not(.st-calendar__toolbar) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The renderer's own toolbar, with its own buttons (.st-button) - FullCalendar's is turned off. */
+/* Navigation, title, views: the title centered whether or not there are views to switch. */
+.st-calendar__toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+.st-calendar__views {
+  justify-self: end;
+}
+
+.st-calendar__navigation,
+.st-calendar__views {
+  display: flex;
+  gap: var(--size-1);
+}
+
+.st-calendar__title {
+  margin: 0;
+  font-size: var(--st-font-size-big);
+  font-weight: var(--font-weight-6);
+}
+
+.st-calendar__chevron {
+  width: 1rem;
+  height: 1rem;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.st-calendar__chevron--next {
+  transform: scaleX(-1);
+}
+
+.st-calendar__event {
+  display: flex;
+  align-items: center;
+  gap: var(--size-1);
+  min-width: 0;
+}
+
+.st-calendar__event-link {
+  display: flex;
+  align-items: center;
+  gap: var(--size-1);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  /* The event's own text color, on whatever color the event has - not the link color. */
+  &:is(a):hover,
+  &:is(a):focus {
+    color: inherit;
+  }
+
+  &:is(a):hover .st-calendar__event-title {
+    text-decoration: underline;
+  }
+}
+
+/* A depiction is the resource's own picture, round like an avatar; an icon stays as drawn, on a
+   light tile. Both keep a light edge, so they stand out on whatever color the event has. */
+.st-calendar__event-image {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 2px;
+  object-fit: contain;
+  background: Canvas;
+  border-radius: var(--radius-1);
+}
+
+.st-calendar__event-image--depiction {
+  padding: 0;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px Canvas;
+}
+
+.st-calendar__event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Birthday mode: the age the event's resource turns, after its name. */
+.st-calendar__event-age {
+  flex: none;
+  padding-inline: var(--size-1);
+  border-radius: var(--radius-round, 999px);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  font-size: var(--st-font-size-smallest);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Only in the agenda view, which has room for them - elsewhere they are in the event's tooltip.
+   Outside the event's own link, as a chip links to its classification itself. */
+.st-calendar__event-classifications {
+  display: inline-flex;
+  flex: none;
+}
+
+/* The tooltip wraps the whole event, so the event still fills its slot - and keeps the event's own
+   text color when hovered or focused, rather than the tooltip anchor's blue. */
+.tooltip-wrapper.st-calendar__event-tooltip {
+  display: flex;
+  min-width: 0;
+
+  &:hover,
+  &:focus,
+  &:focus-within {
+    color: inherit;
+  }
+}
+
+/* The event uncut, in its tooltip: one row - image, title, age and classifications - wrapping only
+   when it is too long, the title in full instead of cut off. */
+.st-calendar__event-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-1) var(--size-2);
+  max-width: 24rem;
+  font-size: var(--st-font-size-small);
+
+  & .st-calendar__event-image {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  & .st-calendar__event-title {
+    white-space: normal;
+    font-weight: var(--font-weight-6);
+  }
+}

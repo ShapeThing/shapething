@@ -12,7 +12,7 @@ import { type ResolveLink, resolveLinkContext } from "@/outputs/render/component
 import { tabSelectionContext } from "@/outputs/render/contexts/tabbedPropertyGroupContext.tsx";
 import InterfaceLanguageProvider from "@/outputs/render/contexts/InterfaceLanguageProvider.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
-import { identityKey, pickLiveProps } from "@/outputs/render/environmentProps.ts";
+import { identityKey, liveSignature, pickLiveProps } from "@/outputs/render/environmentProps.ts";
 import {
   Suspense,
   useCallback,
@@ -133,9 +133,9 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
   }
   const { queryClient, previousClient } = session;
   const liveProps = pickLiveProps(environmentProps);
-  const liveSignature = JSON.stringify(liveProps);
+  const liveKey = liveSignature(liveProps);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const stableLiveProps = useMemo(() => liveProps, [liveSignature]);
+  const stableLiveProps = useMemo(() => liveProps, [liveKey]);
 
   // Always calls the latest onSubmit, so an inline callback never goes stale, while the function
   // handed down keeps one identity for the renderer's lifetime.
@@ -144,6 +144,11 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
     onSubmitRef.current = inputProps.onSubmit;
   });
   const onSubmit = useCallback((result: SubmitResult) => onSubmitRef.current?.(result), []);
+  const onDirtyChangeRef = useRef(inputProps.onDirtyChange);
+  useLayoutEffect(() => {
+    onDirtyChangeRef.current = inputProps.onDirtyChange;
+  });
+  const onDirtyChange = useCallback((dirty: boolean) => onDirtyChangeRef.current?.(dirty), []);
 
   const interfaceLanguage = inputProps.interfaceLanguage ?? defaultEnvironment.interfaceLanguage;
   const interfaceLocales = inputProps.interfaceLocales ?? defaultEnvironment.interfaceLocales;
@@ -172,6 +177,7 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
                       {...environmentProps}
                       preprocessors={preprocessors}
                       onSubmit={onSubmit}
+                      onDirtyChange={onDirtyChange}
                       liveProps={stableLiveProps}
                       instanceId={instanceId}
                       previousClient={previousClient}
@@ -197,6 +203,8 @@ const modeLoaders: Record<
   view: () => import("@/outputs/render/modes/view/index.tsx"),
   facet: () => import("@/outputs/render/modes/facet/index.tsx"),
   report: () => import("@/outputs/render/modes/report/index.tsx"),
+  table: () => import("@/outputs/render/modes/table/index.tsx"),
+  calendar: () => import("@/outputs/render/modes/calendar/index.tsx"),
 };
 
 // The mode's chunk is waited for through a query rather than React.lazy: lazy() suspends on first

@@ -3,10 +3,11 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import ShaclRenderer, { type ShaclRendererProps } from "@/outputs/render/render.tsx";
 import { parseRdf } from "@/helpers/rdf.ts";
 import { sparqlEndpointFetch } from "@/facets/testing/sparqlEndpointShim.ts";
+import { factory } from "@/helpers/factory.ts";
 
 type Story = StoryObj<ShaclRendererProps>;
 
-// Environment.facetsEndpoint: facet mode only. Every facet value, count and bound is a SPARQL query
+// Environment.facetsEndpoint: facet and table mode. Every facet value, count and bound is a SPARQL query
 // sent to this endpoint instead of being computed over the local dataGraph - here the local
 // dataGraph is deliberately empty, so everything the facets show must have come from the endpoint.
 // The "endpoint" is window.fetch patched to answer SPARQL protocol requests for ENDPOINT from
@@ -89,5 +90,38 @@ export const facetsFromAnEndpoint: Story = {
       true,
     );
     expect(endpointFetch!.requests.some((query) => /MIN\(\?value\)/.test(query))).toBe(true);
+  },
+};
+
+export const tableFromAnEndpoint: Story = {
+  name: "Table mode: the rows, their order and their cells all come from the SPARQL endpoint",
+  args: {
+    shapesGraph,
+    // Empty on purpose - every row and cell comes from ENDPOINT.
+    dataGraph: "@prefix ex: <http://example.org/> .",
+    nodeShapes: [factory.namedNode("http://example.org/shape")],
+    mode: "table",
+    facetsEndpoint: ENDPOINT,
+  },
+  beforeEach: facetsFromAnEndpoint.beforeEach,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = await canvas.findByRole("table", {}, { timeout: 5000 });
+
+    // The category's label is one hop from the row, fetched with the page's own triples.
+    await within(table).findAllByText("Electronics");
+    expect(within(table).getByText("Books")).toBeVisible();
+
+    await userEvent.click(within(table).getByRole("button", { name: "Price" }));
+    await waitFor(() =>
+      expect(
+        within(table)
+          .getAllByRole("row")
+          .slice(1)
+          .map((row) => within(row).getAllByRole("cell")[0].textContent),
+      ).toEqual(["Books", "Electronics", "Electronics"]),
+    );
+    expect(endpointFetch!.requests.some((query) => /ORDER BY/.test(query))).toBe(true);
+    expect(endpointFetch!.requests.some((query) => /CONSTRUCT/.test(query))).toBe(true);
   },
 };

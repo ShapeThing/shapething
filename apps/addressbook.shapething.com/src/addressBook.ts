@@ -5,7 +5,7 @@ import { TextStore } from "@shapething/textstore";
 import { DataFactory } from "rdf-data-factory";
 import { RdfStore } from "rdf-stores";
 import contactShape from "./contact-shape.ttl?raw";
-import { tagKey } from "./contacts.ts";
+import { tagKey, type ContactListItem } from "./contacts.ts";
 import { fileNameFor, freeFileName } from "./fileName.ts";
 import { personQuads, type NewPerson } from "./importPeople.ts";
 
@@ -76,6 +76,21 @@ async function addContactShape(handle: FileSystemDirectoryHandle) {
   const writable = await file.createWritable();
   await writable.write(contactShape);
   await writable.close();
+}
+
+/**
+ * Puts the contact shape this app comes with back in the folder, in place of the one there: the
+ * file is deleted and written anew, so what was changed in it is gone. Read it again with
+ * readShapes.
+ */
+export async function resetShape(book: AddressBook) {
+  await new Promise<void>((resolve, reject) =>
+    book.store
+      .deleteGraph(shapeGraph(book))
+      .on("end", () => resolve())
+      .on("error", reject),
+  );
+  await addContactShape(book.store.getDirectoryHandle()!);
 }
 
 // The graph of a file in the folder, by its path without .ttl: contacts/x is <{base}contacts/x>.
@@ -153,6 +168,31 @@ export async function readShapes(book: AddressBook): Promise<ContactShapes> {
   return { shapesGraph, nodeShapes };
 }
 
+export type AllContacts = {
+  // Every contact's triples together, in the default graph: what the birthdays calendar shows.
+  dataGraph: RdfStore;
+  // Which graph (file) each person is in, by the person's IRI - to open them from the calendar.
+  graphOfPerson: Map<string, NamedNode>;
+};
+
+/**
+ * Every contact in `contacts` (the list's own, see listContacts), read into one store: each one's
+ * graph (file) read as readContact reads it. Blank nodes are parsed per file, so two files' stay
+ * apart.
+ */
+export async function readAllContacts(
+  book: AddressBook,
+  contacts: ContactListItem[],
+): Promise<AllContacts> {
+  const graphs = await Promise.all(contacts.map(({ graph }) => readGraph(book, graph)));
+  const dataGraph = RdfStore.createDefault();
+  for (const graph of graphs) for (const quad of graph.getQuads()) dataGraph.addQuad(quad);
+  return {
+    dataGraph,
+    graphOfPerson: new Map(contacts.map(({ contact, graph }) => [contact.value, graph])),
+  };
+}
+
 export type ContactData = {
   dataGraph: RdfStore;
   // The schema:Person in the graph, or the graph's own IRI for a new contact.
@@ -180,18 +220,25 @@ export async function saveContact(book: AddressBook, graph: NamedNode, quads: Qu
   reindex(book);
 }
 
+// The first and last name of `person` in the quads, as the list shows them: what their file is
+// named after, contacts/ada-lovelace.ttl.
+const nameIn = (quads: Quad[], person: NamedNode) => {
+  const value = (property: string) =>
+    quads.find(
+      (quad) =>
+        quad.subject.equals(person) &&
+        quad.predicate.value === `${SCHEMA}${property}` &&
+        quad.object.termType === "Literal",
+    )?.object.value;
+  return [value("givenName"), value("familyName")].filter(Boolean).join(" ");
+};
+
 /**
- * Writes a new person, entered in the form as `draft`, to a file named after their schema:name.
- * Returns their graph.
+ * Writes a new person, entered in the form as `draft`, to a file named after their first and last
+ * name. Returns their graph.
  */
 export async function saveNewContact(book: AddressBook, draft: NamedNode, quads: Quad[]) {
-  const name = quads.find(
-    (quad) =>
-      quad.subject.equals(draft) &&
-      quad.predicate.value === `${SCHEMA}name` &&
-      quad.object.termType === "Literal",
-  )?.object.value;
-  const graph = await contactGraphFor(book, name ?? "");
+  const graph = await contactGraphFor(book, nameIn(quads, draft));
   await saveContact(book, graph, renameIri(quads, draft, graph));
   return graph;
 }
@@ -205,6 +252,28 @@ export async function addPeople(book: AddressBook, people: NewPerson[]) {
     for (const person of people) {
       const graph = await contactGraphFor(book, person.name);
       await book.store.replaceGraph(graph, personQuads(graph, person), { schema: SCHEMA });
+    }
+  } finally {
+    // Also after a failure part way: who was written is found.
+    reindex(book);
+  }
+}
+
+/**
+ * Adds `count` made-up people, each faked from the folder's contact shape by the renderer's
+ * generate() and written to a file of their own named after them, as a new contact is. For trying
+ * the address book out. The search index is built again once, after the last one.
+ */
+export async function addDummyPeople(book: AddressBook, shapes: ContactShapes, count: number) {
+  // Loaded only when asked for: it brings faker.js along.
+  const { generate } = await import("@shapething/shacl-renderer/tools");
+  try {
+    for (let index = 0; index < count; index++) {
+      const draft = draftContactGraph(book);
+      const dataGraph = await generate({ ...shapes, focusNode: draft });
+      const quads = dataGraph.getQuads();
+      const graph = await contactGraphFor(book, nameIn(quads, draft));
+      await book.store.replaceGraph(graph, renameIri(quads, draft, graph), { schema: SCHEMA });
     }
   } finally {
     // Also after a failure part way: who was written is found.

@@ -1,0 +1,32 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix st: <http://shapething.com/>.
+
+# st:cssClass puts class names of the shape's own on a property's element (.st-form-element) or a
+# group's element (.st-property-group).
+<#details>
+    a sh:PropertyGroup ;
+    st:cssClass "details card" ;
+    .
+
+<#shape>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:name "Name"@en ;
+        sh:order 0 ;
+        st:cssClass "name" ;
+    ] ;
+    sh:property [
+        sh:path schema:email ;
+        sh:name "Email"@en ;
+        sh:order 1 ;
+        sh:group <#details> ;
+    ] ;
+    .
+
+<#data>
+    rdfs:label "Alice" ;
+    schema:email "alice@example.org" ;
+    .

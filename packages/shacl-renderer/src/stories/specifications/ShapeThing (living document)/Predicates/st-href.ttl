@@ -1,0 +1,36 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix st: <http://shapething.com/>.
+
+# st:href makes a property's values a link to the href found on the focus node (here its
+# schema:url). The name is a plain literal turned into a link; Bob's shui:LabelViewer would link to
+# Bob himself, but inside the st:href link that inner link is left out.
+<#shape>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:name "" ;
+        sh:order 0 ;
+        shui:viewer shui:LiteralViewer ;
+        st:href schema:url ;
+    ] ;
+    sh:property [
+        sh:path schema:knows ;
+        sh:name "Knows"@en ;
+        sh:order 1 ;
+        shui:viewer shui:LabelViewer ;
+        st:href schema:url ;
+    ] ;
+    .
+
+<#data>
+    rdfs:label "Alice" ;
+    schema:url "/people/alice" ;
+    schema:knows <#bob> ;
+    .
+
+<#bob>
+    rdfs:label "Bob" ;
+    .
