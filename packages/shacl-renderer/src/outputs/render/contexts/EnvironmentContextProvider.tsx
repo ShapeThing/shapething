@@ -66,10 +66,12 @@ export default function EnvironmentContextProvider({
     keepDataGraph
       ? runPreprocessors(initialEnvironment, steps, { keepDataGraph })
       : // A deduped run may be shared with another caller (its key leaves live props out), and
-        // onSubmit is the one live prop liveProps doesn't carry - so this renderer's own is put back.
+        // the callbacks are the live props liveProps doesn't carry - so this renderer's own are put
+        // back.
         runPreprocessorsDeduped(initialEnvironment, steps).then((environment) => ({
           ...environment,
           onSubmit: initialEnvironment.onSubmit,
+          onDirtyChange: initialEnvironment.onDirtyChange,
         }));
 
   return (

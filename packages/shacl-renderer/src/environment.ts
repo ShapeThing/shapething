@@ -1,5 +1,6 @@
 import type { BlankNode, NamedNode, Quad, Quad_Subject } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
+import type { CalendarOptions } from "@fullcalendar/react";
 import { ex } from "@/helpers/namespaces.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import type { RdfSource } from "@/types/RdfSource.ts";
@@ -97,7 +98,7 @@ export type Environment = {
   // array (e.g. an embedder passing in pre-parsed data) - there's no source text left to read a
   // prefix declaration from in that case.
   sourcePrefixes: Record<string, string>;
-  mode: "edit" | "view" | "facet" | "report";
+  mode: "edit" | "view" | "facet" | "report" | "table" | "calendar";
   interfaceLanguage: BCP47;
   // Interface locales (Fluent .ftl loaders), keyed by BCP47 tag, layered over the ones the
   // library ships out of the box. A tag already shipped built-in can be given here too, either to
@@ -215,6 +216,11 @@ export type Environment = {
   // SubmitResult shape (a fresh, non-reactive RdfStore plus its additions/deletions since the
   // session started empty), so a caller doesn't need mode-specific handling to consume either.
   onSubmit?: (result: SubmitResult) => void;
+  // Edit mode only. Called with true once the form holds changes that submitting would save, and
+  // with false when it no longer does (an undo back to where it started) - e.g. for an embedder
+  // that asks before closing a form with unsaved changes. What the form fills in by itself when it
+  // opens (a new resource's rdf:type and sh:defaultValues) isn't a change here.
+  onDirtyChange?: (dirty: boolean) => void;
   // Facet mode only. "live" (the default) calls onSubmit continuously, debounced, every time
   // interacting with a facet changes the generated filter shape - matching typical faceted-search
   // UX (results update as you refine). "submit" instead withholds every call until an explicit
@@ -328,6 +334,27 @@ export type Environment = {
   // aggregation. Unset (the default) runs the exact same queries against the local dataGraph via
   // Comunica. The shapes graph (targets, facet widgets, class taxonomies) is still read locally.
   facetsEndpoint?: string;
+  // Collection outputs (table and calendar) only. Narrows the collection - the targets of
+  // nodeShapes - to the resources a facet filter shape matches: what facet mode hands to onSubmit
+  // as its SubmitResult.dataGraph, passed on as is. See collection/collectionQuery.ts.
+  filterShape?: RdfStore;
+  // Collection outputs only. How many resources one page shows.
+  pageSize?: number;
+  // Calendar mode and st:CalendarViewer: the view the calendar opens in - a month grid (the
+  // default), a week or a day with times, or an agenda listing the month's events.
+  calendarView?: "month" | "week" | "day" | "agenda";
+  // Calendar mode and st:CalendarViewer: the views the toolbar switches between, in order -
+  // ["month", "week", "agenda"] by default. With one view there is nothing to switch, and the
+  // switch is left out. The calendar opens in calendarView, else in the first of these.
+  calendarViews?: ("month" | "week" | "day" | "agenda")[];
+  // Calendar mode and st:CalendarViewer: the day the calendar opens on, YYYY-MM-DD - today when
+  // omitted.
+  calendarDate?: string;
+  // Calendar mode and st:CalendarViewer: options handed to FullCalendar as they are, over the
+  // renderer's own - e.g. { firstDay: 0 } to start the week on Sunday, { slotMinTime: "08:00" } for
+  // the week view, or { weekends: false }. The events, the toolbar and how an event shows stay the
+  // renderer's: what is in the calendar is up to the shapes. See https://fullcalendar.io/docs.
+  calendarOptions?: CalendarOptions;
 };
 
 // What flows through the preprocessor chain before it's fully resolved: the graph fields may

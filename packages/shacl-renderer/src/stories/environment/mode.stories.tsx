@@ -9,7 +9,9 @@ type Story = StoryObj<ShaclRendererProps>;
 // modes/facet/index.tsx (see render.tsx's own mode switch). "edit" renders an editable form,
 // "view" the same data read-only, and "facet" has no single focusNode at all - it discovers every
 // facetable root shape in shapesGraph instead (see resolution/targets.ts's facetableRootShapes)
-// and renders one facet widget per property.
+// and renders one facet widget per property. "table" has no single focusNode either: it lists
+// every target of nodeShapes as a row of a table (see modes/table/index.tsx). "calendar" shows
+// those targets as events in a calendar, by their st:StartDateRole (see modes/calendar/index.tsx).
 export default {
   title: "Environment/mode",
   component: ShaclRenderer,
@@ -70,5 +72,58 @@ export const facetMode: Story = {
     const facetInput = await canvas.findByLabelText("Name", {}, { timeout: 5000 });
     expect(facetInput).toBeVisible();
     expect(canvas.queryByDisplayValue("Hendrik")).toBeNull();
+  },
+};
+
+export const tableMode: Story = {
+  name: '"table": no single focusNode - every target of nodeShapes as a row, every property as a column',
+  args: {
+    ...baseArgs,
+    dataGraph: `${dataGraph}
+      ex:other a schema:Person ; schema:name "Mies" .`,
+    mode: "table",
+  } as ShaclRendererProps,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = await canvas.findByRole("table", {}, { timeout: 5000 });
+    expect(within(table).getByRole("columnheader", { name: "Name" })).toBeVisible();
+    await within(table).findByText("Hendrik");
+    expect(within(table).getByText("Mies")).toBeVisible();
+    // Read-only, like view mode.
+    expect(canvas.queryAllByRole("textbox")).toHaveLength(0);
+  },
+};
+
+export const calendarMode: Story = {
+  name: '"calendar": no single focusNode - every target of nodeShapes as an event, by its st:StartDateRole',
+  args: {
+    shapesGraph: `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+      @prefix st: <http://shapething.com/> .
+      @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:shape a sh:NodeShape ;
+        sh:targetClass schema:Event ;
+        sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ,
+          [ sh:path schema:startDate ; sh:datatype xsd:date ; shui:propertyRole st:StartDateRole ] .
+    `,
+    dataGraph: `
+      @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:picnic a schema:Event ; schema:name "Picnic in the park" ;
+        schema:startDate "2026-07-11"^^xsd:date .
+    `,
+    nodeShapes: [factory.namedNode("http://example.org/shape")],
+    mode: "calendar",
+    calendarDate: "2026-07-01",
+  } as ShaclRendererProps,
+  parameters: { maxWidth: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("link", { name: "Picnic in the park" }, { timeout: 5000 });
+    expect(canvas.getByRole("heading", { name: "July 2026" })).toBeVisible();
   },
 };

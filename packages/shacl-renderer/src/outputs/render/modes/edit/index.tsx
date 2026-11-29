@@ -8,7 +8,7 @@ import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
 import { diffQuads } from "@/helpers/diffQuads.ts";
 import { snapshotStore } from "@/helpers/snapshotStore.ts";
 import { rebuildRdfList } from "@/helpers/rdfList.ts";
-import { getHistory, transact, untracked } from "@/helpers/reactiveRdfStore.ts";
+import { getHistory, getReactivity, transact, untracked } from "@/helpers/reactiveRdfStore.ts";
 import { renameInQuads } from "@/helpers/renameTerm.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import NodeUIComponent from "@/outputs/render/modes/edit/NodeUIComponent.tsx";
@@ -69,6 +69,7 @@ export default function EditModeWrapper({ children, className }: Props) {
     nodeShapes,
     readOnlyGraph,
     onSubmit,
+    onDirtyChange,
     enableUndoRedo,
     enableTitle,
     enableFocusNodeEditor,
@@ -112,6 +113,41 @@ export default function EditModeWrapper({ children, className }: Props) {
       ),
     );
   });
+
+  // The data as the form opened, seeded defaults included: what Environment.onDirtyChange compares
+  // against, so a new resource the user hasn't touched yet isn't a change to ask about.
+  const [openedStore] = useState(() => snapshotStore(dataGraph));
+  // Checked once per task's worth of writes (a transaction writes many quads), not on each write -
+  // still before the next event, so a value written on blur counts by the click that caused it.
+  // Subscribed to directly rather than read with useReactiveRead: re-rendering from up here would
+  // remount widgets mid-edit (see submitAttempt below).
+  useEffect(() => {
+    const reactivity = getReactivity(dataGraph);
+    if (!reactivity || !onDirtyChange) return;
+    const differs = isDirtyComparedTo(openedStore);
+    let dirty = false;
+    let pending = false;
+    let active = true;
+    const unsubscribe = reactivity.subscribe(
+      [{ subject: null, predicate: null, object: null, graph: null }],
+      () => {
+        if (pending) return;
+        pending = true;
+        queueMicrotask(() => {
+          pending = false;
+          if (!active) return;
+          const next = differs(dataGraph.asDataset());
+          if (next === dirty) return;
+          dirty = next;
+          onDirtyChange(dirty);
+        });
+      },
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [dataGraph, openedStore, onDirtyChange]);
 
   // Whether the focus node holds anything beyond its own seeded defaults - an untouched new
   // resource still reads "Create", not "Update", just because a default prefilled one field.

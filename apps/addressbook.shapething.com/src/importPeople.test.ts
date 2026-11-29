@@ -20,15 +20,21 @@ test("cleans up a picked contact: trimmed, no doubles, no empty values", () => {
     ],
     [],
   );
+  // Her own first and last name are kept, also when the name as shown says more.
   expect(plan.people[0]).toMatchObject({
-    name: "Grace Hopper",
+    name: "Grace",
     givenName: "Grace",
     familyName: undefined,
     emails: ["grace@navy.example"],
     telephones: ["+1 555 0100"],
     addresses: [{ locality: "Arlington" }],
   });
-  expect(plan.people[1].name).toBe("Alan Turing");
+  // Without a first and last name of its own, the name as shown is split.
+  expect(plan.people[1]).toMatchObject({
+    name: "Alan Turing",
+    givenName: "Alan",
+    familyName: "Turing",
+  });
   expect(importSummary(plan)).toBe("Added 2 people.");
 });
 
@@ -88,7 +94,9 @@ test("writes a person with the properties of the contact shape", () => {
   expect(
     store.getObjects(ada, namedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), null),
   ).toEqual([schema("Person")]);
-  expect(value(ada, "name")).toEqual(["Ada Lovelace"]);
+  expect(value(ada, "givenName")).toEqual(["Ada"]);
+  expect(value(ada, "familyName")).toEqual(["Lovelace"]);
+  expect(value(ada, "name")).toEqual([]);
   expect(value(ada, "honorificPrefix")).toEqual(["Countess"]);
   expect(value(ada, "alternateName")).toEqual(["Enchantress of Numbers"]);
   expect(value(ada, "faxNumber")).toEqual(["+44 20 1234 5679"]);
@@ -112,4 +120,15 @@ test("writes a person with the properties of the contact shape", () => {
 
   const [organization] = store.getObjects(ada, schema("worksFor"), null);
   expect(value(organization, "name")).toEqual(["Analytical Engine Ltd"]);
+});
+
+test("writes a birthday without a year as a day and month (xsd:gMonthDay)", () => {
+  const mila = namedNode("file:///book/contacts/mila-zonderjaar");
+  const [person] = planImport([{ name: "Mila Zonderjaar", birthDate: "--03-14" }], []).people;
+  const store = new Store(personQuads(mila, person));
+  const [birthDate] = store.getObjects(mila, schema("birthDate"), null);
+  expect(birthDate.value).toBe("--03-14");
+  expect(birthDate.termType === "Literal" && birthDate.datatype.value).toBe(
+    "http://www.w3.org/2001/XMLSchema#gMonthDay",
+  );
 });

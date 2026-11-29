@@ -262,7 +262,12 @@ export const addMissingShapes: Preprocessor = (environment) => {
   const shapesGraph = writableStore(environment.shapesGraph as RdfStore);
 
   const rootShapes =
-    environment.mode === "facet" || environment.mode === "report" ? [] : environment.nodeShapes;
+    environment.mode === "facet" ||
+    environment.mode === "report" ||
+    environment.mode === "table" ||
+    environment.mode === "calendar"
+      ? []
+      : environment.nodeShapes;
 
   // st:missingPropertiesGroup on a root shape: the focus node's predicates it does not cover go to
   // that shape itself, in that group (e.g. a section "Everything else" below the shape's own
@@ -457,9 +462,17 @@ export const mergeFacetTextSearchProperties: Preprocessor = (environment) => {
  * ManagerShape for a Manager ⊑ Employee ⊑ Person chain - still renders Employee's and Person's
  * fields too. Runs after addMissingShapes so a minted class-shape participates as well. Facet mode
  * has no focus node and treats nodeShapes as an allow-list instead, so it's left untouched there.
+ * So are table and calendar mode: their nodeShapes' targets are what they list, which a superclass
+ * shape would widen.
  */
 export const addSuperClassShapes: Preprocessor = (environment) => {
-  if (environment.mode === "facet" || environment.nodeShapes.length === 0) return environment;
+  if (
+    environment.mode === "facet" ||
+    environment.mode === "table" ||
+    environment.mode === "calendar" ||
+    environment.nodeShapes.length === 0
+  )
+    return environment;
   return {
     ...environment,
     nodeShapes: withSuperClassShapes(

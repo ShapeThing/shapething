@@ -52,6 +52,7 @@
     "@faker-js/faker": "^10.6.0",
     "@fluent/bundle": "^0.19.1",
     "@fluent/react": "^0.15.2",
+    "@fullcalendar/react": "^7.1.5",
     "@geoman-io/maplibre-geoman-free": "^0.10.9",
     "@iconify/react": "^6.0.4",
     "@jeswr/pretty-turtle": "^1.8.2",
@@ -79,6 +80,7 @@
     "react-syntax-highlighter": "^16.1.2",
     "shacl-engine": "github:rdf-ext/shacl-engine#1d111fc772a71ec2118eed2974709c2b04f47510",
     "string-to-stream": "^3.0.1",
+    "temporal-polyfill": "^1.0.8",
     "wkt": "^0.1.1"
   },
   "devDependencies": {
@@ -132,6 +134,7 @@
     }
   },
   "inlinedDependencies": {
+    "@fullcalendar/react": "7.1.5",
     "maplibre-gl": "6.19.0",
     "photoswipe": "5.4.4"
   }

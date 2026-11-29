@@ -5,7 +5,7 @@ import { castDataTypeTermToJs } from "@/helpers/castDataTypeTermToJs.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { factory } from "@/helpers/factory.ts";
 import { getCodeIdentifier } from "@/helpers/getCodeIdentifier.ts";
-import { faker, rdf, sh, shui, xsd } from "@/helpers/namespaces.ts";
+import { faker, rdf, sh, shui, st, xsd } from "@/helpers/namespaces.ts";
 import { termToJsValue } from "@/helpers/termToJsValue.ts";
 import { jsToRdf } from "@/outputs/js-to-rdf.ts";
 import { runFederatedQuery, substituteSearchParameters } from "@/outputs/render/hooks/query.ts";
@@ -45,7 +45,8 @@ export interface GenerateOptions {
  *
  * A property is faked, in order: its fixed sh:hasValue; a fresh nested object when sh:node is
  * declared (recursing into the referenced shape); a random pick among sh:in; the property's own
- * faker:generator annotation (see generateFromFakerAnnotation); or, with no annotation at all, a
+ * faker:generator annotation (see generateFromFakerAnnotation); a random pick among
+ * st:suggestedValues; or, with no annotation at all, a
  * default derived from sh:datatype plus a keyword guess from the property's own name (see
  * generateDefaultValue) - so a shape with no faker: vocabulary usage whatsoever still fakes
  * sensibly. A plain resource reference (sh:class, no sh:node/sh:in/sh:hasValue) can't be invented
@@ -252,6 +253,12 @@ async function generateValue(
 
   const annotated = generateFromFakerAnnotation(property, context.fakerSettings);
   if (annotated !== undefined) return annotated;
+
+  // st:suggestedValues is no constraint, unlike sh:in, but the values a real user would most often
+  // pick: drawn from, a shape's generated data repeats the same few (shared tags, say) rather than
+  // inventing a fresh value every time. An explicit faker:generator still wins.
+  const suggestedValues = property.get(st("suggestedValues")) as Term[];
+  if (suggestedValues.length > 0) return termToPlainValue(pickRandom(suggestedValues));
 
   const subClass = generateSubClass(property);
   if (subClass !== undefined) return subClass;

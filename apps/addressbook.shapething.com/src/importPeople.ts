@@ -20,6 +20,7 @@ export type ImportedAddress = {
 
 // A contact as it comes in. Everything is optional: a contact file may hold anything or nothing.
 export type ImportedContact = {
+  // The name as shown (vCard FN): split into a first and last name when the contact has neither.
   name?: string;
   honorificPrefix?: string;
   givenName?: string;
@@ -34,20 +35,22 @@ export type ImportedContact = {
   addresses?: ImportedAddress[];
   organizations?: string[];
   jobTitles?: string[];
-  // An xsd:date, 1985-04-12.
+  // An xsd:date, 1985-04-12, or an xsd:gMonthDay, --04-12, when the year is not known.
   birthDate?: string;
   notes?: string[];
   tags?: string[];
 };
 
-// A person to add: a contact with a name, everything trimmed and without doubles or empties.
+// A person to add: a contact with a first or last name, everything trimmed and without doubles or
+// empties. `name` is how the list shows them, their first and last name: what their file is named
+// after and what tells they're in the book already.
 export type NewPerson = ImportedContact & { name: string };
 
 export type ImportPlan = {
   people: NewPerson[];
   // Someone with the same name is already in the book, or earlier in the same import.
   existing: string[];
-  // Without a name: the contact shape requires one.
+  // Without a name.
   unnamed: number;
 };
 
@@ -68,13 +71,31 @@ const cleanAddress = (address: ImportedAddress): ImportedAddress | undefined => 
 
 const nameKey = (name: string) => name.normalize("NFC").toLocaleLowerCase();
 
-function cleanContact(contact: ImportedContact, name: string): NewPerson {
+/**
+ * The first and last name of a contact: its own, or else its name as shown split, the last word
+ * being the last name ("Ada King Lovelace" is Ada King, Lovelace). One word is a first name.
+ */
+export function namesOf(contact: ImportedContact): { givenName?: string; familyName?: string } {
+  const givenName = cleanText(contact.givenName);
+  const familyName = cleanText(contact.familyName);
+  if (givenName || familyName) return { givenName, familyName };
+  const words = cleanText(contact.name)?.split(/\s+/) ?? [];
+  if (words.length < 2) return { givenName: words[0] };
+  return { givenName: words.slice(0, -1).join(" "), familyName: words.at(-1) };
+}
+
+// As the list shows a person: their first and last name, see contact-shape.ttl.
+export const shownName = ({ givenName, familyName }: ReturnType<typeof namesOf>) =>
+  [givenName, familyName].filter(Boolean).join(" ");
+
+function cleanContact(contact: ImportedContact): NewPerson {
+  const { givenName, familyName } = namesOf(contact);
   return {
-    name,
+    name: shownName({ givenName, familyName }),
     honorificPrefix: cleanText(contact.honorificPrefix),
-    givenName: cleanText(contact.givenName),
+    givenName,
     additionalName: cleanText(contact.additionalName),
-    familyName: cleanText(contact.familyName),
+    familyName,
     honorificSuffix: cleanText(contact.honorificSuffix),
     nicknames: cleanList(contact.nicknames),
     emails: cleanList(contact.emails),
@@ -91,15 +112,15 @@ function cleanContact(contact: ImportedContact, name: string): NewPerson {
 }
 
 /**
- * Who to add from the contacts. A contact whose name is already in the book is left out, so
- * importing twice doesn't double anyone; one without a name is left out too, as a name is required.
+ * Who to add from the contacts. A contact whose name (first and last) is already in the book is
+ * left out, so importing twice doesn't double anyone; one without a name is left out too.
  */
 export function planImport(contacts: ImportedContact[], namesInBook: string[]): ImportPlan {
   const known = new Set(namesInBook.map(nameKey));
   const plan: ImportPlan = { people: [], existing: [], unnamed: 0 };
 
   for (const contact of contacts) {
-    const name = cleanText(contact.name);
+    const name = shownName(namesOf(contact));
     if (!name) {
       plan.unnamed++;
       continue;
@@ -109,7 +130,7 @@ export function planImport(contacts: ImportedContact[], namesInBook: string[]): 
       continue;
     }
     known.add(nameKey(name));
-    plan.people.push(cleanContact(contact, name));
+    plan.people.push(cleanContact(contact));
   }
   return plan;
 }
@@ -124,7 +145,6 @@ export function personQuads(subject: NamedNode, person: NewPerson): Quad[] {
     if (value) quads.push(factory.quad(node, schema(property), factory.literal(value)));
   };
 
-  text(subject, "name", person.name);
   text(subject, "honorificPrefix", person.honorificPrefix);
   text(subject, "givenName", person.givenName);
   text(subject, "additionalName", person.additionalName);
@@ -158,7 +178,15 @@ export function personQuads(subject: NamedNode, person: NewPerson): Quad[] {
 
   if (person.birthDate) {
     quads.push(
-      factory.quad(subject, schema("birthDate"), factory.literal(person.birthDate, xsd("date"))),
+      factory.quad(
+        subject,
+        schema("birthDate"),
+        // --MM-DD when the year is not known.
+        factory.literal(
+          person.birthDate,
+          xsd(person.birthDate.startsWith("--") ? "gMonthDay" : "date"),
+        ),
+      ),
     );
   }
   for (const note of person.notes ?? []) text(subject, "description", note);

@@ -33,6 +33,11 @@ const webComponentProps = {
   corsProxyUrl: "string",
   mapStyleUrl: "string",
   facetsEndpoint: "string",
+  pageSize: "number",
+  calendarView: "string",
+  // Whitespace-separated, e.g. "month agenda".
+  calendarViews: "string",
+  calendarDate: "string",
   // r2wc's boolean transform only parses an attribute with a value ("true"/"false", "1"/"0") - a
   // bare `enable-edit-in-place` attribute with no value is ignored, same as in shacl-renderer.
   enableWidgetSwitching: "boolean",
@@ -66,7 +71,9 @@ const webComponentProps = {
 type AttributeProps = {
   [K in keyof typeof webComponentProps]?: (typeof webComponentProps)[K] extends "boolean"
     ? boolean
-    : string;
+    : (typeof webComponentProps)[K] extends "number"
+      ? number
+      : string;
 };
 
 type WrapperProps = AttributeProps & {
@@ -129,6 +136,10 @@ function Wrapper(props: WrapperProps) {
     corsProxyUrl: attributes.corsProxyUrl,
     mapStyleUrl: attributes.mapStyleUrl,
     facetsEndpoint: attributes.facetsEndpoint,
+    pageSize: attributes.pageSize,
+    calendarView: attributes.calendarView as Environment["calendarView"],
+    calendarViews: splitList(attributes.calendarViews) as Environment["calendarViews"],
+    calendarDate: attributes.calendarDate,
     enableWidgetSwitching: attributes.enableWidgetSwitching,
     enableLogicalBranchSwitching: attributes.enableLogicalBranchSwitching,
     enableAlternativePathSwitching: attributes.enableAlternativePathSwitching,

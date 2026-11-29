@@ -1,12 +1,39 @@
 PREFIX schema: <https://schema.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 
-# Every contact: a schema:Person, each in a graph (a file in the folder) of its own, with its
-# tags (schema:keywords): a row per name and tag.
-SELECT ?graph ?contact ?name ?tag WHERE {
+# Every contact: a schema:Person, each in a graph (a file in the folder) of its own. What the list
+# shows of them comes from the contact shape's property roles: its label from the property with
+# shui:LabelRole (a row for each, with its sh:order), the chips beside it from the ones with
+# shui:ClassificationRole. It is sorted by its last and first name. Its tags (schema:keywords) are
+# what the list is filtered by. A row per label part, classification and tag.
+SELECT ?graph ?contact ?labelPath ?labelOrder ?label ?familyName ?givenName ?classification ?tag WHERE {
   GRAPH ?graph {
     ?contact a schema:Person .
     FILTER(isIRI(?contact))
-    OPTIONAL { ?contact schema:name ?name . FILTER(isLiteral(?name)) }
-    OPTIONAL { ?contact schema:keywords ?tag . FILTER(isLiteral(?tag)) }
   }
+  OPTIONAL {
+    GRAPH ?labelShapes {
+      ?labelNodeShape sh:targetClass schema:Person ; sh:property ?labelProperty .
+      ?labelProperty shui:propertyRole shui:LabelRole ; sh:path ?labelPath .
+      FILTER(isIRI(?labelPath))
+      OPTIONAL { ?labelProperty sh:order ?labelOrder }
+    }
+    GRAPH ?graph { ?contact ?labelPath ?label . FILTER(isLiteral(?label)) }
+  }
+  OPTIONAL { GRAPH ?graph { ?contact schema:familyName ?familyName . FILTER(isLiteral(?familyName)) } }
+  OPTIONAL { GRAPH ?graph { ?contact schema:givenName ?givenName . FILTER(isLiteral(?givenName)) } }
+  OPTIONAL {
+    GRAPH ?classificationShapes {
+      ?classificationNodeShape sh:targetClass schema:Person ; sh:property ?classificationProperty .
+      ?classificationProperty shui:propertyRole shui:ClassificationRole ;
+        sh:path ?classificationPath .
+      FILTER(isIRI(?classificationPath))
+    }
+    GRAPH ?graph {
+      ?contact ?classificationPath ?classification .
+      FILTER(isLiteral(?classification))
+    }
+  }
+  OPTIONAL { GRAPH ?graph { ?contact schema:keywords ?tag . FILTER(isLiteral(?tag)) } }
 }

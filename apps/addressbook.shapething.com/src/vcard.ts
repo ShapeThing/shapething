@@ -127,18 +127,21 @@ const hasType = (property: Property, type: string) =>
   (property.params.get("TYPE") ?? []).some((value) => value.toLowerCase() === type);
 
 /**
- * BDAY as an xsd:date: 1985-04-12, 19850412 or 1985-04-12T00:00:00Z. Undefined for a birthday
- * without a year (--04-12, or Apple's 1604 with X-APPLE-OMIT-YEAR), which the contact shape has no
- * place for, and for one written as text.
+ * BDAY as an xsd:date (1985-04-12, 19850412 or 1985-04-12T00:00:00Z), or as an xsd:gMonthDay
+ * (--04-12) for a birthday without a year: --04-12, --0412, or Apple's 1604-04-12 with
+ * X-APPLE-OMIT-YEAR=1604. Undefined for one written as text.
  */
 function birthDate(property: Property): string | undefined {
-  const match = /^(\d{4})-?(\d{2})-?(\d{2})(?:T.*)?$/.exec(decodedValue(property).trim());
+  const value = decodedValue(property).trim();
+  const match =
+    /^(\d{4})-?(\d{2})-?(\d{2})(?:T.*)?$/.exec(value) ?? /^-{2}()(\d{2})-?(\d{2})$/.exec(value);
   if (!match) return undefined;
   const [, year, month, day] = match;
-  if (property.params.get("X-APPLE-OMIT-YEAR")?.[0] === year) return undefined;
   const isValid =
     Number(month) >= 1 && Number(month) <= 12 && Number(day) >= 1 && Number(day) <= 31;
-  return isValid ? `${year}-${month}-${day}` : undefined;
+  if (!isValid) return undefined;
+  const omitsYear = !year || property.params.get("X-APPLE-OMIT-YEAR")?.[0] === year;
+  return omitsYear ? `--${month}-${day}` : `${year}-${month}-${day}`;
 }
 
 /** A web address, with https:// added to one written without, such as www.example.org. */

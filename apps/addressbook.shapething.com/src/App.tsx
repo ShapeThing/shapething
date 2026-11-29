@@ -1,21 +1,25 @@
 import type { NamedNode } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
 import { ShaclRenderer } from "@shapething/shacl-renderer";
-import { Suspense, startTransition, use, useEffect, useRef, useState } from "react";
+import { Suspense, startTransition, use, useEffect, useId, useRef, useState } from "react";
 import {
+  addDummyPeople,
   addPeople,
   addTag,
   deleteContact,
   draftContactGraph,
   mergeContacts,
   openAddressBook,
+  readAllContacts,
   readContact,
   readShapes,
+  resetShape,
   saveContact,
   saveMerged,
   saveNewContact,
   SHAPE_FILE,
   type AddressBook,
+  type AllContacts,
   type ContactShapes,
 } from "./addressBook.ts";
 import {
@@ -36,10 +40,14 @@ import { parseVCards } from "./vcard.ts";
 // The folder and the open person (their graph) are kept in the query string, to come back to.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
 
-function writeParams(params: { folder?: string; contact?: string }) {
+// Which view of the book is shown: the list of people, or their birthdays in a calendar.
+type BookView = "people" | "birthdays";
+
+function writeParams(params: { folder?: string; contact?: string; view?: BookView }) {
   const search = new URLSearchParams();
   if (params.folder) search.set("folder", params.folder);
   if (params.contact) search.set("contact", params.contact);
+  if (params.view === "birthdays") search.set("view", params.view);
   history.replaceState(null, "", `${location.pathname}${search.size ? `?${search}` : ""}`);
 }
 
@@ -177,14 +185,17 @@ function FolderPicker({ mountsPromise, onOpen, error }: FolderPickerProps) {
 
 // A list that could not be read shows its error in place, so the next search can still replace it.
 // The tags are everyone's, also while a search shows only some people.
-type ListResult = { contacts: ContactListItem[]; tags: TagCount[] } | { error: unknown };
+// `everyone` is the whole book whatever the search: what the tags and the birthdays come from.
+type ListResult =
+  | { contacts: ContactListItem[]; everyone: ContactListItem[]; tags: TagCount[] }
+  | { error: unknown };
 
 const fetchList = (book: AddressBook, text: string): Promise<ListResult> =>
   Promise.all([
     text ? searchContacts(book.search, text) : undefined,
     listContacts(book.search),
   ]).then(
-    ([found, everyone]) => ({ contacts: found ?? everyone, tags: tagCounts(everyone) }),
+    ([found, everyone]) => ({ contacts: found ?? everyone, everyone, tags: tagCounts(everyone) }),
     (error: unknown) => ({ error }),
   );
 
@@ -214,12 +225,21 @@ function writeNotDuplicates(book: AddressBook, keys: string[]) {
 
 function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
   // Read once: the shape decides how every person is shown and edited.
-  const [shapesPromise] = useState(() => readShapes(book));
+  const [shapesPromise, setShapesPromise] = useState(() => readShapes(book));
+  // Asking whether to put the app's own contact shape back in the folder.
+  const [resettingShape, setResettingShape] = useState(false);
+  // Asking how many made-up people to add.
+  const [generating, setGenerating] = useState(false);
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [listPromise, setListPromise] = useState(() => fetchList(book, ""));
   const searchTimeout = useRef<number>(undefined);
   const [openGraph, setOpenGraph] = useState(readParam("contact"));
+  // The person to scroll to in the list once it shows them: picked in the calendar.
+  const [reveal, setReveal] = useState<string>();
+  const [view, setView] = useState<BookView>(
+    readParam("view") === "birthdays" ? "birthdays" : "people",
+  );
   const [editing, setEditing] = useState<Editing>();
   // Bumped on every save, so the open person is read again.
   const [revision, setRevision] = useState(0);
@@ -250,8 +270,39 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
   };
 
   const open = (graph?: string) => {
-    writeParams({ folder: book.name, contact: graph });
+    writeParams({ folder: book.name, contact: graph, view });
     setOpenGraph(graph);
+  };
+
+  // Escape closes the open person, unless it's for something else first: a dialog or menu, which
+  // it closes itself, or a field, where it clears or cancels what is typed.
+  useEffect(() => {
+    if (!openGraph || view !== "people") return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open], :popover-open")) return;
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      // Focus stays where it was in the list: on the person's name.
+      const row = document.querySelector<HTMLElement>(`[data-graph="${CSS.escape(openGraph)}"]`);
+      open();
+      row?.querySelector("summary")?.focus();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  });
+
+  const show = (next: BookView) => {
+    writeParams({ folder: book.name, contact: openGraph, view: next });
+    setView(next);
+  };
+
+  // A person picked in the calendar: shown in the list, opened and scrolled to.
+  const openFromCalendar = (graph: string) => {
+    writeParams({ folder: book.name, contact: graph, view: "people" });
+    setOpenGraph(graph);
+    setReveal(graph);
+    setView("people");
   };
 
   // Adds the people in vCard files, chosen with the button or dropped on the page.
@@ -319,7 +370,9 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
 
   return (
     <div
-      className={dragging ? "book book--dropping" : "book"}
+      className={["book", view === "birthdays" && "book--calendar", dragging && "book--dropping"]
+        .filter(Boolean)
+        .join(" ")}
       onDragOver={(event) => {
         if (!isFileDrag(event)) return;
         event.preventDefault();
@@ -338,132 +391,149 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
       }}
     >
       <header className="book__bar">
-        <div className="book__folder">
-          <span className="book__name" title="The folder this address book is kept in">
-            {book.name}
-          </span>
-          <button type="button" className="button button--quiet" onClick={onClose}>
-            Close folder
-          </button>
-        </div>
+        {/* Home is the start, where a folder is picked: the same as Close folder. */}
+        <a
+          className="book__brand"
+          href="/"
+          onClick={(event) => {
+            event.preventDefault();
+            onClose();
+          }}
+        >
+          <img src="/logo.svg" alt="ShapeThing" className="book__logo" />
+          Addressbook
+        </a>
         <div className="book__tools">
-          <label
-            className={importing ? "button button--busy" : "button"}
-            title="A vCard file (.vcf), as your phone's Contacts app exports it. You can also drop it on the page."
-          >
-            <input
-              type="file"
-              className="visually-hidden"
-              accept=".vcf,.vcard,text/vcard,text/x-vcard"
-              multiple
-              disabled={importing}
-              onChange={(event) => {
-                const files = [...(event.currentTarget.files ?? [])];
-                // Cleared, so choosing the same file again is a change too.
-                event.currentTarget.value = "";
-                void importFiles(files);
-              }}
-            />
-            {importing ? "Importing…" : "Import contacts"}
-          </label>
-          <button
-            type="button"
-            className="button"
-            title="People who are in the book twice, by name, email address or phone number"
-            onClick={findDuplicates}
-          >
-            Find duplicates
-          </button>
+          <div className="book__views" role="group" aria-label="Show">
+            <button
+              type="button"
+              className="button"
+              aria-pressed={view === "people"}
+              onClick={() => show("people")}
+            >
+              People
+            </button>
+            <button
+              type="button"
+              className="button"
+              aria-pressed={view === "birthdays"}
+              onClick={() => show("birthdays")}
+              title="Everyone's birthday in a calendar, with the age they turn"
+            >
+              Birthdays
+            </button>
+          </div>
+          <BookMenu
+            picking={picking}
+            onAddPerson={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
+            onTagPeople={() => {
+              if (picking) return stopPicking();
+              // Picking is done in the list.
+              show("people");
+              setPicking(true);
+            }}
+            importing={importing}
+            onImport={(files) => void importFiles(files)}
+            onFindDuplicates={findDuplicates}
+            onResetShape={() => setResettingShape(true)}
+            onGenerate={() => setGenerating(true)}
+            folderName={book.name}
+            onClose={onClose}
+          />
         </div>
       </header>
 
-      <div className="finder">
-        <search className="finder__search">
-          <label className="finder__field">
-            <span className="visually-hidden">Find someone</span>
-            <svg className="finder__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m15.5 15.5 5 5" />
-            </svg>
-            <input
-              type="search"
-              className="finder__input"
-              placeholder="Find someone"
-              autoComplete="off"
-              spellCheck={false}
-              value={text}
-              onChange={(event) => search(event.currentTarget.value)}
-            />
-          </label>
-        </search>
-        <div className="finder__actions">
-          <button
-            type="button"
-            className="button"
-            aria-pressed={picking}
-            onClick={() => (picking ? stopPicking() : setPicking(true))}
-            title="Pick people from the list and give them all the same tag"
-          >
-            Tag people
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
-          >
-            Add person
-          </button>
-        </div>
-      </div>
-
-      {importMessage && (
-        <p
-          className={
-            importMessage.isError ? "notice notice--error import-notice" : "notice import-notice"
-          }
-          role="status"
+      {view === "birthdays" ? (
+        <ErrorBoundary
+          key={revision}
+          fallback={(error) => <p className="notice notice--error">{String(error)}</p>}
         >
-          {importMessage.text}
-        </p>
-      )}
+          <Birthdays
+            book={book}
+            shapesPromise={shapesPromise}
+            listPromise={listPromise}
+            onOpen={openFromCalendar}
+          />
+        </ErrorBoundary>
+      ) : (
+        <>
+          <div className="finder">
+            <search className="finder__search">
+              <label className="finder__field">
+                <span className="visually-hidden">Find someone</span>
+                <svg className="finder__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m15.5 15.5 5 5" />
+                </svg>
+                <input
+                  type="search"
+                  className="finder__input"
+                  placeholder="Find someone"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={text}
+                  onChange={(event) => search(event.currentTarget.value)}
+                />
+              </label>
+            </search>
+          </div>
 
-      <Suspense fallback={<Waiting>Reading the folder…</Waiting>}>
-        <People
-          listPromise={listPromise}
-          query={query}
-          tagFilter={tagFilter}
-          onTagFilter={setTagFilter}
-          picking={
-            picking
-              ? { picked, onPick: setPicked, onTag: tagPicked, onDone: stopPicking }
-              : undefined
-          }
-          openGraph={openGraph}
-          onToggle={(graph, isOpen) => {
-            if (isOpen) open(graph);
-            // Opening someone else closes this one: only forget the one that is open.
-            else if (graph === openGraph) open();
-          }}
-          renderPerson={(person) => (
-            <ErrorBoundary
-              key={`${person.graph.value} ${revision}`}
-              fallback={(error) => <p className="notice notice--error">{String(error)}</p>}
+          {importMessage && (
+            <p
+              className={
+                importMessage.isError
+                  ? "notice notice--error import-notice"
+                  : "notice import-notice"
+              }
+              role="status"
             >
-              <Person
-                book={book}
-                shapesPromise={shapesPromise}
-                graph={person.graph}
-                onEdit={() => setEditing({ graph: person.graph, isNew: false, name: person.label })}
-                onDeleted={() => {
-                  open();
-                  refreshList(text.trim());
-                }}
-              />
-            </ErrorBoundary>
+              {importMessage.text}
+            </p>
           )}
-          onAdd={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
-        />
-      </Suspense>
+
+          <Suspense fallback={<Waiting>Reading the folder…</Waiting>}>
+            <People
+              reveal={reveal}
+              onRevealed={() => setReveal(undefined)}
+              listPromise={listPromise}
+              query={query}
+              tagFilter={tagFilter}
+              onTagFilter={setTagFilter}
+              picking={
+                picking
+                  ? { picked, onPick: setPicked, onTag: tagPicked, onDone: stopPicking }
+                  : undefined
+              }
+              openGraph={openGraph}
+              onToggle={(graph, isOpen) => {
+                if (isOpen) open(graph);
+                // Opening someone else closes this one: only forget the one that is open.
+                else if (graph === openGraph) open();
+              }}
+              renderPerson={(person) => (
+                <ErrorBoundary
+                  key={`${person.graph.value} ${revision}`}
+                  fallback={(error) => <p className="notice notice--error">{String(error)}</p>}
+                >
+                  <Person
+                    book={book}
+                    shapesPromise={shapesPromise}
+                    graph={person.graph}
+                    onEdit={() =>
+                      setEditing({ graph: person.graph, isNew: false, name: person.label })
+                    }
+                    onDeleted={() => {
+                      open();
+                      refreshList(text.trim());
+                    }}
+                  />
+                </ErrorBoundary>
+              )}
+              onAdd={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
+            />
+          </Suspense>
+        </>
+      )}
 
       <DuplicatesDialog
         book={book}
@@ -478,6 +548,30 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
             name: keep.names[0],
             merge: group.people.map(({ graph }) => graph),
           });
+        }}
+      />
+
+      <ResetShapeDialog
+        book={book}
+        open={resettingShape}
+        onClose={() => setResettingShape(false)}
+        onReset={() => {
+          setResettingShape(false);
+          // Every view reads the shape again: the list, the open person and the calendar.
+          setShapesPromise(readShapes(book));
+          setRevision((revision) => revision + 1);
+          refreshList(text.trim());
+        }}
+      />
+
+      <GenerateDialog
+        book={book}
+        shapesPromise={shapesPromise}
+        open={generating}
+        onClose={() => setGenerating(false)}
+        onGenerated={() => {
+          setGenerating(false);
+          refreshList(text.trim());
         }}
       />
 
@@ -506,8 +600,8 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const OTHER = "#";
 
-const letterOf = (label: string) => {
-  const letter = label.normalize("NFD").charAt(0).toUpperCase();
+const letterOf = (sortName: string) => {
+  const letter = sortName.normalize("NFD").charAt(0).toUpperCase();
   return LETTERS.includes(letter) ? letter : OTHER;
 };
 
@@ -597,12 +691,13 @@ function TagFilter({
   );
 }
 
-const Tags = ({ tags }: { tags: string[] }) =>
-  tags.length > 0 && (
+// A person's shui:ClassificationRole values, beside their name.
+const Classifications = ({ values }: { values: string[] }) =>
+  values.length > 0 && (
     <span className="person__tags">
-      {tags.map((tag) => (
-        <span key={tagKey(tag)} className="tag tag--small">
-          {tag}
+      {values.map((value) => (
+        <span key={tagKey(value)} className="tag tag--small">
+          {value}
         </span>
       ))}
     </span>
@@ -723,6 +818,9 @@ function Tagger({
 }
 
 type PeopleProps = {
+  // A person to scroll to, once they are in the list; then onRevealed.
+  reveal?: string;
+  onRevealed: () => void;
   listPromise: Promise<ListResult>;
   query: string;
   tagFilter: TagRule[];
@@ -735,6 +833,8 @@ type PeopleProps = {
 };
 
 function People({
+  reveal,
+  onRevealed,
   listPromise,
   query,
   tagFilter,
@@ -748,6 +848,14 @@ function People({
   const result = use(listPromise);
   // Where a shift-click picks from: the person picked or unpicked last.
   const lastPick = useRef<string>(undefined);
+  // Scrolled to after the render that shows them; not in the list (filtered out), not at all.
+  useEffect(() => {
+    if (!reveal) return;
+    document
+      .querySelector(`[data-graph="${CSS.escape(reveal)}"]`)
+      ?.scrollIntoView({ block: "start" });
+    onRevealed();
+  }, [reveal, onRevealed]);
   if ("error" in result) {
     return (
       <p className="notice notice--error">The folder could not be read: {String(result.error)}</p>
@@ -807,7 +915,7 @@ function People({
 
   const groups = new Map<string, ContactListItem[]>();
   for (const contact of contacts) {
-    const letter = letterOf(contact.label);
+    const letter = letterOf(contact.sortName);
     groups.set(letter, [...(groups.get(letter) ?? []), contact]);
   }
   const letters = [...LETTERS, OTHER].filter((letter) => groups.has(letter));
@@ -843,7 +951,11 @@ function People({
               {groups.get(letter)!.map((person) => {
                 if (picking) {
                   return (
-                    <li key={person.graph.value} className="ruled__row">
+                    <li
+                      key={person.graph.value}
+                      className="ruled__row"
+                      data-graph={person.graph.value}
+                    >
                       <label className="person person--pick">
                         <input
                           type="checkbox"
@@ -856,14 +968,18 @@ function People({
                           }
                         />
                         <span className="person__name">{person.label}</span>
-                        <Tags tags={person.tags} />
+                        <Classifications values={person.classifications} />
                       </label>
                     </li>
                   );
                 }
                 const isOpen = person.graph.value === openGraph;
                 return (
-                  <li key={person.graph.value} className="ruled__row">
+                  <li
+                    key={person.graph.value}
+                    className="ruled__row"
+                    data-graph={person.graph.value}
+                  >
                     <details
                       name="person"
                       className="person"
@@ -872,7 +988,7 @@ function People({
                     >
                       <summary className="person__name">
                         {person.label}
-                        <Tags tags={person.tags} />
+                        <Classifications values={person.classifications} />
                       </summary>
                       {isOpen && <div className="person__card">{renderPerson(person)}</div>}
                     </details>
@@ -956,6 +1072,396 @@ function PersonView({ shapesPromise, contactPromise }: PersonViewProps) {
       enableInterfaceLanguageSwitcher={false}
       viewModeLabelLayout="columns"
     />
+  );
+}
+
+type BookMenuProps = {
+  // Picking people to tag: the menu item turns it off again.
+  picking: boolean;
+  onAddPerson: () => void;
+  onTagPeople: () => void;
+  importing: boolean;
+  onImport: (files: File[]) => void;
+  onFindDuplicates: () => void;
+  onResetShape: () => void;
+  // Hidden: shown while Ctrl is held.
+  onGenerate: () => void;
+  // Named after the folder that is open.
+  folderName: string;
+  onClose: () => void;
+};
+
+/**
+ * What is done to the book as a whole, in one menu: a popover, so it opens, closes on a click
+ * elsewhere or Escape and is placed below its button by the browser itself.
+ */
+function BookMenu({
+  picking,
+  onAddPerson,
+  onTagPeople,
+  importing,
+  onImport,
+  onFindDuplicates,
+  onResetShape,
+  onGenerate,
+  folderName,
+  onClose,
+}: BookMenuProps) {
+  const menuId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const ctrlHeld = useCtrlHeld();
+  return (
+    <>
+      <button type="button" className="button book__menu-button" popoverTarget={menuId}>
+        {importing ? "Importing…" : "Menu"}
+      </button>
+      <div ref={menuRef} id={menuId} popover="auto" className="menu" role="menu">
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitem"
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          onClick={onAddPerson}
+        >
+          Add person
+        </button>
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitemcheckbox"
+          aria-checked={picking}
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          title="Pick people from the list and give them all the same tag"
+          onClick={onTagPeople}
+        >
+          {picking ? "Stop tagging" : "Tag people"}
+        </button>
+        <hr className="menu__divider" />
+        <label
+          className="menu__item"
+          role="menuitem"
+          title="A vCard file (.vcf), as your phone's Contacts app exports it. You can also drop it on the page."
+        >
+          <input
+            type="file"
+            className="visually-hidden"
+            accept=".vcf,.vcard,text/vcard,text/x-vcard"
+            multiple
+            disabled={importing}
+            onChange={(event) => {
+              const files = [...(event.currentTarget.files ?? [])];
+              // Cleared, so choosing the same file again is a change too.
+              event.currentTarget.value = "";
+              menuRef.current?.hidePopover();
+              onImport(files);
+            }}
+          />
+          Import contacts…
+        </label>
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitem"
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          title="People who are in the book twice, by name, email address or phone number"
+          onClick={onFindDuplicates}
+        >
+          Find duplicates
+        </button>
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitem"
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          title={`Replace ${SHAPE_FILE} in the folder with the one this app comes with`}
+          onClick={onResetShape}
+        >
+          Reset contact shape…
+        </button>
+        <hr className="menu__divider" hidden={!ctrlHeld} />
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitem"
+          hidden={!ctrlHeld}
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          title="Add made-up people, faked from the contact shape"
+          onClick={onGenerate}
+        >
+          Generate dummy data…
+        </button>
+        <hr className="menu__divider" />
+        <button
+          type="button"
+          className="menu__item"
+          role="menuitem"
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          onClick={onClose}
+        >
+          Close folder <i>{folderName}</i>
+        </button>
+      </div>
+    </>
+  );
+}
+
+// Whether the Ctrl key is held down. CSS can't see the keyboard, so this is the one place it's read.
+function useCtrlHeld() {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const update = (event: KeyboardEvent) => setHeld(event.ctrlKey);
+    // Let go of outside the page, the key up is never seen.
+    const release = () => setHeld(false);
+    window.addEventListener("keydown", update);
+    window.addEventListener("keyup", update);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", update);
+      window.removeEventListener("keyup", update);
+      window.removeEventListener("blur", release);
+    };
+  }, []);
+  return held;
+}
+
+type GenerateDialogProps = {
+  book: AddressBook;
+  shapesPromise: Promise<ContactShapes>;
+  open: boolean;
+  onClose: () => void;
+  onGenerated: () => void;
+};
+
+// Adds made-up people, faked from the folder's contact shape, to try the address book out with.
+function GenerateDialog({ book, shapesPromise, open, onClose, onGenerated }: GenerateDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const countId = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && !dialog?.open) {
+      setError(undefined);
+      dialog?.showModal();
+    }
+    if (!open && dialog?.open) dialog.close();
+  }, [open]);
+
+  const generate = async (count: number) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await addDummyPeople(book, await shapesPromise, count);
+      onGenerated();
+    } catch (cause) {
+      setError(`The people could not be generated: ${String(cause)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="sheet sheet--small"
+      aria-labelledby="generate-title"
+      onClose={(event) => event.target === dialogRef.current && open && onClose()}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const count = Number(new FormData(event.currentTarget).get("count"));
+          void generate(count);
+        }}
+      >
+        <h2 id="generate-title" className="sheet__title">
+          Generate dummy data
+        </h2>
+        <p>
+          Adds made-up people to this folder, each in a file of their own, filled in from{" "}
+          <code>{SHAPE_FILE}</code>.
+        </p>
+        <label className="generate__field" htmlFor={countId}>
+          How many people
+        </label>
+        <input
+          id={countId}
+          name="count"
+          type="number"
+          className="tagger__input"
+          min={1}
+          max={1000}
+          defaultValue={10}
+          required
+          disabled={busy}
+        />
+        {error && (
+          <p className="notice notice--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="sheet__actions">
+          <button type="button" className="button" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={busy ? "button button--primary button--busy" : "button button--primary"}
+            disabled={busy}
+          >
+            {busy ? "Generating…" : "Generate"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+type ResetShapeDialogProps = {
+  book: AddressBook;
+  open: boolean;
+  onClose: () => void;
+  onReset: () => void;
+};
+
+// Asks first: putting the app's own shape back loses whatever was changed in the folder's.
+function ResetShapeDialog({ book, open, onClose, onReset }: ResetShapeDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  // A <dialog> is only modal when opened with showModal(), which has no declarative form.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && !dialog?.open) {
+      setError(undefined);
+      dialog?.showModal();
+    }
+    if (!open && dialog?.open) dialog.close();
+  }, [open]);
+
+  const reset = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await resetShape(book);
+      onReset();
+    } catch (cause) {
+      setError(`The shape could not be reset: ${String(cause)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="sheet sheet--small"
+      aria-labelledby="reset-shape-title"
+      onClose={(event) => event.target === dialogRef.current && open && onClose()}
+    >
+      <h2 id="reset-shape-title" className="sheet__title">
+        Reset the contact shape?
+      </h2>
+      <p>
+        <code>{SHAPE_FILE}</code> in this folder decides how every person is shown and edited. This
+        replaces it with the one this app comes with, so changes made to it are lost. The people
+        themselves stay as they are.
+      </p>
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="sheet__actions">
+        <button type="button" className="button" onClick={onClose} disabled={busy}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className={busy ? "button button--danger button--busy" : "button button--danger"}
+          onClick={() => void reset()}
+          disabled={busy}
+        >
+          {busy ? "Resetting…" : "Reset the shape"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+type BirthdaysProps = {
+  book: AddressBook;
+  shapesPromise: Promise<ContactShapes>;
+  // The list's own query: the calendar reads the people it found, rather than listing them again.
+  listPromise: Promise<ListResult>;
+  onOpen: (graph: string) => void;
+};
+
+// Read once per mount: the view is mounted again after every save (keyed by the revision). The
+// Suspense is inside, so waiting for the contacts keeps this one read rather than starting another.
+function Birthdays({ book, shapesPromise, listPromise, onOpen }: BirthdaysProps) {
+  const [contactsPromise] = useState(() =>
+    listPromise.then((list) =>
+      "error" in list ? Promise.reject(list.error) : readAllContacts(book, list.everyone),
+    ),
+  );
+  return (
+    <Suspense fallback={<Waiting>Reading the folder…</Waiting>}>
+      <BirthdayCalendar
+        shapesPromise={shapesPromise}
+        contactsPromise={contactsPromise}
+        onOpen={onOpen}
+      />
+    </Suspense>
+  );
+}
+
+function BirthdayCalendar({
+  shapesPromise,
+  contactsPromise,
+  onOpen,
+}: {
+  shapesPromise: Promise<ContactShapes>;
+  contactsPromise: Promise<AllContacts>;
+  onOpen: (graph: string) => void;
+}) {
+  const shapes = use(shapesPromise);
+  const { dataGraph, graphOfPerson } = use(contactsPromise);
+  if (shapes.nodeShapes.length === 0) return <MissingShape />;
+
+  return (
+    <div className="birthdays">
+      <ShaclRenderer
+        mode="calendar"
+        shapesGraph={shapes.shapesGraph}
+        nodeShapes={shapes.nodeShapes}
+        dataGraph={dataGraph}
+        enableInterfaceLanguageSwitcher={false}
+        calendarViews={["month"]}
+        // As tall as its box, which fills the page below the header (see .book--calendar).
+        calendarOptions={{ height: "100%" }}
+        // A person in the calendar opens in the list, rather than at their IRI (their file).
+        resolveLink={(href) => {
+          const graph = graphOfPerson.get(href);
+          return graph
+            ? {
+                onClick: (event) => {
+                  event.preventDefault();
+                  onOpen(graph.value);
+                },
+              }
+            : undefined;
+        }}
+      />
+    </div>
   );
 }
 
@@ -1108,19 +1614,46 @@ type EditDialogProps = {
 // The form is only there while the dialog is open: every opening starts from the folder as it is.
 function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // Whether the form holds changes that Save would save. A ref: nothing shows it.
+  const dirtyRef = useRef(false);
 
   // A <dialog> is only modal when opened with showModal(), which has no declarative form.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (editing && !dialog?.open) dialog?.showModal();
+    if (editing && !dialog?.open) {
+      dirtyRef.current = false;
+      dialog?.showModal();
+    }
     if (!editing && dialog?.open) dialog.close();
   }, [editing]);
+
+  // Closing with changes asks first. A value being typed is only in the form once its field is
+  // left, so the field is left first, and the answer waits until that change is counted.
+  const requestClose = async () => {
+    const active = document.activeElement;
+    const typing = active instanceof HTMLElement && dialogRef.current?.contains(active);
+    if (typing) active.blur();
+    await new Promise((resolve) => setTimeout(resolve));
+    if (dirtyRef.current && !confirm("Close without saving? Your changes will be lost.")) {
+      if (typing) active.focus();
+      return;
+    }
+    onClose();
+  };
 
   return (
     <dialog
       ref={dialogRef}
       className="sheet"
       aria-labelledby="sheet-title"
+      // Escape, and a click beside the sheet, close it - after asking, see requestClose.
+      closedby="any"
+      onCancel={(event) => {
+        // A second Escape right after one that asked can't be stopped: the browser closes then.
+        if (event.target !== dialogRef.current || !event.cancelable) return;
+        event.preventDefault();
+        void requestClose();
+      }}
       // The renderer's own dialogs are <dialog>s too, and their close events bubble up to here.
       onClose={(event) => event.target === dialogRef.current && editing && onClose()}
     >
@@ -1134,7 +1667,11 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
                   ? "New person"
                   : `Edit ${editing.name ?? "person"}`}
             </h2>
-            <button type="button" className="button button--quiet" onClick={onClose}>
+            <button
+              type="button"
+              className="button button--quiet"
+              onClick={() => void requestClose()}
+            >
               Cancel
             </button>
           </header>
@@ -1147,6 +1684,7 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
               shapesPromise={shapesPromise}
               editing={editing}
               onSaved={onSaved}
+              onDirtyChange={(dirty) => (dirtyRef.current = dirty)}
             />
           </ErrorBoundary>
         </>
@@ -1155,9 +1693,12 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
   );
 }
 
-type EditFormProps = Omit<EditDialogProps, "editing" | "onClose"> & { editing: Editing };
+type EditFormProps = Omit<EditDialogProps, "editing" | "onClose"> & {
+  editing: Editing;
+  onDirtyChange: (dirty: boolean) => void;
+};
 
-function EditForm({ book, shapesPromise, editing, onSaved }: EditFormProps) {
+function EditForm({ book, shapesPromise, editing, onSaved, onDirtyChange }: EditFormProps) {
   // Doesn't suspend itself, see Person.
   const [contactPromise] = useState(() =>
     editing.merge ? mergeContacts(book, editing.merge) : readContact(book, editing.graph),
@@ -1179,6 +1720,7 @@ function EditForm({ book, shapesPromise, editing, onSaved }: EditFormProps) {
         shapesPromise={shapesPromise}
         contactPromise={contactPromise}
         onSaved={onSaved}
+        onDirtyChange={onDirtyChange}
       />
     </Suspense>
   );
@@ -1190,6 +1732,7 @@ type EditFormFieldsProps = PersonViewProps & {
   isNew: boolean;
   merge?: NamedNode[];
   onSaved: (graph: NamedNode) => void;
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 function EditFormFields({
@@ -1200,6 +1743,7 @@ function EditFormFields({
   shapesPromise,
   contactPromise,
   onSaved,
+  onDirtyChange,
 }: EditFormFieldsProps) {
   const shapes = use(shapesPromise);
   const contact = use(contactPromise);
@@ -1217,6 +1761,7 @@ function EditFormFields({
         enableLogicalBranchSwitching={false}
         enableWidgetSwitching={false}
         enableInterfaceLanguageSwitcher={false}
+        onDirtyChange={onDirtyChange}
         onSubmit={async (result) => {
           setError(undefined);
           try {

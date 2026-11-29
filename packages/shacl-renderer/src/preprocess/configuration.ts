@@ -1,7 +1,7 @@
 import { RdfStore } from "rdf-stores";
 import type { Environment, RawEnvironment } from "@/environment.ts";
 
-const MODES = ["edit", "view", "facet", "report"] as const;
+const MODES = ["edit", "view", "facet", "report", "table", "calendar"] as const;
 const LANGUAGE_MODES = ["switcher", "individual"] as const;
 const BCP47_PATTERN = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
 
@@ -37,7 +37,12 @@ export const assertValidEnvironment = (environment: RawEnvironment): Environment
       errors.push("validationReport must resolve to an RdfStore in report mode");
     }
   } else if (environment.mode !== "facet") {
-    if (!hasTermType(environment.focusNode, "NamedNode", "BlankNode")) {
+    // Table and calendar mode list the targets of nodeShapes, so they need those but no focus node.
+    if (
+      environment.mode !== "table" &&
+      environment.mode !== "calendar" &&
+      !hasTermType(environment.focusNode, "NamedNode", "BlankNode")
+    ) {
       errors.push(
         `focusNode must be a NamedNode or BlankNode, got ${JSON.stringify(environment.focusNode)}`,
       );

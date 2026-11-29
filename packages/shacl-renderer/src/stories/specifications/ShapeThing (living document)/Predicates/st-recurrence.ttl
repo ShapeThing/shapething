@@ -1,0 +1,28 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# st:recurrence st:Yearly on the st:StartDateRole property: the date repeats every year on its day
+# and month - birthday mode. With a year the calendar shows how many years it is since the date; an
+# xsd:gMonthDay has no year. 29 February shows on 28 February in a year without that day.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en, "Naam"@nl ;
+        shui:propertyRole shui:LabelRole ;
+    ] , [
+        sh:path schema:birthDate ;
+        sh:name "Birthday"@en, "Verjaardag"@nl ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:gMonthDay ] ) ;
+        shui:propertyRole st:StartDateRole ;
+        st:recurrence st:Yearly ;
+    ] .
+
+ex:jaap a schema:Person ; schema:name "Jaap Kok" ; schema:birthDate "1972-02-11"^^xsd:date .
+ex:sanne a schema:Person ; schema:name "Sanne Schippers" ; schema:birthDate "--02-19"^^xsd:gMonthDay .
+ex:lotte a schema:Person ; schema:name "Lotte Brink" ; schema:birthDate "2004-02-29"^^xsd:date .
