@@ -12,7 +12,8 @@ import type {
 import EventEmitter from "events";
 import Hex from "hex-encoding";
 import { del, get, set } from "idb-keyval";
-import { Parser, Store, type OTerm } from "n3";
+import { Parser } from "n3";
+import { RdfStore } from "rdf-stores";
 /** @ts-expect-error readable-stream ships no type declarations */
 import { Readable } from "readable-stream";
 import { getAllFilesFromDirectory } from "./helpers/getAllFilesFromDirectory.ts";
@@ -29,11 +30,6 @@ type QuadTermName = "subject" | "predicate" | "object" | "graph";
  */
 const isListingGraphs = (termNames: QuadTermName[], filters: (Term | undefined)[]) =>
   termNames.length === 1 && termNames[0] === "graph" && !filters[0] && !filters[1] && !filters[2];
-
-const termToKey = (term: Term): string =>
-  term.termType === "Literal"
-    ? `${term.termType}:${term.value}@${term.language}^${term.datatype.value}`
-    : `${term.termType}:${term.value}`;
 
 /**
  * Only keeps the prefixes whose namespace is used by one of the IRIs in the quads,
@@ -74,6 +70,19 @@ const safeDecodeURI = (value: string) => {
 // Never holds graphs and walking them is slow, a git repository has thousands of objects.
 const SKIPPED_DIRECTORIES = [".git", "node_modules"];
 
+// The IRI a hex file name holds, when it holds one: an absolute IRI, with a scheme and without
+// what an IRI can't have. Undefined for a name that only looks like hex.
+const decodeHexIri = (filename: string): string | undefined => {
+  if (!Hex.is(filename)) return undefined;
+  let decoded: string;
+  try {
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(Hex.decode(filename));
+  } catch {
+    return undefined;
+  }
+  return /^[a-z][a-z0-9+.-]*:[^\s<>"{}|\\^`\u0000-\u001f]+$/i.test(decoded) ? decoded : undefined;
+};
+
 // Settings of a folder, kept in the folder itself so they travel with it (and with its git repository).
 export const CONFIG_FILE = ".config";
 
@@ -97,7 +106,9 @@ export class LocalStore implements Source, RdfJsStore {
   // The base IRI given to the store, and the one from the folder's .config which wins over it.
   #defaultBaseUri: URL;
   #configuredBaseUri?: URL;
-  #cache: Store = new Store();
+  #cache: RdfStore = RdfStore.createDefault();
+  // The graphs that have been parsed into the cache, a file without quads is cached too.
+  #cachedGraphs: Set<string> = new Set();
   #inFlightCachePromises: Map<string, Promise<void>> = new Map();
   // Walking the folder is slow and Comunica asks for all graphs for every pattern without a graph.
   // Cleared whenever this store adds or removes a file, changes made outside of it are not seen.
@@ -296,7 +307,8 @@ export class LocalStore implements Source, RdfJsStore {
    * The graphs are named after the base IRI, so what was read under the previous one is forgotten.
    */
   #baseUriChanged() {
-    this.#cache = new Store();
+    this.#cache = RdfStore.createDefault();
+    this.#cachedGraphs.clear();
     this.#inFlightCachePromises.clear();
     this.#forgetGraphs();
   }
@@ -311,28 +323,22 @@ export class LocalStore implements Source, RdfJsStore {
     graph?: Term | null,
   ): EventEmitter {
     const eventEmitter = new EventEmitter();
-    let graphIterations = 0;
-    let graphIterationsEnded = 0;
 
     (async () => {
-      const graphIterator = graph ? ([graph] as [NamedNode]) : this.getNamedGraphs();
-
-      for await (const graph of graphIterator) {
-        graphIterations++;
-        /** @ts-expect-error the typings are off */
-        this.#cache.removeMatches(subject, predicate, object, graph);
-        const matches = this.match(subject, predicate, object, graph);
-        const deletions: Quad[] = [];
-
-        matches.on("data", (quad) => deletions.push(quad));
-        matches.on("end", () => {
-          this.updateGraph(graph, { deletions });
-
-          graphIterationsEnded++;
-          if (graphIterations === graphIterationsEnded) {
-            eventEmitter.emit("end");
-          }
-        });
+      try {
+        for await (const namedGraph of this.getNamedGraphs(
+          graph ? [graph as NamedNode] : undefined,
+        )) {
+          // The readable-stream from match is async iterable, the RDF/JS Stream type just does not say so.
+          const matches = this.match(subject, predicate, object, namedGraph);
+          const deletions: Quad[] = [];
+          for await (const quad of matches as unknown as AsyncIterable<Quad>) deletions.push(quad);
+          // Writing the graph also clears it from the cache.
+          if (deletions.length) await this.updateGraph(namedGraph, { deletions });
+        }
+        eventEmitter.emit("end");
+      } catch (error) {
+        eventEmitter.emit("error", error);
       }
     })();
 
@@ -345,15 +351,15 @@ export class LocalStore implements Source, RdfJsStore {
   deleteGraph(graph: string | Quad_Graph): EventEmitter {
     const eventEmitter = new EventEmitter();
     const graphTerm = (typeof graph === "string" ? factory.namedNode(graph) : graph) as NamedNode;
-    this.#cache.deleteGraph(graph);
+    this.#uncacheGraph(graphTerm);
     this.#forgetGraphs();
     this.#graphToFileHandle(graphTerm)
       .then(async (fileHandle) => {
         /** @ts-expect-error Somehow the typings are off. Chrome really has this method */
         await fileHandle?.remove();
-        // Listing may have started while the file was still there.
+        // Listing or reading may have started while the file was still there.
         this.#forgetGraphs();
-        this.#inFlightCachePromises.delete(graphTerm.value);
+        this.#uncacheGraph(graphTerm);
         eventEmitter.emit("end");
       })
       .catch((error) => eventEmitter.emit("error", error));
@@ -444,12 +450,12 @@ export class LocalStore implements Source, RdfJsStore {
     /** @ts-expect-error an internal property of the parser */
     const filePrefixes: Record<string, string> = parser._prefixes;
 
-    const existingQuads = new Store(quads);
-    const quadsToDelete = new Store(update.deletions?.map(toTriple));
-    const quadsToAdd = new Store(update.insertions?.map(toTriple));
+    const mutatedQuads = RdfStore.createDefault();
+    mutatedQuads.addQuads(quads);
+    for (const quad of update.deletions ?? []) mutatedQuads.removeQuad(toTriple(quad));
+    for (const quad of update.insertions ?? []) mutatedQuads.addQuad(toTriple(quad));
 
-    const mutatedQuads = existingQuads.difference(quadsToDelete).union(quadsToAdd);
-    return this.#writeGraph(graph, fileHandle, [...mutatedQuads], {
+    return this.#writeGraph(graph, fileHandle, mutatedQuads.getQuads(), {
       ...filePrefixes,
       ...update.prefixes,
     });
@@ -517,8 +523,7 @@ export class LocalStore implements Source, RdfJsStore {
     await writable.close();
 
     // Clear the cache so fresh data wil be fetched, the file may also be new.
-    this.#cache.deleteGraph(graph);
-    this.#inFlightCachePromises.delete(graph.value);
+    this.#uncacheGraph(graph);
     this.#forgetGraphs();
   }
 
@@ -531,14 +536,35 @@ export class LocalStore implements Source, RdfJsStore {
     object?: Term | null,
     graph?: Term | null,
   ): number {
-    if (graph && this.#graphIsCached(graph as NamedNode | DefaultGraph))
-      return this.#cache.countQuads(subject as OTerm, predicate as OTerm, object as OTerm, graph);
-    return 1;
+    if (graph) {
+      return this.#graphIsCached(graph as NamedNode | DefaultGraph)
+        ? this.#cache.countQuads(subject, predicate, object, graph)
+        : 1;
+    }
+    // Over all graphs. Comunica orders its joins by these counts: answering 1 for everything makes
+    // it join pattern by pattern, which costs the square of the number of files. Exact once every
+    // file is parsed, before that extrapolated from the ones that are.
+    const graphs = this.#graphsWithFileHandlesRead;
+    if (!graphs || this.#cachedGraphs.size === 0) return 1;
+    const count = this.#cache.countQuads(subject, predicate, object, null);
+    if (this.#allGraphsCached(graphs)) return count;
+    return Math.max(1, Math.round((count * graphs.length) / this.#cachedGraphs.size));
+  }
+
+  // Whether every file is parsed, remembered until a file is listed or parsed.
+  #allCached?: { graphs: unknown; cachedCount: number; result: boolean };
+  #allGraphsCached(graphs: [NamedNode | DefaultGraph, FileSystemFileHandle][]) {
+    const cachedCount = this.#cachedGraphs.size;
+    if (this.#allCached?.graphs !== graphs || this.#allCached.cachedCount !== cachedCount) {
+      const result = graphs.every(([graph]) => this.#cachedGraphs.has(graph.value));
+      this.#allCached = { graphs, cachedCount, result };
+    }
+    return this.#allCached.result;
   }
 
   /**
    * The main function for local store for reading.
-   * When a match is done we decide which graphs we need to cache and parse them and put them in the N3 store.
+   * When a match is done we decide which graphs we need to cache and parse them and put them in the RdfStore.
    */
   match(
     subject?: Term | null,
@@ -549,68 +575,52 @@ export class LocalStore implements Source, RdfJsStore {
     if (!this.#directoryHandle) throw new Error(`Local store not mounted`);
     const stream = new Readable({ objectMode: true });
     let isReading = false;
-    let hasEnded = false;
-    let startedAllStreams = false;
 
     stream._read = async () => {
-      if (isReading || hasEnded) return;
+      if (isReading) return;
       isReading = true;
 
       try {
-        const graphIterator = this.getNamedGraphs(graph ? [graph as NamedNode] : undefined);
-
-        let graphIterations = 0;
-        let graphIterationsEnded = 0;
-
-        for await (const graph of graphIterator) {
-          if (hasEnded) return;
-          graphIterations++;
-          if (!this.#graphIsCached(graph)) await this.#cacheGraph(graph);
-          const graphStream = this.#cache.match(
-            /** @ts-expect-error the N3 Store#match typings don't accept nullable term filters here */
-            subject,
-            predicate,
-            object,
-            graph,
-          );
-
-          graphStream.on("data", (quad: Quad) => {
-            if (stream.destroyed || hasEnded) return;
+        // Every file parsed: one lookup in the cache, rather than one per file.
+        const graphs = this.#graphsWithFileHandlesRead;
+        if (!graph && graphs && this.#allGraphsCached(graphs)) {
+          for (const quad of this.#cache.readQuads(subject, predicate, object, null)) {
+            if (stream.destroyed) return;
             stream.push(quad);
-          });
-
-          graphStream.on("end", () => {
-            graphIterationsEnded++;
-            if (graphIterations === graphIterationsEnded && !hasEnded && startedAllStreams) {
-              hasEnded = true;
-              stream.push(null);
-            }
-          });
-        }
-
-        startedAllStreams = true;
-
-        if (!hasEnded && startedAllStreams && graphIterations === graphIterationsEnded) {
-          hasEnded = true;
+          }
           stream.push(null);
+          return;
         }
+        for await (const namedGraph of this.getNamedGraphs(
+          graph ? [graph as NamedNode] : undefined,
+        )) {
+          if (stream.destroyed) return;
+          if (!this.#graphIsCached(namedGraph)) await this.#cacheGraph(namedGraph);
+          for (const quad of this.#cache.readQuads(subject, predicate, object, namedGraph)) {
+            stream.push(quad);
+          }
+        }
+        stream.push(null);
       } catch (error) {
-        if (!hasEnded) {
-          hasEnded = true;
-          stream.destroy(error as Error);
-        }
+        stream.destroy(error as Error);
       }
     };
 
     return stream;
   }
 
-  /**
-   * Check in the N3 store if the graph is cached.
-   */
   #graphIsCached(graph: NamedNode | DefaultGraph) {
-    /** @ts-expect-error we are using N3s internal API */
-    return this.#cache._graphs[this.#cache._termToNumericId(graph)] !== undefined;
+    return this.#cachedGraphs.has(graph.value);
+  }
+
+  /**
+   * Removes a graph from the cache right away, RdfStore#deleteGraph would do so asynchronously
+   * and could then remove quads of the graph read again in the meantime.
+   */
+  #uncacheGraph(graph: NamedNode | DefaultGraph) {
+    for (const quad of this.#cache.getQuads(null, null, null, graph)) this.#cache.removeQuad(quad);
+    this.#cachedGraphs.delete(graph.value);
+    this.#inFlightCachePromises.delete(graph.value);
   }
 
   /**
@@ -630,7 +640,7 @@ export class LocalStore implements Source, RdfJsStore {
   }
 
   /**
-   * The actual function that parses a file on disk and puts it into the N3 store.
+   * The actual function that parses a file on disk and puts it into the RdfStore.
    */
   async #parseAndStoreGraph(graph: NamedNode | DefaultGraph, fileHandle: FileSystemFileHandle) {
     try {
@@ -644,6 +654,7 @@ export class LocalStore implements Source, RdfJsStore {
       this.#cache.addQuads(
         quads.map((quad) => factory.quad(quad.subject, quad.predicate, quad.object, graph)),
       );
+      this.#cachedGraphs.add(graph.value);
     } catch (error) {
       throw new Error(
         `Error while parsing graph ${graph.value}:` +
@@ -741,10 +752,10 @@ export class LocalStore implements Source, RdfJsStore {
   /**
    * Returns the number of distinct combinations of the given terms.
    * Comunica asks for this synchronously, so it is exact for listing the graphs once the folder has been read
-   * and otherwise an estimate based on the files parsed so far.
+   * and otherwise counted over the files parsed so far.
    */
   countDistinctTerms(termNames: QuadTermName[], filters: (Term | undefined)[] = []): number {
-    const [subject, predicate, object, graph] = filters;
+    const graph = filters[3];
 
     if (isListingGraphs(termNames, filters)) {
       if (graph) return 1;
@@ -755,7 +766,7 @@ export class LocalStore implements Source, RdfJsStore {
       }
     }
 
-    return Math.max(this.#cache.countQuads(subject, predicate, object, graph), 1);
+    return Math.max(this.#cache.countDistinctTerms(termNames, filters), 1);
   }
 
   async *#distinctTerms(
@@ -773,15 +784,19 @@ export class LocalStore implements Source, RdfJsStore {
       return;
     }
 
-    const seen = new Set<string>();
-    // The readable-stream from match is async iterable, the RDF/JS Stream type just does not say so.
-    const quads = this.match(subject, predicate, object, graph) as unknown as AsyncIterable<Quad>;
-    for await (const quad of quads) {
-      if (termNames.includes("graph") && quad.graph.termType === "DefaultGraph") continue;
-      const terms = termNames.map((termName) => quad[termName]);
-      const key = terms.map(termToKey).join(" ");
-      if (seen.has(key)) continue;
-      seen.add(key);
+    // Every graph the pattern can be in is parsed, after which the cache's indexes answer.
+    for await (const namedGraph of this.getNamedGraphs(graph ? [graph as NamedNode] : undefined)) {
+      if (!this.#graphIsCached(namedGraph)) await this.#cacheGraph(namedGraph);
+    }
+
+    const graphIndex = termNames.indexOf("graph");
+    for (const terms of this.#cache.readDistinctTerms(termNames, [
+      subject,
+      predicate,
+      object,
+      graph,
+    ])) {
+      if (graphIndex !== -1 && terms[graphIndex].termType === "DefaultGraph") continue;
       yield terms;
     }
   }
@@ -800,12 +815,13 @@ export class LocalStore implements Source, RdfJsStore {
     if (path.replace(/^\.\//, "") === "default-graph.ttl") return factory.defaultGraph();
 
     /**
-     * A graph that is not starting with our base name.
+     * A graph that is not starting with our base name: its IRI hex-encoded, in the folder itself
+     * (see #graphToFileHandle). A name that only looks like hex, such as "2024" or "cafe", decodes
+     * to no IRI and is a relative graph like any other.
      */
-    if (Hex.is(filename)) {
-      const decoded = Hex.decodeStr(filename);
-      return factory.namedNode(decoded);
-    }
+    const inFolderItself = parts.length === 1 && parts[0] === ".";
+    const hexIri = inFolderItself ? decodeHexIri(filename) : undefined;
+    if (hexIri) return factory.namedNode(hexIri);
 
     /**
      * Relative named graphs

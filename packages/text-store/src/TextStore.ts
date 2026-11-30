@@ -3,7 +3,7 @@ import type { NamespaceBuilder } from "@rdfjs/namespace";
 import type * as RDF from "@rdfjs/types";
 import { Index } from "flexsearch";
 import type { IndexOptions } from "flexsearch";
-import { Store } from "n3";
+import { RdfStore } from "rdf-stores";
 /** @ts-expect-error readable-stream ships no type declarations */
 import { Readable } from "readable-stream";
 
@@ -15,7 +15,7 @@ export const defaultSearchTerm: RDF.NamedNode = tsst("search");
 
 type TextStoreOptions = {
   /**
-   * The store to wrap, for example an N3 Store or a LocalStore. Defaults to an empty N3 Store.
+   * The store to wrap, for example an RdfStore or a LocalStore. Defaults to an empty RdfStore.
    */
   store?: RDF.Source;
   indexOptions?: IndexOptions;
@@ -33,6 +33,20 @@ const streamToArray = <T>(stream: RDF.Stream<T & RDF.Quad>): Promise<RDF.Quad[]>
 const literalKey = (literal: RDF.Literal) =>
   `${literal.value}\u0000${literal.language}\u0000${literal.datatype.value}`;
 
+const termKey = (term: RDF.Term): string =>
+  term.termType === "Literal"
+    ? `Literal\u0000${literalKey(term)}`
+    : `${term.termType}\u0000${term.value}`;
+
+type QuadTermName = "subject" | "predicate" | "object" | "graph";
+
+/**
+ * A stream of term combinations, Comunica accepts any stream or async iterator.
+ */
+type TermsStream =
+  | AsyncIterable<RDF.Term[]>
+  | { on: (event: string, listener: (...args: never[]) => void) => unknown };
+
 type QuadPattern = [
   subject?: RDF.Term | null,
   predicate?: RDF.Term | null,
@@ -41,12 +55,18 @@ type QuadPattern = [
 ];
 
 /**
- * Optional capabilities of the wrapped store, such as the N3 Store has.
+ * Optional capabilities of the wrapped store, such as an RdfStore or a LocalStore has.
  */
 type StoreCapabilities = {
-  add?: (quad: RDF.Quad) => unknown;
-  delete?: (quad: RDF.Quad) => unknown;
+  addQuad?: (quad: RDF.Quad) => unknown;
+  removeQuad?: (quad: RDF.Quad) => unknown;
   countQuads?: (...pattern: QuadPattern) => number;
+  features?: { indexDistinctTerms?: boolean };
+  countDistinctTerms?: (termNames: QuadTermName[], filters?: (RDF.Term | undefined)[]) => number;
+  matchDistinctTerms?: (
+    termNames: QuadTermName[],
+    filters?: (RDF.Term | undefined)[],
+  ) => TermsStream;
 };
 
 /**
@@ -64,8 +84,7 @@ export class TextStore implements RDF.Source {
   #indexing?: Promise<void>;
 
   constructor(options: TextStoreOptions = {}) {
-    // The N3 typings are stricter than RDF/JS, but the N3 Store is a valid RDF/JS store.
-    this.#store = options.store ?? (new Store() as unknown as RDF.Source & StoreCapabilities);
+    this.#store = options.store ?? RdfStore.createDefault();
     this.#searchTerm = options.searchTerm ?? defaultSearchTerm;
     this.#indexOptions = { tokenize: "full", ...options.indexOptions };
     this.#resetIndex();
@@ -87,9 +106,9 @@ export class TextStore implements RDF.Source {
   /**
    * Adds a quad to the wrapped store, only possible when the wrapped store supports it.
    */
-  add(quad: RDF.Quad): this {
-    if (!this.#store.add) throw new Error("The wrapped store does not support adding quads");
-    this.#store.add(quad);
+  addQuad(quad: RDF.Quad): this {
+    if (!this.#store.addQuad) throw new Error("The wrapped store does not support adding quads");
+    this.#store.addQuad(quad);
     this.#indexLiteral(quad.object);
     return this;
   }
@@ -97,9 +116,10 @@ export class TextStore implements RDF.Source {
   /**
    * Deletes a quad from the wrapped store, only possible when the wrapped store supports it.
    */
-  delete(quad: RDF.Quad): this {
-    if (!this.#store.delete) throw new Error("The wrapped store does not support deleting quads");
-    this.#store.delete(quad);
+  removeQuad(quad: RDF.Quad): this {
+    if (!this.#store.removeQuad)
+      throw new Error("The wrapped store does not support removing quads");
+    this.#store.removeQuad(quad);
     // Without countQuads we can not tell if the literal is still used, keeping it in the index is harmless.
     if (
       quad.object.termType === "Literal" &&
@@ -122,6 +142,58 @@ export class TextStore implements RDF.Source {
     return this.#store.countQuads?.(...pattern) ?? 1;
   }
 
+  /**
+   * Tells Comunica that SELECT DISTINCT queries over one pattern can be answered by the wrapped store,
+   * such as LocalStore listing its graphs from the file names. Only when the wrapped store can.
+   */
+  get features(): { indexDistinctTerms: boolean } {
+    return {
+      indexDistinctTerms: Boolean(
+        this.#store.features?.indexDistinctTerms && this.#store.matchDistinctTerms,
+      ),
+    };
+  }
+
+  countDistinctTerms(termNames: QuadTermName[], filters: (RDF.Term | undefined)[] = []): number {
+    if (this.#isSearch(filters[1], filters[2])) return this.#literals.size || 1;
+    return this.#store.countDistinctTerms?.(termNames, filters) ?? 1;
+  }
+
+  /**
+   * Forwarded to the wrapped store, a search is answered from the text index.
+   */
+  matchDistinctTerms(
+    termNames: QuadTermName[],
+    filters: (RDF.Term | undefined)[] = [],
+  ): TermsStream {
+    if (!this.#isSearch(filters[1], filters[2]) && this.#store.matchDistinctTerms)
+      return this.#store.matchDistinctTerms(termNames, filters);
+
+    const stream = new Readable({ objectMode: true, read() {} });
+    (async () => {
+      try {
+        const [subject, predicate, object, graph] = filters;
+        const quads = await streamToArray(this.match(subject, predicate, object, graph));
+        const seen = new Set<string>();
+        for (const quad of quads) {
+          const terms = termNames.map((termName) => quad[termName]);
+          const key = terms.map(termKey).join(" ");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          stream.push(terms);
+        }
+        stream.push(null);
+      } catch (error) {
+        stream.destroy(error);
+      }
+    })();
+    return stream;
+  }
+
+  #isSearch(predicate?: RDF.Term | null, object?: RDF.Term | null) {
+    return Boolean(predicate?.equals(this.#searchTerm) && object?.value);
+  }
+
   match(
     subject?: RDF.Term | null,
     predicate?: RDF.Term | null,
@@ -138,7 +210,10 @@ export class TextStore implements RDF.Source {
         if (!this.#indexing) await this.reindex();
         await this.#indexing;
 
-        const literalIds = this.#textIndex.search(search) as number[];
+        // Every match: FlexSearch stops at 100 by default.
+        const literalIds = this.#textIndex.search(search, {
+          limit: Math.max(1, this.#literals.size),
+        }) as number[];
         for (const literalId of literalIds) {
           const literal = this.#literals.get(literalId);
           if (!literal) continue;

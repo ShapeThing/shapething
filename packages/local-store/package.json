@@ -36,6 +36,7 @@
     "hex-encoding": "^2.0.3",
     "idb-keyval": "^6.3.0",
     "n3": "^2.13.12",
+    "rdf-stores": "^2.10.3",
     "readable-stream": "^4.8.0"
   },
   "devDependencies": {

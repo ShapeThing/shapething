@@ -934,6 +934,9 @@ importers:
       n3:
         specifier: ^2.13.12
         version: 2.13.12
+      rdf-stores:
+        specifier: ^2.10.3
+        version: 2.10.3
       readable-stream:
         specifier: ^4.8.0
         version: 4.8.0
@@ -1361,9 +1364,9 @@ importers:
       flexsearch:
         specifier: ^0.8.212
         version: 0.8.212
-      n3:
-        specifier: ^2.13.12
-        version: 2.13.12
+      rdf-stores:
+        specifier: ^2.10.3
+        version: 2.10.3
       readable-stream:
         specifier: ^4.8.0
         version: 4.8.0
@@ -1374,9 +1377,6 @@ importers:
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
-      '@types/n3':
-        specifier: ^1.26.6
-        version: 1.26.6
       '@types/rdfjs__data-model':
         specifier: ^2.0.9
         version: 2.0.9

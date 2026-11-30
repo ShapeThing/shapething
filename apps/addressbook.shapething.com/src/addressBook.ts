@@ -4,6 +4,7 @@ import { rdf, sh } from "@shapething/shacl-renderer";
 import { TextStore } from "@shapething/textstore";
 import { DataFactory } from "rdf-data-factory";
 import { RdfStore } from "rdf-stores";
+import contactStyle from "./addressbook.shapething.com.css?raw";
 import contactShape from "./addressbook.shapething.com.ttl?raw";
 import { tagKey, type ContactListItem } from "./contacts.ts";
 import { fileNameFor, freeFileName } from "./fileName.ts";
@@ -16,12 +17,15 @@ export const PERSON = factory.namedNode(`${SCHEMA}Person`);
 // A person's tags, see addressbook.shapething.com.ttl.
 const KEYWORDS = factory.namedNode(`${SCHEMA}keywords`);
 
-// The shape every contact is shown and edited through. Written into the folder when it has none
-// yet, and never after that: from then on the file belongs to the folder's owner. In a folder of
-// its own, apart from the people, and not hidden: it is there to be edited.
-const SHAPES_FOLDER = "shapes";
+// The shape every contact is shown and edited through, and the styles they are shown with. Each is
+// written into the folder when it has none yet, and never after that: from then on the file belongs
+// to the folder's owner. In a folder of their own, apart from the people, and not hidden: they are
+// there to be edited.
+const APP_FOLDER = "app";
 const SHAPE_FILE_NAME = "addressbook.shapething.com.ttl";
-export const SHAPE_FILE = `${SHAPES_FOLDER}/${SHAPE_FILE_NAME}`;
+const STYLE_FILE_NAME = "addressbook.shapething.com.css";
+export const SHAPE_FILE = `${APP_FOLDER}/${SHAPE_FILE_NAME}`;
+export const STYLE_FILE = `${APP_FOLDER}/${STYLE_FILE_NAME}`;
 // Where new contacts go, one file each.
 const CONTACTS_FOLDER = "contacts";
 
@@ -69,19 +73,37 @@ export async function openAddressBook(
   return { name: handle.name, store, search: new TextStore({ store }) };
 }
 
-// Written as text, so the explanation at the top of the file stays in it.
+// The shape and the styles, each written when the folder has none yet.
 async function addContactShape(handle: FileSystemDirectoryHandle) {
-  const shapes = await handle.getDirectoryHandle(SHAPES_FOLDER, { create: true });
+  const app = await handle.getDirectoryHandle(APP_FOLDER, { create: true });
+  await addFile(app, SHAPE_FILE_NAME, contactShape);
+  await addFile(app, STYLE_FILE_NAME, contactStyle);
+}
+
+// Written as text, so the explanation at the top of the file stays in it.
+async function addFile(folder: FileSystemDirectoryHandle, name: string, contents: string) {
   try {
-    await shapes.getFileHandle(SHAPE_FILE_NAME);
+    await folder.getFileHandle(name);
     return;
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
   }
-  const file = await shapes.getFileHandle(SHAPE_FILE_NAME, { create: true });
+  const file = await folder.getFileHandle(name, { create: true });
   const writable = await file.createWritable();
-  await writable.write(contactShape);
+  await writable.write(contents);
   await writable.close();
+}
+
+/** The folder's styles for contacts, as text: none when its owner deleted the file. */
+export async function readStyle(book: AddressBook): Promise<string> {
+  try {
+    const app = await book.store.getDirectoryHandle()!.getDirectoryHandle(APP_FOLDER);
+    const file = await app.getFileHandle(STYLE_FILE_NAME);
+    return await (await file.getFile()).text();
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") return "";
+    throw error;
+  }
 }
 
 /**
@@ -158,14 +180,18 @@ async function readGraph({ store }: AddressBook, graph: NamedNode): Promise<RdfS
 
 export type ContactShapes = {
   shapesGraph: RdfStore;
-  // The node shapes a contact is shown and edited through: <#Contact>, and any other shape that
-  // targets schema:Person but the teaser.
+  // The node shapes a contact is shown through: <#Contact>, and any other shape that targets
+  // schema:Person but the form and the teaser.
   nodeShapes: Quad_Subject[];
+  // The node shapes a contact is edited through: <#ContactForm>, and the same others.
+  formShapes: Quad_Subject[];
   // <#ContactTeaser>: the shape the list shows every contact through.
   teaserShapes: Quad_Subject[];
 };
 
-// The teaser is told from the other shapes by its name, as they target the same class.
+// The shapes are told apart by their names, as they target the same class.
+const isContact = (shape: Quad_Subject) => shape.value.endsWith("#Contact");
+const isForm = (shape: Quad_Subject) => shape.value.endsWith("#ContactForm");
 const isTeaser = (shape: Quad_Subject) => shape.value.endsWith("#ContactTeaser");
 
 /**
@@ -179,7 +205,8 @@ export async function readShapes(book: AddressBook): Promise<ContactShapes> {
     .map((quad) => quad.subject);
   return {
     shapesGraph,
-    nodeShapes: personShapes.filter((shape) => !isTeaser(shape)),
+    nodeShapes: personShapes.filter((shape) => !isForm(shape) && !isTeaser(shape)),
+    formShapes: personShapes.filter((shape) => !isContact(shape) && !isTeaser(shape)),
     teaserShapes: personShapes.filter(isTeaser),
   };
 }
