@@ -1,0 +1,87 @@
+.st-list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  font-family: var(--st-font-family);
+  color: var(--st-color-text);
+}
+
+.st-list-mode__empty {
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}
+
+.st-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-list__item {
+  border-bottom: 1px solid var(--st-color-border);
+}
+
+.st-list__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+  min-height: 3rem;
+}
+
+/* Shift-click picks a range: no text selected along with it. */
+.st-list__row--pick {
+  user-select: none;
+}
+
+.st-list__check {
+  flex: none;
+  margin: 0;
+}
+
+/* The whole row opens the item: the button lies over it. What the shape shows in the row that is
+   interactive itself (a link) lies over the button, so it still works on its own. */
+.st-list__open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.st-list__open:focus-visible {
+  outline: 2px solid var(--st-color-focus, currentColor);
+  outline-offset: -2px;
+}
+
+.st-list__teaser {
+  flex: 1;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.st-list__teaser :is(a, button, input, select, textarea, summary, [tabindex]) {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+/* An open item's actions, at the end of its row: over the row's button, so they get the clicks. */
+.st-list__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--size-1);
+}
+
+.st-list__item--open > .st-list__row {
+  font-weight: var(--font-weight-7);
+}
+
+.st-list__content {
+  padding-block: var(--size-2) var(--size-4);
+}

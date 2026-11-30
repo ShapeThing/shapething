@@ -19,3 +19,9 @@ shui:numberFieldEditorScore10
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeNumericConstraint ;
 .
+
+shui:numberFieldEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:NumberFieldEditor ;
+    shui:dataGraphShape shui:isNumericLiteral ;
+.

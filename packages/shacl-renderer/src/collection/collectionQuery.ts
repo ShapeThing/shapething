@@ -86,6 +86,18 @@ OPTIONAL { ?o ?p2 ?o2 . FILTER(isLiteral(?o2) || isBlank(?o) || ?p2 = rdf:type) 
 }
 
 /**
+ * The whole collection, as ?this bindings, in no order: list mode sorts it itself, by text that
+ * SPARQL can't compare the way a reader expects (see modes/list).
+ */
+export function collectionResourcesQuery({ targets, filter }: FacetPatterns): string {
+  return `${queryPrefixes}
+SELECT DISTINCT ?this WHERE {
+${targets}
+${filter}
+}`;
+}
+
+/**
  * One page of the collection, as ?this bindings (facetQueries.ts's parseInstances reads them).
  * Always fully ordered - by ?this alone, or by the sort path first - so consecutive pages never
  * overlap or skip a resource. A multi-valued sort path sorts by its smallest value ascending and

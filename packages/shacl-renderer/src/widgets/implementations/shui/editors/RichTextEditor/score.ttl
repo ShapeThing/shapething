@@ -19,3 +19,9 @@ shui:richTextEditorScore10
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeHTMLConstraint ;
 .
+
+shui:richTextEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:RichTextEditor ;
+    shui:dataGraphShape shui:isHTML ;
+.

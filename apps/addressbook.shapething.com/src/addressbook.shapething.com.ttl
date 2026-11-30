@@ -4,11 +4,9 @@
 # the address book never overwrites it. Every contact is shown and edited through this shape, so
 # adding a property shape here adds a field to every contact. Reopen the folder to see a change.
 #
-# A contact is a schema:Person, in a file of its own in contacts/. The list shows it by the property
-# roles below: its name is the values of the properties with shui:LabelRole, by their sh:order, and
-# the values of the properties with shui:ClassificationRole are shown beside it. Only a plain
-# predicate as sh:path is followed there. The list is sorted by last name, then first name
-# (schema:familyName, schema:givenName).
+# A contact is a schema:Person, in a file of its own in contacts/. It is shown, opened and edited
+# through <#Contact>; the list shows every contact through <#ContactTeaser>, at the end of this file:
+# a row of a few of its values. Other shapes targeting schema:Person are shown along with <#Contact>.
 # Importing a vCard file (.vcf) fills the properties below; see the comment on each for the vCard
 # field it comes from.
 #
@@ -29,7 +27,7 @@
   sh:targetClass schema:Person ;
   sh:property
     <#honorificPrefix>, <#givenName>, <#additionalName>, <#familyName>,
-    <#honorificSuffix>, <#alternateName>,
+    <#honorificSuffix>, <#alternateName>, <#image>,
     <#email>, <#telephone>, <#faxNumber>, <#url>,
     <#address>,
     <#worksFor>, <#jobTitle>,
@@ -50,7 +48,7 @@
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:group <#nameGroup> ;
-  sh:order 2 .
+  sh:order 1 .
 
 <#givenName>
   a sh:PropertyShape ;
@@ -64,7 +62,7 @@
   sh:minCount 1 ;
   sh:maxCount 1 ;
   sh:group <#nameGroup> ;
-  sh:order 3 .
+  sh:order 2 .
 
 <#additionalName>
   a sh:PropertyShape ;
@@ -74,7 +72,7 @@
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:group <#nameGroup> ;
-  sh:order 4 .
+  sh:order 3 .
 
 <#familyName>
   a sh:PropertyShape ;
@@ -85,7 +83,7 @@
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:group <#nameGroup> ;
-  sh:order 5 .
+  sh:order 4 .
 
 <#honorificSuffix>
   a sh:PropertyShape ;
@@ -95,7 +93,7 @@
   sh:datatype xsd:string ;
   sh:maxCount 1 ;
   sh:group <#nameGroup> ;
-  sh:order 6 .
+  sh:order 5 .
 
 # vCard NICKNAME.
 <#alternateName>
@@ -104,6 +102,24 @@
   faker:generator faker:person.firstName ;
   sh:name "Nickname" ;
   sh:datatype xsd:string ;
+  sh:group <#nameGroup> ;
+  sh:order 6 .
+
+# vCard PHOTO. A photo of the person: an image file next to the contact files, or a web address.
+# The list and the birthdays calendar show it in front of the name.
+<#image>
+  a sh:PropertyShape ;
+  sh:path schema:image ;
+  faker:generator faker:image.avatar ;
+  sh:name "Photo" ;
+  # Uploaded into the contacts folder, relative to this file. The address book serves the folder's
+  # files at its base IRI, which is what takes the upload too.
+  shui:editor st:FileUploadEditor ;
+  st:uploadUrl <../contacts/> ;
+  # The picture that stands for the contact where the renderer shows one, such as in a teaser.
+  shui:propertyRole shui:DepictionRole ;
+  sh:nodeKind sh:IRI ;
+  sh:maxCount 1 ;
   sh:group <#nameGroup> ;
   sh:order 7 .
 
@@ -298,3 +314,41 @@
   sh:datatype xsd:string ;
   sh:group <#tagsGroup> ;
   sh:order 1 .
+
+# The list
+
+# Every contact as a row in the list: the photo, the name and the tags, side by side. Without labels
+# (sh:name ""): the row shows values only. st:cssClass names each part for the address book's
+# stylesheet. Sorted by last name; people with the same one, or none, by what the row shows: the
+# first name.
+<#ContactTeaser>
+  a sh:NodeShape ;
+  sh:targetClass schema:Person ;
+  st:orderBy schema:familyName ;
+  sh:property
+    [
+      sh:path schema:image ;
+      sh:name "" ;
+      shui:viewer shui:ImageViewer ;
+      st:cssClass "teaser__photo" ;
+      sh:maxCount 1 ;
+      sh:order 1 ;
+    ] ,
+    [
+      sh:path schema:givenName ;
+      sh:name "" ;
+      st:cssClass "teaser__name" ;
+      sh:order 2 ;
+    ] ,
+    [
+      sh:path schema:familyName ;
+      sh:name "" ;
+      st:cssClass "teaser__name" ;
+      sh:order 3 ;
+    ] ,
+    [
+      sh:path schema:keywords ;
+      sh:name "" ;
+      st:cssClass "teaser__tags" ;
+      sh:order 4 ;
+    ] .

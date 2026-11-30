@@ -43,8 +43,8 @@ st:suggestedValues
 st:orderBy
     a rdf:Property ;
     rdfs:label "order by"@en ;
-    rdfs:comment "A property path, in the same syntax as sh:path. The property's values are sorted by the number this path reaches from each value. In edit mode, drag reordering writes the new order back through the path when the path is simple enough to write through."@en ;
-    rdfs:domain sh:PropertyShape .
+    rdfs:comment "A property path, in the same syntax as sh:path. On a property shape, the property's values are sorted by the number this path reaches from each value. In edit mode, drag reordering writes the new order back through the path when the path is simple enough to write through. On a node shape, list mode sorts the shape's targets by the value this path reaches from each: numbers as numbers, text alphabetically in the content language, then by their label. Targets the path reaches nothing for come last."@en ;
+    rdfs:domain sh:Shape .
 
 st:missingPropertiesGroup
     a rdf:Property ;
@@ -55,7 +55,7 @@ st:missingPropertiesGroup
 st:orderDirection
     a rdf:Property ;
     rdfs:label "order direction"@en ;
-    rdfs:comment "On a property shape with st:orderBy: st:Descending lists the values in view mode from the highest number to the lowest, for example the most cited first. Values the path reaches no number for stay last. Without it the order is ascending. Edit mode ignores it."@en ;
+    rdfs:comment "On a property shape with st:orderBy: st:Descending lists the values in view mode from the highest number to the lowest, for example the most cited first. Values the path reaches no number for stay last. Without it the order is ascending. Edit mode ignores it. On a node shape with st:orderBy, list mode lists its targets from the highest value to the lowest the same way."@en ;
     rdfs:domain sh:PropertyShape .
 
 st:Descending

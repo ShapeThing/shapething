@@ -104,9 +104,11 @@ export const listValuedNodeKind: Story = {
           sh:nodeKind ( sh:IRI sh:Literal ) ;
         ] .
     `,
+    // No value yet: the candidates come from the list-valued sh:nodeKind alone. A literal value
+    // would rule out shui:IRIEditor through its accept matcher (shui:isIRI).
     dataGraph: `
       @prefix ex: <http://example.org/> .
-      ex:data ex:reference "unresolved" .
+      ex:data a ex:Thing .
     `,
     nodeShapes: [factory.namedNode("http://example.org/shape")],
     focusNode: factory.namedNode("http://example.org/data"),

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@iconify/react": "^6.0.4",
     "@shapething/localstore": "workspace:*",
     "@shapething/shacl-renderer": "workspace:*",
     "@shapething/textstore": "workspace:*",

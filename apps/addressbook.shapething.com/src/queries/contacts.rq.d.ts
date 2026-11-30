@@ -10,7 +10,6 @@ interface QueryResult {
   label?: Literal
   familyName?: Literal
   givenName?: Literal
-  classification?: Literal
   tag?: Literal
 }
 

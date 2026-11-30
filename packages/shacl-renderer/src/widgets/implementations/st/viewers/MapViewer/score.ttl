@@ -5,7 +5,10 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX geosparql: <http://www.opengis.net/ont/geosparql#>
 
-st:MapViewer rdfs:label "Map"@en, "Kaart"@nl .
+st:MapViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy st: ;
+    rdfs:label "Map"@en, "Kaart"@nl .
 
 # sh:datatype geosparql:wktLiteral is an unambiguous signal (unlike e.g. AddressEditor/
 # AddressViewer's schema:PostalAddress-shaped blank node, which has nothing distinguishing it from

@@ -958,3 +958,33 @@ test("select() still picks HyperlinkViewer for an xsd:anyURI that is not an imag
   );
   expect(result?.value).toBe(shui("HyperlinkViewer").value);
 });
+
+test("accept returns true without a focus node for a WidgetAcceptMatcher with only a data graph shape", async () => {
+  // Spec (Accept Function): without a value only the shui:shapesGraphShape is checked.
+  const scoringGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+        @prefix ex: <http://example.org/> .
+
+        ex:neverConforms a sh:NodeShape ;
+            sh:not [ a sh:NodeShape ] .
+
+        ex:someWidgetAcceptMatcher a shui:WidgetAcceptMatcher ;
+            shui:editor ex:SomeWidget ;
+            shui:dataGraphShape ex:neverConforms .
+    `,
+    "text/turtle",
+  );
+
+  const result = await accept({
+    dataGraph: await parseRdf("", "text/turtle"),
+    shapeNode: ex("SomeShape"),
+    shapesGraph: await parseRdf("", "text/turtle"),
+    widgetIRI: ex("SomeWidget"),
+    scoringGraph,
+    widgetPredicate: shui("editor"),
+  });
+
+  expect(result).toBe(true);
+});

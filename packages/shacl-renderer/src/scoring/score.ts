@@ -130,5 +130,15 @@ export async function accept(props: AcceptProps): Promise<boolean> {
 
   if (!matcherQuad) return true;
 
+  // Spec (Accept Function, step 3): without a value only the shapesGraphShape is checked, so a
+  // matcher that only declares a dataGraphShape accepts the widget - match() would otherwise
+  // reject it in its no-focus-node step.
+  if (
+    !props.focusNode &&
+    objects(scoringGraph, matcherQuad.subject, shui("shapesGraphShape")).length === 0
+  ) {
+    return true;
+  }
+
   return match({ ...props, matcherNode: matcherQuad.subject });
 }

@@ -4,7 +4,7 @@ import { rdf, sh } from "@shapething/shacl-renderer";
 import { TextStore } from "@shapething/textstore";
 import { DataFactory } from "rdf-data-factory";
 import { RdfStore } from "rdf-stores";
-import contactShape from "./contact-shape.ttl?raw";
+import contactShape from "./addressbook.shapething.com.ttl?raw";
 import { tagKey, type ContactListItem } from "./contacts.ts";
 import { fileNameFor, freeFileName } from "./fileName.ts";
 import { personQuads, type NewPerson } from "./importPeople.ts";
@@ -13,12 +13,15 @@ const factory = new DataFactory();
 
 export const SCHEMA = "https://schema.org/";
 export const PERSON = factory.namedNode(`${SCHEMA}Person`);
-// A person's tags, see contact-shape.ttl.
+// A person's tags, see addressbook.shapething.com.ttl.
 const KEYWORDS = factory.namedNode(`${SCHEMA}keywords`);
 
 // The shape every contact is shown and edited through. Written into the folder when it has none
-// yet, and never after that: from then on the file belongs to the folder's owner.
-export const SHAPE_FILE = "contact-shape.ttl";
+// yet, and never after that: from then on the file belongs to the folder's owner. In a folder of
+// its own, apart from the people, and not hidden: it is there to be edited.
+const SHAPES_FOLDER = "shapes";
+const SHAPE_FILE_NAME = "addressbook.shapething.com.ttl";
+export const SHAPE_FILE = `${SHAPES_FOLDER}/${SHAPE_FILE_NAME}`;
 // Where new contacts go, one file each.
 const CONTACTS_FOLDER = "contacts";
 
@@ -30,9 +33,11 @@ export type AddressBook = {
   search: TextStore;
 };
 
-// Until the folder's .config sets a base IRI, its graphs are named <file:///{folder}/{path}>: a
-// name that only finds the file again. Relative IRIs in the files resolve against it.
-const folderBase = (folder: string) => `file:///${encodeURIComponent(folder)}/`;
+// Until the folder's .config sets a base IRI, its graphs are named
+// <{origin}/folders/{folder}/{path}>. Relative IRIs in the files resolve against it, and the
+// service worker (public/folders-sw.js) serves the folder's other files there, such as a photo:
+// <ada-lovelace.jpg> in contacts/ada-lovelace.ttl is an address an <img> loads.
+const folderBase = (folder: string) => `${location.origin}/folders/${encodeURIComponent(folder)}/`;
 
 /**
  * Mounts a folder that was opened before (by name) or asks for a new one, and gives it the
@@ -66,13 +71,14 @@ export async function openAddressBook(
 
 // Written as text, so the explanation at the top of the file stays in it.
 async function addContactShape(handle: FileSystemDirectoryHandle) {
+  const shapes = await handle.getDirectoryHandle(SHAPES_FOLDER, { create: true });
   try {
-    await handle.getFileHandle(SHAPE_FILE);
+    await shapes.getFileHandle(SHAPE_FILE_NAME);
     return;
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
   }
-  const file = await handle.getFileHandle(SHAPE_FILE, { create: true });
+  const file = await shapes.getFileHandle(SHAPE_FILE_NAME, { create: true });
   const writable = await file.createWritable();
   await writable.write(contactShape);
   await writable.close();
@@ -152,9 +158,15 @@ async function readGraph({ store }: AddressBook, graph: NamedNode): Promise<RdfS
 
 export type ContactShapes = {
   shapesGraph: RdfStore;
-  // The node shapes that target schema:Person, the ones a contact is shown and edited through.
+  // The node shapes a contact is shown and edited through: <#Contact>, and any other shape that
+  // targets schema:Person but the teaser.
   nodeShapes: Quad_Subject[];
+  // <#ContactTeaser>: the shape the list shows every contact through.
+  teaserShapes: Quad_Subject[];
 };
+
+// The teaser is told from the other shapes by its name, as they target the same class.
+const isTeaser = (shape: Quad_Subject) => shape.value.endsWith("#ContactTeaser");
 
 /**
  * The contact shape as it is in the folder. Read once per opened folder: the store keeps what it
@@ -162,10 +174,14 @@ export type ContactShapes = {
  */
 export async function readShapes(book: AddressBook): Promise<ContactShapes> {
   const shapesGraph = await readGraph(book, shapeGraph(book));
-  const nodeShapes = shapesGraph
+  const personShapes = shapesGraph
     .getQuads(null, sh("targetClass"), PERSON)
     .map((quad) => quad.subject);
-  return { shapesGraph, nodeShapes };
+  return {
+    shapesGraph,
+    nodeShapes: personShapes.filter((shape) => !isTeaser(shape)),
+    teaserShapes: personShapes.filter(isTeaser),
+  };
 }
 
 export type AllContacts = {
@@ -216,8 +232,64 @@ const reindex = (book: AddressBook) => void book.search.reindex().catch(() => un
  * parses of the file. Creates the file of a new contact.
  */
 export async function saveContact(book: AddressBook, graph: NamedNode, quads: Quad[]) {
+  const before = filesLinkedIn(book, (await readGraph(book, graph)).getQuads());
   await book.store.replaceGraph(graph, quads, { schema: SCHEMA });
+  const after = new Set(filesLinkedIn(book, quads));
+  await deleteUnlinkedFiles(
+    book,
+    before.filter((file) => !after.has(file)),
+  );
   reindex(book);
+}
+
+/**
+ * The files in the folder the quads link to, other than its graphs: a photo,
+ * <{base}contacts/ada-lovelace.jpg>. A graph's IRI has no extension, see graphOf.
+ */
+const filesLinkedIn = ({ store }: AddressBook, quads: Quad[]) => {
+  const base = store.getBaseUri().toString();
+  return [
+    ...new Set(
+      quads
+        .map(({ object }) => object)
+        .filter(
+          (object) =>
+            object.termType === "NamedNode" &&
+            object.value.startsWith(base) &&
+            /\.\w+$/.test(new URL(object.value).pathname),
+        )
+        .map(({ value }) => value),
+    ),
+  ];
+};
+
+/**
+ * Deletes the files no graph in the folder links to any more: a photo removed from a contact, of a
+ * contact that is deleted, or uploaded in a form that wasn't saved. One another contact links to
+ * too stays, and so does anything outside this folder.
+ */
+export async function deleteUnlinkedFiles(book: AddressBook, files: string[]) {
+  const base = book.store.getBaseUri().toString();
+  for (const file of files.filter((file) => file.startsWith(base))) {
+    const links = book.store.match(null, null, factory.namedNode(file), null);
+    // The stream is async iterable, the RDF/JS Stream type just does not say so.
+    let isLinked = false;
+    for await (const _ of links as unknown as AsyncIterable<Quad>) {
+      isLinked = true;
+      break;
+    }
+    if (isLinked) continue;
+    const path = decodeURI(new URL(file).pathname.slice(new URL(base).pathname.length)).split("/");
+    const name = path.pop()!;
+    try {
+      let directory = book.store.getDirectoryHandle()!;
+      for (const part of path) directory = await directory.getDirectoryHandle(part);
+      await directory.removeEntry(name);
+    } catch (error) {
+      // Gone already.
+      if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
+    }
+  }
 }
 
 // The first and last name of `person` in the quads, as the list shows them: what their file is
@@ -243,6 +315,31 @@ export async function saveNewContact(book: AddressBook, draft: NamedNode, quads:
   return graph;
 }
 
+// Extensions for media types whose subtype isn't one: image/jpeg is .jpg.
+const EXTENSIONS: Record<string, string> = { jpeg: "jpg", "svg+xml": "svg" };
+
+/**
+ * A photo that came in a vCard file itself, a data: URI, written next to the person's file:
+ * contacts/ada-lovelace.jpg beside contacts/ada-lovelace.ttl. Returns its IRI. A web address is
+ * kept as it is.
+ */
+async function photoFile(book: AddressBook, graph: NamedNode, photo: string) {
+  if (!photo.startsWith("data:")) return photo;
+  const image = await (await fetch(photo)).blob();
+  const subtype = image.type.split("/")[1] ?? "jpeg";
+  const extension = EXTENSIONS[subtype] ?? subtype;
+  const fileName = `${decodeURI(graph.value.split("/").pop()!)}.${extension}`;
+  const contacts = await book.store
+    .getDirectoryHandle()!
+    .getDirectoryHandle(CONTACTS_FOLDER, { create: true });
+  const writable = await (
+    await contacts.getFileHandle(fileName, { create: true })
+  ).createWritable();
+  await writable.write(image);
+  await writable.close();
+  return `${graph.value}.${extension}`;
+}
+
 /**
  * Adds people, each in a file of their own named after them, with the properties of the contact
  * shape (see personQuads). The search index is built again once, after the last one.
@@ -251,7 +348,10 @@ export async function addPeople(book: AddressBook, people: NewPerson[]) {
   try {
     for (const person of people) {
       const graph = await contactGraphFor(book, person.name);
-      await book.store.replaceGraph(graph, personQuads(graph, person), { schema: SCHEMA });
+      const photo = person.photo && (await photoFile(book, graph, person.photo));
+      await book.store.replaceGraph(graph, personQuads(graph, { ...person, photo }), {
+        schema: SCHEMA,
+      });
     }
   } finally {
     // Also after a failure part way: who was written is found.
@@ -383,12 +483,14 @@ export async function saveMerged(book: AddressBook, [keep, ...others]: NamedNode
   for (const graph of others) await deleteContact(book, graph);
 }
 
-// Deletes the contact's file.
+// Deletes the contact's file, and the files only it linked to, such as its photo.
 export async function deleteContact(book: AddressBook, graph: NamedNode) {
+  const files = filesLinkedIn(book, (await readGraph(book, graph)).getQuads());
   await new Promise<void>((resolve, reject) => {
     const deletion = book.store.deleteGraph(graph);
     deletion.on("end", resolve);
     deletion.on("error", reject);
   });
+  await deleteUnlinkedFiles(book, files);
   reindex(book);
 }

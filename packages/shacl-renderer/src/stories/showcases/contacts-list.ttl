@@ -1,0 +1,49 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix ex: <http://example.org/>.
+
+# Made-up contacts in a made-up address book, in two shapes. List mode shows every contact with
+# <#shape>, a teaser: the photo, the first and the last name and the tags, side by side and without
+# labels (sh:name ""). st:orderBy sorts the list by last name; people with the same one by what the
+# teaser shows, the first name first. Opening a contact shows it with <#full>.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    st:orderBy schema:familyName ;
+    sh:property [
+        sh:path schema:image ; sh:name "" ; sh:nodeKind sh:IRI ; sh:maxCount 1 ; sh:order 1 ;
+    ] , [
+        sh:path schema:givenName ; sh:name "" ; sh:datatype xsd:string ; sh:order 2 ;
+    ] , [
+        sh:path schema:familyName ; sh:name "" ; sh:datatype xsd:string ; sh:order 3 ;
+    ] , [
+        sh:path schema:keywords ; sh:name "" ; sh:datatype xsd:string ; sh:order 4 ;
+    ] .
+
+<#full>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:givenName ; sh:name "First name"@en, "Voornaam"@nl ;
+        sh:datatype xsd:string ; sh:order 1 ;
+    ] , [
+        sh:path schema:familyName ; sh:name "Last name"@en, "Achternaam"@nl ;
+        sh:datatype xsd:string ; sh:order 2 ;
+    ] , [
+        sh:path schema:email ; sh:name "E-mail"@en, "E-mail"@nl ; sh:datatype xsd:string ;
+        sh:order 3 ;
+    ] .
+
+ex:clara a schema:Person ; schema:givenName "Clara" ; schema:familyName "de Vries" ;
+    schema:image <./birthday-calendar-clara.svg> ; schema:email "clara@example.org" ;
+    schema:keywords "work", "book club" .
+ex:bram a schema:Person ; schema:givenName "Bram" ; schema:familyName "Jansen" ;
+    schema:image <./birthday-calendar-bram.svg> ; schema:email "bram@example.org" ;
+    schema:keywords "friends" .
+ex:cor a schema:Person ; schema:givenName "Cor" ; schema:familyName "Bakker" ;
+    schema:keywords "family" .
+ex:anna a schema:Person ; schema:givenName "Anna" ; schema:familyName "Bakker" ;
+    schema:email "anna@example.org" ; schema:keywords "family", "football" .
+ex:dewi a schema:Person ; schema:givenName "Dewi" .
