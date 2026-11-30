@@ -148,6 +148,44 @@ code {
   text-align: center;
 }
 
+/* While a search is on its way: a thin bar along the top of the page, a glow running through.
+   Over the sticky bar (3). */
+.searching {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 4;
+  height: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.searching::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--margin-red), transparent 40%) 35%,
+    var(--margin-red) 50%,
+    color-mix(in oklab, var(--margin-red), transparent 40%) 65%,
+    transparent
+  );
+  filter: blur(1px);
+  animation: glow-run 2s ease-in-out infinite;
+}
+
+@keyframes glow-run {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+
 /* Index-card ruling: every row sits on a thin blue line. */
 .ruled {
   margin: 0;
@@ -443,6 +481,12 @@ code {
   margin-inline-start: -0.5rem;
 }
 
+/* What the list is sorted by in bold: the last name, or the first name of someone without one. */
+.people__list .teaser__family-name,
+.people__list .st-list__row:not(:has(.teaser__family-name)) .teaser__given-name {
+  font-weight: 700;
+}
+
 /* The tags at the end of the row, each a small tag as in the filter. */
 .people__list .teaser__tags {
   margin-inline-start: auto;
@@ -482,8 +526,12 @@ code {
 }
 
 /* An open person's row is the top of their card: the same background, the red margin line and the
-   card's own indent (see .st-list__content below). */
+   card's own indent (see .st-list__content below). It sticks just under the search while the card
+   scrolls past, over the card (its own stacking context) and under the search (2). */
 .people__list .st-list__item--open > .st-list__row {
+  position: sticky;
+  top: calc(var(--bar-height) + var(--finder-height));
+  z-index: 1;
   /* The Edit and Delete buttons after the tags, as far apart as the tags are. */
   gap: 0.25rem;
   padding-inline: 1.25rem 1rem;
@@ -505,6 +553,16 @@ code {
   padding: 0.75rem 1rem 1rem 1.25rem;
   border-inline-start: 2px solid var(--margin-red);
   background: var(--card);
+}
+
+/* More than one address: a line between them, with room on both sides of it. */
+.people__list .st-list__content .contact__address .st-property-items {
+  gap: 0.75rem;
+}
+
+.people__list .st-list__content .contact__address .st-property-items > * + * {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ruling);
 }
 
 /* Picking people to tag: every row a checkbox. */
@@ -717,6 +775,28 @@ button.tag:hover {
 
 .people__list .st-list__content .st-property-group__legend {
   position: static;
+}
+
+/* In an opened person, a group's fields in line with its heading, not indented under it or ruled
+   down its side. */
+.people__list .st-list__content .st-property-group__body {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Delete on its own at the start of the form's footer, away from Cancel and Update. */
+.sheet .st-edit-mode--actions > .button--danger {
+  margin-inline-end: auto;
+}
+
+/* Hovered, filled in red as Update fills in ink. */
+.sheet .st-edit-mode--actions > .button--danger:is(:hover, :focus-visible) {
+  border-color: var(--margin-red);
+  outline: 2px solid var(--margin-red);
+  outline-offset: 0;
+  background: var(--margin-red);
+  color: var(--card);
+  text-decoration: none;
 }
 
 .sheet__title {

@@ -8,7 +8,7 @@ export default defineConfig({
         // Pure helpers, no folder needed: run in Node.
         test: {
           name: "unit",
-          include: ["lib/helpers/**/*.test.ts"],
+          include: ["lib/helpers/**/*.test.ts", "lib/LocalStore.test.ts"],
           environment: "node",
         },
       },

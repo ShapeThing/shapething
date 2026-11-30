@@ -1,5 +1,6 @@
 import type { Quad } from "@rdfjs/types";
-import { DataFactory, Parser, Store } from "n3";
+import { DataFactory, Parser } from "n3";
+import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { stripRelativeTtlExtensions } from "./fileReferences.ts";
 import { writeTurtle } from "./writeTurtle.ts";
@@ -13,9 +14,11 @@ const read = (turtle: string, graph: string) =>
   new Parser({ baseIRI: graph }).parse(stripRelativeTtlExtensions(turtle));
 
 const sameQuads = (actual: Quad[], expected: Quad[]) => {
-  const store = new Store(actual);
+  const store = RdfStore.createDefault();
+  store.addQuads(actual);
   expect(store.size).toBe(expected.length);
-  for (const quad of expected) expect(store.has(quad)).toBe(true);
+  for (const quad of expected)
+    expect(store.countQuads(quad.subject, quad.predicate, quad.object, quad.graph)).toBe(1);
 };
 
 const contactQuads = (graph: string) => [

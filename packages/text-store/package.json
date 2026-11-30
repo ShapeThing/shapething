@@ -32,13 +32,12 @@
     "@rdfjs/data-model": "^2.1.2",
     "@rdfjs/namespace": "^2.0.1",
     "flexsearch": "^0.8.212",
-    "n3": "^2.13.12",
+    "rdf-stores": "^2.10.3",
     "readable-stream": "^4.8.0"
   },
   "devDependencies": {
     "@comunica/query-sparql": "^5.4.1",
     "@rdfjs/types": "^2.0.1",
-    "@types/n3": "^1.26.6",
     "@types/rdfjs__data-model": "^2.0.9",
     "@types/rdfjs__namespace": "^2.0.10",
     "typescript": "~5.8.3",

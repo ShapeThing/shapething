@@ -4,9 +4,10 @@
 # the address book never overwrites it. Every contact is shown and edited through this shape, so
 # adding a property shape here adds a field to every contact. Reopen the folder to see a change.
 #
-# A contact is a schema:Person, in a file of its own in contacts/. It is shown, opened and edited
-# through <#Contact>; the list shows every contact through <#ContactTeaser>, at the end of this file:
-# a row of a few of its values. Other shapes targeting schema:Person are shown along with <#Contact>.
+# A contact is a schema:Person, in a file of its own in contacts/. It is shown and opened through
+# <#Contact>, edited through <#ContactForm>, and the list shows every contact through
+# <#ContactTeaser>; the last two are at the end of this file. Other shapes targeting schema:Person
+# are shown and edited along with them.
 # Importing a vCard file (.vcf) fills the properties below; see the comment on each for the vCard
 # field it comes from.
 #
@@ -180,6 +181,8 @@
   shui:editor shui:DetailsEditor ;
   # Every part of the address, not only its street.
   shui:viewer shui:DetailsViewer ;
+  # For the address book's stylesheet: more than one address are ruled apart.
+  st:cssClass "contact__address" ;
   sh:node <#PostalAddress> ;
   sh:group <#addressGroup> ;
   sh:order 1 .
@@ -242,6 +245,8 @@
   sh:name "Organization" ;
   sh:nodeKind sh:BlankNode ;
   shui:editor shui:DetailsEditor ;
+  # Every part of the organization, as in the form.
+  shui:viewer shui:DetailsViewer ;
   sh:node <#Organization> ;
   sh:group <#workGroup> ;
   sh:order 1 .
@@ -315,12 +320,121 @@
   sh:group <#tagsGroup> ;
   sh:order 1 .
 
+# The form
+
+# A contact as it is edited: the same as <#Contact>, but with fields side by side where they belong
+# together: the first, middle and last name in one row of the Name group, under the title, and the
+# parts of an address in rows of their own. Each <#form...> shape is a copy of the shape above it is
+# named after, in such a row; a change to one of those is made in both.
+<#ContactForm>
+  a sh:NodeShape ;
+  sh:targetClass schema:Person ;
+  sh:property
+    <#honorificPrefix>, <#formGivenName>, <#formAdditionalName>, <#formFamilyName>,
+    <#honorificSuffix>, <#alternateName>, <#image>,
+    <#email>, <#telephone>, <#faxNumber>, <#url>,
+    <#formAddress>,
+    <#worksFor>, <#jobTitle>,
+    <#birthDate>, <#description>,
+    <#keywords> .
+
+<#namePartsGroup> a st:HorizontalPropertyGroup ; sh:group <#nameGroup> ; sh:order 2 .
+
+<#formGivenName>
+  a sh:PropertyShape ;
+  sh:path schema:givenName ;
+  sh:name "First name" ;
+  sh:datatype xsd:string ;
+  sh:minCount 1 ;
+  sh:maxCount 1 ;
+  sh:group <#namePartsGroup> ;
+  sh:order 1 .
+
+<#formAdditionalName>
+  a sh:PropertyShape ;
+  sh:path schema:additionalName ;
+  sh:name "Middle name" ;
+  sh:datatype xsd:string ;
+  sh:maxCount 1 ;
+  sh:group <#namePartsGroup> ;
+  sh:order 2 .
+
+<#formFamilyName>
+  a sh:PropertyShape ;
+  sh:path schema:familyName ;
+  sh:name "Last name" ;
+  sh:datatype xsd:string ;
+  sh:maxCount 1 ;
+  sh:group <#namePartsGroup> ;
+  sh:order 3 .
+
+# An address in rows: the street and the PO box each on their own, then the postal code with the
+# city and the region with the country.
+<#formAddress>
+  a sh:PropertyShape ;
+  sh:path schema:address ;
+  sh:name "Address" ;
+  sh:nodeKind sh:BlankNode ;
+  shui:editor shui:DetailsEditor ;
+  sh:node <#PostalAddressForm> ;
+  sh:group <#addressGroup> ;
+  sh:order 1 .
+
+<#cityRow> a st:HorizontalPropertyGroup ; sh:order 3 .
+<#countryRow> a st:HorizontalPropertyGroup ; sh:order 4 .
+
+<#PostalAddressForm>
+  a sh:NodeShape ;
+  sh:property [
+    sh:path schema:streetAddress ;
+    sh:name "Street" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:order 1 ;
+  ], [
+    sh:path schema:postOfficeBoxNumber ;
+    sh:name "PO box" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:order 2 ;
+  ], [
+    sh:path schema:postalCode ;
+    sh:name "Postal code" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:group <#cityRow> ;
+    sh:order 1 ;
+  ], [
+    sh:path schema:addressLocality ;
+    sh:name "City" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:group <#cityRow> ;
+    sh:order 2 ;
+  ], [
+    sh:path schema:addressRegion ;
+    sh:name "Region" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:group <#countryRow> ;
+    sh:order 1 ;
+  ], [
+    sh:path schema:addressCountry ;
+    sh:name "Country" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:group <#countryRow> ;
+    sh:order 2 ;
+  ] .
+
 # The list
 
 # Every contact as a row in the list: the photo, the name and the tags, side by side. Without labels
 # (sh:name ""): the row shows values only. st:cssClass names each part for the address book's
-# stylesheet. Sorted by last name; people with the same one, or none, by what the row shows: the
-# first name.
+# stylesheet, which sets the last name in bold to show what the list is sorted by (the first name
+# when there is none). Sorted by last name; people with the same one, or none, by what the row
+# shows: the first name.
 <#ContactTeaser>
   a sh:NodeShape ;
   sh:targetClass schema:Person ;
@@ -337,13 +451,13 @@
     [
       sh:path schema:givenName ;
       sh:name "" ;
-      st:cssClass "teaser__name" ;
+      st:cssClass "teaser__name", "teaser__given-name" ;
       sh:order 2 ;
     ] ,
     [
       sh:path schema:familyName ;
       sh:name "" ;
-      st:cssClass "teaser__name" ;
+      st:cssClass "teaser__name", "teaser__family-name" ;
       sh:order 3 ;
     ] ,
     [

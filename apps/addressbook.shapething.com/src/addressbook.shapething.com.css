@@ -1,0 +1,11 @@
+/* How contacts look in this address book.
+
+   The address book wrote this file when it first opened this folder, and from then on it is yours:
+   the address book never overwrites it. It is added to the page after the address book's own
+   styles, so a rule here wins over theirs. Reopen the folder to see a change. */
+
+/* A nested node (an address, an organization) sits in its parent's value column: a narrower
+   label column there, just wide enough for "Postal code:", leaves the room to its values. */
+.people__list .st-form-element .st-form-element {
+  --st-label-column-width: 7em;
+}

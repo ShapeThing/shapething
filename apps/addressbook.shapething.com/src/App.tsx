@@ -15,11 +15,13 @@ import {
   readAllContacts,
   readContact,
   readShapes,
+  readStyle,
   resetShape,
   saveContact,
   saveMerged,
   saveNewContact,
   SHAPE_FILE,
+  STYLE_FILE,
   type AddressBook,
   type AllContacts,
   type ContactShapes,
@@ -193,11 +195,13 @@ type ListResult =
   | { contacts: ContactListItem[]; everyone: ContactListItem[]; tags: TagCount[] }
   | { error: unknown };
 
-const fetchList = (book: AddressBook, text: string): Promise<ListResult> =>
-  Promise.all([
-    text ? searchContacts(book.search, text) : undefined,
-    listContacts(book.search),
-  ]).then(
+// `everyone` is read again only when the book changed: a search reuses it.
+const fetchList = (
+  book: AddressBook,
+  text: string,
+  everyone: Promise<ContactListItem[]>,
+): Promise<ListResult> =>
+  Promise.all([text ? searchContacts(book.search, text) : undefined, everyone]).then(
     ([found, everyone]) => ({ contacts: found ?? everyone, everyone, tags: tagCounts(everyone) }),
     (error: unknown) => ({ error }),
   );
@@ -229,13 +233,37 @@ function writeNotDuplicates(book: AddressBook, keys: string[]) {
 function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
   // Read once: the shape decides how every person is shown and edited.
   const [shapesPromise, setShapesPromise] = useState(() => readShapes(book));
+  // Read once too: the folder's own styles for contacts, see STYLE_FILE.
+  const [style, setStyle] = useState("");
+  useEffect(() => {
+    let current = true;
+    readStyle(book)
+      .then((css) => current && setStyle(css))
+      .catch((error: unknown) => console.error(`${STYLE_FILE} could not be read:`, error));
+    return () => {
+      current = false;
+    };
+  }, [book]);
   // Asking whether to put the app's own contact shape back in the folder.
   const [resettingShape, setResettingShape] = useState(false);
   // Asking how many made-up people to add.
   const [generating, setGenerating] = useState(false);
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [listPromise, setListPromise] = useState(() => fetchList(book, ""));
+  // Everyone in the book, read when it changes; a search only narrows it.
+  const everyoneList = useRef<Promise<ContactListItem[]>>(undefined);
+  const readEveryoneList = (changed: boolean) => {
+    if (changed || !everyoneList.current) {
+      const promise = listContacts(book.search);
+      everyoneList.current = promise;
+      // A list that could not be read is read again by the next search.
+      promise.catch(() => {
+        if (everyoneList.current === promise) everyoneList.current = undefined;
+      });
+    }
+    return everyoneList.current;
+  };
+  const [listPromise, setListPromise] = useState(() => fetchList(book, "", readEveryoneList(true)));
   const searchTimeout = useRef<number>(undefined);
   const [openGraph, setOpenGraph] = useState(readParam("contact"));
   // The person to scroll to in the list once it shows them: picked in the calendar.
@@ -258,23 +286,31 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
   const findDuplicates = () => setDuplicates(duplicatesIn(book.search));
 
   // The list shows what it had until the next one is there, see startTransition.
-  const refreshList = (search: string) => {
-    const promise = fetchList(book, search);
+  // `changed`: the book changed, so everyone is read again. Not for a search.
+  const refreshList = (search: string, changed = true) => {
+    const promise = fetchList(book, search, readEveryoneList(changed));
     startTransition(() => {
       setListPromise(promise);
       setQuery(search);
     });
   };
 
+  // Searching or filtering closes the open person: the list is then about who matches.
   const search = (value: string) => {
+    if (openGraph) open(undefined);
     setText(value);
     clearTimeout(searchTimeout.current);
-    searchTimeout.current = window.setTimeout(() => refreshList(value.trim()), 200);
+    searchTimeout.current = window.setTimeout(() => refreshList(value.trim(), false), 200);
   };
 
   const open = (graph?: string) => {
     writeParams({ folder: book.name, contact: graph, view });
     setOpenGraph(graph);
+  };
+
+  const filterTags = (rules: TagRule[]) => {
+    if (openGraph) open(undefined);
+    setTagFilter(rules);
   };
 
   // Everyone's data, in one graph: what the list shows. Read again when someone joins or leaves
@@ -386,6 +422,8 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
         void importFiles([...event.dataTransfer.files]);
       }}
     >
+      {/* After app.css in the document, so its rules win over the address book's own. */}
+      {style && <style>{style}</style>}
       <header className="book__bar">
         {/* Home is the start, where a folder is picked: the same as Close folder. */}
         <a
@@ -496,7 +534,7 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
               listPromise={listPromise}
               query={query}
               tagFilter={tagFilter}
-              onTagFilter={setTagFilter}
+              onTagFilter={filterTags}
               picking={
                 picking
                   ? { picked, onPick: setPicked, onTag: tagPicked, onDone: stopPicking }
@@ -510,6 +548,11 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
               onAdd={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
             />
           </Suspense>
+
+          {/* From typing until the list shows who matches: the query only changes with the list. */}
+          {text.trim() !== query && (
+            <div className="searching" role="progressbar" aria-label="Searching" />
+          )}
         </>
       )}
 
@@ -1753,14 +1796,14 @@ function EditFormFields({
   const shapes = use(shapesPromise);
   const contact = use(contactPromise);
   const [error, setError] = useState<string>();
-  if (shapes.nodeShapes.length === 0) return <MissingShape />;
+  if (shapes.formShapes.length === 0) return <MissingShape />;
 
   return (
     <>
       <ShaclRenderer
         mode="edit"
         shapesGraph={shapes.shapesGraph}
-        nodeShapes={shapes.nodeShapes}
+        nodeShapes={shapes.formShapes}
         dataGraph={contact.dataGraph}
         focusNode={contact.focusNode}
         enableLogicalBranchSwitching={false}
