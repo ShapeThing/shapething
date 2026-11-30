@@ -1,6 +1,6 @@
 import type { Term } from "@rdfjs/types";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { termKey } from "@/helpers/termKey.ts";
+import { scoringValueKey } from "@/scoring/helpers.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import {
   getWidgetComponent,
@@ -13,6 +13,17 @@ import type { FacetWidgetComponent, WidgetComponent, WidgetMeta } from "@/widget
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { noRefetch } from "@/helpers/noRefetch.ts";
 import { preloadWidget } from "@/widgets/lazyWidget.ts";
+
+/**
+ * What the widget query is keyed by for a value: a stand-in that scores the same as the value (see
+ * scoringValueKey), so a property's values share one scoring - in a list, every row's name is a
+ * string and gets the same widget. A value scored as no value (see scoredValueNode) is keyed so.
+ */
+function widgetValueKey(property: PropertyUIElement, widgetPredicate: Term, valueNode?: Term) {
+  if (!valueNode) return "no-object";
+  const scored = property.scoredValueNode(widgetPredicate, valueNode);
+  return scored ? scoringValueKey(scored, property.scoresGraph, widgetPredicate) : "unscored";
+}
 
 /**
  * The query behind useWidget - also run (via queryClient.fetchQuery: same key, same cache entry)
@@ -29,7 +40,7 @@ export function widgetQueryOptions(
       "widget",
       mode,
       property.propertyShapes.map((shape) => shape.value),
-      valueNode ? termKey(valueNode) : "no-object",
+      widgetValueKey(property, widgetPredicate, valueNode),
     ],
     // react-query treats a resolved `undefined` as an error ("Query data cannot be undefined"),
     // so the no-match case is represented as `null` instead.

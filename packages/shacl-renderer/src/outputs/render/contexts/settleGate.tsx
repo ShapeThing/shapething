@@ -1,5 +1,5 @@
-import { useIsFetching } from "@tanstack/react-query";
-import React, { useEffect, useMemo, useState } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Loading } from "@/helpers/icons.tsx";
 import {
   settleGateContext,
@@ -14,6 +14,51 @@ import {
 function SettleIndicator({ children }: { children: React.ReactNode }) {
   useRegisterPending();
   return <>{children ?? <Loading />}</>;
+}
+
+/**
+ * Whether any query of the renderer's QueryClient is fetching, while `active`. Not useIsFetching:
+ * that counts every query in the cache on every cache event, which with a query per value (a list
+ * of hundreds of rows has thousands) costs the square of their number. Here each event only adds
+ * or removes its own query, and only "any or none" is state, so a query starting while others run
+ * doesn't render the gate again. Unsubscribed once inactive: an open gate no longer listens.
+ */
+function useAnyFetching(active: boolean): boolean {
+  const queryClient = useQueryClient();
+  const store = useMemo(() => fetchingStore(queryClient, active), [queryClient, active]);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+/** Whether any query of `queryClient` is fetching, as a store for useSyncExternalStore. */
+function fetchingStore(queryClient: QueryClient, active: boolean) {
+  const cache = queryClient.getQueryCache();
+  // The fetching queries, by hash: read from the cache once, then kept up to date by its events.
+  let fetching: Set<string> | undefined;
+  const current = () =>
+    (fetching ??= new Set(
+      cache
+        .getAll()
+        .filter(({ state }) => state.fetchStatus === "fetching")
+        .map(({ queryHash }) => queryHash),
+    ));
+  return {
+    subscribe: (onChange: () => void) => {
+      if (!active) return () => {};
+      // Read again: what happened before subscribing wasn't heard.
+      fetching = undefined;
+      const unsubscribe = cache.subscribe(({ type, query }) => {
+        if (type !== "removed" && query.state.fetchStatus === "fetching") {
+          current().add(query.queryHash);
+        } else current().delete(query.queryHash);
+        onChange();
+      });
+      return () => {
+        unsubscribe();
+        fetching = undefined;
+      };
+    },
+    getSnapshot: () => active && current().size > 0,
+  };
 }
 
 // How long nothing may be fetching or suspended before the gate opens. A resolved query often
@@ -44,7 +89,7 @@ export function SettleGate({
 }) {
   const [open, setOpen] = useState(timeout <= 0);
   const [pending, setPending] = useState(0);
-  const fetching = useIsFetching();
+  const fetching = useAnyFetching(!open);
 
   const gate = useMemo(
     () => ({
@@ -63,7 +108,7 @@ export function SettleGate({
   }, [open, timeout]);
 
   useEffect(() => {
-    if (open || fetching > 0 || pending > 0) return;
+    if (open || fetching || pending > 0) return;
     const timer = setTimeout(() => setOpen(true), QUIET_WINDOW);
     return () => clearTimeout(timer);
   }, [open, fetching, pending]);
