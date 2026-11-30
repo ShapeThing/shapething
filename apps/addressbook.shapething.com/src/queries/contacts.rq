@@ -1,13 +1,14 @@
+PREFIX ab: <https://addressbook.shapething.com/>
 PREFIX schema: <https://schema.org/>
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 
 # Every contact: a schema:Person, each in a graph (a file in the folder) of its own, with its name:
 # the values of the contact shape's properties with shui:LabelRole (a row for each, with its
-# sh:order), and its last and first name. Its tags (schema:keywords) are what the list is filtered
-# by. A row per label part and tag. The list itself is the renderer's, which shows a contact by the
-# shape's roles.
-SELECT ?graph ?contact ?labelPath ?labelOrder ?label ?familyName ?givenName ?tag WHERE {
+# sh:order). Its tags, the values of the property with ab:TagRole, are what the list is filtered
+# by. A row per label part and tag. The list itself is the renderer's, which shows and sorts a
+# contact by the shape.
+SELECT ?graph ?contact ?labelPath ?labelOrder ?label ?tag WHERE {
   GRAPH ?graph {
     ?contact a schema:Person .
     FILTER(isIRI(?contact))
@@ -21,7 +22,12 @@ SELECT ?graph ?contact ?labelPath ?labelOrder ?label ?familyName ?givenName ?tag
     }
     GRAPH ?graph { ?contact ?labelPath ?label . FILTER(isLiteral(?label)) }
   }
-  OPTIONAL { GRAPH ?graph { ?contact schema:familyName ?familyName . FILTER(isLiteral(?familyName)) } }
-  OPTIONAL { GRAPH ?graph { ?contact schema:givenName ?givenName . FILTER(isLiteral(?givenName)) } }
-  OPTIONAL { GRAPH ?graph { ?contact schema:keywords ?tag . FILTER(isLiteral(?tag)) } }
+  OPTIONAL {
+    GRAPH ?tagShapes {
+      ?tagNodeShape sh:targetClass schema:Person ; sh:property ?tagProperty .
+      ?tagProperty shui:propertyRole ab:TagRole ; sh:path ?tagPath .
+      FILTER(isIRI(?tagPath))
+    }
+    GRAPH ?graph { ?contact ?tagPath ?tag . FILTER(isLiteral(?tag)) }
+  }
 }

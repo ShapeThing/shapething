@@ -8,12 +8,32 @@
 # <#Contact>, edited through <#ContactForm>, and the list shows every contact through
 # <#ContactTeaser>; the last two are at the end of this file. Other shapes targeting schema:Person
 # are shown and edited along with them.
+#
+# What the address book needs of this file is said by roles, not by which property it is, so any
+# property can take its place. Among the shapes that target schema:Person:
+#
+#   ab:ViewShape  (rdf:type of a node shape)   the shape a contact is shown through
+#   ab:FormShape  (rdf:type of a node shape)   the shape a contact is edited through
+#   ab:ListShape  (rdf:type of a node shape)   the shape the list shows every contact through
+#
+# and on their property shapes, as shui:propertyRole (a property can have more than one):
+#
+#   shui:LabelRole     the name, the values in their sh:order: what the list shows, what a new
+#                      contact's file is named after and the name duplicates are found by
+#   ab:TagRole         the tags: what the list is filtered by and what "Tag people" adds to
+#   ab:EmailRole       an email address, and
+#   ab:TelephoneRole   a phone number: duplicates are found by them too
+#
+# The list is sorted as <#ContactTeaser> says, by st:orderBy. Importing a vCard file writes the
+# schema.org properties below whatever their roles: change one of those and imported contacts keep
+# it in the property it was.
 # Importing a vCard file (.vcf) fills the properties below; see the comment on each for the vCard
 # field it comes from.
 #
 # faker:generator says how "Generate dummy data" (Ctrl in the menu) makes up a value: a faker.js
 # function, see https://fakerjs.dev/api/. Without one it picks from st:suggestedValues.
 
+@prefix ab: <https://addressbook.shapething.com/> .
 @prefix faker: <https://fakerjs.dev/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
@@ -23,7 +43,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <#Contact>
-  a sh:NodeShape ;
+  a sh:NodeShape, ab:ViewShape ;
   # A new contact gets this class as its rdf:type, which is how the address book finds it.
   sh:targetClass schema:Person ;
   sh:property
@@ -134,6 +154,8 @@
   sh:path schema:email ;
   faker:generator faker:internet.email ;
   sh:name "E-mail" ;
+  # Two contacts with the same address may be the same person.
+  shui:propertyRole ab:EmailRole ;
   sh:datatype xsd:string ;
   sh:group <#contactGroup> ;
   sh:order 1 .
@@ -144,6 +166,8 @@
   sh:path schema:telephone ;
   faker:generator faker:phone.number ;
   sh:name "Phone" ;
+  # Two contacts with the same number may be the same person.
+  shui:propertyRole ab:TelephoneRole ;
   sh:datatype xsd:string ;
   sh:group <#contactGroup> ;
   sh:order 2 .
@@ -314,8 +338,8 @@
   # Offered when tagging, and what made-up people are tagged with: a few tags many people share.
   st:suggestedValues ( "family" "friends" "work" "neighbours" "book club" "football" ) ;
   sh:name "Tags" ;
-  # Shown beside the name in the list.
-  shui:propertyRole shui:ClassificationRole ;
+  # Shown beside the name in the list; the tags the list is filtered by.
+  shui:propertyRole shui:ClassificationRole, ab:TagRole ;
   sh:datatype xsd:string ;
   sh:group <#tagsGroup> ;
   sh:order 1 .
@@ -327,7 +351,7 @@
 # parts of an address in rows of their own. Each <#form...> shape is a copy of the shape above it is
 # named after, in such a row; a change to one of those is made in both.
 <#ContactForm>
-  a sh:NodeShape ;
+  a sh:NodeShape, ab:FormShape ;
   sh:targetClass schema:Person ;
   sh:property
     <#honorificPrefix>, <#formGivenName>, <#formAdditionalName>, <#formFamilyName>,
@@ -436,7 +460,7 @@
 # when there is none). Sorted by last name; people with the same one, or none, by what the row
 # shows: the first name.
 <#ContactTeaser>
-  a sh:NodeShape ;
+  a sh:NodeShape, ab:ListShape ;
   sh:targetClass schema:Person ;
   st:orderBy schema:familyName ;
   sh:property

@@ -8,8 +8,6 @@ interface QueryResult {
   labelPath?: NamedNode
   labelOrder?: NamedNode | BlankNode | Literal
   label?: Literal
-  familyName?: Literal
-  givenName?: Literal
   tag?: Literal
 }
 
