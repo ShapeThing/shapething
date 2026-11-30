@@ -137,6 +137,22 @@ const KIND_ONLY_PREDICATES: Set<string> = new Set(
   ].map((name) => sh(name).value),
 );
 
+// Of the value-only parameters, the ones a file extension test uses: the kind ones, and a
+// sh:pattern (with its sh:flags) - that is only an extension test when its regex is one, see
+// isExtensionPattern.
+const EXTENSION_ONLY_PREDICATES: Set<string> = new Set([
+  ...KIND_ONLY_PREDICATES,
+  sh("pattern").value,
+  sh("flags").value,
+]);
+
+// What usesOnly() calls each set of allowed parameters in its cache.
+const ALLOWED_NAMES = new Map<Set<string>, string>([
+  [VALUE_ONLY_PREDICATES, "value"],
+  [KIND_ONLY_PREDICATES, "kind"],
+  [EXTENSION_ONLY_PREDICATES, "extension"],
+]);
+
 const xsdValidation = new XsdValidation();
 
 const shapeClassCache = new WeakMap<RdfStore, Map<string, boolean>>();
@@ -154,7 +170,7 @@ function usesOnly(
   shapesGraph: RdfStore,
   visiting = new Set<string>(),
 ): boolean {
-  const key = `${allowed === KIND_ONLY_PREDICATES ? "kind" : "value"} ${termKey(shapeNode)}`;
+  const key = `${ALLOWED_NAMES.get(allowed)} ${termKey(shapeNode)}`;
   let cache = shapeClassCache.get(shapesGraph);
   if (!cache) shapeClassCache.set(shapesGraph, (cache = new Map()));
   const cached = cache.get(key);
@@ -217,6 +233,96 @@ export async function cachedValidate(props: ValidateProps): Promise<boolean> {
     `${termKey(focusNode)}-${termKey(shapeNode)}`,
     () => validate(props),
   );
+}
+
+/**
+ * A regex that only looks at what follows a value's last dot: \.(jpg|png)$ - alternatives without
+ * a dot, anchored at the end. A value matches it exactly when the text after its last dot is one of
+ * them (ignoring case with flag i), so that text is all it depends on. With flag m, $ also matches
+ * before a line break, so it isn't one then.
+ */
+const EXTENSION_REGEX = /^\\\.\((?:[A-Za-z0-9]+\|)*[A-Za-z0-9]+\)\$$/;
+
+/** Whether every sh:pattern in `shapeNode` (through sh:or/sh:and/sh:xone/sh:not too) is an extension test. */
+function hasOnlyExtensionPatterns(shapeNode: Term, shapesGraph: RdfStore): boolean {
+  return shapesGraph.getQuads(shapeNode as Quad_Subject).every(({ predicate, object }) => {
+    if (predicate.equals(sh("pattern"))) return EXTENSION_REGEX.test(object.value);
+    if (predicate.equals(sh("flags"))) return !object.value.includes("m");
+    if (predicate.equals(sh("not"))) return hasOnlyExtensionPatterns(object, shapesGraph);
+    if (LOGICAL_LIST_PREDICATES.has(predicate.value)) {
+      return expandListOrTerm(object, shapesGraph).every((member) =>
+        hasOnlyExtensionPatterns(member, shapesGraph),
+      );
+    }
+    return true;
+  });
+}
+
+// What of a value the widget-scoring rules of one widget predicate look at: only its kind, its kind
+// and file extension, or more (its lexical form, or triples about it in the data graph).
+type ValueDependency = "kind" | "extension" | "value";
+const valueDependencyCache = new WeakMap<
+  RdfStore,
+  Map<string, { size: number; dependency: ValueDependency }>
+>();
+
+function valueDependency(scoringGraph: RdfStore, widgetPredicate: Term): ValueDependency {
+  let byPredicate = valueDependencyCache.get(scoringGraph);
+  if (!byPredicate) valueDependencyCache.set(scoringGraph, (byPredicate = new Map()));
+  const cached = byPredicate.get(widgetPredicate.value);
+  if (cached && cached.size === scoringGraph.size) return cached.dependency;
+
+  // The data graph shapes of every rule that could decide: the scores, and the accept matchers.
+  const shapes = [
+    ...orderedWidgetScores(scoringGraph, widgetPredicate).map(({ widgetScore }) => widgetScore),
+    ...scoringGraph
+      .getQuads(null, widgetPredicate)
+      .map(({ subject }) => subject)
+      .filter((matcher) => hasType(scoringGraph, matcher, shui("WidgetAcceptMatcher"))),
+  ].flatMap((matcher) => objects(scoringGraph, matcher, shui("dataGraphShape")));
+
+  let dependency: ValueDependency = "kind";
+  for (const shape of shapes) {
+    if (usesOnly(KIND_ONLY_PREDICATES, shape, scoringGraph)) continue;
+    if (
+      usesOnly(EXTENSION_ONLY_PREDICATES, shape, scoringGraph) &&
+      hasOnlyExtensionPatterns(shape, scoringGraph)
+    ) {
+      dependency = "extension";
+      continue;
+    }
+    dependency = "value";
+    break;
+  }
+  byPredicate.set(widgetPredicate.value, { size: scoringGraph.size, dependency });
+  return dependency;
+}
+
+/**
+ * A key for `value` that every widget-scoring rule of `widgetPredicate` treats the same as the
+ * value itself: a stand-in, so the values of a property share one scoring instead of each having
+ * their own. When the rules only check a value's kind, every value of that kind gets the same key -
+ * "Ada"@nl and "Bob"@nl are a literal of rdf:langString - and when they also test a file
+ * extension (shui:hasImageFileExtension), its extension is kept: "ada.jpg" and "bob.jpg" share a
+ * key, "Ada" has another. A rule that looks at more (sh:pattern, sh:minLength, sh:in, sh:class,
+ * ...) makes it the value itself again.
+ */
+export function scoringValueKey(
+  value: Term,
+  scoringGraph: RdfStore,
+  widgetPredicate: Term,
+): string {
+  const dependency = valueDependency(scoringGraph, widgetPredicate);
+  if (dependency === "value") return termKey(value);
+  // As cachedValidate's key for a kind-only shape: sh:datatype also checks the lexical form is
+  // well-formed for it.
+  const kind =
+    value.termType === "Literal"
+      ? `Literal|${value.datatype.value}|${xsdValidation.validateSimple(value) ? 1 : 0}`
+      : value.termType;
+  if (dependency === "kind") return kind;
+  const dot = value.value.lastIndexOf(".");
+  return dot === -1 ? `${kind}|` : `${kind}|.${value.value.slice(dot + 1)}`;
 }
 
 export const hasType = (graph: RdfStore, subject: Term, type: Term): boolean =>

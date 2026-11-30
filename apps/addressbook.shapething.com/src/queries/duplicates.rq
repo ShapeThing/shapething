@@ -1,16 +1,39 @@
+PREFIX ab: <https://addressbook.shapething.com/>
 PREFIX schema: <https://schema.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 
-# What tells two contacts are the same person: their names, email addresses and phone numbers. A
-# row per name, address and number.
-SELECT ?graph ?contact ?name ?email ?telephone WHERE {
+# What tells two contacts are the same person: their name as the list shows it (the values of the
+# properties with shui:LabelRole, with their sh:order), and the values of the properties with
+# ab:EmailRole and ab:TelephoneRole. A row per name part, address and number.
+SELECT ?graph ?contact ?labelPath ?labelOrder ?label ?email ?telephone WHERE {
   GRAPH ?graph {
     ?contact a schema:Person .
     FILTER(isIRI(?contact))
-    OPTIONAL { ?contact schema:givenName ?givenName . FILTER(isLiteral(?givenName)) }
-    OPTIONAL { ?contact schema:familyName ?familyName . FILTER(isLiteral(?familyName)) }
-    # The name as the list shows it: the first and the last name.
-    BIND(CONCAT(COALESCE(STR(?givenName), ""), " ", COALESCE(STR(?familyName), "")) AS ?name)
-    OPTIONAL { ?contact schema:email ?email . FILTER(isLiteral(?email)) }
-    OPTIONAL { ?contact schema:telephone ?telephone . FILTER(isLiteral(?telephone)) }
+  }
+  OPTIONAL {
+    GRAPH ?labelShapes {
+      ?labelNodeShape sh:targetClass schema:Person ; sh:property ?labelProperty .
+      ?labelProperty shui:propertyRole shui:LabelRole ; sh:path ?labelPath .
+      FILTER(isIRI(?labelPath))
+      OPTIONAL { ?labelProperty sh:order ?labelOrder }
+    }
+    GRAPH ?graph { ?contact ?labelPath ?label . FILTER(isLiteral(?label)) }
+  }
+  OPTIONAL {
+    GRAPH ?emailShapes {
+      ?emailNodeShape sh:targetClass schema:Person ; sh:property ?emailProperty .
+      ?emailProperty shui:propertyRole ab:EmailRole ; sh:path ?emailPath .
+      FILTER(isIRI(?emailPath))
+    }
+    GRAPH ?graph { ?contact ?emailPath ?email . FILTER(isLiteral(?email)) }
+  }
+  OPTIONAL {
+    GRAPH ?telephoneShapes {
+      ?telephoneNodeShape sh:targetClass schema:Person ; sh:property ?telephoneProperty .
+      ?telephoneProperty shui:propertyRole ab:TelephoneRole ; sh:path ?telephonePath .
+      FILTER(isIRI(?telephonePath))
+    }
+    GRAPH ?graph { ?contact ?telephonePath ?telephone . FILTER(isLiteral(?telephone)) }
   }
 }

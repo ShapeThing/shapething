@@ -1,6 +1,6 @@
 import type { NamedNode, Quad, Quad_Subject } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
-import { rdf, sh } from "@shapething/shacl-renderer";
+import { rdf } from "@shapething/shacl-renderer";
 import { TextStore } from "@shapething/textstore";
 import { DataFactory } from "rdf-data-factory";
 import { RdfStore } from "rdf-stores";
@@ -8,24 +8,31 @@ import contactStyle from "./addressbook.shapething.com.css?raw";
 import contactShape from "./addressbook.shapething.com.ttl?raw";
 import { tagKey, type ContactListItem } from "./contacts.ts";
 import { fileNameFor, freeFileName } from "./fileName.ts";
+import { shareFolder } from "./foldersWorker.ts";
 import { personQuads, type NewPerson } from "./importPeople.ts";
+import {
+  FORM_SHAPE,
+  isA,
+  labelIn,
+  LIST_SHAPE,
+  PERSON,
+  personShapes,
+  rolePaths,
+  TAG_ROLE,
+  VIEW_SHAPE,
+} from "./roles.ts";
 
 const factory = new DataFactory();
 
-export const SCHEMA = "https://schema.org/";
-export const PERSON = factory.namedNode(`${SCHEMA}Person`);
-// A person's tags, see addressbook.shapething.com.ttl.
-const KEYWORDS = factory.namedNode(`${SCHEMA}keywords`);
+// Written as schema: in the contact files.
+const SCHEMA = "https://schema.org/";
 
 // The shape every contact is shown and edited through, and the styles they are shown with. Each is
 // written into the folder when it has none yet, and never after that: from then on the file belongs
 // to the folder's owner. In a folder of their own, apart from the people, and not hidden: they are
 // there to be edited.
-const APP_FOLDER = "app";
-const SHAPE_FILE_NAME = "addressbook.shapething.com.ttl";
-const STYLE_FILE_NAME = "addressbook.shapething.com.css";
-export const SHAPE_FILE = `${APP_FOLDER}/${SHAPE_FILE_NAME}`;
-export const STYLE_FILE = `${APP_FOLDER}/${STYLE_FILE_NAME}`;
+export const SHAPE_FILE = "app/addressbook.shapething.com.ttl";
+export const STYLE_FILE = "app/addressbook.shapething.com.css";
 // Where new contacts go, one file each.
 const CONTACTS_FOLDER = "contacts";
 
@@ -55,75 +62,41 @@ export async function openAddressBook(
 ): Promise<AddressBook | undefined> {
   const store = new LocalStore({ baseUri: new URL("file:///") });
   await store.mount(name);
-  const handle = store.getDirectoryHandle();
-  if (!handle) return undefined;
+  const folder = store.getFolderName();
+  if (!folder || !(await store.requestPermission({ interactive }))) return undefined;
 
-  const mode = { mode: "readwrite" } as const;
-  const permission = interactive
-    ? await handle.requestPermission(mode)
-    : await handle.queryPermission(mode);
-  if (permission !== "granted") return undefined;
-
-  await addContactShape(handle);
-  // Names the graphs after this folder. Setting the base IRI also makes the store forget the files
-  // it listed while mounting, before the shape file was there.
-  store.setBaseUri(new URL(folderBase(handle.name)));
+  // Its photos are served at its base IRI, see foldersWorker.ts.
+  shareFolder(store.getDirectoryHandle()!);
+  // Names the graphs after this folder.
+  store.setBaseUri(new URL(folderBase(folder)));
   // The .config could not be read while mounting when permission was only given just now.
   await store.loadConfig();
-  return { name: handle.name, store, search: new TextStore({ store }) };
+  await addContactShape(store);
+  return { name: folder, store, search: new TextStore({ store }) };
 }
 
-// The shape and the styles, each written when the folder has none yet.
-async function addContactShape(handle: FileSystemDirectoryHandle) {
-  const app = await handle.getDirectoryHandle(APP_FOLDER, { create: true });
-  await addFile(app, SHAPE_FILE_NAME, contactShape);
-  await addFile(app, STYLE_FILE_NAME, contactStyle);
-}
-
-// Written as text, so the explanation at the top of the file stays in it.
-async function addFile(folder: FileSystemDirectoryHandle, name: string, contents: string) {
-  try {
-    await folder.getFileHandle(name);
-    return;
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
-  }
-  const file = await folder.getFileHandle(name, { create: true });
-  const writable = await file.createWritable();
-  await writable.write(contents);
-  await writable.close();
+// The shape and the styles, each written when the folder has none yet. Written as text, so the
+// explanation at the top of the file stays in it.
+async function addContactShape(store: LocalStore) {
+  if (!(await store.hasFile(SHAPE_FILE))) await store.writeFile(SHAPE_FILE, contactShape);
+  if (!(await store.hasFile(STYLE_FILE))) await store.writeFile(STYLE_FILE, contactStyle);
 }
 
 /** The folder's styles for contacts, as text: none when its owner deleted the file. */
 export async function readStyle(book: AddressBook): Promise<string> {
-  try {
-    const app = await book.store.getDirectoryHandle()!.getDirectoryHandle(APP_FOLDER);
-    const file = await app.getFileHandle(STYLE_FILE_NAME);
-    return await (await file.getFile()).text();
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "NotFoundError") return "";
-    throw error;
-  }
+  return (await (await book.store.readFile(STYLE_FILE))?.text()) ?? "";
 }
 
 /**
- * Puts the contact shape this app comes with back in the folder, in place of the one there: the
- * file is deleted and written anew, so what was changed in it is gone. Read it again with
- * readShapes.
+ * Puts the contact shape this app comes with back in the folder, in place of the one there, so
+ * what was changed in it is gone. Read it again with readShapes.
  */
 export async function resetShape(book: AddressBook) {
-  await new Promise<void>((resolve, reject) =>
-    book.store
-      .deleteGraph(shapeGraph(book))
-      .on("end", () => resolve())
-      .on("error", reject),
-  );
-  await addContactShape(book.store.getDirectoryHandle()!);
+  await book.store.writeFile(SHAPE_FILE, contactShape);
 }
 
 // The graph of a file in the folder, by its path without .ttl: contacts/x is <{base}contacts/x>.
-const graphOf = ({ store }: AddressBook, path: string) =>
-  factory.namedNode(store.getBaseUri().toString() + encodeURI(path));
+const graphOf = ({ store }: AddressBook, path: string) => factory.namedNode(store.fileIri(path));
 
 export const shapeGraph = (book: AddressBook) => graphOf(book, SHAPE_FILE.replace(/\.ttl$/, ""));
 
@@ -134,21 +107,10 @@ export const shapeGraph = (book: AddressBook) => graphOf(book, SHAPE_FILE.replac
 export const draftContactGraph = (book: AddressBook) =>
   graphOf(book, `${CONTACTS_FOLDER}/draft-${crypto.randomUUID()}`);
 
-async function isContactFile(book: AddressBook, fileName: string) {
-  try {
-    const contacts = await book.store.getDirectoryHandle()!.getDirectoryHandle(CONTACTS_FOLDER);
-    await contacts.getFileHandle(`${fileName}.ttl`);
-    return true;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "NotFoundError") return false;
-    throw error;
-  }
-}
-
 // The graph, and so the file, of a new person: named after them, contacts/ada-lovelace.ttl.
 async function contactGraphFor(book: AddressBook, name: string) {
   const fileName = await freeFileName(fileNameFor(name), (fileName) =>
-    isContactFile(book, fileName),
+    book.store.hasFile(`${CONTACTS_FOLDER}/${fileName}.ttl`),
   );
   return graphOf(book, `${CONTACTS_FOLDER}/${fileName}`);
 }
@@ -178,21 +140,17 @@ async function readGraph({ store }: AddressBook, graph: NamedNode): Promise<RdfS
   return result;
 }
 
+// The shapes that target schema:Person, told apart by what they are for (see roles.ts).
 export type ContactShapes = {
   shapesGraph: RdfStore;
-  // The node shapes a contact is shown through: <#Contact>, and any other shape that targets
-  // schema:Person but the form and the teaser.
+  // The node shapes a contact is shown through: the ab:ViewShape, and any other but the form and
+  // the list's.
   nodeShapes: Quad_Subject[];
-  // The node shapes a contact is edited through: <#ContactForm>, and the same others.
+  // The node shapes a contact is edited through: the ab:FormShape, and the same others.
   formShapes: Quad_Subject[];
-  // <#ContactTeaser>: the shape the list shows every contact through.
+  // The ab:ListShape: the shape the list shows every contact through.
   teaserShapes: Quad_Subject[];
 };
-
-// The shapes are told apart by their names, as they target the same class.
-const isContact = (shape: Quad_Subject) => shape.value.endsWith("#Contact");
-const isForm = (shape: Quad_Subject) => shape.value.endsWith("#ContactForm");
-const isTeaser = (shape: Quad_Subject) => shape.value.endsWith("#ContactTeaser");
 
 /**
  * The contact shape as it is in the folder. Read once per opened folder: the store keeps what it
@@ -200,14 +158,17 @@ const isTeaser = (shape: Quad_Subject) => shape.value.endsWith("#ContactTeaser")
  */
 export async function readShapes(book: AddressBook): Promise<ContactShapes> {
   const shapesGraph = await readGraph(book, shapeGraph(book));
-  const personShapes = shapesGraph
-    .getQuads(null, sh("targetClass"), PERSON)
-    .map((quad) => quad.subject);
+  const shapes = personShapes(shapesGraph);
+  const is = (type: NamedNode) => (shape: Quad_Subject) => isA(shapesGraph, shape, type);
+  const isNot =
+    (...types: NamedNode[]) =>
+    (shape: Quad_Subject) =>
+      !types.some((type) => isA(shapesGraph, shape, type));
   return {
     shapesGraph,
-    nodeShapes: personShapes.filter((shape) => !isForm(shape) && !isTeaser(shape)),
-    formShapes: personShapes.filter((shape) => !isContact(shape) && !isTeaser(shape)),
-    teaserShapes: personShapes.filter(isTeaser),
+    nodeShapes: shapes.filter(isNot(FORM_SHAPE, LIST_SHAPE)),
+    formShapes: shapes.filter(isNot(VIEW_SHAPE, LIST_SHAPE)),
+    teaserShapes: shapes.filter(is(LIST_SHAPE)),
   };
 }
 
@@ -273,22 +234,17 @@ export async function saveContact(book: AddressBook, graph: NamedNode, quads: Qu
  * The files in the folder the quads link to, other than its graphs: a photo,
  * <{base}contacts/ada-lovelace.jpg>. A graph's IRI has no extension, see graphOf.
  */
-const filesLinkedIn = ({ store }: AddressBook, quads: Quad[]) => {
-  const base = store.getBaseUri().toString();
-  return [
-    ...new Set(
-      quads
-        .map(({ object }) => object)
-        .filter(
-          (object) =>
-            object.termType === "NamedNode" &&
-            object.value.startsWith(base) &&
-            /\.\w+$/.test(new URL(object.value).pathname),
-        )
-        .map(({ value }) => value),
-    ),
-  ];
-};
+const filesLinkedIn = ({ store }: AddressBook, quads: Quad[]) => [
+  ...new Set(
+    quads
+      .map(({ object }) => object)
+      .filter(
+        (object) =>
+          object.termType === "NamedNode" && /\.\w+$/.test(store.filePath(object.value) ?? ""),
+      )
+      .map(({ value }) => value),
+  ),
+];
 
 /**
  * Deletes the files no graph in the folder links to any more: a photo removed from a contact, of a
@@ -296,8 +252,9 @@ const filesLinkedIn = ({ store }: AddressBook, quads: Quad[]) => {
  * too stays, and so does anything outside this folder.
  */
 export async function deleteUnlinkedFiles(book: AddressBook, files: string[]) {
-  const base = book.store.getBaseUri().toString();
-  for (const file of files.filter((file) => file.startsWith(base))) {
+  for (const file of files) {
+    const path = book.store.filePath(file);
+    if (!path) continue;
     const links = book.store.match(null, null, factory.namedNode(file), null);
     // The stream is async iterable, the RDF/JS Stream type just does not say so.
     let isLinked = false;
@@ -305,39 +262,21 @@ export async function deleteUnlinkedFiles(book: AddressBook, files: string[]) {
       isLinked = true;
       break;
     }
-    if (isLinked) continue;
-    const path = decodeURI(new URL(file).pathname.slice(new URL(base).pathname.length)).split("/");
-    const name = path.pop()!;
-    try {
-      let directory = book.store.getDirectoryHandle()!;
-      for (const part of path) directory = await directory.getDirectoryHandle(part);
-      await directory.removeEntry(name);
-    } catch (error) {
-      // Gone already.
-      if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
-    }
+    if (!isLinked) await book.store.removeFile(path);
   }
 }
 
-// The first and last name of `person` in the quads, as the list shows them: what their file is
-// named after, contacts/ada-lovelace.ttl.
-const nameIn = (quads: Quad[], person: NamedNode) => {
-  const value = (property: string) =>
-    quads.find(
-      (quad) =>
-        quad.subject.equals(person) &&
-        quad.predicate.value === `${SCHEMA}${property}` &&
-        quad.object.termType === "Literal",
-    )?.object.value;
-  return [value("givenName"), value("familyName")].filter(Boolean).join(" ");
-};
-
 /**
- * Writes a new person, entered in the form as `draft`, to a file named after their first and last
- * name. Returns their graph.
+ * Writes a new person, entered in the form as `draft`, to a file named after them as the list
+ * shows them (see labelIn): contacts/ada-lovelace.ttl. Returns their graph.
  */
-export async function saveNewContact(book: AddressBook, draft: NamedNode, quads: Quad[]) {
-  const graph = await contactGraphFor(book, nameIn(quads, draft));
+export async function saveNewContact(
+  book: AddressBook,
+  shapes: ContactShapes,
+  draft: NamedNode,
+  quads: Quad[],
+) {
+  const graph = await contactGraphFor(book, labelIn(shapes.shapesGraph, quads, draft));
   await saveContact(book, graph, renameIri(quads, draft, graph));
   return graph;
 }
@@ -355,16 +294,9 @@ async function photoFile(book: AddressBook, graph: NamedNode, photo: string) {
   const image = await (await fetch(photo)).blob();
   const subtype = image.type.split("/")[1] ?? "jpeg";
   const extension = EXTENSIONS[subtype] ?? subtype;
-  const fileName = `${decodeURI(graph.value.split("/").pop()!)}.${extension}`;
-  const contacts = await book.store
-    .getDirectoryHandle()!
-    .getDirectoryHandle(CONTACTS_FOLDER, { create: true });
-  const writable = await (
-    await contacts.getFileHandle(fileName, { create: true })
-  ).createWritable();
-  await writable.write(image);
-  await writable.close();
-  return `${graph.value}.${extension}`;
+  const path = `${book.store.filePath(graph.value)}.${extension}`;
+  await book.store.writeFile(path, image);
+  return book.store.fileIri(path);
 }
 
 /**
@@ -399,7 +331,7 @@ export async function addDummyPeople(book: AddressBook, shapes: ContactShapes, c
       const draft = draftContactGraph(book);
       const dataGraph = await generate({ ...shapes, focusNode: draft });
       const quads = dataGraph.getQuads();
-      const graph = await contactGraphFor(book, nameIn(quads, draft));
+      const graph = await contactGraphFor(book, labelIn(shapes.shapesGraph, quads, draft));
       await book.store.replaceGraph(graph, renameIri(quads, draft, graph), { schema: SCHEMA });
     }
   } finally {
@@ -409,11 +341,18 @@ export async function addDummyPeople(book: AddressBook, shapes: ContactShapes, c
 }
 
 /**
- * Gives every one of the people (their graphs) the tag, as a schema:keywords of the schema:Person
- * in their file. Someone who has it already, in any case, is left as they are. Returns how many
- * people got it.
+ * Gives every one of the people (their graphs) the tag, in the property with ab:TagRole (the first,
+ * when more have it). Someone who has it already, in any case, is left as they are. Returns how
+ * many people got it.
  */
-export async function addTag(book: AddressBook, graphs: NamedNode[], tag: string) {
+export async function addTag(
+  book: AddressBook,
+  shapes: ContactShapes,
+  graphs: NamedNode[],
+  tag: string,
+) {
+  const [tags] = rolePaths(shapes.shapesGraph, TAG_ROLE);
+  if (!tags) throw new Error(`${SHAPE_FILE} has no property with ab:TagRole to put tags in`);
   const value = tag.trim();
   const key = tagKey(value);
   let tagged = 0;
@@ -421,12 +360,12 @@ export async function addTag(book: AddressBook, graphs: NamedNode[], tag: string
     for (const graph of graphs) {
       const { dataGraph, focusNode } = await readContact(book, graph);
       const has = dataGraph
-        .getQuads(focusNode, KEYWORDS)
+        .getQuads(focusNode, tags)
         .some(({ object }) => object.termType === "Literal" && tagKey(object.value) === key);
       if (has || dataGraph.size === 0) continue;
       const quads = [
         ...dataGraph.getQuads(),
-        factory.quad(focusNode, KEYWORDS, factory.literal(value)),
+        factory.quad(focusNode, tags, factory.literal(value)),
       ];
       await book.store.replaceGraph(graph, quads, { schema: SCHEMA });
       tagged++;

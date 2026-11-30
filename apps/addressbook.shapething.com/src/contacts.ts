@@ -13,8 +13,6 @@ export type ContactRow = {
   labelPath?: NamedNode;
   labelOrder?: Term;
   label?: Literal;
-  familyName?: Literal;
-  givenName?: Literal;
   tag?: Literal;
 };
 
@@ -25,8 +23,6 @@ export type ContactListItem = {
   // The values of its shui:LabelRole properties, by their sh:order and joined by a space: its first
   // and last name. Its IRI's last part when it has none.
   label: string;
-  // What these items are sorted by: "Lovelace, Ada", its label when it has neither.
-  sortName: string;
   // Its tags (schema:keywords), by name: what the list is filtered by.
   tags: string[];
 };
@@ -48,63 +44,58 @@ const addOnce = (values: string[], value: string | undefined) => {
   if (trimmed && !values.some((own) => tagKey(own) === tagKey(trimmed))) values.push(trimmed);
 };
 
-// A last name without the lowercase words before it, as an address book sorts it: "van Gogh" is
-// sorted as "Gogh", "de la Cruz" as "Cruz".
-const withoutPrefix = (familyName: string) =>
-  familyName.replace(/^(?:\p{Ll}+['’]?\s+)+(?=\S)/u, "") || familyName;
+/**
+ * A name as the list shows it, from rows with its parts: the values of the shui:LabelRole
+ * properties (see contacts.rq). Collects a contact's parts, row by row; of a property with more than
+ * one value, its first is kept.
+ */
+export class LabelParts {
+  // By label property: its sh:order and its value.
+  #parts = new Map<string, { order: number; text: string }>();
+
+  add({ labelPath, labelOrder, label }: Pick<ContactRow, "labelPath" | "labelOrder" | "label">) {
+    const text = label?.value.trim();
+    if (!labelPath || !text || this.#parts.has(labelPath.value)) return;
+    const order = Number(labelOrder?.value);
+    this.#parts.set(labelPath.value, { order: Number.isNaN(order) ? 0 : order, text });
+  }
+
+  /** The parts by their sh:order, joined by a space: "Ada Lovelace". Empty without any. */
+  toString() {
+    return [...this.#parts.values()]
+      .sort((a, b) => a.order - b.order)
+      .map(({ text }) => text)
+      .join(" ");
+  }
+}
 
 /**
- * One item per contact, sorted by last name and then first name, with its label and tags. A contact
- * comes back in a row per label part, tag and text matching a search: of a label property with more
- * than one value, its first is kept.
+ * One item per contact, with its label and tags, by label. A contact comes back in a row per label
+ * part, tag and text matching a search. The order is the app's only: the list is sorted by the
+ * renderer, as the list's shape says (st:orderBy).
  */
 export function toListItems(rows: ContactRow[]): ContactListItem[] {
-  type Collected = Omit<ContactListItem, "label" | "sortName"> & {
-    // By label property: its sh:order and its value.
-    labelParts: Map<string, { order: number; text: string }>;
-    familyName?: string;
-    givenName?: string;
-  };
+  type Collected = Omit<ContactListItem, "label"> & { labelParts: LabelParts };
   const items = new Map<string, Collected>();
   for (const row of rows) {
-    const { graph, contact, labelPath, labelOrder, label, tag } = row;
+    const { graph, contact, tag } = row;
     const key = `${graph.value} ${contact.value}`;
     let item = items.get(key);
     if (!item) {
-      item = { graph, contact, labelParts: new Map(), tags: [] };
+      item = { graph, contact, labelParts: new LabelParts(), tags: [] };
       items.set(key, item);
     }
-    const text = label?.value.trim();
-    if (labelPath && text && !item.labelParts.has(labelPath.value)) {
-      const order = Number(labelOrder?.value);
-      item.labelParts.set(labelPath.value, { order: Number.isNaN(order) ? 0 : order, text });
-    }
-    item.familyName ??= row.familyName?.value.trim() || undefined;
-    item.givenName ??= row.givenName?.value.trim() || undefined;
+    item.labelParts.add(row);
     addOnce(item.tags, tag?.value);
   }
-  const listItems = [...items.values()].map(
-    ({ labelParts, familyName, givenName, ...item }): ContactListItem => {
-      const label =
-        [...labelParts.values()]
-          .sort((a, b) => a.order - b.order)
-          .map(({ text }) => text)
-          .join(" ") || lastPart(item.contact.value);
+  return [...items.values()]
+    .map(({ labelParts, ...item }): ContactListItem => {
       item.tags.sort(collator.compare);
-      return {
-        ...item,
-        label,
-        sortName:
-          [familyName && withoutPrefix(familyName), givenName].filter(Boolean).join(", ") || label,
-      };
-    },
-  );
-  return listItems.sort(
-    (a, b) =>
-      collator.compare(a.sortName, b.sortName) ||
-      collator.compare(a.label, b.label) ||
-      a.graph.value.localeCompare(b.graph.value),
-  );
+      return { ...item, label: labelParts.toString() || lastPart(item.contact.value) };
+    })
+    .sort(
+      (a, b) => collator.compare(a.label, b.label) || a.graph.value.localeCompare(b.graph.value),
+    );
 }
 
 export type TagCount = { tag: string; count: number };

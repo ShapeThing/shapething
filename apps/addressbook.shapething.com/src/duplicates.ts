@@ -1,13 +1,15 @@
-// Finding people who are in the book twice: the same name, email address or phone number.
+// Finding people who are in the book twice: the same name, email address or phone number. Which
+// properties those are is the contact shape's to say, by their roles (see duplicates.rq).
 
 import type { Literal, NamedNode, Source } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
+import { LabelParts, type ContactRow } from "./contacts.ts";
 import duplicatesQuery from "./queries/duplicates.rq";
 
-export type DuplicateRow = {
-  graph: NamedNode;
-  contact: NamedNode;
-  name?: Literal;
+export type DuplicateRow = Pick<
+  ContactRow,
+  "graph" | "contact" | "labelPath" | "labelOrder" | "label"
+> & {
   email?: Literal;
   telephone?: Literal;
 };
@@ -15,7 +17,8 @@ export type DuplicateRow = {
 export type DuplicatePerson = {
   graph: NamedNode;
   contact: NamedNode;
-  names: string[];
+  // As the list shows them: their shui:LabelRole properties' values. Empty without any.
+  name: string;
   emails: string[];
   telephones: string[];
 };
@@ -65,18 +68,25 @@ const richness = (person: DuplicatePerson) => person.emails.length + person.tele
 
 /** The groups of people that share a name, an email address or a phone number. */
 export function findDuplicates(rows: DuplicateRow[]): DuplicateGroup[] {
-  const people = new Map<string, DuplicatePerson>();
-  for (const { graph, contact, name, email, telephone } of rows) {
+  const collected = new Map<string, Omit<DuplicatePerson, "name"> & { labelParts: LabelParts }>();
+  for (const row of rows) {
+    const { graph, contact, email, telephone } = row;
     const id = `${graph.value} ${contact.value}`;
-    let person = people.get(id);
+    let person = collected.get(id);
     if (!person) {
-      person = { graph, contact, names: [], emails: [], telephones: [] };
-      people.set(id, person);
+      person = { graph, contact, labelParts: new LabelParts(), emails: [], telephones: [] };
+      collected.set(id, person);
     }
-    add(person.names, name?.value.trim());
+    person.labelParts.add(row);
     add(person.emails, email?.value.trim());
     add(person.telephones, telephone?.value.trim());
   }
+  const people = new Map(
+    [...collected].map(([id, { labelParts, ...person }]): [string, DuplicatePerson] => [
+      id,
+      { ...person, name: labelParts.toString() },
+    ]),
+  );
 
   // Who has what: each key with the people that have it, and how to say it.
   const byKey = new Map<string, { ids: Set<string>; reason: string }>();
@@ -87,7 +97,7 @@ export function findDuplicates(rows: DuplicateRow[]): DuplicateGroup[] {
     byKey.set(key, entry);
   };
   for (const [id, person] of people) {
-    for (const name of person.names) index(`name ${nameKey(name)}`, id, `The same name, ${name}`);
+    if (person.name) index(`name ${nameKey(person.name)}`, id, `The same name, ${person.name}`);
     for (const email of person.emails) {
       index(`email ${emailKey(email)}`, id, `The same email address, ${email}`);
     }
@@ -125,10 +135,7 @@ export function findDuplicates(rows: DuplicateRow[]): DuplicateGroup[] {
     .map(({ ids, reasons }) => {
       const members = [...ids]
         .map((id) => people.get(id)!)
-        .sort(
-          (a, b) =>
-            richness(b) - richness(a) || collator.compare(a.names[0] ?? "", b.names[0] ?? ""),
-        );
+        .sort((a, b) => richness(b) - richness(a) || collator.compare(a.name, b.name));
       return {
         people: members,
         reasons,
@@ -138,7 +145,7 @@ export function findDuplicates(rows: DuplicateRow[]): DuplicateGroup[] {
           .join(" "),
       };
     })
-    .sort((a, b) => collator.compare(a.people[0].names[0] ?? "", b.people[0].names[0] ?? ""));
+    .sort((a, b) => collator.compare(a.people[0].name, b.people[0].name));
 }
 
 // The people in the book that may be in it twice. `store` is the book's TextStore.

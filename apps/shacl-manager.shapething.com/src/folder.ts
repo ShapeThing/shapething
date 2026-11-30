@@ -30,13 +30,7 @@ export async function openFolder(
   const store = new LocalStore({ baseUri: new URL("file:///") });
   await store.mount(name);
   const handle = store.getDirectoryHandle();
-  if (!handle) return undefined;
-
-  const mode = { mode: "readwrite" } as const;
-  const permission = interactive
-    ? await handle.requestPermission(mode)
-    : await handle.queryPermission(mode);
-  if (permission !== "granted") return undefined;
+  if (!handle || !(await store.requestPermission({ interactive }))) return undefined;
 
   store.setBaseUri(new URL(folderBase(handle.name)));
   // The .config could not be read while mounting when permission was only given just now.

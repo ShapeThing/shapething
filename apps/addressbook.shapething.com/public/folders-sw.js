@@ -10,34 +10,44 @@
 // - GET a file: the file.
 // - DELETE a file: removes it.
 //
-// The folder handles are the ones LocalStore keeps in IndexedDB (idb-keyval), by folder name.
-// Permission to read and write is given in the page; the worker only uses it, it can't ask.
+// The folder is asked of the page that opened it (see src/foldersWorker.ts): the page that made
+// the request, or else any other open address book page. Permission to read and write is given in
+// the page; the worker only uses it, it can't ask.
 
 const PREFIX = "/folders/";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-// idb-keyval's default store. Created as idb-keyval does, should the worker be first to open it.
-function keyval(read) {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open("keyval-store");
-    open.onupgradeneeded = () => open.result.createObjectStore("keyval");
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const request = read(open.result.transaction("keyval").objectStore("keyval"));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+// How long a page has to answer, one that doesn't listen (still loading, or not this app) never does.
+const ANSWER_TIMEOUT = 1000;
+
+// Asks one page for the folder of that name: its handle, or undefined when it hasn't opened it.
+function askPage(client, name) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => resolve(undefined), ANSWER_TIMEOUT);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      resolve(data ?? undefined);
     };
+    client.postMessage({ type: "folder", name }, [channel.port2]);
   });
 }
 
-// The folder of that name: kept under its name, or under the name it was opened by.
-async function folderHandle(name) {
-  const isFolder = (value) => value?.kind === "directory" && value.name === name;
-  const byName = await keyval((store) => store.get(name));
-  if (isFolder(byName)) return byName;
-  return (await keyval((store) => store.getAll())).find(isFolder);
+// The folder of that name, from the page that asked for the file first: an <img> in it, an
+// upload from its form. Opened in a tab of its own a file has no such page, then any other does.
+async function folderHandle(name, clientId) {
+  const asking = clientId ? await self.clients.get(clientId) : undefined;
+  const others = (await self.clients.matchAll({ type: "window" })).filter(
+    (client) => client.id !== asking?.id,
+  );
+  for (const client of [asking, ...others]) {
+    if (!client) continue;
+    const handle = await askPage(client, name);
+    if (handle?.kind === "directory") return handle;
+  }
+  return undefined;
 }
 
 class HttpError extends Error {
@@ -48,7 +58,7 @@ class HttpError extends Error {
 }
 
 /** The folder and the path in it, by name, of a URL under /folders/. */
-async function locate(url) {
+async function locate(url, clientId) {
   const [folderName, ...path] = url.pathname
     .slice(PREFIX.length)
     .split("/")
@@ -56,8 +66,8 @@ async function locate(url) {
   if (path.some((part) => part === "." || part === ".." || part.includes("\\"))) {
     throw new HttpError(400, "Not a path in the folder");
   }
-  const folder = await folderHandle(folderName);
-  if (!folder) throw new HttpError(404, `No folder ${folderName} is opened`);
+  const folder = await folderHandle(folderName, clientId);
+  if (!folder) throw new HttpError(404, `No address book page has ${folderName} open`);
   if ((await folder.queryPermission({ mode: "readwrite" })) !== "granted") {
     throw new HttpError(403, `Open ${folderName} in the address book first`);
   }
@@ -89,7 +99,7 @@ async function freeName(directory, fileName) {
 }
 
 async function upload(request, url, clientId) {
-  const { folder, path } = await locate(url);
+  const { folder, path } = await locate(url, clientId);
   // A POST is to a folder: /folders/{folder}/contacts/.
   const directory = await directoryAt(folder, path.filter(Boolean), true);
   const urls = [];
@@ -106,8 +116,8 @@ async function upload(request, url, clientId) {
   return Response.json(urls);
 }
 
-async function serve(_request, url) {
-  const { folder, path } = await locate(url);
+async function serve(_request, url, clientId) {
+  const { folder, path } = await locate(url, clientId);
   const name = path.pop();
   try {
     const file = await (
@@ -124,8 +134,8 @@ async function serve(_request, url) {
   }
 }
 
-async function remove(_request, url) {
-  const { folder, path } = await locate(url);
+async function remove(_request, url, clientId) {
+  const { folder, path } = await locate(url, clientId);
   const name = path.pop();
   await (await directoryAt(folder, path, false)).removeEntry(name);
   return Response.json({ success: true });

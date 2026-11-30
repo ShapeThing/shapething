@@ -129,30 +129,22 @@ test("finds contacts by their tags", async () => {
   ]);
 });
 
-test("sorts by last name, then first name, and a last name by its word after van or de", async () => {
-  const store = new TextStore({
-    store: storeOf([
-      ...contact("a", "Anna Zwart"),
-      ...contact("b", ["Vincent", "van Gogh"]),
-      ...contact("c", "Bram Bakker"),
-      ...contact("d", "Anna Bakker"),
-      ...contact("e", "Cher"),
-      ...shapeQuads(),
-    ]),
-  });
-  const contacts = await listContacts(store);
-  expect(contacts.map(({ label }) => label)).toEqual([
-    "Anna Bakker",
-    "Bram Bakker",
-    "Cher",
-    "Vincent van Gogh",
-    "Anna Zwart",
+test("takes the tags from the property with ab:TagRole", async () => {
+  const emailTags = shapeQuads(
+    contactShape
+      .replace("shui:ClassificationRole, ab:TagRole", "shui:ClassificationRole")
+      .replace("shui:propertyRole ab:EmailRole", "shui:propertyRole ab:EmailRole, ab:TagRole"),
+  );
+  const contacts = await listContacts(createStore(emailTags));
+  expect(contacts.map(({ label, tags }) => [label, tags])).toEqual([
+    ["c", []],
+    ["Frank Doe", ["frank@example.com"]],
+    ["Johanna Doe", ["johanna@example.org"]],
   ]);
-  expect(contacts.map(({ sortName }) => sortName)).toEqual([
-    "Bakker, Anna",
-    "Bakker, Bram",
-    "Cher",
-    "Gogh, Vincent",
-    "Zwart, Anna",
-  ]);
+});
+
+test("without a property with ab:TagRole no one has tags", async () => {
+  const noTags = shapeQuads(contactShape.replace(", ab:TagRole", ""));
+  const contacts = await listContacts(createStore(noTags));
+  expect(contacts.every(({ tags }) => tags.length === 0)).toBe(true);
 });

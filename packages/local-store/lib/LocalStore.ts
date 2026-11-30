@@ -59,6 +59,9 @@ const assertBaseUri = (baseUri: URL) => {
   if (!/[/#]$/.test(baseUri.toString())) throw new Error("The base IRI must end on a / or a #");
 };
 
+const isNotFound = (error: unknown) =>
+  error instanceof DOMException && error.name === "NotFoundError";
+
 const safeDecodeURI = (value: string) => {
   try {
     return decodeURI(value);
@@ -217,11 +220,118 @@ export class LocalStore implements Source, RdfJsStore {
   }
 
   /**
-   * Returns the handle of the currently mounted folder, for example to ask for permission again
-   * after a reload or to read files that are not graphs.
+   * Returns the handle of the currently mounted folder. For what the store has no method for:
+   * permission, files that are not graphs and paths are requestPermission(), readFile() and the like.
    */
   getDirectoryHandle(): FileSystemDirectoryHandle | undefined {
     return this.#directoryHandle;
+  }
+
+  /**
+   * Whether this page may read and write the mounted folder. With `interactive` permission is asked
+   * for, which only works right after a click; without, it is only checked: the browser may still
+   * have it from an earlier visit. Once given, call loadConfig(), as mounting could not read it.
+   */
+  async requestPermission({ interactive }: { interactive: boolean }): Promise<boolean> {
+    if (!this.#directoryHandle) return false;
+    const mode = { mode: "readwrite" } as const;
+    const permission = interactive
+      ? await this.#directoryHandle.requestPermission(mode)
+      : await this.#directoryHandle.queryPermission(mode);
+    return permission === "granted";
+  }
+
+  /**
+   * The folder holding the file at `path`, "contacts/ada.jpg", and the file's name in it. Undefined
+   * when a folder on the way is missing and not to be created. Only paths inside the folder.
+   */
+  async #locate(path: string, create: boolean) {
+    if (!this.#directoryHandle) throw new Error(`Local store not mounted`);
+    const parts = path.split("/").filter(Boolean);
+    if (
+      parts.length === 0 ||
+      parts.some((part) => part === "." || part === ".." || part.includes("\\"))
+    ) {
+      throw new Error(`Not a path in the folder: ${path}`);
+    }
+    const name = parts.pop()!;
+    let directory = this.#directoryHandle;
+    try {
+      for (const part of parts) directory = await directory.getDirectoryHandle(part, { create });
+    } catch (error) {
+      if (isNotFound(error)) return undefined;
+      throw error;
+    }
+    return { directory, name };
+  }
+
+  /**
+   * Whether the folder has a file at `path`, such as "contacts/ada.jpg". Files that are graphs
+   * (.ttl) count too.
+   */
+  async hasFile(path: string): Promise<boolean> {
+    return Boolean(await this.readFile(path));
+  }
+
+  /**
+   * The file at `path`, such as a photo or a stylesheet next to the graphs. Undefined when there is
+   * none.
+   */
+  async readFile(path: string): Promise<File | undefined> {
+    const location = await this.#locate(path, false);
+    if (!location) return undefined;
+    try {
+      return await (await location.directory.getFileHandle(location.name)).getFile();
+    } catch (error) {
+      if (isNotFound(error)) return undefined;
+      throw error;
+    }
+  }
+
+  /**
+   * Writes the file at `path`, creating it and the folders on the way when needed. A .ttl file is a
+   * graph: the next match reads it as written. Use replaceGraph() to write quads.
+   */
+  async writeFile(path: string, contents: FileSystemWriteChunkType): Promise<void> {
+    const { directory, name } = (await this.#locate(path, true))!;
+    const writable = await (await directory.getFileHandle(name, { create: true })).createWritable();
+    await writable.write(contents);
+    await writable.close();
+    this.#fileChanged(path);
+  }
+
+  /** Removes the file at `path`. Nothing happens when there is none. */
+  async removeFile(path: string): Promise<void> {
+    const location = await this.#locate(path, false);
+    if (!location) return;
+    try {
+      await location.directory.removeEntry(location.name);
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+    }
+    this.#fileChanged(path);
+  }
+
+  // A graph's file was written or removed outside of replaceGraph and the like.
+  #fileChanged(path: string) {
+    if (!path.endsWith(".ttl")) return;
+    this.#uncacheGraph(this.#pathAndFileHandleToGraph(`./${path.replace(/^\/+/, "")}`));
+    this.#forgetGraphs();
+  }
+
+  /**
+   * The IRI of the file at `path`, under the base IRI: <{base}contacts/ada.jpg>. A graph is named
+   * the same way, without its .ttl.
+   */
+  fileIri(path: string): string {
+    return this.#baseUri.toString() + encodeURI(path.replace(/^\/+/, ""));
+  }
+
+  /** The path in the folder of a file by its IRI, see fileIri(). Undefined outside the folder. */
+  filePath(iri: string): string | undefined {
+    const base = this.#baseUri.toString();
+    if (!iri.startsWith(base)) return undefined;
+    return safeDecodeURI(iri.slice(base.length)) || undefined;
   }
 
   /**

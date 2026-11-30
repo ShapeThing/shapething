@@ -54,6 +54,9 @@ const directoryHandle = (folder: Folder, name = "folder"): FileSystemDirectoryHa
       if (!entry || entry instanceof Map) throw new DOMException("Not found", "NotFoundError");
       return fileHandle(folder, entryName);
     },
+    async removeEntry(entryName: string) {
+      if (!folder.delete(entryName)) throw new DOMException("Not found", "NotFoundError");
+    },
   }) as unknown as FileSystemDirectoryHandle;
 
 const base = "https://example.org/";
@@ -205,4 +208,44 @@ test("a file name that only looks like hex is a graph under the base IRI", async
     store.match(null, schema("name"), null, factory.namedNode(hexIri)),
   );
   expect(elsewhere.map((quad) => quad.object.value)).toEqual(["Elsewhere"]);
+});
+
+test("files that are not graphs are written, read and removed by their path", async () => {
+  expect(await store.hasFile("photos/ada.jpg")).toBe(false);
+  expect(await store.readFile("photos/ada.jpg")).toBeUndefined();
+  await store.writeFile("photos/ada.jpg", "jpeg");
+  expect(await store.hasFile("photos/ada.jpg")).toBe(true);
+  expect(await (await store.readFile("photos/ada.jpg"))!.text()).toBe("jpeg");
+  await store.removeFile("photos/ada.jpg");
+  expect(await store.hasFile("photos/ada.jpg")).toBe(false);
+  // Removing what is not there, also in a folder that is not there, is nothing.
+  await store.removeFile("photos/ada.jpg");
+  await store.removeFile("elsewhere/ada.jpg");
+});
+
+test("a .ttl file written or removed by its path is seen by the next match", async () => {
+  expect(await toArray(store.match(null, null, null, graph("babbage")))).toEqual([]);
+  await store.writeFile("babbage.ttl", `<> <https://schema.org/name> "Babbage" .`);
+  const names = await toArray<Quad>(store.match(null, schema("name"), null, graph("babbage")));
+  expect(names.map((quad) => quad.object.value)).toEqual(["Babbage"]);
+  await store.writeFile("babbage.ttl", `<> <https://schema.org/name> "Charles Babbage" .`);
+  const renamed = await toArray<Quad>(store.match(null, schema("name"), null, graph("babbage")));
+  expect(renamed.map((quad) => quad.object.value)).toEqual(["Charles Babbage"]);
+  await store.removeFile("babbage.ttl");
+  expect(await toArray(store.match(null, null, null, graph("babbage")))).toEqual([]);
+  const all = await toArray<Quad>(store.match(null, schema("name")));
+  expect(all.map((quad) => quad.object.value).sort()).toEqual(["Ada", "Charles"]);
+});
+
+test("only paths inside the folder are files", async () => {
+  await expect(store.readFile("../outside.txt")).rejects.toThrow("Not a path in the folder");
+  await expect(store.writeFile("notes/../../x", "")).rejects.toThrow("Not a path in the folder");
+  await expect(store.removeFile("")).rejects.toThrow("Not a path in the folder");
+});
+
+test("a file's IRI is its path under the base IRI, and back", () => {
+  expect(store.fileIri("photos/ada lovelace.jpg")).toBe(`${base}photos/ada%20lovelace.jpg`);
+  expect(store.filePath(`${base}photos/ada%20lovelace.jpg`)).toBe("photos/ada lovelace.jpg");
+  expect(store.filePath("https://elsewhere.org/ada.jpg")).toBeUndefined();
+  expect(store.filePath(base)).toBeUndefined();
 });
