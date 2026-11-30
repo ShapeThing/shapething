@@ -1,12 +1,18 @@
-import type { Source } from "@rdfjs/types";
 import { TextStore } from "@shapething/textstore";
 import type { Quad } from "@rdfjs/types";
-import { DataFactory, Parser, Store } from "n3";
+import { DataFactory, Parser } from "n3";
+import { RdfStore } from "rdf-stores";
 import { expect, test } from "vite-plus/test";
 import contactShape from "./addressbook.shapething.com.ttl?raw";
 import { listContacts, searchContacts, tagCounts, withTags } from "./contacts.ts";
 
 const { namedNode, literal, quad } = DataFactory;
+
+const storeOf = (quads: Quad[]) => {
+  const store = RdfStore.createDefault();
+  store.addQuads(quads);
+  return store;
+};
 const schema = (name: string) => namedNode(`https://schema.org/${name}`);
 const type = namedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type");
 const base = "file:///book/";
@@ -31,7 +37,7 @@ const contact = (
   ];
 };
 
-const shapeGraph = namedNode(`${base}shapes/addressbook.shapething.com`);
+const shapeGraph = namedNode(`${base}app/addressbook.shapething.com`);
 
 // The contact shape as the folder has it, in a graph of its own: the list reads its property roles.
 const shapeQuads = (shape = contactShape) =>
@@ -42,12 +48,12 @@ const shapeQuads = (shape = contactShape) =>
 // The shape's own literals are indexed too, but its graph holds no contact.
 const createStore = (shape: Quad[] = shapeQuads()) =>
   new TextStore({
-    store: new Store([
+    store: storeOf([
       ...contact("b", "Johanna Doe", "johanna@example.org", ["family", "Book club"]),
       ...contact("a", "Frank Doe", "frank@example.com", ["Family"]),
       ...contact("c", undefined),
       ...shape,
-    ]) as unknown as Source,
+    ]),
   });
 
 test("lists every contact by name, a contact without a name by its IRI", async () => {
@@ -125,14 +131,14 @@ test("finds contacts by their tags", async () => {
 
 test("sorts by last name, then first name, and a last name by its word after van or de", async () => {
   const store = new TextStore({
-    store: new Store([
+    store: storeOf([
       ...contact("a", "Anna Zwart"),
       ...contact("b", ["Vincent", "van Gogh"]),
       ...contact("c", "Bram Bakker"),
       ...contact("d", "Anna Bakker"),
       ...contact("e", "Cher"),
       ...shapeQuads(),
-    ]) as unknown as Source,
+    ]),
   });
   const contacts = await listContacts(store);
   expect(contacts.map(({ label }) => label)).toEqual([
