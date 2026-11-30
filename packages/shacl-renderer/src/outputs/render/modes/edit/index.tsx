@@ -1,6 +1,14 @@
 import { clsx } from "clsx";
 import type { ModeProps } from "@/outputs/render/render.tsx";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
@@ -28,6 +36,7 @@ import ErrorNavigator from "@/outputs/render/components/ErrorNavigator/index.tsx
 import ValidationContextProvider from "@/outputs/render/contexts/ValidationContextProvider.tsx";
 import type { ValidationResult } from "@/outputs/render/contexts/validationContext.tsx";
 import { submitAttemptContext } from "@/outputs/render/contexts/submitAttemptContext.tsx";
+import { formActionsContext } from "@/outputs/render/contexts/formActionsContext.tsx";
 import {
   undoRedoScopeContext,
   type UndoRedoScope,
@@ -52,13 +61,14 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-// Which edit form Ctrl+Z/Ctrl+Y belongs to when several are on one page (ShaclUIApplication, web
-// components, a nested renderer): the one the user last focused or clicked in. Focus alone isn't
+// Which edit form Ctrl+Z/Ctrl+Y belongs to when several are on one page (web components, a
+// nested renderer): the one the user last focused or clicked in. Focus alone isn't
 // enough - a widget swap can drop focus to <body> (see the keydown listener below) - so the claim
 // sticks until another form takes it. The first form to mount holds it until then.
 let undoOwner: symbol | undefined;
 
 export default function EditModeWrapper({ children, className }: Props) {
+  const formActions = useContext(formActionsContext);
   const {
     focusNode,
     shapesGraph,
@@ -354,6 +364,7 @@ export default function EditModeWrapper({ children, className }: Props) {
             <NodeUIComponent noWrapper />
             {children}
             <div className="st-edit-mode--actions">
+              {formActions}
               <ErrorNavigator />
               <button className="st-button st-button--primary" type="submit">
                 {hasTriples ? (

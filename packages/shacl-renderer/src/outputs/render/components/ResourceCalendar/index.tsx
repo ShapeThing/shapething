@@ -165,6 +165,12 @@ export default function ResourceCalendar({
         headerToolbar={false}
         events={eventInputs}
         datesSet={handleDatesSet}
+        // Events in a day cell (the month view, the all-day row) get a bit more room than the
+        // classic theme gives them - see .st-calendar__day-event. The agenda's rows are its own.
+        rowEventClass="st-calendar__day-event"
+        listItemEventClass={(info) =>
+          !info.view.type.startsWith("list") && "st-calendar__day-event"
+        }
         eventContent={(info) => (
           <EventContent
             title={info.event.title}

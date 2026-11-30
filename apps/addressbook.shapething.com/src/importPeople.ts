@@ -1,5 +1,5 @@
 // Adding people from elsewhere, such as a vCard file (see vcard.ts): who gets added, the triples
-// they're written as (see contact-shape.ttl for the properties), and what to say about it.
+// they're written as (see addressbook.shapething.com.ttl for the properties), and what to say about it.
 
 import type { NamedNode, Quad, Quad_Subject } from "@rdfjs/types";
 import { DataFactory } from "rdf-data-factory";
@@ -39,6 +39,9 @@ export type ImportedContact = {
   birthDate?: string;
   notes?: string[];
   tags?: string[];
+  // The address of a photo: a web address, or a data: URI for one that came in the file itself,
+  // which is written next to the person's file when they're added (see addPeople).
+  photo?: string;
 };
 
 // A person to add: a contact with a first or last name, everything trimmed and without doubles or
@@ -84,7 +87,7 @@ export function namesOf(contact: ImportedContact): { givenName?: string; familyN
   return { givenName: words.slice(0, -1).join(" "), familyName: words.at(-1) };
 }
 
-// As the list shows a person: their first and last name, see contact-shape.ttl.
+// As the list shows a person: their first and last name, see addressbook.shapething.com.ttl.
 export const shownName = ({ givenName, familyName }: ReturnType<typeof namesOf>) =>
   [givenName, familyName].filter(Boolean).join(" ");
 
@@ -108,6 +111,7 @@ function cleanContact(contact: ImportedContact): NewPerson {
     birthDate: contact.birthDate,
     notes: cleanList(contact.notes),
     tags: cleanList(contact.tags),
+    photo: cleanText(contact.photo),
   };
 }
 
@@ -137,10 +141,12 @@ export function planImport(contacts: ImportedContact[], namesInBook: string[]): 
 
 /**
  * The triples a person is written as, `subject` being their IRI: a schema:Person with the
- * properties of contact-shape.ttl. An address and an organization are blank nodes of their own.
+ * properties of addressbook.shapething.com.ttl. An address and an organization are blank nodes of their own.
  */
 export function personQuads(subject: NamedNode, person: NewPerson): Quad[] {
   const quads: Quad[] = [factory.quad(subject, RDF_TYPE, schema("Person"))];
+  if (person.photo)
+    quads.push(factory.quad(subject, schema("image"), factory.namedNode(person.photo)));
   const text = (node: Quad_Subject, property: string, value: string | undefined) => {
     if (value) quads.push(factory.quad(node, schema(property), factory.literal(value)));
   };

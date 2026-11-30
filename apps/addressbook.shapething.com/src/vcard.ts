@@ -1,8 +1,7 @@
 // Reads the contacts in a vCard file (.vcf), as phones and mail programs export them: versions
 // 2.1 (what Android's Contacts app writes), 3.0 (RFC 2426) and 4.0 (RFC 6350). Read are the
-// properties the contact shape has a place for (see contact-shape.ttl); photos, the home / work
-// types of addresses and numbers, an organization's units and birthdays without a year are left
-// out.
+// properties the contact shape has a place for (see addressbook.shapething.com.ttl); the home / work types of
+// addresses and numbers and an organization's units are left out.
 
 import type { ImportedContact } from "./importPeople.ts";
 
@@ -153,6 +152,28 @@ function webAddress(value: string): string | undefined {
     : undefined;
 }
 
+/**
+ * PHOTO as the address of the image: its web address, or a data: URI for one in the card itself,
+ * base64-encoded (ENCODING=b in 3.0, ENCODING=BASE64 in 2.1, a data: URI already in 4.0).
+ * Undefined for one elsewhere, such as a cid: of an e-mail attachment.
+ */
+function photo(property: Property): string | undefined {
+  const encoding = property.params.get("ENCODING")?.[0]?.toUpperCase();
+  if (encoding === "B" || encoding === "BASE64") {
+    const data = property.value.replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9+/]+=*$/.test(data)) return undefined;
+    // TYPE=JPEG in 2.1 and 3.0, sometimes TYPE=image/jpeg.
+    const type = property.params
+      .get("TYPE")
+      ?.find((value) => /^(?:image\/)?[\w.+-]+$/i.test(value));
+    const mediaType = !type ? "image/jpeg" : type.includes("/") ? type : `image/${type}`;
+    return `data:${mediaType.toLowerCase()};base64,${data}`;
+  }
+  const value = property.value.trim();
+  if (/^data:image\//i.test(value)) return URL.canParse(value) ? value : undefined;
+  return /^https?:/i.test(value) && URL.canParse(value) ? value : undefined;
+}
+
 type Card = Required<
   Pick<
     ImportedContact,
@@ -251,6 +272,9 @@ function readProperty(card: Card, property: Property) {
       break;
     case "BDAY":
       card.birthDate ??= birthDate(property);
+      break;
+    case "PHOTO":
+      card.photo ??= photo(property);
       break;
     case "NOTE":
       card.notes.push(text(property));

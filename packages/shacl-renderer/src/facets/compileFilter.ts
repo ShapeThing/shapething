@@ -3,6 +3,7 @@ import type { RdfStore } from "rdf-stores";
 import { sparqlFilterForBucket, type ColorBucket } from "@/helpers/colorBuckets.ts";
 import { geof, rdf, rdfs, sh, st } from "@/helpers/namespaces.ts";
 import { escapeSparqlLiteral, termToSparql } from "@/helpers/sparqlLiteral.ts";
+import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { descendantClasses } from "@/resolution/targets.ts";
 import { parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
@@ -93,22 +94,34 @@ export function compileTargets(
  * path string - typically the asking facet's own, so multi-selecting inside one facet doesn't
  * shrink its own sibling options' counts), joined into one pattern that narrows `?this`. Empty
  * string when nothing applies.
+ *
+ * Besides its sh:property constraints, the root may have an sh:in of its own: `?this` itself must
+ * be one of those - e.g. the resources an embedder's own full-text search found. The facets never
+ * write one.
  */
 export function compileFilter(
   filterShape: FilterShape,
   options: CompileOptions & { excludePath?: string },
 ): string {
-  const { store } = filterShape;
-  return filterConstraintNodes(filterShape)
-    .flatMap((node, index) => {
-      const path = parsePropertyPath(node, store);
-      if (!path) return [];
-      const pathSparql = toSparql(path);
-      if (options.excludePath !== undefined && pathSparql === options.excludePath) return [];
-      const pattern = compileConstraint(filterShape, node, pathSparql, `filter${index}`, options);
-      return pattern ? [pattern] : [];
-    })
-    .join("\n");
+  const { store, rootNode } = filterShape;
+  const rootIn = store.getQuads(rootNode, sh("in"));
+  const members = rootIn
+    .flatMap((quad) => expandListOrTerm(quad.object, store))
+    .map(termToSparql)
+    .filter((term): term is string => term !== undefined);
+  const rootPattern =
+    rootIn.length === 0
+      ? []
+      : [members.length > 0 ? `FILTER(?this IN (${members.join(", ")}))` : "FILTER(false)"];
+  const constraintPatterns = filterConstraintNodes(filterShape).flatMap((node, index) => {
+    const path = parsePropertyPath(node, store);
+    if (!path) return [];
+    const pathSparql = toSparql(path);
+    if (options.excludePath !== undefined && pathSparql === options.excludePath) return [];
+    const pattern = compileConstraint(filterShape, node, pathSparql, `filter${index}`, options);
+    return pattern ? [pattern] : [];
+  });
+  return [...rootPattern, ...constraintPatterns].join("\n");
 }
 
 /**

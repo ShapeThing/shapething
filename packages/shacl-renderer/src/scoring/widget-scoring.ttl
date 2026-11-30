@@ -167,6 +167,28 @@ shui:isSingleLineFalse
     ) ;
 .
 
+shui:noSingleLineTrue
+    a sh:NodeShape ;
+    sh:not shui:isSingleLineTrue ;
+.
+
+shui:noSingleLineFalse
+    a sh:NodeShape ;
+    sh:not shui:isSingleLineFalse ;
+.
+
+# Accept matcher of shui:EnumSelectEditor: the spec only accepts it with sh:in, but this renderer
+# also fills its options from st:suggestedValues and from the instances of sh:class (see
+# EnumSelectEditor/widget.tsx).
+shui:hasEnumOptionsConstraint
+    a sh:NodeShape ;
+    sh:or (
+        shui:hasInConstraint
+        shui:hasClassConstraint
+        [ sh:property [ sh:path st:suggestedValues ; sh:minCount 1 ] ]
+    ) ;
+.
+
 shui:hasInConstraint
     a sh:NodeShape ;
     sh:property [

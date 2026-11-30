@@ -1,7 +1,10 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:ImageViewer rdfs:label "Image"@en, "Afbeelding"@nl .
+shui:ImageViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Image"@en, "Afbeelding"@nl .
 
 shui:imageViewerScore30
     a shui:WidgetScore ;

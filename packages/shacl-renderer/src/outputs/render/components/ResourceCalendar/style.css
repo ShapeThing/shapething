@@ -95,6 +95,12 @@
   transform: scaleX(-1);
 }
 
+/* Events in a day cell: further apart and with more room inside than the classic theme's 1px. */
+.st-calendar__day-event {
+  margin-block-end: var(--size-1);
+  padding: 2px var(--size-1);
+}
+
 .st-calendar__event {
   display: flex;
   align-items: center;

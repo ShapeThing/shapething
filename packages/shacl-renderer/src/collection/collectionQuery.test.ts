@@ -18,6 +18,7 @@ import { defaultWidgets } from "@/widgets/registry.ts";
 import {
   collectionPageQuery,
   collectionPatterns,
+  collectionResourcesQuery,
   filterShapeFromStore,
   pageDescriptionQuery,
 } from "@/collection/collectionQuery.ts";
@@ -142,6 +143,24 @@ describe.each(sources)("collection queries (%s)", (kind, makeSource) => {
       [ex("laptop"), ex("phone")].map((term) => term.value),
     );
     expect(parseMatchCount(await run(matchCountQuery(patterns)))).toBe(2);
+  });
+
+  test("an sh:in on the filter shape's root keeps only those resources", async () => {
+    const { shapesGraph, run, compileOptions, rootShapes } = await setup();
+    const filterShape = await parseRdf(
+      `${queryPrefixes}
+      <urn:filter> a sh:NodeShape ; sh:in ( ex:desk ex:novel ex:alice ) .`,
+      "text/turtle",
+    );
+    const patterns = collectionPatterns({
+      rootShapes,
+      shapesGraph,
+      filterShape: filterShapeFromStore(filterShape),
+      compileOptions,
+    });
+    // ex:alice is not a target: the sh:in narrows the collection, it adds nothing to it.
+    const found = parseInstances(await run(collectionResourcesQuery(patterns)));
+    expect(found.map((term) => term.value).sort()).toEqual([ex("desk").value, ex("novel").value]);
   });
 });
 

@@ -31,8 +31,8 @@ shui:autoCompleteEditorScoreSearchQuery
     shui:shapesGraphShape shui:hasSearchQueryConstraint ;
 .
 
-shui:AutoCompleteEditorAcceptMatcher
+shui:autoCompleteEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
+    shui:editor shui:AutoCompleteEditor ;
     shui:dataGraphShape shui:isIRI ;
-    shui:shapesGraphShape shui:hasNodeKindIRIConstraint ;
-    shui:editor shui:AutoCompleteEditor .
+.

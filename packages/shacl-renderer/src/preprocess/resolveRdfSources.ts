@@ -382,7 +382,7 @@ const isRdfSourceList = (source: RdfSource): source is readonly RdfSource[] =>
 // An already-materialized RdfStore source is copied, never used as-is: the result gets owl:imports
 // merged into it, preprocessing may add to it (missing shapes, dereferenced labels), and a
 // dataGraph is then edited in place by widgets - none of which may leak into a store the caller
-// still holds (and may be sharing with other renderers, e.g. ShaclUIApplication's items).
+// still holds (and may be sharing with other renderers).
 const copyStore = (source: RdfStore): RdfStore => {
   const copy = RdfStore.createDefault();
   for (const quad of source.getQuads()) copy.addQuad(quad);

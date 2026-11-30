@@ -1,12 +1,14 @@
+import { Icon } from "@iconify/react";
 import type { NamedNode } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
 import { ShaclRenderer } from "@shapething/shacl-renderer";
-import { Suspense, startTransition, use, useEffect, useId, useRef, useState } from "react";
+import { Suspense, startTransition, use, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   addDummyPeople,
   addPeople,
   addTag,
   deleteContact,
+  deleteUnlinkedFiles,
   draftContactGraph,
   mergeContacts,
   openAddressBook,
@@ -24,6 +26,7 @@ import {
 } from "./addressBook.ts";
 import {
   listContacts,
+  onlyThese,
   searchContacts,
   tagCounts,
   tagKey,
@@ -274,23 +277,16 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
     setOpenGraph(graph);
   };
 
-  // Escape closes the open person, unless it's for something else first: a dialog or menu, which
-  // it closes itself, or a field, where it clears or cancels what is typed.
-  useEffect(() => {
-    if (!openGraph || view !== "people") return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector("dialog[open], :popover-open")) return;
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]")) return;
-      // Focus stays where it was in the list: on the person's name.
-      const row = document.querySelector<HTMLElement>(`[data-graph="${CSS.escape(openGraph)}"]`);
-      open();
-      row?.querySelector("summary")?.focus();
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  });
+  // Everyone's data, in one graph: what the list shows. Read again when someone joins or leaves
+  // the book or is saved (the revision), not for a search, which only narrows the list.
+  const everyone = useRef<{ key: string; promise: Promise<AllContacts> }>(undefined);
+  const readEveryone = (people: ContactListItem[]) => {
+    const key = `${revision} ${people.map(({ graph }) => graph.value).join(" ")}`;
+    if (everyone.current?.key !== key) {
+      everyone.current = { key, promise: readAllContacts(book, people) };
+    }
+    return everyone.current.promise;
+  };
 
   const show = (next: BookView) => {
     writeParams({ folder: book.name, contact: openGraph, view: next });
@@ -493,6 +489,8 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
 
           <Suspense fallback={<Waiting>Reading the folder…</Waiting>}>
             <People
+              shapesPromise={shapesPromise}
+              readEveryone={readEveryone}
               reveal={reveal}
               onRevealed={() => setReveal(undefined)}
               listPromise={listPromise}
@@ -505,30 +503,10 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
                   : undefined
               }
               openGraph={openGraph}
-              onToggle={(graph, isOpen) => {
-                if (isOpen) open(graph);
-                // Opening someone else closes this one: only forget the one that is open.
-                else if (graph === openGraph) open();
-              }}
-              renderPerson={(person) => (
-                <ErrorBoundary
-                  key={`${person.graph.value} ${revision}`}
-                  fallback={(error) => <p className="notice notice--error">{String(error)}</p>}
-                >
-                  <Person
-                    book={book}
-                    shapesPromise={shapesPromise}
-                    graph={person.graph}
-                    onEdit={() =>
-                      setEditing({ graph: person.graph, isNew: false, name: person.label })
-                    }
-                    onDeleted={() => {
-                      open();
-                      refreshList(text.trim());
-                    }}
-                  />
-                </ErrorBoundary>
-              )}
+              onOpen={open}
+              onEdit={(person) =>
+                setEditing({ graph: person.graph, isNew: false, name: person.label })
+              }
               onAdd={() => setEditing({ graph: draftContactGraph(book), isNew: true })}
             />
           </Suspense>
@@ -591,19 +569,15 @@ function Book({ book, onClose }: { book: AddressBook; onClose: () => void }) {
           open(graph.value);
           refreshList(text.trim());
         }}
+        onDeleted={() => {
+          setEditing(undefined);
+          open();
+          refreshList(text.trim());
+        }}
       />
     </div>
   );
 }
-
-// Grouped by the first letter of the name, as an address book is: A to Z, then the rest.
-const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-const OTHER = "#";
-
-const letterOf = (sortName: string) => {
-  const letter = sortName.normalize("NFD").charAt(0).toUpperCase();
-  return LETTERS.includes(letter) ? letter : OTHER;
-};
 
 const peopleCount = (count: number) => (count === 1 ? "1 person" : `${count} people`);
 
@@ -690,18 +664,6 @@ function TagFilter({
     </div>
   );
 }
-
-// A person's shui:ClassificationRole values, beside their name.
-const Classifications = ({ values }: { values: string[] }) =>
-  values.length > 0 && (
-    <span className="person__tags">
-      {values.map((value) => (
-        <span key={tagKey(value)} className="tag tag--small">
-          {value}
-        </span>
-      ))}
-    </span>
-  );
 
 type Picking = {
   picked: Map<string, ContactListItem>;
@@ -818,6 +780,9 @@ function Tagger({
 }
 
 type PeopleProps = {
+  shapesPromise: Promise<ContactShapes>;
+  // Everyone's data in one graph, read once for who is in the book (see Book's readEveryone).
+  readEveryone: (everyone: ContactListItem[]) => Promise<AllContacts>;
   // A person to scroll to, once they are in the list; then onRevealed.
   reveal?: string;
   onRevealed: () => void;
@@ -826,13 +791,18 @@ type PeopleProps = {
   tagFilter: TagRule[];
   onTagFilter: (rules: TagRule[]) => void;
   picking?: Picking;
+  // The open person, by graph (their file).
   openGraph?: string;
-  onToggle: (graph: string, isOpen: boolean) => void;
-  renderPerson: (person: ContactListItem) => React.ReactNode;
+  onOpen: (graph?: string) => void;
+  onEdit: (person: ContactListItem) => void;
   onAdd: () => void;
 };
 
+// The list is the renderer's (mode "list"): how a person shows in it is up to the shape's roles.
+// This only prepares the data: everyone in the book, narrowed to who the search and the tags leave.
 function People({
+  shapesPromise,
+  readEveryone,
   reveal,
   onRevealed,
   listPromise,
@@ -841,27 +811,77 @@ function People({
   onTagFilter,
   picking,
   openGraph,
-  onToggle,
-  renderPerson,
+  onOpen,
+  onEdit,
   onAdd,
 }: PeopleProps) {
+  const shapes = use(shapesPromise);
   const result = use(listPromise);
-  // Where a shift-click picks from: the person picked or unpicked last.
-  const lastPick = useRef<string>(undefined);
-  // Scrolled to after the render that shows them; not in the list (filtered out), not at all.
+  const everyone = "error" in result ? undefined : use(readEveryone(result.everyone));
+  const contacts = "error" in result ? [] : withTags(result.contacts, tagFilter);
+  // The renderer knows people by their IRI, the app by their graph (file).
+  const byContact = new Map(contacts.map((person) => [person.contact.value, person]));
+  const openContact = contacts.find(({ graph }) => graph.value === openGraph)?.contact.value;
+  // Only who the search and the tags leave: everyone, when neither narrows the list.
+  const narrowed = query !== "" || tagFilter.length > 0;
+  const filterShape = useMemo(
+    () => (narrowed ? onlyThese(contacts.map(({ contact }) => contact)) : undefined),
+    // A new list of contacts comes with a new list result or filter, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, tagFilter, narrowed],
+  );
+  const picked = picking?.picked;
+  const selection = useMemo(
+    () => picked && new Set([...picked.values()].map(({ contact }) => contact.value)),
+    [picked],
+  );
+
+  // Scrolled to once the list shows them, which the renderer does when it has read them; not in
+  // the list (filtered out), not at all.
+  const peopleRef = useRef<HTMLDivElement>(null);
+  const revealContact = contacts.find(({ graph }) => graph.value === reveal)?.contact.value;
   useEffect(() => {
     if (!reveal) return;
-    document
-      .querySelector(`[data-graph="${CSS.escape(reveal)}"]`)
-      ?.scrollIntoView({ block: "start" });
-    onRevealed();
-  }, [reveal, onRevealed]);
+    const container = peopleRef.current;
+    if (!revealContact || !container) return onRevealed();
+    const scroll = () => {
+      const row = container.querySelector(`[data-resource="${CSS.escape(revealContact)}"]`);
+      if (!row) return false;
+      row.scrollIntoView({ block: "start" });
+      onRevealed();
+      return true;
+    };
+    if (scroll()) return;
+    const observer = new MutationObserver(() => scroll() && observer.disconnect());
+    observer.observe(container, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [reveal, revealContact, onRevealed]);
+
+  // Escape closes the open person, unless it's for something else first: a dialog or menu, which
+  // it closes itself, or a field, where it clears or cancels what is typed.
+  useEffect(() => {
+    if (!openContact) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open], :popover-open")) return;
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      // Focus stays where it was in the list: on the person's name.
+      const row = document.querySelector(`[data-resource="${CSS.escape(openContact)}"]`);
+      onOpen();
+      row?.querySelector<HTMLElement>(".st-list__open")?.focus();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  });
+
   if ("error" in result) {
     return (
       <p className="notice notice--error">The folder could not be read: {String(result.error)}</p>
     );
   }
-  const contacts = withTags(result.contacts, tagFilter);
+  if (shapes.nodeShapes.length === 0 || shapes.teaserShapes.length === 0) return <MissingShape />;
+
   const filters = <TagFilter tags={result.tags} rules={tagFilter} onChange={onTagFilter} />;
   const tagger = picking && <Tagger picking={picking} shown={contacts} tags={result.tags} />;
 
@@ -878,23 +898,8 @@ function People({
       .filter(Boolean)
       .join(" ");
 
-  const pick = (person: ContactListItem, isPicked: boolean, range: boolean) => {
-    if (!picking) return;
-    const next = new Map(picking.picked);
-    const from = contacts.findIndex(({ graph }) => graph.value === lastPick.current);
-    const to = contacts.indexOf(person);
-    const people =
-      range && from !== -1 ? contacts.slice(Math.min(from, to), Math.max(from, to) + 1) : [person];
-    for (const one of people) {
-      if (isPicked) next.set(one.graph.value, one);
-      else next.delete(one.graph.value);
-    }
-    lastPick.current = person.graph.value;
-    picking.onPick(next);
-  };
-
   if (contacts.length === 0) {
-    if (query || tagFilter.length > 0) {
+    if (narrowed) {
       return (
         <>
           {filters}
@@ -913,13 +918,6 @@ function People({
     );
   }
 
-  const groups = new Map<string, ContactListItem[]>();
-  for (const contact of contacts) {
-    const letter = letterOf(contact.sortName);
-    groups.set(letter, [...(groups.get(letter) ?? []), contact]);
-  }
-  const letters = [...LETTERS, OTHER].filter((letter) => groups.has(letter));
-
   return (
     <>
       {filters}
@@ -927,154 +925,86 @@ function People({
         {describe(peopleCount(contacts.length))}
       </p>
 
-      <nav className="thumb-index" aria-label="Jump to a letter">
-        {[...LETTERS, OTHER].map((letter) =>
-          groups.has(letter) ? (
-            <a key={letter} className="thumb-index__tab" href={`#letter-${letter}`}>
-              {letter}
-            </a>
-          ) : (
-            <span key={letter} className="thumb-index__tab" aria-hidden="true">
-              {letter}
-            </span>
-          ),
-        )}
-      </nav>
-
-      <div className="people">
-        {letters.map((letter) => (
-          <section key={letter} id={`letter-${letter}`} className="letter" aria-label={letter}>
-            <h2 className="letter__heading" aria-hidden="true">
-              {letter}
-            </h2>
-            <ul className="ruled">
-              {groups.get(letter)!.map((person) => {
-                if (picking) {
-                  return (
-                    <li
-                      key={person.graph.value}
-                      className="ruled__row"
-                      data-graph={person.graph.value}
-                    >
-                      <label className="person person--pick">
-                        <input
-                          type="checkbox"
-                          className="person__check"
-                          checked={picking.picked.has(person.graph.value)}
-                          // Picked on click, for the shift key: shift-click picks everyone between.
-                          onChange={() => {}}
-                          onClick={(event) =>
-                            pick(person, event.currentTarget.checked, event.shiftKey)
-                          }
-                        />
-                        <span className="person__name">{person.label}</span>
-                        <Classifications values={person.classifications} />
-                      </label>
-                    </li>
-                  );
-                }
-                const isOpen = person.graph.value === openGraph;
-                return (
-                  <li
-                    key={person.graph.value}
-                    className="ruled__row"
-                    data-graph={person.graph.value}
-                  >
-                    <details
-                      name="person"
-                      className="person"
-                      open={isOpen}
-                      onToggle={(event) => onToggle(person.graph.value, event.currentTarget.open)}
-                    >
-                      <summary className="person__name">
-                        {person.label}
-                        <Classifications values={person.classifications} />
-                      </summary>
-                      {isOpen && <div className="person__card">{renderPerson(person)}</div>}
-                    </details>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+      <div className="people" ref={peopleRef}>
+        <ShaclRenderer
+          mode="list"
+          className="people__list"
+          shapesGraph={shapes.shapesGraph}
+          // Every person a row, as the teaser shape shows them.
+          nodeShapes={shapes.teaserShapes}
+          dataGraph={everyone!.dataGraph}
+          filterShape={filterShape}
+          enableLogicalBranchSwitching={false}
+          enableWidgetSwitching={false}
+          enableInterfaceLanguageSwitcher={false}
+          // Photos are private: not sent through wsrv.nl to be resized.
+          enableImageResizing={false}
+          openListItem={openContact}
+          onOpenListItemChange={(contact) =>
+            onOpen(contact ? byContact.get(contact)?.graph.value : undefined)
+          }
+          // The open person, below their row, as the contact shape shows them.
+          // Edit, at the end of the open person's row.
+          renderListItemActions={(resource) => {
+            const person = byContact.get(resource.value);
+            return (
+              person && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Edit"
+                  title="Edit"
+                  onClick={() => onEdit(person)}
+                >
+                  <Icon icon="tabler:pencil" aria-hidden="true" />
+                </button>
+              )
+            );
+          }}
+          renderOpenListItem={(resource) => {
+            const person = byContact.get(resource.value);
+            return (
+              person && (
+                <>
+                  <ShaclRenderer
+                    mode="view"
+                    shapesGraph={shapes.shapesGraph}
+                    nodeShapes={shapes.nodeShapes}
+                    dataGraph={everyone!.dataGraph}
+                    focusNode={person.contact}
+                    enableLogicalBranchSwitching={false}
+                    enableWidgetSwitching={false}
+                    enableInterfaceLanguageSwitcher={false}
+                    enableImageResizing={false}
+                    viewModeLabelLayout="columns"
+                  />
+                </>
+              )
+            );
+          }}
+          listSelection={selection}
+          onListSelectionChange={(contactIris) => {
+            if (!picking) return;
+            // Also the ones picked before a search left them out.
+            const known = new Map(byContact);
+            for (const person of picking.picked.values()) known.set(person.contact.value, person);
+            picking.onPick(
+              new Map(
+                [...contactIris].flatMap((contact) => {
+                  const person = known.get(contact);
+                  return person ? [[person.graph.value, person] as const] : [];
+                }),
+              ),
+            );
+          }}
+        />
       </div>
       {tagger}
     </>
   );
 }
 
-type PersonProps = {
-  book: AddressBook;
-  shapesPromise: Promise<ContactShapes>;
-  graph: NamedNode;
-  onEdit: () => void;
-  onDeleted: () => void;
-};
-
-// Reads the person when opened. Doesn't suspend itself: a component that suspends while mounting
-// loses its state, and with it the promise it waits for.
-function Person({ book, shapesPromise, graph, onEdit, onDeleted }: PersonProps) {
-  const [contactPromise] = useState(() => readContact(book, graph));
-  const [error, setError] = useState<string>();
-
-  const remove = async () => {
-    if (!confirm("Delete this person? Their file is removed from the folder.")) return;
-    setError(undefined);
-    try {
-      await deleteContact(book, graph);
-      onDeleted();
-    } catch (error) {
-      setError(String(error));
-    }
-  };
-
-  return (
-    <>
-      <Suspense fallback={<Waiting>Reading…</Waiting>}>
-        <PersonView shapesPromise={shapesPromise} contactPromise={contactPromise} />
-      </Suspense>
-      <div className="person__actions">
-        <button type="button" className="button" onClick={onEdit}>
-          Edit
-        </button>
-        <button type="button" className="button button--quiet button--danger" onClick={remove}>
-          Delete
-        </button>
-      </div>
-      {error && <p className="notice notice--error">{error}</p>}
-    </>
-  );
-}
-
-type PersonViewProps = {
-  shapesPromise: Promise<ContactShapes>;
-  contactPromise: ReturnType<typeof readContact>;
-};
-
-function PersonView({ shapesPromise, contactPromise }: PersonViewProps) {
-  const shapes = use(shapesPromise);
-  const contact = use(contactPromise);
-  if (shapes.nodeShapes.length === 0) return <MissingShape />;
-  if (contact.dataGraph.size === 0) {
-    return <p className="notice">This person is no longer in the folder.</p>;
-  }
-
-  return (
-    <ShaclRenderer
-      mode="view"
-      shapesGraph={shapes.shapesGraph}
-      nodeShapes={shapes.nodeShapes}
-      dataGraph={contact.dataGraph}
-      focusNode={contact.focusNode}
-      enableLogicalBranchSwitching={false}
-      enableWidgetSwitching={false}
-      enableInterfaceLanguageSwitcher={false}
-      viewModeLabelLayout="columns"
-    />
-  );
-}
-
+// Edit and Delete, at the top of the open person.
 type BookMenuProps = {
   // Picking people to tag: the menu item turns it off again.
   picking: boolean;
@@ -1204,7 +1134,7 @@ function BookMenu({
           popoverTargetAction="hide"
           onClick={onClose}
         >
-          Close folder <i>{folderName}</i>
+          Close folder&nbsp;<i>{folderName}</i>
         </button>
       </div>
     </>
@@ -1446,6 +1376,8 @@ function BirthdayCalendar({
         dataGraph={dataGraph}
         enableInterfaceLanguageSwitcher={false}
         calendarViews={["month"]}
+        // Photos are private: not sent through wsrv.nl to be resized.
+        enableImageResizing={false}
         // As tall as its box, which fills the page below the header (see .book--calendar).
         calendarOptions={{ height: "100%" }}
         // A person in the calendar opens in the list, rather than at their IRI (their file).
@@ -1467,8 +1399,9 @@ function BirthdayCalendar({
 
 const MissingShape = () => (
   <p className="notice notice--error">
-    {SHAPE_FILE} has no shape with <code>sh:targetClass schema:Person</code>, so a person can't be
-    shown. Add one to the file and open the folder again.
+    {SHAPE_FILE} needs a shape with <code>sh:targetClass schema:Person</code> to show a person
+    through, and <code>&lt;#ContactTeaser&gt;</code> to list them with. Add them to the file, or
+    reset the shape from the menu, and open the folder again.
   </p>
 );
 
@@ -1609,19 +1542,59 @@ type EditDialogProps = {
   editing?: Editing;
   onClose: () => void;
   onSaved: (graph: NamedNode) => void;
+  // After Delete removed the person's file.
+  onDeleted: () => void;
 };
 
 // The form is only there while the dialog is open: every opening starts from the folder as it is.
-function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDialogProps) {
+function EditDialog({
+  book,
+  shapesPromise,
+  editing,
+  onClose,
+  onSaved,
+  onDeleted,
+}: EditDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [deleteError, setDeleteError] = useState<string>();
+
+  // Someone in the book can be deleted from here; a new person or a merge has no file to remove.
+  const canDelete = editing && !editing.isNew && !editing.merge;
+  const remove = async () => {
+    if (!editing || !confirm("Delete this person? Their file is removed from the folder.")) return;
+    setDeleteError(undefined);
+    try {
+      await deleteContact(book, editing.graph);
+      onDeleted();
+    } catch (error) {
+      setDeleteError(`The person could not be deleted: ${String(error)}`);
+    }
+  };
   // Whether the form holds changes that Save would save. A ref: nothing shows it.
   const dirtyRef = useRef(false);
+
+  // The files uploaded in the form, such as a photo: the service worker says which (see
+  // public/folders-sw.js). Once the dialog closes, the ones the saved contact doesn't link to are
+  // deleted - all of them when it was cancelled.
+  useEffect(() => {
+    if (!editing || !navigator.serviceWorker) return;
+    const uploads: string[] = [];
+    const onMessage = ({ data }: MessageEvent) => {
+      if (data?.type === "uploaded") uploads.push(...data.urls);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+      void deleteUnlinkedFiles(book, uploads).catch((error: unknown) => console.error(error));
+    };
+  }, [book, editing]);
 
   // A <dialog> is only modal when opened with showModal(), which has no declarative form.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (editing && !dialog?.open) {
       dirtyRef.current = false;
+      setDeleteError(undefined);
       dialog?.showModal();
     }
     if (!editing && dialog?.open) dialog.close();
@@ -1667,14 +1640,8 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
                   ? "New person"
                   : `Edit ${editing.name ?? "person"}`}
             </h2>
-            <button
-              type="button"
-              className="button button--quiet"
-              onClick={() => void requestClose()}
-            >
-              Cancel
-            </button>
           </header>
+          {deleteError && <p className="notice notice--error">{deleteError}</p>}
           <ErrorBoundary
             key={editing.graph.value}
             fallback={(error) => <p className="notice notice--error">{String(error)}</p>}
@@ -1685,6 +1652,27 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
               editing={editing}
               onSaved={onSaved}
               onDirtyChange={(dirty) => (dirtyRef.current = dirty)}
+              // In the form's footer, before Update.
+              formActions={
+                <>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      className="button button--quiet button--danger"
+                      onClick={() => void remove()}
+                    >
+                      Delete
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="button button--quiet"
+                    onClick={() => void requestClose()}
+                  >
+                    Cancel
+                  </button>
+                </>
+              }
             />
           </ErrorBoundary>
         </>
@@ -1693,12 +1681,21 @@ function EditDialog({ book, shapesPromise, editing, onClose, onSaved }: EditDial
   );
 }
 
-type EditFormProps = Omit<EditDialogProps, "editing" | "onClose"> & {
+type EditFormProps = Omit<EditDialogProps, "editing" | "onClose" | "onDeleted"> & {
   editing: Editing;
   onDirtyChange: (dirty: boolean) => void;
+  // The dialog's own buttons, in the form's footer: Delete and Cancel.
+  formActions: React.ReactNode;
 };
 
-function EditForm({ book, shapesPromise, editing, onSaved, onDirtyChange }: EditFormProps) {
+function EditForm({
+  book,
+  shapesPromise,
+  editing,
+  onSaved,
+  onDirtyChange,
+  formActions,
+}: EditFormProps) {
   // Doesn't suspend itself, see Person.
   const [contactPromise] = useState(() =>
     editing.merge ? mergeContacts(book, editing.merge) : readContact(book, editing.graph),
@@ -1721,18 +1718,25 @@ function EditForm({ book, shapesPromise, editing, onSaved, onDirtyChange }: Edit
         contactPromise={contactPromise}
         onSaved={onSaved}
         onDirtyChange={onDirtyChange}
+        formActions={formActions}
       />
     </Suspense>
   );
 }
 
-type EditFormFieldsProps = PersonViewProps & {
+type ContactPromises = {
+  shapesPromise: Promise<ContactShapes>;
+  contactPromise: ReturnType<typeof readContact>;
+};
+
+type EditFormFieldsProps = ContactPromises & {
   book: AddressBook;
   graph: NamedNode;
   isNew: boolean;
   merge?: NamedNode[];
   onSaved: (graph: NamedNode) => void;
   onDirtyChange: (dirty: boolean) => void;
+  formActions: React.ReactNode;
 };
 
 function EditFormFields({
@@ -1744,6 +1748,7 @@ function EditFormFields({
   contactPromise,
   onSaved,
   onDirtyChange,
+  formActions,
 }: EditFormFieldsProps) {
   const shapes = use(shapesPromise);
   const contact = use(contactPromise);
@@ -1761,6 +1766,8 @@ function EditFormFields({
         enableLogicalBranchSwitching={false}
         enableWidgetSwitching={false}
         enableInterfaceLanguageSwitcher={false}
+        enableImageResizing={false}
+        formActions={formActions}
         onDirtyChange={onDirtyChange}
         onSubmit={async (result) => {
           setError(undefined);

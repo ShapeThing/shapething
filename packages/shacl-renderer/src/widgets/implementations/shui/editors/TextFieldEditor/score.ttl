@@ -43,3 +43,9 @@ shui:textFieldEditorScoreFallback
     shui:score 1 ;
     shui:shapesGraphShape shui:hasNoTypeConstraint ;
 .
+
+shui:textFieldEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:TextFieldEditor ;
+    shui:shapesGraphShape shui:noSingleLineFalse ;
+.

@@ -1,7 +1,10 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:LiteralViewer rdfs:label "Value"@en, "Waarde"@nl .
+shui:LiteralViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Value"@en, "Waarde"@nl .
 
 shui:literalViewerScore1
     a shui:WidgetScore ;

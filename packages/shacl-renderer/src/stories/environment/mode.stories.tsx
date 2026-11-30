@@ -12,6 +12,8 @@ type Story = StoryObj<ShaclRendererProps>;
 // and renders one facet widget per property. "table" has no single focusNode either: it lists
 // every target of nodeShapes as a row of a table (see modes/table/index.tsx). "calendar" shows
 // those targets as events in a calendar, by their st:StartDateRole (see modes/calendar/index.tsx).
+// "list" shows them as a list, each item as view mode shows it with those same shapes (see
+// modes/list/index.tsx).
 export default {
   title: "Environment/mode",
   component: ShaclRenderer,
@@ -125,5 +127,28 @@ export const calendarMode: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole("link", { name: "Picnic in the park" }, { timeout: 5000 });
     expect(canvas.getByRole("heading", { name: "July 2026" })).toBeVisible();
+  },
+};
+
+export const listMode: Story = {
+  name: '"list": no single focusNode - every target of nodeShapes as an item, shown with those shapes',
+  args: {
+    ...baseArgs,
+    dataGraph: `${dataGraph}
+      ex:other a schema:Person ; schema:name "Mies" .`,
+    mode: "list",
+  } as ShaclRendererProps,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const list = await canvas.findByRole("list", {}, { timeout: 5000 });
+    await within(list).findByText("Mies");
+    // Sorted by what the items show.
+    const items = within(list).getAllByRole("listitem", { name: undefined });
+    expect(items.map((item) => item.querySelector(".st-list__teaser")?.textContent)).toEqual([
+      "NameHendrik",
+      "NameMies",
+    ]);
+    // Read-only, like view mode.
+    expect(canvas.queryAllByRole("textbox")).toHaveLength(0);
   },
 };
