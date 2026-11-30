@@ -20,3 +20,10 @@ shui:instancesSelectEditorScore0
     shui:score 0 ;
     shui:shapesGraphShape shui:hasClassConstraint ;
 .
+
+shui:instancesSelectEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:InstancesSelectEditor ;
+    shui:dataGraphShape shui:isIRI ;
+    shui:shapesGraphShape shui:hasClassConstraint ;
+.

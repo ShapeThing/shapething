@@ -265,7 +265,8 @@ export const addMissingShapes: Preprocessor = (environment) => {
     environment.mode === "facet" ||
     environment.mode === "report" ||
     environment.mode === "table" ||
-    environment.mode === "calendar"
+    environment.mode === "calendar" ||
+    environment.mode === "list"
       ? []
       : environment.nodeShapes;
 
@@ -462,14 +463,15 @@ export const mergeFacetTextSearchProperties: Preprocessor = (environment) => {
  * ManagerShape for a Manager ⊑ Employee ⊑ Person chain - still renders Employee's and Person's
  * fields too. Runs after addMissingShapes so a minted class-shape participates as well. Facet mode
  * has no focus node and treats nodeShapes as an allow-list instead, so it's left untouched there.
- * So are table and calendar mode: their nodeShapes' targets are what they list, which a superclass
- * shape would widen.
+ * So are table, calendar and list mode: their nodeShapes' targets are what they show, which a
+ * superclass shape would widen (list mode adds them for the one resource it opens).
  */
 export const addSuperClassShapes: Preprocessor = (environment) => {
   if (
     environment.mode === "facet" ||
     environment.mode === "table" ||
     environment.mode === "calendar" ||
+    environment.mode === "list" ||
     environment.nodeShapes.length === 0
   )
     return environment;

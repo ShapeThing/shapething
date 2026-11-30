@@ -19,3 +19,9 @@ shui:dateTimePickerEditorScore10
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeDateTimeConstraint ;
 .
+
+shui:dateTimePickerEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:DateTimePickerEditor ;
+    shui:dataGraphShape shui:isDateTime ;
+.

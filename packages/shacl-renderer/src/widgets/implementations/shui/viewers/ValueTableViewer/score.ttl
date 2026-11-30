@@ -1,4 +1,7 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:ValueTableViewer rdfs:label "Table"@en, "Tabel"@nl .
+shui:ValueTableViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Table"@en, "Tabel"@nl .

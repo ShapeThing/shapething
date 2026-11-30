@@ -3,7 +3,7 @@ import { TextStore } from "@shapething/textstore";
 import type { Quad } from "@rdfjs/types";
 import { DataFactory, Parser, Store } from "n3";
 import { expect, test } from "vite-plus/test";
-import contactShape from "./contact-shape.ttl?raw";
+import contactShape from "./addressbook.shapething.com.ttl?raw";
 import { listContacts, searchContacts, tagCounts, withTags } from "./contacts.ts";
 
 const { namedNode, literal, quad } = DataFactory;
@@ -31,7 +31,7 @@ const contact = (
   ];
 };
 
-const shapeGraph = namedNode(`${base}contact-shape`);
+const shapeGraph = namedNode(`${base}shapes/addressbook.shapething.com`);
 
 // The contact shape as the folder has it, in a graph of its own: the list reads its property roles.
 const shapeQuads = (shape = contactShape) =>
@@ -82,33 +82,6 @@ test("lists every contact once, with its tags", async () => {
     ["Frank Doe", ["Family"]],
     ["Johanna Doe", ["Book club", "family"]],
   ]);
-});
-
-test("shows the values of the shape's shui:ClassificationRole properties beside the name", async () => {
-  const classified = (contacts: Awaited<ReturnType<typeof listContacts>>) =>
-    contacts.map(({ label, classifications }) => [label, classifications]);
-  // In the contact shape the tags have the role.
-  expect(classified(await listContacts(createStore()))).toEqual([
-    ["c", []],
-    ["Frank Doe", ["Family"]],
-    ["Johanna Doe", ["Book club", "family"]],
-  ]);
-  // Given to the e-mail address instead, that is shown; the tags still filter the list.
-  const emailClassified = shapeQuads(
-    contactShape
-      .replace("shui:propertyRole shui:ClassificationRole ;", "")
-      .replace(
-        "sh:path schema:email ;",
-        "sh:path schema:email ; shui:propertyRole shui:ClassificationRole ;",
-      ),
-  );
-  const contacts = await listContacts(createStore(emailClassified));
-  expect(classified(contacts)).toEqual([
-    ["c", []],
-    ["Frank Doe", ["frank@example.com"]],
-    ["Johanna Doe", ["johanna@example.org"]],
-  ]);
-  expect(contacts[2].tags).toEqual(["Book club", "family"]);
 });
 
 test("names contacts by the shape's shui:LabelRole property", async () => {

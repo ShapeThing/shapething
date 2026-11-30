@@ -26,3 +26,9 @@ shui:textFieldWithLangEditorScore1
     shui:score 1 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
+
+shui:textFieldWithLangEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:TextFieldWithLangEditor ;
+    shui:shapesGraphShape shui:noSingleLineFalse ;
+.

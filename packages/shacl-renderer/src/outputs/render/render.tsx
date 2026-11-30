@@ -10,6 +10,8 @@ import {
 import { SettleGate } from "@/outputs/render/contexts/settleGate.tsx";
 import { type ResolveLink, resolveLinkContext } from "@/outputs/render/components/Link/index.tsx";
 import { tabSelectionContext } from "@/outputs/render/contexts/tabbedPropertyGroupContext.tsx";
+import { type ListBehavior, listContext } from "@/outputs/render/contexts/listContext.tsx";
+import { formActionsContext } from "@/outputs/render/contexts/formActionsContext.tsx";
 import InterfaceLanguageProvider from "@/outputs/render/contexts/InterfaceLanguageProvider.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { identityKey, liveSignature, pickLiveProps } from "@/outputs/render/environmentProps.ts";
@@ -65,7 +67,11 @@ export type ShaclRendererProps = Partial<RawEnvironment> & {
   // of the Environment: a new tab only re-renders the tabs.
   activeTab?: string;
   onTabChange?: (tab: string) => void;
-};
+  // Edit mode: the embedder's own buttons in the form's footer, before the submit button - e.g. a
+  // Delete for the resource being edited. Not part of the Environment either.
+  formActions?: React.ReactNode;
+  // List mode: the open item, its actions and picking items - see contexts/listContext.tsx.
+} & ListBehavior;
 
 export type ModeProps = {
   className?: string;
@@ -84,6 +90,13 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
     resolveLink,
     activeTab,
     onTabChange,
+    formActions,
+    openListItem,
+    onOpenListItemChange,
+    renderOpenListItem,
+    renderListItemActions,
+    listSelection,
+    onListSelectionChange,
     settleTimeout = 3000,
     settleIndicator,
     ...environmentProps
@@ -92,6 +105,24 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
   // its own.
   const outerResolveLink = useContext(resolveLinkContext);
   const tabSelection = useMemo(() => ({ activeTab, onTabChange }), [activeTab, onTabChange]);
+  const listBehavior = useMemo(
+    () => ({
+      openListItem,
+      onOpenListItemChange,
+      renderOpenListItem,
+      renderListItemActions,
+      listSelection,
+      onListSelectionChange,
+    }),
+    [
+      openListItem,
+      onOpenListItemChange,
+      renderOpenListItem,
+      renderListItemActions,
+      listSelection,
+      onListSelectionChange,
+    ],
+  );
   const identity = identityKey({ ...environmentProps, preprocessors });
   const instanceId = `${baseId}:${identity}`;
 
@@ -170,22 +201,26 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
           <loadingIndicatorContext.Provider value={loadingIndicator}>
             <resolveLinkContext.Provider value={resolveLink ?? outerResolveLink}>
               <tabSelectionContext.Provider value={tabSelection}>
-                <InterfaceLanguageProvider interfaceLanguage={interfaceLanguage}>
-                  <L10nProvider interfaceLocales={interfaceLocales}>
-                    <EnvironmentContextProvider
-                      key={identity}
-                      {...environmentProps}
-                      preprocessors={preprocessors}
-                      onSubmit={onSubmit}
-                      onDirtyChange={onDirtyChange}
-                      liveProps={stableLiveProps}
-                      instanceId={instanceId}
-                      previousClient={previousClient}
-                    >
-                      <ShaclRendererInner className={className} />
-                    </EnvironmentContextProvider>
-                  </L10nProvider>
-                </InterfaceLanguageProvider>
+                <listContext.Provider value={listBehavior}>
+                  <formActionsContext.Provider value={formActions}>
+                    <InterfaceLanguageProvider interfaceLanguage={interfaceLanguage}>
+                      <L10nProvider interfaceLocales={interfaceLocales}>
+                        <EnvironmentContextProvider
+                          key={identity}
+                          {...environmentProps}
+                          preprocessors={preprocessors}
+                          onSubmit={onSubmit}
+                          onDirtyChange={onDirtyChange}
+                          liveProps={stableLiveProps}
+                          instanceId={instanceId}
+                          previousClient={previousClient}
+                        >
+                          <ShaclRendererInner className={className} />
+                        </EnvironmentContextProvider>
+                      </L10nProvider>
+                    </InterfaceLanguageProvider>
+                  </formActionsContext.Provider>
+                </listContext.Provider>
               </tabSelectionContext.Provider>
             </resolveLinkContext.Provider>
           </loadingIndicatorContext.Provider>
@@ -205,6 +240,7 @@ const modeLoaders: Record<
   report: () => import("@/outputs/render/modes/report/index.tsx"),
   table: () => import("@/outputs/render/modes/table/index.tsx"),
   calendar: () => import("@/outputs/render/modes/calendar/index.tsx"),
+  list: () => import("@/outputs/render/modes/list/index.tsx"),
 };
 
 // The mode's chunk is waited for through a query rather than React.lazy: lazy() suspends on first

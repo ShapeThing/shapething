@@ -1,11 +1,20 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:BlankNodeViewer rdfs:label "Nested Fields"@en, "Geneste velden"@nl .
+shui:BlankNodeViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Nested Fields"@en, "Geneste velden"@nl .
 
 shui:blankNodeViewerScore1
     a shui:WidgetScore ;
     shui:viewer shui:BlankNodeViewer ;
     shui:score 1 ;
+    shui:dataGraphShape shui:isBlankNode ;
+.
+
+shui:blankNodeViewerAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:viewer shui:BlankNodeViewer ;
     shui:dataGraphShape shui:isBlankNode ;
 .

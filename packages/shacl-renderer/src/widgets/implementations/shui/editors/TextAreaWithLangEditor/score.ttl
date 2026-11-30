@@ -34,3 +34,9 @@ shui:textAreaWithLangEditorScore0
     shui:score 0 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
+
+shui:textAreaWithLangEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:TextAreaWithLangEditor ;
+    shui:shapesGraphShape shui:noSingleLineTrue ;
+.

@@ -26,8 +26,8 @@ export type FocusNodeAndNodeShapeResolutionOptions = {
  * Spec 3.2.1 "Focus Node and Node Shape Resolution": from a (possibly partial) focus node/node
  * shape input, computes every fully-determined (focus node, node shape) pair. Pure and
  * framework-agnostic - like the rest of `resolution/`, this only reads `shapesGraph`/`dataGraph`,
- * it never renders anything (that's the SHACL UI Application's job, see
- * `outputs/application/ShaclUIApplication.tsx`) and never discards a candidate pair (see step
+ * it never renders anything (a list of one node shape's targets is list mode's job, see
+ * `outputs/render/modes/list`) and never discards a candidate pair (see step
  * 3/4's note below).
  */
 export function resolveFocusNodeAndNodeShapePairs(

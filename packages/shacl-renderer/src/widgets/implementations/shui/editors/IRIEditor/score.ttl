@@ -27,3 +27,9 @@ shui:iriEditorScore0
     shui:score 0 ;
     shui:dataGraphShape shui:isIRI ;
 .
+
+shui:iriEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:IRIEditor ;
+    shui:dataGraphShape shui:isIRI ;
+.

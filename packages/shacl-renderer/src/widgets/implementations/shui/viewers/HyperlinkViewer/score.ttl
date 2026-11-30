@@ -1,7 +1,10 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:HyperlinkViewer rdfs:label "Link"@en, "Link"@nl .
+shui:HyperlinkViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Link"@en, "Link"@nl .
 
 shui:hyperlinkViewerScore20
     a shui:WidgetScore ;
@@ -15,4 +18,10 @@ shui:hyperlinkViewerScore0
     shui:viewer shui:HyperlinkViewer ;
     shui:score 0 ;
     shui:dataGraphShape shui:isString ;
+.
+
+shui:hyperlinkViewerAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:viewer shui:HyperlinkViewer ;
+    shui:dataGraphShape shui:isAnyURIOrString ;
 .

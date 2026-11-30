@@ -39,8 +39,27 @@
   white-space: nowrap;
 }
 
+/* An icon inside the row, as on a ValueChip (.st-value-chip__remove). */
 .st-file-upload-editor__remove {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-1);
+  border: none;
+  border-radius: var(--radius-1);
+  background: none;
+  color: var(--st-color-text-muted);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--st-primary-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+  }
 }
 
 .st-file-upload-editor__dropzone {

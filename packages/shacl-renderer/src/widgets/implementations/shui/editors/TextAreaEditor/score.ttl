@@ -34,3 +34,9 @@ shui:textAreaEditorScore0
     shui:editor shui:TextAreaEditor ;
     shui:shapesGraphShape shui:isSingleLineFalse ;
 .
+
+shui:textAreaEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:TextAreaEditor ;
+    shui:shapesGraphShape shui:noSingleLineTrue ;
+.

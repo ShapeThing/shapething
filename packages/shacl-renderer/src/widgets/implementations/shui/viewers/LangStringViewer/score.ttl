@@ -1,7 +1,10 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:LangStringViewer rdfs:label "Text with Language"@en, "Tekst met taal"@nl .
+shui:LangStringViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Text with Language"@en, "Tekst met taal"@nl .
 
 shui:langStringViewerScore20
     a shui:WidgetScore ;

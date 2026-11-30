@@ -98,7 +98,7 @@ export type Environment = {
   // array (e.g. an embedder passing in pre-parsed data) - there's no source text left to read a
   // prefix declaration from in that case.
   sourcePrefixes: Record<string, string>;
-  mode: "edit" | "view" | "facet" | "report" | "table" | "calendar";
+  mode: "edit" | "view" | "facet" | "report" | "table" | "calendar" | "list";
   interfaceLanguage: BCP47;
   // Interface locales (Fluent .ftl loaders), keyed by BCP47 tag, layered over the ones the
   // library ships out of the box. A tag already shipped built-in can be given here too, either to
@@ -334,11 +334,11 @@ export type Environment = {
   // aggregation. Unset (the default) runs the exact same queries against the local dataGraph via
   // Comunica. The shapes graph (targets, facet widgets, class taxonomies) is still read locally.
   facetsEndpoint?: string;
-  // Collection outputs (table and calendar) only. Narrows the collection - the targets of
+  // Collection outputs (table, calendar and list) only. Narrows the collection - the targets of
   // nodeShapes - to the resources a facet filter shape matches: what facet mode hands to onSubmit
   // as its SubmitResult.dataGraph, passed on as is. See collection/collectionQuery.ts.
   filterShape?: RdfStore;
-  // Collection outputs only. How many resources one page shows.
+  // Table mode only. How many resources one page shows; list mode shows every one.
   pageSize?: number;
   // Calendar mode and st:CalendarViewer: the view the calendar opens in - a month grid (the
   // default), a week or a day with times, or an agenda listing the month's events.

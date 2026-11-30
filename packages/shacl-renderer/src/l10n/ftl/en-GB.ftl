@@ -16,6 +16,7 @@ calendar-age = { $age }
 table-empty = Nothing to show
 table-previous-page = Previous
 table-next-page = Next
+list-empty = Nothing to show
 table-page-range = { $start }–{ $end } of { $total }
 title-edit = Edit { $label }
 title-create = Create { $label }

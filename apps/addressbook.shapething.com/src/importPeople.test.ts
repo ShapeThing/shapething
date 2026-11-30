@@ -83,6 +83,7 @@ test("writes a person with the properties of the contact shape", () => {
         birthDate: "1815-12-10",
         notes: ["Wrote the first program."],
         tags: ["Family", " Family ", "Mathematics"],
+        photo: "https://example.org/ada.jpg",
       },
     ],
     [],
@@ -104,6 +105,10 @@ test("writes a person with the properties of the contact shape", () => {
   expect(value(ada, "jobTitle")).toEqual(["Mathematician"]);
   expect(value(ada, "description")).toEqual(["Wrote the first program."]);
   expect(value(ada, "keywords")).toEqual(["Family", "Mathematics"]);
+  // A photo is the address of an image, not text.
+  expect(store.getObjects(ada, schema("image"), null)).toEqual([
+    namedNode("https://example.org/ada.jpg"),
+  ]);
 
   const [birthDate] = store.getObjects(ada, schema("birthDate"), null);
   expect(birthDate.value).toBe("1815-12-10");

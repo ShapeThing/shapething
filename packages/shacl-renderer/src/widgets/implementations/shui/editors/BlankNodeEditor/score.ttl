@@ -12,3 +12,9 @@ shui:blankNodeEditorScore1
     shui:score 30 ;
     shui:dataGraphShape shui:isBlankNode ;
 .
+
+shui:blankNodeEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:BlankNodeEditor ;
+    shui:dataGraphShape shui:isBlankNode ;
+.

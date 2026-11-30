@@ -16,6 +16,7 @@ calendar-age = { $age }
 table-empty = Niets om te tonen
 table-previous-page = Vorige
 table-next-page = Volgende
+list-empty = Niets om te tonen
 table-page-range = { $start }–{ $end } van { $total }
 title-edit = { $label } bewerken
 title-create = { $label } aanmaken

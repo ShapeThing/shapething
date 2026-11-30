@@ -1,11 +1,20 @@
 PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-shui:LabelViewer rdfs:label "Label"@en, "Label"@nl .
+shui:LabelViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy shui: ;
+    rdfs:label "Label"@en, "Label"@nl .
 
 shui:labelViewerScore10
     a shui:WidgetScore ;
     shui:viewer shui:LabelViewer ;
     shui:score 10 ;
+    shui:dataGraphShape shui:isIRI ;
+.
+
+shui:labelViewerAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:viewer shui:LabelViewer ;
     shui:dataGraphShape shui:isIRI ;
 .

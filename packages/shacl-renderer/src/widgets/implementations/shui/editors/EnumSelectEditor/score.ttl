@@ -31,3 +31,9 @@ shui:enumSelectEditorScore0Class
     shui:score 0 ;
     shui:shapesGraphShape shui:hasClassConstraint ;
 .
+
+shui:enumSelectEditorAcceptMatcher
+    a shui:WidgetAcceptMatcher ;
+    shui:editor shui:EnumSelectEditor ;
+    shui:shapesGraphShape shui:hasEnumOptionsConstraint ;
+.

@@ -1,6 +1,10 @@
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX st: <http://shapething.com/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
 # No score of its own: whether a property's values are best seen in a calendar depends on what they
 # are for, so a shape asks for it explicitly with `shui:viewer st:CalendarViewer`.
-st:CalendarViewer rdfs:label "Calendar"@en, "Kalender"@nl .
+st:CalendarViewer
+    a shui:Viewer ;
+    rdfs:isDefinedBy st: ;
+    rdfs:label "Calendar"@en, "Kalender"@nl .

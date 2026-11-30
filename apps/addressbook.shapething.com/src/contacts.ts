@@ -1,6 +1,7 @@
 import type { Literal, NamedNode, Source, Term } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
 import { DataFactory } from "rdf-data-factory";
+import { RdfStore } from "rdf-stores";
 import contactsQuery from "./queries/contacts.rq";
 import searchQuery from "./queries/search.rq";
 
@@ -14,7 +15,6 @@ export type ContactRow = {
   label?: Literal;
   familyName?: Literal;
   givenName?: Literal;
-  classification?: Literal;
   tag?: Literal;
 };
 
@@ -25,10 +25,8 @@ export type ContactListItem = {
   // The values of its shui:LabelRole properties, by their sh:order and joined by a space: its first
   // and last name. Its IRI's last part when it has none.
   label: string;
-  // What the list is sorted and grouped by: "Lovelace, Ada", its label when it has neither.
+  // What these items are sorted by: "Lovelace, Ada", its label when it has neither.
   sortName: string;
-  // The values of its shui:ClassificationRole properties, shown beside its label.
-  classifications: string[];
   // Its tags (schema:keywords), by name: what the list is filtered by.
   tags: string[];
 };
@@ -56,9 +54,9 @@ const withoutPrefix = (familyName: string) =>
   familyName.replace(/^(?:\p{Ll}+['’]?\s+)+(?=\S)/u, "") || familyName;
 
 /**
- * One item per contact, sorted by last name and then first name, with its label, classifications
- * and tags. A contact comes back in a row per label part, classification, tag and text matching a
- * search: of a label property with more than one value, its first is kept.
+ * One item per contact, sorted by last name and then first name, with its label and tags. A contact
+ * comes back in a row per label part, tag and text matching a search: of a label property with more
+ * than one value, its first is kept.
  */
 export function toListItems(rows: ContactRow[]): ContactListItem[] {
   type Collected = Omit<ContactListItem, "label" | "sortName"> & {
@@ -69,11 +67,11 @@ export function toListItems(rows: ContactRow[]): ContactListItem[] {
   };
   const items = new Map<string, Collected>();
   for (const row of rows) {
-    const { graph, contact, labelPath, labelOrder, label, classification, tag } = row;
+    const { graph, contact, labelPath, labelOrder, label, tag } = row;
     const key = `${graph.value} ${contact.value}`;
     let item = items.get(key);
     if (!item) {
-      item = { graph, contact, labelParts: new Map(), classifications: [], tags: [] };
+      item = { graph, contact, labelParts: new Map(), tags: [] };
       items.set(key, item);
     }
     const text = label?.value.trim();
@@ -83,7 +81,6 @@ export function toListItems(rows: ContactRow[]): ContactListItem[] {
     }
     item.familyName ??= row.familyName?.value.trim() || undefined;
     item.givenName ??= row.givenName?.value.trim() || undefined;
-    addOnce(item.classifications, classification?.value);
     addOnce(item.tags, tag?.value);
   }
   const listItems = [...items.values()].map(
@@ -93,7 +90,6 @@ export function toListItems(rows: ContactRow[]): ContactListItem[] {
           .sort((a, b) => a.order - b.order)
           .map(({ text }) => text)
           .join(" ") || lastPart(item.contact.value);
-      item.classifications.sort(collator.compare);
       item.tags.sort(collator.compare);
       return {
         ...item,
@@ -134,6 +130,30 @@ export const withTags = (items: ContactListItem[], rules: TagRule[]) =>
   items.filter((item) => rules.every(({ tag, mode }) => hasTag(item, tag) === (mode === "only")));
 
 // Every contact in the folder.
+const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+const SH = "http://www.w3.org/ns/shacl#";
+
+/**
+ * A filter shape for the renderer's list that keeps only `contacts`: its sh:in. The list stays
+ * the renderer's; who is in it after a search or a tag filter is the app's to say.
+ */
+export function onlyThese(contacts: NamedNode[]): RdfStore {
+  const store = RdfStore.createDefault();
+  const shape = factory.namedNode("urn:addressbook:shown");
+  store.addQuad(
+    factory.quad(shape, factory.namedNode(`${RDF}type`), factory.namedNode(`${SH}NodeShape`)),
+  );
+  let list: NamedNode | ReturnType<typeof factory.blankNode> = factory.namedNode(`${RDF}nil`);
+  for (const contact of [...contacts].reverse()) {
+    const cell = factory.blankNode();
+    store.addQuad(factory.quad(cell, factory.namedNode(`${RDF}first`), contact));
+    store.addQuad(factory.quad(cell, factory.namedNode(`${RDF}rest`), list));
+    list = cell;
+  }
+  store.addQuad(factory.quad(shape, factory.namedNode(`${SH}in`), list));
+  return store;
+}
+
 export async function listContacts(store: Source): Promise<ContactListItem[]> {
   return toListItems(await select(contactsQuery, store));
 }

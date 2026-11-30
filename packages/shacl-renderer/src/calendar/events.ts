@@ -1,23 +1,17 @@
-import type { Literal, NamedNode, Quad_Subject, Term } from "@rdfjs/types";
+import type { Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
-import { bestByLanguage } from "@/helpers/bestByLanguage.ts";
-import { localName } from "@/helpers/localName.ts";
-import { queryPrefixes, sh, shui, st, xsd } from "@/helpers/namespaces.ts";
+import { queryPrefixes, st, xsd } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
-import type { BCP47, LanguageRange } from "@/types/BCP47.ts";
 import type { FacetPatterns } from "@/facets/facetQueries.ts";
 import {
-  asIconIri,
-  effectiveLabelPredicates,
-  resourceColor,
-  termLabel,
-} from "@/resolution/label.ts";
-import {
-  isUnsetPathNode,
-  parsePathNode,
-  parsePropertyPath,
-  type PropertyPath,
-} from "@/structure/paths/parsePropertyPath.ts";
+  describeResource,
+  resourceRoles,
+  rolePaths,
+  type ResourceClassification,
+  type ResourceDescription,
+  type ResourceRoles,
+} from "@/collection/resourceDescription.ts";
+import type { PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 
@@ -40,28 +34,17 @@ export type DateWindow = {
 
 export type StartRole = { path: PropertyPath; yearly: boolean };
 
-export type CalendarRoles = {
+export type CalendarRoles = ResourceRoles & {
   starts: StartRole[];
   ends: PropertyPath[];
-  labels: PropertyPath[];
-  // shui:IconRole paths, and the sh:defaultValue icons of those property shapes - an icon is
-  // usually one for the whole class (see resolution/label.ts's valueNodeIcon).
-  icons: PropertyPath[];
-  defaultIcons: Term[];
-  depictions: PropertyPath[];
-  classifications: PropertyPath[];
-  // st:href on a label property shape: where the event links to instead of its resource - the
-  // event shows the label, so it links the way the label would (see structure/href.ts).
-  hrefs: PropertyPath[];
 };
 
-export type EventClassification = { term: Term; label: string; color?: string };
+export type EventClassification = ResourceClassification;
 
-export type CalendarEvent = {
+export type CalendarEvent = ResourceDescription & {
   // Unique per occurrence: a yearly resource has one event per year shown.
   id: string;
   resource: Term;
-  title: string;
   // YYYY-MM-DD for a whole day, or the xsd:dateTime value as is.
   start: string;
   // Exclusive, like FullCalendar's: the day after an inclusive end date.
@@ -69,66 +52,21 @@ export type CalendarEvent = {
   allDay: boolean;
   // Birthday mode: how many years the occurrence is after the date, when that has a year.
   age?: number;
-  // The resource's shui:IconRole icon, shui:DepictionRole image and shui:ClassificationRole
-  // values - shown the way the viewers show them. The first classification with an st:ColorRole
-  // color colors the event.
-  icon?: string;
-  depiction?: string;
-  classifications: EventClassification[];
-  // From st:href; without it the event links to its resource.
-  href?: string;
 };
-
-function propertyShapesWithRole(
-  nodeShapes: Term[],
-  shapesGraph: RdfStore,
-  role: NamedNode,
-): Quad_Subject[] {
-  return nodeShapes
-    .flatMap((nodeShape) => shapesGraph.getQuads(nodeShape, sh("property")))
-    .map((quad) => quad.object as Quad_Subject)
-    .filter((property) => shapesGraph.getQuads(property, shui("propertyRole"), role).length > 0);
-}
 
 /**
  * The roles of `nodeShapes`' property shapes: the date roles that place a resource in the calendar,
- * and the label, icon, depiction and classification roles that show it there.
+ * and the label, icon, depiction and classification roles that show it there (see
+ * collection/resourceDescription.ts).
  */
 export function calendarRoles(nodeShapes: Term[], shapesGraph: RdfStore): CalendarRoles {
-  const paths = (properties: Quad_Subject[]) =>
-    properties.flatMap((property) => {
-      const path = parsePropertyPath(property, shapesGraph);
-      return path ? [{ property, path }] : [];
-    });
-  const withRole = (role: NamedNode) =>
-    paths(propertyShapesWithRole(nodeShapes, shapesGraph, role));
-  const labelProperties = withRole(shui("LabelRole"));
-  const labels = labelProperties.map(({ path }) => path);
-  const icons = withRole(shui("IconRole"));
   return {
-    starts: paths(propertyShapesWithRole(nodeShapes, shapesGraph, st("StartDateRole"))).map(
-      ({ property, path }) => ({
-        path,
-        yearly: shapesGraph.getQuads(property, st("recurrence"), st("Yearly")).length > 0,
-      }),
-    ),
-    ends: paths(propertyShapesWithRole(nodeShapes, shapesGraph, st("EndDateRole"))).map(
-      ({ path }) => path,
-    ),
-    labels: labels.length > 0 ? labels : effectiveLabelPredicates(shapesGraph, "term"),
-    icons: icons.map(({ path }) => path),
-    defaultIcons: icons.flatMap(({ property }) =>
-      shapesGraph.getQuads(property, sh("defaultValue")).map((quad) => quad.object),
-    ),
-    depictions: withRole(shui("DepictionRole")).map(({ path }) => path),
-    classifications: withRole(shui("ClassificationRole")).map(({ path }) => path),
-    hrefs: labelProperties.flatMap(({ property }) =>
-      shapesGraph
-        .getQuads(property, st("href"))
-        .map((quad) => quad.object)
-        .filter((node) => node.termType !== "Literal" && !isUnsetPathNode(node, shapesGraph))
-        .map((node) => parsePathNode(node, shapesGraph)),
-    ),
+    ...resourceRoles(nodeShapes, shapesGraph),
+    starts: rolePaths(nodeShapes, shapesGraph, st("StartDateRole")).map(({ property, path }) => ({
+      path,
+      yearly: shapesGraph.getQuads(property, st("recurrence"), st("Yearly")).length > 0,
+    })),
+    ends: rolePaths(nodeShapes, shapesGraph, st("EndDateRole")).map(({ path }) => path),
   };
 }
 
@@ -206,75 +144,6 @@ ${branches.join("\nUNION\n")}
 }
 ORDER BY ?this
 LIMIT ${limit}`;
-}
-
-function resourceTitle(
-  resource: Term,
-  labels: PropertyPath[],
-  dataGraph: RdfStore,
-  languages: string[],
-): string {
-  const values = labels.flatMap((path) => walkPropertyPath(path, resource, dataGraph));
-  const literals = values.filter((value): value is Literal => value.termType === "Literal");
-  return (
-    bestByLanguage(literals, languages as LanguageRange[])?.value ??
-    literals[0]?.value ??
-    localName(resource) ??
-    resource.value
-  );
-}
-
-type ResourceDescription = Pick<
-  CalendarEvent,
-  "title" | "icon" | "depiction" | "classifications" | "href"
->;
-
-/** How a resource shows in the calendar, by `roles` - the same roles the viewers show it by. */
-function describeResource(
-  resource: Term,
-  roles: CalendarRoles,
-  dataGraph: RdfStore,
-  shapesGraph: RdfStore,
-  languages: string[],
-): ResourceDescription {
-  const walk = (paths: PropertyPath[]) =>
-    paths.flatMap((path) => walkPropertyPath(path, resource, dataGraph));
-
-  const icon = [...walk(roles.icons), ...roles.defaultIcons]
-    .map(asIconIri)
-    .find((iri) => iri !== undefined)?.value;
-  const depiction = walk(roles.depictions).find((value) => value.termType === "NamedNode")?.value;
-
-  // Literal classifications are translations of one another (one chip, in the best language);
-  // every resource is a chip of its own, labelled and colored by its own shapes.
-  const values = walk(roles.classifications);
-  const literals = values.filter((value): value is Literal => value.termType === "Literal");
-  const bestLiteral = bestByLanguage(literals, languages as LanguageRange[]);
-  const resources = values.filter(
-    (value, index) =>
-      value.termType !== "Literal" && values.findIndex((other) => other.equals(value)) === index,
-  );
-  const classifications: EventClassification[] = [
-    ...(bestLiteral ? [{ term: bestLiteral, label: bestLiteral.value }] : []),
-    ...resources.map((term) => ({
-      term,
-      label:
-        termLabel({ term, shapesGraph, dataGraph, languages: languages as BCP47[] }) ??
-        localName(term) ??
-        term.value,
-      color: resourceColor(term, dataGraph, shapesGraph),
-    })),
-  ];
-
-  const href = walk(roles.hrefs).find((value) => value.termType !== "BlankNode")?.value;
-
-  return {
-    title: resourceTitle(resource, roles.labels, dataGraph, languages),
-    icon,
-    depiction,
-    classifications,
-    href,
-  };
 }
 
 /**

@@ -36,9 +36,11 @@ export function categoryFor(mode: WidgetMode, widgets: Widgets) {
 // outputs/render/modes/report/), so it resolves viewers, and so does table mode, whose cells are
 // viewers (see outputs/render/components/ResourceTable/).
 export function widgetModeForEnvironment(
-  mode: WidgetMode | "report" | "table" | "calendar",
+  mode: WidgetMode | "report" | "table" | "calendar" | "list",
 ): WidgetMode {
-  return mode === "report" || mode === "table" || mode === "calendar" ? "view" : mode;
+  return mode === "report" || mode === "table" || mode === "calendar" || mode === "list"
+    ? "view"
+    : mode;
 }
 
 export function widgetModeForPredicate(widgetPredicate: Term): WidgetMode | undefined {

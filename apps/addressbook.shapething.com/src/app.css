@@ -1,7 +1,6 @@
 /*
  * An address book, drawn from the paper one: index-card ruling (thin blue lines under one red
- * header line) and a thumb index - the A to Z tabs cut into the edge of the pages - down the right.
- * The thumb index is the one bold thing; everything else stays quiet.
+ * header line).
  */
 :root {
   --paper: #f6f8fb;
@@ -22,8 +21,9 @@
   --column: 38rem;
   --gutter: 1.25rem;
   --row: 3rem;
-  --index-width: 2.25rem;
-  /* The sticky band with the search: a fixed height, so the letter headings know where to stop. */
+  /* The sticky bar and the sticky band with the search under it: fixed heights, so what sticks
+     under them, and what scrolls to a person, lands just below. */
+  --bar-height: 4rem;
   --finder-height: 4.5rem;
   --sheet-header-height: 4.25rem;
 
@@ -222,18 +222,23 @@ code {
   text-underline-offset: 0.2em;
 }
 
-/* The book: a bar, the search, the people under it, and the thumb index down the right edge. */
+/* The book: a bar, the search, and the people under it. */
 .book {
   min-height: 100dvh;
-  padding-inline: var(--gutter) calc(var(--index-width) + var(--gutter));
+  padding-inline: var(--gutter);
 }
 
+/* The bar with the views and the menu stays at the top as the page scrolls. */
 .book__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 0.75rem;
+  height: var(--bar-height);
+  background: var(--paper);
 }
 
 /* The logo and the app's name, as in the SHACL manager. */
@@ -274,7 +279,7 @@ code {
  */
 .finder {
   position: sticky;
-  top: 0;
+  top: var(--bar-height);
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--column)) minmax(0, 1fr);
@@ -370,66 +375,131 @@ code {
   margin: 2rem 0 1rem;
 }
 
-/* The people, by letter, under the search. */
+/* The people, under the search. */
 .people {
   max-width: var(--column);
   margin: 0 auto;
   padding-bottom: 6rem;
 }
 
-.letter {
-  /* Jumped to from the thumb index, its heading lands just under the search. */
-  scroll-margin-top: var(--finder-height);
+/* The list is the renderer's (mode "list"), every row the teaser shape (<#ContactTeaser>), its parts
+   named by st:cssClass. Ruled like the rest of the book. Scrolled to from the birthdays calendar, a
+   person lands just under the search. */
+.people__list .st-list__item {
+  border-bottom-color: var(--ruling);
+  scroll-margin-top: calc(var(--bar-height) + var(--finder-height));
 }
 
-/* Scrolled to from the birthdays calendar: the person lands just under the search too. */
-.ruled__row {
-  scroll-margin-top: var(--finder-height);
-}
-
-/* A letter's heading stays under the search while its people scroll by. */
-.letter__heading {
-  position: sticky;
-  top: var(--finder-height);
-  z-index: 1;
-  margin: 0;
-  padding: 1rem 0 0.25rem;
-  border-bottom: 1px solid var(--ink);
-  background: var(--paper);
-  font-size: var(--step-1);
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.person__name {
-  display: flex;
-  align-items: center;
+.people__list .st-list__row {
+  gap: 0.75rem;
   min-height: var(--row);
   font-size: var(--step-1);
   line-height: 1.25;
-  list-style: none;
-  cursor: pointer;
 }
 
-.person__name::-webkit-details-marker {
-  display: none;
+/* A person in one row: the teaser's values side by side, the tags at the end. */
+.people__list .st-list__view {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
 }
 
-.person__name:hover {
+/* No room below each value, as view mode leaves between properties: the row is one line. */
+.people__list .st-list__view .st-form-element {
+  margin-block: 0;
+  padding-block: 0;
+}
+
+/* The photo in front of the name, round. In the row it opens the person, not the image. */
+.people__list .teaser__photo {
+  order: -1;
+}
+
+.people__list .teaser__photo a {
+  pointer-events: none;
+}
+
+.people__list .teaser__photo img {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* An empty circle for someone without a photo, so the names line up. */
+.people__list .st-list__view:not(:has(.teaser__photo img))::before {
+  content: "";
+  order: -1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--ruling);
+}
+
+/* The first and last name read as one name. */
+.people__list .teaser__name + .teaser__name {
+  margin-inline-start: -0.5rem;
+}
+
+/* The tags at the end of the row, each a small tag as in the filter. */
+.people__list .teaser__tags {
+  margin-inline-start: auto;
+}
+
+.people__list .teaser__tags .st-property-items {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* The tag's text in the middle of the tag, not at the top of the value's own box. */
+.people__list .teaser__tags .st-property-object {
+  align-items: center;
+}
+
+.people__list .teaser__tags .st-property-items > * {
+  flex: none;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ruling);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.people__list .st-list__row:hover .teaser__name {
   text-decoration: underline;
   text-decoration-color: var(--ruling);
   text-underline-offset: 0.2em;
 }
 
-.person[open] > .person__name {
+/* An open person's row is the top of their card: the same background, the red margin line and the
+   card's own indent (see .st-list__content below). */
+.people__list .st-list__item--open > .st-list__row {
+  /* The Edit and Delete buttons after the tags, as far apart as the tags are. */
+  gap: 0.25rem;
+  padding-inline: 1.25rem 1rem;
+  border-inline-start: 2px solid var(--margin-red);
+  background: var(--card);
+}
+
+.people__list .st-list__item--open > .st-list__row .teaser__name {
   font-weight: 700;
 }
 
 /* An opened person: a card on the page, the red margin line down its side. Its own stacking
    context: what the renderer raises inside it (a hovered or focused field, its actions, at z-index
-   2 to 5) stays under the sticky search, letter headings and thumb index while the list scrolls.
+   2 to 5) stays under the sticky search while the list scrolls.
    Its tooltips are in the top layer, and editing is in a modal sheet. */
-.person__card {
+.people__list .st-list__content {
   isolation: isolate;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem 1rem 1.25rem;
@@ -437,10 +507,37 @@ code {
   background: var(--card);
 }
 
-.person__actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+/* Picking people to tag: every row a checkbox. */
+.people__list .st-list__row--pick:has(:checked) .teaser__name {
+  font-weight: 700;
+}
+
+.people__list .st-list__check {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--ink);
+}
+
+/* A button that is only an icon, such as Edit and Delete: round, quiet until hovered. */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  border-color: var(--ruling);
+  background: var(--paper, var(--card));
+  color: var(--ink);
 }
 
 /* A tag: a small label, ruled like the rows. As a filter it is a button, filled in ink when on. */
@@ -523,51 +620,6 @@ button.tag:hover {
   margin: 0.75rem auto 0.25rem;
 }
 
-/* A person's tags, after their name, in the row. */
-.person__tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-inline-start: auto;
-  padding-inline-start: 1rem;
-}
-
-.person__name .tag {
-  text-decoration: none;
-}
-
-/* Picking people to tag: every row a checkbox. */
-.person--pick {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  cursor: pointer;
-  /* Shift-click picks a range: no text selected along with it. */
-  user-select: none;
-}
-
-.person--pick .person__name {
-  flex: 1;
-  cursor: inherit;
-}
-
-.person--pick:hover .person__name {
-  text-decoration: none;
-}
-
-.person--pick:has(:checked) .person__name {
-  font-weight: 700;
-}
-
-.person__check {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--ink);
-  cursor: inherit;
-}
-
 /* While picking: who is picked and the tag to give them, held at the bottom as the list scrolls. */
 .tagger {
   position: sticky;
@@ -620,41 +672,6 @@ button.tag:hover {
   margin: 0.5rem 0 0;
 }
 
-/* The thumb index: a tab for every letter, cut into the right edge of the page. */
-.thumb-index {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-end: 0;
-  z-index: 3;
-  display: grid;
-  grid-template-rows: repeat(27, minmax(0, 1fr));
-  gap: 1px;
-  width: var(--index-width);
-  padding-block: 0.5rem;
-}
-
-.thumb-index__tab {
-  display: grid;
-  place-items: center;
-  border-radius: 0.5rem 0 0 0.5rem;
-  background: var(--ink);
-  color: var(--card);
-  font-size: var(--step--1);
-  font-weight: 800;
-  line-height: 1;
-  text-decoration: none;
-}
-
-a.thumb-index__tab:hover {
-  background: var(--margin-red);
-}
-
-/* No one under this letter: the tab is there, but faint. */
-span.thumb-index__tab {
-  background: var(--ruling);
-  color: var(--card);
-}
-
 /* Editing a person: a card laid over the page. */
 .sheet {
   width: min(40rem, calc(100vw - 2rem));
@@ -691,14 +708,14 @@ span.thumb-index__tab {
 
 /*
  * The renderer's group headings (Name, Contact, ...) stick to the top of whatever scrolls. In the
- * dialog that is under its header; in an opened person it would be over the search and the letter,
- * which already stay in view, so there they scroll along.
+ * dialog that is under its header; in an opened person it would be over the search,
+ * which already stays in view, so there they scroll along.
  */
 .sheet .st-property-group__legend {
   top: var(--sheet-header-height);
 }
 
-.person__card .st-property-group__legend {
+.people__list .st-list__content .st-property-group__legend {
   position: static;
 }
 
@@ -894,7 +911,7 @@ span.thumb-index__tab {
 
 /* Opening a person, or the dialog: the one motion, shown only when asked for. */
 @media (prefers-reduced-motion: no-preference) {
-  .person__card {
+  .people__list .st-list__content {
     animation: unfold 160ms ease-out;
   }
 
@@ -910,11 +927,10 @@ span.thumb-index__tab {
   }
 }
 
-/* A phone: the search and Add person side by side, less air above them, narrower tabs. */
+/* A phone: the search and Add person side by side, less air above them. */
 @media (max-width: 40rem) {
   :root {
     --gutter: 1rem;
-    --index-width: 1.5rem;
     --finder-height: 4rem;
   }
 
@@ -942,9 +958,5 @@ span.thumb-index__tab {
   .finder__input {
     padding-inline-start: 2rem;
     font-size: 1.125rem;
-  }
-
-  .thumb-index__tab {
-    font-size: 0.7rem;
   }
 }

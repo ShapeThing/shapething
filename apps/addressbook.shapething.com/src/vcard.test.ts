@@ -145,6 +145,32 @@ test("keeps only web addresses that are one", () => {
   expect(urls("URL:not a website")).toEqual([]);
 });
 
+test("keeps a photo by its web address, or one in the card as a data: URI", () => {
+  const photo = (...lines: string[]) =>
+    parseVCards(["BEGIN:VCARD", "FN:X", ...lines, "END:VCARD"].join("\r\n"))[0].photo;
+  // Version 2.1 as Android writes it: a bare type, the data folded over indented lines.
+  expect(photo("PHOTO;ENCODING=BASE64;JPEG:/9j/4AAQ", "  SkZJRg==", "")).toBe(
+    "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+  );
+  // Version 3.0.
+  expect(photo("PHOTO;ENCODING=b;TYPE=PNG:iVBORw0KGgo=")).toBe(
+    "data:image/png;base64,iVBORw0KGgo=",
+  );
+  expect(photo("PHOTO;VALUE=uri:https://example.org/me.jpg")).toBe("https://example.org/me.jpg");
+  // Version 4.0.
+  expect(photo("PHOTO:data:image/jpeg;base64,/9j/4AAQ")).toBe("data:image/jpeg;base64,/9j/4AAQ");
+  expect(photo("PHOTO;MEDIATYPE=image/jpeg:http://example.org/me.jpg")).toBe(
+    "http://example.org/me.jpg",
+  );
+  // The first one is kept; one elsewhere, or not an image, is not.
+  expect(photo("PHOTO:https://example.org/a.jpg", "PHOTO:https://example.org/b.jpg")).toBe(
+    "https://example.org/a.jpg",
+  );
+  expect(photo("PHOTO;VALUE=uri:cid:photo@example.org")).toBeUndefined();
+  expect(photo("PHOTO:data:text/html,<p>hi</p>")).toBeUndefined();
+  expect(photo("PHOTO;ENCODING=b;TYPE=JPEG:not base64!")).toBeUndefined();
+});
+
 test("makes the name from N when a card has no FN, and keeps a card without any name nameless", () => {
   const file = [
     "BEGIN:VCARD",

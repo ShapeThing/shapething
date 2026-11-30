@@ -450,7 +450,7 @@ export class PropertyUIElement {
   }): Promise<Term | undefined> {
     const { shapeNode, shapesGraph } = this.widgetShapeSource();
     const widget = select({
-      focusNode: valueNode,
+      focusNode: this.scoredValueNode(widgetPredicate, valueNode),
       dataGraph: this.dataGraph,
       shapeNode,
       shapesGraph,
@@ -470,13 +470,30 @@ export class PropertyUIElement {
   }): Promise<WidgetScoreResult[]> {
     const { shapeNode, shapesGraph } = this.widgetShapeSource();
     return score({
-      focusNode: valueNode,
+      focusNode: this.scoredValueNode(widgetPredicate, valueNode),
       dataGraph: this.dataGraph,
       shapeNode,
       shapesGraph,
       scoringGraph: this.scoresGraph,
       widgetPredicate,
     });
+  }
+
+  /**
+   * The value widget scoring validates as its focus node. A value that occurs nowhere in the data
+   * graph is a new value being entered - the empty widget's fresh default term (an empty literal
+   * that isn't a valid xsd:date yet, a new blank node) - so it is scored without a focus node, as
+   * the spec's Accept Function prescribes for a new value: only shui:shapesGraphShape is checked.
+   * Editors only: view mode also shows values that aren't in the data graph, such as a composed
+   * st:mergeTemplate value, and those are real values to score.
+   */
+  scoredValueNode(widgetPredicate: Term, valueNode: Term | undefined): Term | undefined {
+    if (!valueNode || !widgetPredicate.equals(shui("editor"))) return valueNode;
+    const inDataGraph =
+      this.dataGraph.getQuads(null, null, valueNode).length > 0 ||
+      (valueNode.termType !== "Literal" &&
+        this.dataGraph.getQuads(valueNode as Quad_Subject).length > 0);
+    return inDataGraph ? valueNode : undefined;
   }
 
   /**
