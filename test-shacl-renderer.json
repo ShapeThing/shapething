@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "tests",
-  "message": "1700 passed",
-  "color": "brightgreen"
+  "message": "1713 passed, 1 failed",
+  "color": "red"
 }
