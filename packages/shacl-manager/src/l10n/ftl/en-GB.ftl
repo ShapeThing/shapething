@@ -75,6 +75,10 @@ sidebar-chip-managed = Managed
     .title = What the data model itself declares
 sidebar-chip-imported = Imported
     .title = What the imports declare
+sidebar-prefix = Prefix
+sidebar-chip-empty-prefix = Default
+sidebar-chip-other-prefix = Other
+    .title = IRIs in none of the prefixes' namespaces
 sidebar-classes = Classes
 sidebar-shapes = Shapes
 sidebar-classes-and-shapes = Classes and shapes
@@ -236,19 +240,3 @@ problem-class-undeclared = { $term } is not a class in the data model or its imp
 problem-path-undeclared = { $term } is not a property in the data model or its imports.
 problem-group-unused = No property shape is in this group.
 problem-shape-unused = This shape has no target, and no other shape refers to it.
-
-## Validating data
-
-validate-open-page =
-    .aria-label = Validate data
-    .title = Validate data
-validate-title = Validate data
-validate-intro = Check data against the shapes of this data model and its imports. Each shape selects the nodes it applies to by its own targets, such as sh:targetClass. The report updates as you edit the data model.
-validate-data = Data, as Turtle
-validate-placeholder =
-    .placeholder = @prefix ex: <https://example.org/> .
-validate-open = Open a file…
-validate-run = Validate
-validate-conforms = The data conforms to the shapes.
-validate-parse-error = The data could not be read: { $error }
-validate-error = The data could not be validated: { $error }

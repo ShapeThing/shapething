@@ -216,11 +216,12 @@ button.st-manager__icon-button {
   outline-offset: -1px;
 }
 
-/* A row of chips per question, its label in front; the labels share a column so the chips line up. */
+/* A row of chips per question, its label in front; the labels share a column so the chips line up.
+   A label sits on the baseline of its first line of chips, also when they wrap. */
 .st-manager__filter-rows {
   display: grid;
   grid-template-columns: auto 1fr;
-  align-items: center;
+  align-items: baseline;
   gap: var(--size-2);
 }
 
@@ -252,17 +253,6 @@ button.st-manager__icon-button {
   border: 1px solid var(--st-color-border);
   border-radius: var(--radius-round);
   cursor: pointer;
-  /* Slow enough to see a row turn back on by itself. */
-  transition:
-    color 0.3s,
-    background-color 0.3s,
-    border-color 0.3s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .st-manager__filter-chips > button {
-    transition: none;
-  }
 }
 
 .st-manager__filter-chips > button:hover {
@@ -1073,7 +1063,7 @@ a.st-button {
 
 /* Edit, Delete, Disable and Enable: one size and font, whether a <button> or a link, so they
    line up and Disable/Enable don't jump. */
-:is(.st-heading__actions, .st-confirm__actions, .st-validate__actions) > .st-button {
+:is(.st-heading__actions, .st-confirm__actions) > .st-button {
   min-inline-size: 5.5rem;
   justify-content: center;
   padding: var(--size-1) var(--size-3);
@@ -1273,54 +1263,6 @@ a.st-button {
 .st-heading h2 .st-problem svg {
   width: 1.25rem;
   height: 1.25rem;
-}
-
-/* The validation page: the data to check, then its report. */
-.st-validate__body {
-  display: grid;
-  gap: var(--size-3);
-  padding: var(--size-4) var(--st-manager-gutter);
-  overflow-y: auto;
-}
-
-.st-validate__intro {
-  margin: 0;
-  max-width: 60ch;
-}
-
-.st-validate__label {
-  font-weight: 600;
-}
-
-.st-validate__data {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--size-2);
-  border: 1px solid var(--st-color-border);
-  border-radius: var(--radius-2);
-  font-family: var(--font-mono, monospace);
-  font-size: var(--st-font-size-small);
-  min-block-size: 14rem;
-  resize: vertical;
-}
-
-.st-validate__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--size-2);
-}
-
-.st-validate__actions > .st-button {
-  cursor: pointer;
-}
-
-.st-validate__conforms {
-  color: var(--st-severity-info);
-  font-weight: 600;
-}
-
-.st-validate__error {
-  color: var(--st-severity-error);
 }
 
 /* Turtle's tokens (see TurtleCode), in the colours of the renderer's Storybook. */

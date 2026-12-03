@@ -2,13 +2,15 @@ import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
 import { Suspense, useDeferredValue, useEffect, useId, useState, type ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
 import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.ts";
+import { namespaceAlias } from "../data-model/prefixes.ts";
 import type { TreeNode } from "../data-model/tree.ts";
 import { owlMeta } from "../owl/metaShapes.ts";
 import { shaclMeta } from "../shacl/metaShapes.ts";
 import { DataModelHeader } from "./DataModelPage.tsx";
 import { CreateButton } from "./edit/CreateButton.tsx";
-import { filterTree, useNavigation } from "./navigation/navigation.ts";
+import { filterTree, useNavigation, type Navigation } from "./navigation/navigation.ts";
 import { classPath, subjectPath } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 import { SidebarResizer } from "./SidebarResizer.tsx";
@@ -51,30 +53,12 @@ const matchesOrigin = (toggles: Toggles) => (node: TreeNode) =>
 const matchesKind = (toggles: Toggles) => (node: TreeNode) =>
   kindsOf(node).some((kind) => toggles[kind]);
 
-// A row with nothing on would show nothing at all, so it counts as all on: the tree shows that
-// straight away, the chips follow after a moment.
-function filled(toggles: Toggles): Toggles {
-  const next = { ...toggles };
-  for (const row of chipRows) {
-    if (row.chips.some((chip) => next[chip.value])) continue;
-    for (const chip of row.chips) next[chip.value] = true;
-  }
-  return next;
-}
-
-// What the data model is not stays off, whatever was last chosen; with nothing it is left on, all
-// of what it is.
+// What the data model is not stays off, whatever was last chosen. With only one kind there are no
+// chips to choose with, so that kind is on.
 function available(toggles: Toggles, vocabularies: Vocabularies): Toggles {
-  const next = {
-    ...toggles,
-    owl: toggles.owl && vocabularies.owl,
-    shacl: toggles.shacl && vocabularies.shacl,
-  };
-  if (!next.owl && !next.shacl) Object.assign(next, vocabularies);
-  return next;
+  if (!vocabularies.owl || !vocabularies.shacl) return { ...toggles, ...vocabularies };
+  return toggles;
 }
-
-const fillDelay = 1000;
 
 const defaultToggles: Toggles = { owl: true, shacl: true, managed: true, imported: false };
 const storageKey = "st-sidebar-filters";
@@ -88,10 +72,65 @@ function loadToggles(): Toggles {
       const value = (stored as Partial<Record<Toggle, unknown>>)?.[key];
       if (typeof value === "boolean") next[key] = value;
     }
-    return filled(next);
+    return next;
   } catch {
     return defaultToggles;
   }
+}
+
+// The prefixes turned off, by alias: what isn't stored here shows, so a new prefix starts on.
+type HiddenPrefixes = string[];
+const prefixStorageKey = "st-sidebar-hidden-prefixes";
+
+// An IRI in none of the prefixes' namespaces; no alias contains a "#".
+const OTHER = "#";
+
+function loadHiddenPrefixes(): HiddenPrefixes {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(prefixStorageKey) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((alias) => typeof alias === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+// The prefix chip a node goes with: its IRI's. A blank node, such as an anonymous class, has none of
+// its own and goes with the graph it is declared in, as the badge on its row shows.
+function prefixOf(node: TreeNode, { prefixes, dataModelIRI }: DataModel): string {
+  if (node.term.termType === "NamedNode") return namespaceAlias(node.term.value, prefixes) ?? OTHER;
+  const graph = node.source?.value ?? (node.origin === "managed" ? dataModelIRI.value : undefined);
+  if (!graph) return OTHER;
+  return (
+    namespaceAlias(`${graph}#`, prefixes) ??
+    namespaceAlias(`${graph}/`, prefixes) ??
+    namespaceAlias(graph, prefixes) ??
+    OTHER
+  );
+}
+
+// The prefixes of what the other chips show, sorted, the IRIs in none of them last.
+function prefixesInUse(navigation: Navigation, toggles: Toggles, dataModel: DataModel): string[] {
+  const shown = (node: TreeNode) => matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
+  const used = new Set<string>();
+  const walk = (nodes: TreeNode[]) => {
+    for (const node of nodes) {
+      if (shown(node)) used.add(prefixOf(node, dataModel));
+      walk(node.children);
+    }
+  };
+  walk([
+    ...navigation.classes,
+    ...navigation.shapesWithoutClass,
+    ...navigation.groups,
+    ...navigation.anonymousClasses,
+  ]);
+  const aliases = [...used].filter((alias) => alias !== OTHER).sort();
+  return used.has(OTHER) ? [...aliases, OTHER] : aliases;
+}
+
+// The prefixes hidden among those in use. With one prefix there are no chips to choose with.
+function hiddenInUse(hidden: HiddenPrefixes, inUse: string[]): Set<string> {
+  return new Set(inUse.length < 2 ? [] : inUse.filter((alias) => hidden.includes(alias)));
 }
 
 function saveToggles(toggles: Toggles) {
@@ -107,17 +146,23 @@ function saveToggles(toggles: Toggles) {
 export function Sidebar() {
   const vocabularies = useVocabularies();
   const [toggles, setToggles] = useState(loadToggles);
-  // Stored as the tree shows them: a row left empty is all on.
-  useEffect(() => saveToggles(filled(toggles)), [toggles]);
+  useEffect(() => saveToggles(toggles), [toggles]);
   const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
-  const empty = chipRows.some((row) => row.chips.every((chip) => !toggles[chip.value]));
+  const [hiddenPrefixes, setHiddenPrefixes] = useState(loadHiddenPrefixes);
   useEffect(() => {
-    if (!empty) return;
-    const timer = setTimeout(() => setToggles(filled), fillDelay);
-    return () => clearTimeout(timer);
-  }, [empty, toggles]);
+    try {
+      localStorage.setItem(prefixStorageKey, JSON.stringify(hiddenPrefixes));
+    } catch {
+      // Not remembered then, it still works for this visit.
+    }
+  }, [hiddenPrefixes]);
+  const togglePrefix = (alias: string) =>
+    setHiddenPrefixes((current) =>
+      current.includes(alias) ? current.filter((other) => other !== alias) : [...current, alias],
+    );
   const [text, setText] = useState("");
   const query = useDeferredValue(text.trim().toLowerCase());
+  const shown = available(toggles, vocabularies);
 
   return (
     <aside className="st-manager__sidebar">
@@ -131,7 +176,12 @@ export function Sidebar() {
             onChange={(event) => setText(event.target.value)}
           />
         </Localized>
-        <Chips toggles={toggles} onToggle={toggle} vocabularies={vocabularies} />
+        <Chips toggles={toggles} onToggle={toggle} vocabularies={vocabularies}>
+          {/* The prefixes come with the tree: until it is there, their row is too. */}
+          <Suspense fallback={null}>
+            <PrefixChips toggles={shown} hidden={hiddenPrefixes} onToggle={togglePrefix} />
+          </Suspense>
+        </Chips>
       </div>
       <div className="st-manager__sidebar-content">
         <Suspense
@@ -142,7 +192,8 @@ export function Sidebar() {
           }
         >
           <Sections
-            toggles={available(filled(toggles), vocabularies)}
+            toggles={shown}
+            hiddenPrefixes={hiddenPrefixes}
             vocabularies={vocabularies}
             query={query}
           />
@@ -158,10 +209,12 @@ function Chips({
   toggles,
   onToggle,
   vocabularies,
+  children,
 }: {
   toggles: Toggles;
   onToggle: (key: Toggle) => void;
   vocabularies: Vocabularies;
+  children?: ReactNode;
 }) {
   const id = useId();
   const rows = vocabularies.owl && vocabularies.shacl ? chipRows : chipRows.slice(1);
@@ -176,7 +229,68 @@ function Chips({
           onToggle={onToggle}
         />
       ))}
+      {children}
     </div>
+  );
+}
+
+// One chip per prefix of what the tree shows, its namespace as its title. A row with a single
+// prefix has nothing to choose and is left out.
+function PrefixChips({
+  toggles,
+  hidden,
+  onToggle,
+}: {
+  toggles: Toggles;
+  hidden: HiddenPrefixes;
+  onToggle: (alias: string) => void;
+}) {
+  const id = useId();
+  const navigation = useNavigation();
+  const dataModel = useDataModel();
+  const { prefixes } = dataModel;
+  const inUse = prefixesInUse(navigation, toggles, dataModel);
+  if (inUse.length < 2) return null;
+
+  return (
+    <>
+      <span id={id} className="st-manager__filter-label">
+        <Localized id="sidebar-prefix" />
+      </span>
+      <div className="st-manager__filter-chips" role="group" aria-labelledby={id}>
+        {inUse.map((alias) =>
+          alias === OTHER ? (
+            <Localized key={alias} id="sidebar-chip-other-prefix" attrs={{ title: true }}>
+              <button
+                type="button"
+                aria-pressed={!hidden.includes(alias)}
+                onClick={() => onToggle(alias)}
+              />
+            </Localized>
+          ) : alias === "" ? (
+            // The empty prefix (":") has no name to show.
+            <Localized key={alias} id="sidebar-chip-empty-prefix">
+              <button
+                type="button"
+                title={prefixes[alias]}
+                aria-pressed={!hidden.includes(alias)}
+                onClick={() => onToggle(alias)}
+              />
+            </Localized>
+          ) : (
+            <button
+              key={alias}
+              type="button"
+              title={prefixes[alias]}
+              aria-pressed={!hidden.includes(alias)}
+              onClick={() => onToggle(alias)}
+            >
+              {alias}
+            </button>
+          ),
+        )}
+      </div>
+    </>
   );
 }
 
@@ -232,20 +346,25 @@ const alsoActiveAt = (segment: string, node: TreeNode) =>
 
 function Sections({
   toggles,
+  hiddenPrefixes,
   vocabularies,
   query,
 }: {
   toggles: Toggles;
+  hiddenPrefixes: HiddenPrefixes;
   vocabularies: Vocabularies;
   query: string;
 }) {
   const navigation = useNavigation();
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
+  const hidden = hiddenInUse(hiddenPrefixes, prefixesInUse(navigation, toggles, dataModel));
+  const matchesPrefix = (node: TreeNode) => !hidden.has(prefixOf(node, dataModel));
 
   const matches = (node: TreeNode) =>
     matchesOrigin(toggles)(node) &&
     matchesKind(toggles)(node) &&
+    matchesPrefix(node) &&
     (!query ||
       termLabel(node.term).toLowerCase().includes(query) ||
       termTitle(node.term, dataModel).toLowerCase().includes(query));
@@ -255,6 +374,7 @@ function Sections({
     !toggles.imported ||
     toggles.owl !== vocabularies.owl ||
     toggles.shacl !== vocabularies.shacl ||
+    hidden.size > 0 ||
     !!query;
   const filter = (nodes: TreeNode[]) => (filtering ? filterTree(nodes, matches) : nodes);
 

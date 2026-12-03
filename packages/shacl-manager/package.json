@@ -32,8 +32,7 @@
     "n3": "^2.13.12",
     "rdf-data-factory": "^2.1.0",
     "rdf-stores": "^2.10.3",
-    "react-router": "^8.5.1",
-    "shacl-engine": "github:rdf-ext/shacl-engine#1d111fc772a71ec2118eed2974709c2b04f47510"
+    "react-router": "^8.5.1"
   },
   "devDependencies": {
     "@shapething/typed-sparql": "workspace:*",

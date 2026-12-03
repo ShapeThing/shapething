@@ -30,3 +30,13 @@ export function segmentToIri(segment: string, prefixes: Record<string, string>):
   }
   return factory.namedNode(segment);
 }
+
+// The alias of the longest namespace an IRI is in, whatever follows it; undefined when it is in none.
+export function namespaceAlias(iri: string, prefixes: Record<string, string>): string | undefined {
+  let best: [alias: string, namespace: string] | undefined;
+  for (const [alias, namespace] of Object.entries(prefixes)) {
+    if (!namespace || !iri.startsWith(namespace)) continue;
+    if (!best || namespace.length > best[1].length) best = [alias, namespace];
+  }
+  return best?.[0];
+}
