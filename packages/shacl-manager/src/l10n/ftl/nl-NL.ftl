@@ -77,6 +77,9 @@ resize-sidebar =
 resize-list =
     .aria-label = Breedte van de lijst aanpassen
     .title = { -resize-hint }
+resize-aside =
+    .aria-label = Breedte van het zijpaneel aanpassen
+    .title = { -resize-hint }
 
 ## Tabs and lists
 

@@ -47,7 +47,9 @@
 
 /* A third column only on pages that render the aside. */
 .st-manager:has(> .st-manager__aside) {
-  grid-template-columns: var(--st-manager-sidebar-width) minmax(0, 1fr) 17rem;
+  grid-template-columns:
+    var(--st-manager-sidebar-width) minmax(0, 1fr)
+    clamp(12rem, var(--st-aside-width, 17rem), 40rem);
 }
 
 /* Small uppercase labels above the lists in the sidebar, the aside and a list column. */
@@ -84,7 +86,6 @@
 .st-manager__resizer {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: -4px;
   z-index: 1;
   width: 7px;
   cursor: col-resize;
@@ -99,6 +100,14 @@
   width: 3px;
   background-color: transparent;
   transition: background-color 0.15s;
+}
+
+.st-manager__resizer--end {
+  inset-inline-end: -4px;
+}
+
+.st-manager__resizer--start {
+  inset-inline-start: -4px;
 }
 
 .st-manager__resizer:hover::after,
@@ -969,11 +978,20 @@ a.st-button {
 /* Aside */
 
 .st-manager__aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background-color: var(--st-manager-surface);
+  border-inline-start: 1px solid var(--st-color-border);
+}
+
+/* Scrolls inside the aside, so the resizer on its border stays in place. */
+.st-manager__aside-content {
+  flex: 1;
   min-height: 0;
   overflow: auto;
   padding: var(--size-3) var(--size-2);
-  background-color: var(--st-manager-surface);
-  border-inline-start: 1px solid var(--st-color-border);
 }
 
 /* A sh:deactivated shape, constraint or rule, wherever it is linked. The selected one keeps the

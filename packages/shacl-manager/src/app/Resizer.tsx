@@ -11,14 +11,24 @@ export type ResizerOptions = {
   max: number;
   // A message id, with the strip's .aria-label and .title.
   label: string;
+  // The column's border the strip sits on: "end" for a column on the left, "start" for one on the
+  // right, which grows when dragged to the left.
+  edge?: "start" | "end";
 };
 
 const step = 16;
 
-// Returns the strip to put inside the column, on its inline-end border: drag it, or focus it and
+// Returns the strip to put inside the column, on the border given by `edge`: drag it, or focus it and
 // use the arrow keys. A double click resets it. The remembered width is applied right away, before
 // the column renders, so the page doesn't first show the default width and then jump.
-export function createResizer({ property, storageKey, min, max, label }: ResizerOptions) {
+export function createResizer({
+  property,
+  storageKey,
+  min,
+  max,
+  label,
+  edge = "end",
+}: ResizerOptions) {
   const clamp = (width: number) => Math.round(Math.min(max, Math.max(min(), width)));
 
   const apply = (width: number | undefined) => {
@@ -69,8 +79,9 @@ export function createResizer({ property, storageKey, min, max, label }: Resizer
 
     const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-      const left = event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0;
-      resize(event.clientX - left);
+      const column = event.currentTarget.parentElement?.getBoundingClientRect();
+      if (!column) return;
+      resize(edge === "end" ? event.clientX - column.left : column.right - event.clientX);
     };
 
     const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -80,7 +91,8 @@ export function createResizer({ property, storageKey, min, max, label }: Resizer
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      const delta = { ArrowLeft: -step, ArrowRight: step }[event.key];
+      const grow = edge === "end" ? step : -step;
+      const delta = { ArrowLeft: -grow, ArrowRight: grow }[event.key];
       if (event.key === "Home") save(resize(min()));
       else if (event.key === "End") save(resize(max));
       else if (delta) save(resize(current() + delta));
@@ -92,7 +104,7 @@ export function createResizer({ property, storageKey, min, max, label }: Resizer
       <Localized id={label} attrs={{ "aria-label": true, title: true }}>
         <div
           ref={ref}
-          className="st-manager__resizer"
+          className={`st-manager__resizer st-manager__resizer--${edge}`}
           role="separator"
           aria-orientation="vertical"
           aria-valuemin={Math.round(min())}
