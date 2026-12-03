@@ -1,3 +1,4 @@
+import { Localized, useLocalization } from "@fluent/react";
 import { useEffect, useRef, useState } from "react";
 import {
   httpsRemote,
@@ -32,20 +33,19 @@ const readAuthor = (): { name?: string; email?: string } => {
   }
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+// Message ids.
 const changeLabels: Record<FileChange["change"], string> = {
-  added: "new",
-  modified: "changed",
-  deleted: "removed",
+  added: "git-change-added",
+  modified: "git-change-modified",
+  deleted: "git-change-deleted",
 };
 
-// A description that is fine to keep as is, so publishing can be one click.
+// A description that is fine to keep as is, so publishing can be one click: its message's arguments.
 const defaultDescription = (changes: FileChange[]) => {
   const names = changes.map(({ filepath }) => filepath.split("/").pop());
-  return `Update ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+  return { files: names.slice(0, 3).join(", "), more: Math.max(0, names.length - 3) };
 };
 
 // Where the online copy is, as people know it: github.com/org/repo.
@@ -61,6 +61,8 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
   const [loadError, setLoadError] = useState<string>();
   const [reload, setReload] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
+  // For the strings that aren't rendered: a thrown error's message, a textarea's default value.
+  const { l10n } = useLocalization();
 
   useEffect(() => {
     let current = true;
@@ -75,7 +77,7 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
   if (!status) {
     return loadError ? (
       <span className="git-panel__error" role="alert" title={loadError}>
-        Publishing is not available: {loadError}
+        <Localized id="git-unavailable" vars={{ error: loadError }} />
       </span>
     ) : null;
   }
@@ -88,7 +90,7 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
   const waiting = online ? unpublished : 0;
   const pending = changes.length + waiting;
   // Without an online copy, publishing keeps the version in the folder only.
-  const action = online ? "Publish" : "Save version";
+  const action = online ? "git-publish" : "git-save-version";
 
   const publish = async (data: FormData) => {
     setError(undefined);
@@ -109,7 +111,7 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
         } catch (error) {
           throw new Error(
             hasChanges
-              ? `Your changes are kept, but could not be published yet: ${message(error)}`
+              ? l10n.getString("git-kept-unpublished", { error: message(error) })
               : message(error),
           );
         }
@@ -128,19 +130,21 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
 
   return (
     <div className="git-panel">
-      <button
-        type="button"
-        className="st-button"
-        disabled={pending === 0}
-        title={pending === 0 ? "Everything is published" : undefined}
-        onClick={() => {
-          setError(undefined);
-          dialog.current?.showModal();
-        }}
-      >
-        {action}
-        {pending > 0 && <span className="git-panel__count">{pending}</span>}
-      </button>
+      {/* Only a .title, which says why there is nothing to do: the button keeps its children. */}
+      <Localized id="git-everything-published" attrs={{ title: pending === 0 }}>
+        <button
+          type="button"
+          className="st-button"
+          disabled={pending === 0}
+          onClick={() => {
+            setError(undefined);
+            dialog.current?.showModal();
+          }}
+        >
+          <Localized id={action} />
+          {pending > 0 && <span className="git-panel__count">{pending}</span>}
+        </button>
+      </Localized>
 
       <dialog ref={dialog} className="git-dialog">
         {/* Keyed by what there is to publish, so the defaults follow it. */}
@@ -152,8 +156,11 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
           }}
         >
           <h2>
-            {action}
-            {hasChanges && ` ${plural(changes.length, "changed file")}`}
+            {hasChanges ? (
+              <Localized id={`${action}-files`} vars={{ count: changes.length }} />
+            ) : (
+              <Localized id={action} />
+            )}
           </h2>
 
           {hasChanges ? (
@@ -161,23 +168,29 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
               <ul className="git-dialog__files">
                 {changes.map(({ filepath, change }) => (
                   <li key={filepath} data-change={change}>
-                    <span>{changeLabels[change]}</span> {filepath}
+                    <span>
+                      <Localized id={changeLabels[change]} />
+                    </span>{" "}
+                    {filepath}
                   </li>
                 ))}
               </ul>
               <label>
-                What did you change?
+                <Localized id="git-description" />
                 <textarea
                   name="description"
                   className="st-input"
                   required
                   rows={2}
-                  defaultValue={defaultDescription(changes)}
+                  defaultValue={l10n.getString(
+                    "git-default-description",
+                    defaultDescription(changes),
+                  )}
                 />
               </label>
               <details className="git-dialog__more" open={!author.name || !author.email}>
                 <summary>
-                  By{" "}
+                  <Localized id="git-by" />{" "}
                   {author.name && (
                     <span className="app-hint">
                       {author.name} &lt;{author.email}&gt;
@@ -186,11 +199,11 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
                 </summary>
                 <div className="git-dialog__row">
                   <label>
-                    Your name
+                    <Localized id="git-name" />
                     <input name="name" className="st-input" required defaultValue={author.name} />
                   </label>
                   <label>
-                    Your email
+                    <Localized id="git-email" />
                     <input
                       name="email"
                       type="email"
@@ -204,23 +217,20 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
             </>
           ) : (
             <p>
-              {plural(waiting, "earlier change")} {waiting === 1 ? "is" : "are"} waiting to be
-              published.
+              <Localized id="git-waiting" vars={{ count: waiting }} />
             </p>
           )}
 
           {online && (
             <details className="git-dialog__more" open={!token}>
               <summary>
-                To <span className="app-hint">{online}</span>
+                <Localized id="git-to" /> <span className="app-hint">{online}</span>
               </summary>
               <p className="app-hint">
-                Publishing needs an access token that may change {online}, such as a GitHub
-                fine-grained token with the Contents permission. It is forgotten when you close this
-                tab.
+                <Localized id="git-token-hint" vars={{ online }} />
               </p>
               <label>
-                Access token
+                <Localized id="git-token" />
                 <input
                   name="token"
                   type="password"
@@ -231,7 +241,9 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
                 />
               </label>
               <label>
-                Username <span className="app-hint">(only when your host asks for one)</span>
+                <Localized id="git-username" elems={{ hint: <span className="app-hint" /> }}>
+                  <span />
+                </Localized>
                 <input name="username" className="st-input" autoComplete="username" />
               </label>
             </details>
@@ -245,10 +257,10 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
 
           <div className="git-dialog__actions">
             <button type="button" className="st-button" onClick={() => dialog.current?.close()}>
-              Cancel
+              <Localized id="cancel" />
             </button>
             <button type="submit" className="st-button st-button--primary" disabled={publishing}>
-              {publishing ? "Publishing…" : action}
+              <Localized id={publishing ? "git-publishing" : action} />
             </button>
           </div>
         </form>

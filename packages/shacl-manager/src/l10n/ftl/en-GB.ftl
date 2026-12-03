@@ -1,0 +1,169 @@
+## General
+
+loading = Loading…
+close =
+    .aria-label = Close
+cancel = Cancel
+edit = Edit
+delete = Delete
+blank-node = (blank node)
+breadcrumb =
+    .aria-label = Breadcrumb
+
+## The data model
+
+data-model = Data model
+data-model-settings =
+    .aria-label = Data model settings
+    .title = Data model settings
+data-model-loading = Loading the data model…
+
+## Perspectives and origins
+
+perspective =
+    .aria-label = Perspective
+perspective-shapes = Shapes
+perspective-knowledge = Knowledge
+origin-managed = Managed
+origin-imported = Imported
+
+## Kinds of node
+
+kind-class = Class
+kind-shape = Shape
+kind-group = Property group
+kind-class-and-shape = Class and shape
+
+## Create buttons
+
+new-class = New class
+new-shape = New shape
+new-group = New group
+new-property = New property
+new-query = New query
+new-rule = New rule
+
+## Sidebar
+
+sidebar-filter =
+    .placeholder = Filter classes and shapes
+    .aria-label = Filter classes and shapes
+sidebar-show = Show
+sidebar-from = From
+sidebar-chip-knowledge = Knowledge
+    .title = Classes (OWL)
+sidebar-chip-shapes = Shapes
+    .title = Shapes and property groups (SHACL)
+sidebar-chip-managed = Managed
+    .title = What the data model itself declares
+sidebar-chip-imported = Imported
+    .title = What the imports declare
+sidebar-classes = Classes
+sidebar-shapes = Shapes
+sidebar-classes-and-shapes = Classes and shapes
+sidebar-no-match = Nothing matches the filter.
+sidebar-no-classes = No classes yet.
+sidebar-shapes-without-class = Shapes without a class
+sidebar-property-groups = Property groups
+sidebar-anonymous-classes = Anonymous classes
+tree-from = From { $source }
+
+## Resizers
+
+-resize-hint = Drag to resize, double click to reset
+resize-sidebar =
+    .aria-label = Resize the sidebar
+    .title = { -resize-hint }
+resize-list =
+    .aria-label = Resize the list
+    .title = { -resize-hint }
+
+## Tabs and lists
+
+tab-meta = Meta
+tab-properties = Properties
+tab-queries = Queries
+tab-rules = Rules
+properties-empty = No property shapes.
+properties-filter =
+    .placeholder = Filter properties
+    .aria-label = Filter properties
+properties-no-match = No properties match “{ $query }”.
+queries-empty = No SPARQL-based constraints.
+queries-filter =
+    .placeholder = Filter queries
+    .aria-label = Filter queries
+queries-no-match = No queries match “{ $query }”.
+rules-empty = No SHACL rules.
+rules-filter =
+    .placeholder = Filter rules
+    .aria-label = Filter rules
+rules-no-match = No rules match “{ $query }”.
+complex-path = (complex path)
+class-properties-loading = Loading properties…
+class-properties-empty = No properties with this class as rdfs:domain.
+
+## Saving
+
+updating = Updating…
+saving = Saving…
+save-changes = Save changes
+discard-confirm = { $count ->
+    [one] Discard 1 change? This cannot be undone.
+   *[other] Discard { $count } changes? This cannot be undone.
+}
+
+## Editing
+
+edit-title = Edit { $label }
+delete-title = Delete { $label }?
+delete-description = This removes it from the data model, together with the references to it.
+-blank-node-unreferable = A blank node from an import can't be referred to from the data model.
+enable = Enable
+    .title = { -blank-node-unreferable }
+disable = Disable
+    .title = { -blank-node-unreferable }
+
+## Related nodes
+
+related-shapes = Related shapes
+related-shapes-loading = Loading related shapes…
+related-shapes-empty = No related shapes.
+related-properties = Related properties
+used-in = Used in
+also-used-in = Also used in
+targeted-class = Targeted class
+targeted-class-named = Targeted class: { $label }
+
+## Preview
+
+preview-all = Preview with all matching Shapes
+preview-shape-only = Preview this Shape only
+preview-title = Preview of { $label }
+preview-view = View
+preview-edit = Edit
+preview-generating = Generating an example…
+preview-error = Could not generate an example: { $error }
+
+## The page an origin opens on
+
+intro-shapes-heading = SHACL shapes
+intro-shapes = A SHACL shape describes what data should look like: which properties a resource of a class has, how many values each may have, and of which type. Shapes are used to validate data and to build the forms and views of the SHACL renderer.
+intro-knowledge-heading = OWL and RDFS knowledge
+intro-knowledge = An ontology, written in OWL and RDFS, describes what things mean: the classes there are, the properties between them, and how they relate through subclasses, domains and ranges. Where a shape says what data must look like, the ontology says what it means.
+intro-sidebar-heading = In the sidebar
+intro-sidebar-shapes-hierarchy = <strong>Hierarchy</strong>: shapes with an <code>sh:targetClass</code>, nested by the subclass hierarchy of the classes they target.
+intro-sidebar-shapes-other = <strong>Other shapes</strong>: shapes without a target class, often reused by other shapes through <code>sh:node</code>.
+intro-sidebar-shapes-groups = <strong>Property groups</strong>: the sections a form is divided into. A group gathers property shapes from any shape.
+intro-sidebar-knowledge-hierarchy = <strong>Hierarchy</strong>: named classes, nested by <code>rdfs:subClassOf</code>.
+intro-sidebar-knowledge-anonymous = <strong>Anonymous classes</strong>: class expressions without an IRI, such as restrictions and <code>owl:unionOf</code> lists.
+intro-sidebar-pick = Pick an item in the sidebar to see everything that is said about it.
+intro-empty-heading = An empty data model
+intro-empty = Nothing is declared here yet. Start by <link>describing the data model</link> and choosing the ontologies and shapes it imports, or create a shape or class with the buttons in the sidebar.
+intro-managed-heading = What managed means
+intro-managed = Managed is what this data model declares itself, in its own graph <code>{ $graph }</code>. This is the part you work on: it can be edited and added to here, and every change is handed to the application to save.
+intro-imported-heading = What imported means
+intro-imported = Imported is what the data model takes from other sources through <code>owl:imports</code>, such as published standards and application profiles. It is shown read-only: it changes only where it is published. Imports are kept in the browser, so they load fast next time.
+intro-imported-cached = (from the browser cache)
+intro-imports-none = This data model imports nothing.
+intro-imports-failed = These imports could not be loaded:

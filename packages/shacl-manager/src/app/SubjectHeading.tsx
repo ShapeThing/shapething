@@ -1,25 +1,32 @@
+import { Localized } from "@fluent/react";
+import type { ReactLocalization } from "@fluent/react";
+import { useLocalization } from "@fluent/react";
 import type { Quad, Term } from "@rdfjs/types";
-import { rdf } from "@shapething/shacl-renderer";
+import { prefixedIri, rdf } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton } from "./edit/EditButton.tsx";
-import { PreviewButton } from "../owl/PreviewButton.tsx";
+import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
 import { useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "./termLabel.ts";
+import { vocabularyClass, vocabularyOf } from "./vocabulary.ts";
 
 export type HeadingFallbacks = {
-  // The chip of a node without an rdf:type: a class, or a word such as the route's title.
+  // The chip of a node without an rdf:type: a class, or the message id of a word such as the
+  // route's title.
   type?: Resource | string;
   // The label of a node without any, e.g. a SPARQL constraint's sh:message.
   label?: (
     term: Resource,
     store: RdfStore,
     bestByLanguage: (values: Term[]) => Term | undefined,
+    l10n: ReactLocalization,
   ) => string | undefined;
 };
 
@@ -30,8 +37,9 @@ export type HeadingActions = {
   edit?: { shapes: ShapeSource; at?: string; startingQuads?: Quad[] };
   delete?: boolean;
   deactivate?: boolean;
-  // An example instance of the class, generated from the shapes that apply to it.
-  preview?: boolean;
+  // An example instance generated from shapes: for a class, from all the shapes that apply to it;
+  // for a shape, from that shape only.
+  preview?: "class" | "shape";
 };
 
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
@@ -49,6 +57,7 @@ export function SubjectHeading({
   const origin = useOrigin();
   const termLabel = useTermLabel();
   const bestByLanguage = useBestByLanguage();
+  const { l10n } = useLocalization();
   const types = new Map<string, Resource | string>();
   for (const { object } of dataModel.store.getQuads(term, rdf("type"))) {
     if (object.termType === "NamedNode" || object.termType === "BlankNode") {
@@ -56,6 +65,7 @@ export function SubjectHeading({
     }
   }
   if (types.size === 0 && fallbacks.type) types.set("fallback", fallbacks.type);
+  const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel);
 
   return (
     <header
@@ -67,34 +77,60 @@ export function SubjectHeading({
     >
       {types.size > 0 && (
         <ul className="st-heading__types">
-          {[...types.entries()].map(([key, type]) =>
+          {[...types.entries()].map(([key, type], index) =>
             typeof type === "string" ? (
               <li key={key} className="st-chip">
-                {type}
+                <Localized id={type} />
               </li>
             ) : (
-              <li key={key} className="st-chip" title={termTitle(type, dataModel)}>
-                {termLabel(type)}
+              <li
+                key={key}
+                className={vocabularyClass("st-chip", vocabularyOf(type))}
+                title={termTitle(type, dataModel)}
+              >
+                {chipLabels[index]}
               </li>
             ),
           )}
         </ul>
       )}
-      <h2>{termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage))}</h2>
+      <h2>{termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}</h2>
       <div className="st-heading__actions">
         {origin === "managed" && actions.edit && (
           <EditButton
             term={term}
             at={actions.edit.at}
             startingQuads={actions.edit.startingQuads}
+            deletable={actions.delete}
             {...actions.edit.shapes}
           />
         )}
         {origin === "managed" && actions.delete && <DeleteButton term={term} />}
         {origin === "imported" && actions.deactivate && <DeactivateButton term={term} />}
-        {actions.preview && <PreviewButton term={term} />}
+        {actions.preview === "class" && <PreviewButton term={term} />}
+        {actions.preview === "shape" && <ShapePreviewButton term={term} />}
       </div>
       {term.termType === "NamedNode" && <p className="st-heading__iri">{term.value}</p>}
     </header>
   );
+}
+
+// Chips that would read the same, such as owl:Class and rdfs:Class (both "Class"), get their
+// vocabulary's prefix after the label: "Class (owl)", "Class (rdfs)". Without a prefix, the IRI.
+function typeChipLabels(
+  types: (Resource | string)[],
+  termLabel: (term: Resource) => string,
+  dataModel: DataModel,
+): string[] {
+  const labels = types.map((type) => (typeof type === "string" ? type : termLabel(type)));
+  return types.map((type, index) => {
+    const label = labels[index];
+    if (typeof type === "string" || labels.indexOf(label) === labels.lastIndexOf(label)) {
+      return label;
+    }
+    const prefixed =
+      type.termType === "NamedNode" ? prefixedIri(type, dataModel.prefixes) : undefined;
+    const prefix = prefixed?.includes(":") ? prefixed.slice(0, prefixed.indexOf(":")) : undefined;
+    return prefix ? `${label} (${prefix})` : `${label} (${termTitle(type, dataModel)})`;
+  });
 }

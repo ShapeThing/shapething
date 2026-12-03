@@ -8,6 +8,7 @@ import {
   editDataGraph,
   importedQuads,
   isDeactivated,
+  isOwn,
   mintIri,
   ownGraph,
   ownQuads,
@@ -135,6 +136,15 @@ test("setDeactivated enables a shape the import deactivates with sh:deactivated 
   ]);
   expect(isDeactivated(setDeactivated(enabled, iri("shape"), true), iri("shape"))).toBe(true);
   expect(ownQuads(setDeactivated(enabled, iri("shape"), true))).toHaveLength(3);
+});
+
+test("a sh:deactivated override alone doesn't make an imported shape the data model's own", () => {
+  const model = dataModel();
+  const importedOnly = iri("importedOnly");
+  model.store.addQuad(factory.quad(importedOnly, label, factory.literal("Imported"), imported));
+  expect(isOwn(model, importedOnly)).toBe(false);
+  expect(isOwn(setDeactivated(model, importedOnly, true), importedOnly)).toBe(false);
+  expect(isOwn(model, iri("shape"))).toBe(true);
 });
 
 test("deleteNode removes a node, the blank nodes only it uses and the references to it", () => {

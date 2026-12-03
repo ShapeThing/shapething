@@ -207,3 +207,61 @@ test("hasRootClassConstraint conforms for sh:rootClass and its legacy dash:rootC
   expect(await conforms("hasRootClassConstraint", "dash:rootClass ex:Thing")).toBe(true);
   expect(await conforms("hasRootClassConstraint", "sh:datatype xsd:string")).toBe(false);
 });
+
+test("hasDatatypeDirLangStringConstraint conforms for sh:datatype rdf:dirLangString", async () => {
+  expect(
+    await conforms("hasDatatypeDirLangStringConstraint", "sh:datatype rdf:dirLangString"),
+  ).toBe(true);
+});
+
+test("hasDatatypeDirLangStringConstraint conforms when rdf:dirLangString is in a SHACL list sh:datatype", async () => {
+  expect(
+    await conforms(
+      "hasDatatypeDirLangStringConstraint",
+      "sh:datatype ( rdf:langString rdf:dirLangString )",
+    ),
+  ).toBe(true);
+});
+
+test("hasDatatypeDirLangStringConstraint does not conform for sh:datatype rdf:langString", async () => {
+  expect(await conforms("hasDatatypeDirLangStringConstraint", "sh:datatype rdf:langString")).toBe(
+    false,
+  );
+});
+
+async function valueIsLangString(valueTurtle: string): Promise<boolean> {
+  const dataGraph = await parseRdf(`${TURTLE_PREFIXES} ex:s ex:p ${valueTurtle} .`, "text/turtle");
+  const [quad] = dataGraph.getQuads(ex("s"), ex("p"));
+  return validate({
+    focusNode: quad.object,
+    targetGraph: dataGraph,
+    shapesGraph: await widgetScoringGraph,
+    shapeNode: shui("isLangString"),
+  });
+}
+
+test("isLangString conforms for a language-tagged literal", async () => {
+  expect(await valueIsLangString(`"hallo"@nl`)).toBe(true);
+});
+
+test("isLangString conforms for a directional language-tagged literal", async () => {
+  expect(await valueIsLangString(`"مرحبا"@ar--rtl`)).toBe(true);
+});
+
+test("isLangString does not conform for a plain string", async () => {
+  expect(await valueIsLangString(`"hallo"`)).toBe(false);
+});
+
+test("hasDatatypeAnyURIConstraint conforms for a direct xsd:anyURI sh:datatype", async () => {
+  expect(await conforms("hasDatatypeAnyURIConstraint", "sh:datatype xsd:anyURI")).toBe(true);
+});
+
+test("hasDatatypeAnyURIConstraint conforms when xsd:anyURI is a member of a SHACL list sh:datatype", async () => {
+  expect(
+    await conforms("hasDatatypeAnyURIConstraint", "sh:datatype ( xsd:string xsd:anyURI )"),
+  ).toBe(true);
+});
+
+test("hasDatatypeAnyURIConstraint does not conform for another datatype", async () => {
+  expect(await conforms("hasDatatypeAnyURIConstraint", "sh:datatype xsd:string")).toBe(false);
+});

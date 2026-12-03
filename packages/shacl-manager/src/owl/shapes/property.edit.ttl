@@ -6,4 +6,5 @@ meta:general a st:VerticalTabbedPropertyGroup .
 meta:domainRange a st:VerticalTabbedPropertyGroup .
 meta:hierarchy a st:VerticalTabbedPropertyGroup .
 meta:axioms a st:VerticalTabbedPropertyGroup .
+meta:annotations a st:VerticalTabbedPropertyGroup .
 meta:other a st:VerticalTabbedPropertyGroup .

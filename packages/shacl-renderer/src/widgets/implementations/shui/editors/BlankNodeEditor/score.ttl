@@ -6,7 +6,7 @@ shui:BlankNodeEditor
     rdfs:isDefinedBy shui: ;
     rdfs:label "Nested Fields"@en, "Geneste velden"@nl .
 
-shui:blankNodeEditorScore1
+shui:blankNodeEditorScore30
     a shui:WidgetScore ;
     shui:editor shui:BlankNodeEditor ;
     shui:score 30 ;

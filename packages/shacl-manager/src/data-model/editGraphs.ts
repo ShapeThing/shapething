@@ -20,12 +20,14 @@ export function editDataGraph({ store, dataModelIRI }: DataModel, extra: Quad[] 
   return dataGraph;
 }
 
-// Only the data model's own graph is edited; the imports are read-only in the form.
-export function importedQuads({ store, dataModelIRI }: DataModel): RdfStore {
+// Only the data model's own graph is edited; the imports are read-only in the form, and so are
+// `extra` quads of its own (in the graph editDataGraph puts them in).
+export function importedQuads({ store, dataModelIRI }: DataModel, extra: Quad[] = []): RdfStore {
   const readOnly = RdfStore.createDefault();
   for (const quad of store.getQuads()) {
     if (!quad.graph.equals(dataModelIRI)) readOnly.addQuad(quad);
   }
+  for (const quad of extra) readOnly.addQuad(inGraph(quad, dataModelIRI));
   return readOnly;
 }
 
@@ -127,8 +129,11 @@ export const deactivatedClass =
       .join(" ");
 
 // Whether the data model's own graph says anything about `term`, so there is something to delete.
+// A sh:deactivated override alone doesn't count: it switches an import off, the term stays imported.
 export const isOwn = ({ store, dataModelIRI }: DataModel, term: Resource): boolean =>
-  store.getQuads(term, null, null, dataModelIRI).length > 0;
+  store
+    .getQuads(term, null, null, dataModelIRI)
+    .some((quad) => !quad.predicate.equals(deactivated));
 
 // The data model without `term`: what its own graph says about it, the blank nodes only it uses
 // (a shape's property shapes, an rdf:List...), and the triples pointing to it - but not an RDF

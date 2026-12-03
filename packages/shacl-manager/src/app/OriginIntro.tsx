@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -6,57 +7,39 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { Origin, Perspective } from "./paths.ts";
 import "./originIntro.css";
 
+// The markup the messages below may use.
+const elems = { strong: <strong />, code: <code /> };
+
 const perspectiveText: Record<Perspective, ReactNode> = {
   shapes: (
     <>
-      <h3>SHACL shapes</h3>
+      <h3>
+        <Localized id="intro-shapes-heading" />
+      </h3>
       <p>
-        A SHACL shape describes what data should look like: which properties a resource of a class
-        has, how many values each may have, and of which type. Shapes are used to validate data and
-        to build the forms and views of the SHACL renderer.
+        <Localized id="intro-shapes" />
       </p>
     </>
   ),
   knowledge: (
     <>
-      <h3>OWL and RDFS knowledge</h3>
+      <h3>
+        <Localized id="intro-knowledge-heading" />
+      </h3>
       <p>
-        An ontology, written in OWL and RDFS, describes what things mean: the classes there are, the
-        properties between them, and how they relate through subclasses, domains and ranges. Where a
-        shape says what data must look like, the ontology says what it means.
+        <Localized id="intro-knowledge" />
       </p>
     </>
   ),
 };
 
-const sidebarText: Record<Perspective, ReactNode> = {
-  shapes: (
-    <ul>
-      <li>
-        <strong>Hierarchy</strong>: shapes with an <code>sh:targetClass</code>, nested by the
-        subclass hierarchy of the classes they target.
-      </li>
-      <li>
-        <strong>Other shapes</strong>: shapes without a target class, often reused by other shapes
-        through <code>sh:node</code>.
-      </li>
-      <li>
-        <strong>Property groups</strong>: the sections a form is divided into. A group gathers
-        property shapes from any shape.
-      </li>
-    </ul>
-  ),
-  knowledge: (
-    <ul>
-      <li>
-        <strong>Hierarchy</strong>: named classes, nested by <code>rdfs:subClassOf</code>.
-      </li>
-      <li>
-        <strong>Anonymous classes</strong>: class expressions without an IRI, such as restrictions
-        and <code>owl:unionOf</code> lists.
-      </li>
-    </ul>
-  ),
+const sidebarText: Record<Perspective, string[]> = {
+  shapes: [
+    "intro-sidebar-shapes-hierarchy",
+    "intro-sidebar-shapes-other",
+    "intro-sidebar-shapes-groups",
+  ],
+  knowledge: ["intro-sidebar-knowledge-hierarchy", "intro-sidebar-knowledge-anonymous"],
 };
 
 // The page an origin opens on: what this part of the manager shows.
@@ -65,9 +48,21 @@ export function OriginIntro({ perspective, origin }: { perspective: Perspective;
     <div className="st-origin-intro">
       {perspectiveText[perspective]}
       {origin === "managed" ? <ManagedText /> : <ImportedText />}
-      <h3>In the sidebar</h3>
-      {sidebarText[perspective]}
-      <p>Pick an item in the sidebar to see everything that is said about it.</p>
+      <h3>
+        <Localized id="intro-sidebar-heading" />
+      </h3>
+      <ul>
+        {sidebarText[perspective].map((id) => (
+          <li key={id}>
+            <Localized id={id} elems={elems}>
+              <span />
+            </Localized>
+          </li>
+        ))}
+      </ul>
+      <p>
+        <Localized id="intro-sidebar-pick" />
+      </p>
     </div>
   );
 }
@@ -79,20 +74,20 @@ function ManagedText() {
     <>
       {empty && (
         <div className="st-origin-intro__empty">
-          <h3>An empty data model</h3>
-          <p>
-            Nothing is declared here yet. Start by{" "}
-            <Link to={DATA_MODEL_PATH}>describing the data model</Link> and choosing the ontologies
-            and shapes it imports, or create a shape or class with the buttons in the sidebar.
-          </p>
+          <h3>
+            <Localized id="intro-empty-heading" />
+          </h3>
+          <Localized id="intro-empty" elems={{ link: <Link to={DATA_MODEL_PATH} /> }}>
+            <p />
+          </Localized>
         </div>
       )}
-      <h3>What managed means</h3>
-      <p>
-        Managed is what this data model declares itself, in its own graph{" "}
-        <code>{dataModelIRI.value}</code>. This is the part you work on: it can be edited and added
-        to here, and every change is handed to the application to save.
-      </p>
+      <h3>
+        <Localized id="intro-managed-heading" />
+      </h3>
+      <Localized id="intro-managed" vars={{ graph: dataModelIRI.value }} elems={elems}>
+        <p />
+      </Localized>
     </>
   );
 }
@@ -103,27 +98,36 @@ function ImportedText() {
 
   return (
     <>
-      <h3>What imported means</h3>
-      <p>
-        Imported is what the data model takes from other sources through <code>owl:imports</code>,
-        such as published standards and application profiles. It is shown read-only: it changes only
-        where it is published. Imports are kept in the browser, so they load fast next time.
-      </p>
+      <h3>
+        <Localized id="intro-imported-heading" />
+      </h3>
+      <Localized id="intro-imported" elems={elems}>
+        <p />
+      </Localized>
       {importedGraphIRIs.length > 0 ? (
         <ul>
           {importedGraphIRIs.map((graph) => (
             <li key={graph.value}>
               <code>{graph.value}</code>
-              {isCached(graph) && " (from the browser cache)"}
+              {isCached(graph) && (
+                <>
+                  {" "}
+                  <Localized id="intro-imported-cached" />
+                </>
+              )}
             </li>
           ))}
         </ul>
       ) : (
-        <p>This data model imports nothing.</p>
+        <p>
+          <Localized id="intro-imports-none" />
+        </p>
       )}
       {unresolvableGraphIRIs.length > 0 && (
         <>
-          <p>These imports could not be loaded:</p>
+          <p>
+            <Localized id="intro-imports-failed" />
+          </p>
           <ul>
             {unresolvableGraphIRIs.map((graph) => (
               <li key={graph.value}>

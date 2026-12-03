@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { select } from "@shapething/shacl-renderer";
 import { Suspense } from "react";
 import { NavLink } from "react-router";
@@ -64,7 +65,9 @@ function UsageLinks({
   const segment = termToSegment(node, dataModel);
   return (
     <div className="st-usage">
-      <span className="st-usage__label">{current ? "Also used in" : "Used in"}</span>
+      <span className="st-usage__label">
+        <Localized id={current ? "also-used-in" : "used-in"} />
+      </span>
       <ul className="st-usage__shapes">
         {usage.map(({ shape, origin }) => (
           <li key={termKey(shape)}>

@@ -1,0 +1,105 @@
+.st-sparql-editor {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background: var(--st-code-background);
+  color: var(--st-code-text);
+  font-size: var(--st-font-size-small);
+}
+
+.st-sparql-editor .cm-editor {
+  background: transparent;
+  border-radius: inherit;
+}
+
+.st-sparql-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.st-sparql-editor:hover,
+.st-sparql-editor:focus-within {
+  outline: 2px solid var(--st-primary-color);
+}
+
+.st-sparql-editor .cm-scroller {
+  font-family: var(--st-font-mono);
+  line-height: var(--font-lineheight-3);
+}
+
+.st-sparql-editor .cm-content {
+  min-height: 6lh;
+}
+
+.st-sparql-editor .cm-gutters {
+  /* Opaque: a horizontally scrolled line passes underneath. */
+  background: var(--st-code-background);
+  border-top-left-radius: inherit;
+  border-bottom-left-radius: inherit;
+  border-right: 1px solid var(--st-color-border);
+  color: var(--st-code-comment);
+}
+
+.st-sparql-editor .cm-activeLine,
+.st-sparql-editor .cm-activeLineGutter {
+  background: transparent;
+}
+
+/* Token colours - the same --st-code-* tokens as st:SparqlViewer. */
+.st-sparql-editor .tok-comment {
+  color: var(--st-code-comment);
+  font-style: italic;
+}
+
+.st-sparql-editor .tok-keyword {
+  color: var(--st-code-keyword);
+}
+
+.st-sparql-editor .tok-variableName {
+  color: var(--st-code-variable);
+}
+
+.st-sparql-editor .tok-string {
+  color: var(--st-code-string);
+}
+
+.st-sparql-editor .tok-url,
+.st-sparql-editor .tok-namespace,
+.st-sparql-editor .tok-typeName {
+  color: var(--st-code-iri);
+}
+
+.st-sparql-editor .tok-number,
+.st-sparql-editor .tok-bool {
+  color: var(--st-code-number);
+}
+
+.st-sparql-editor .tok-punctuation,
+.st-sparql-editor .tok-operator {
+  color: var(--st-code-punctuation);
+}
+
+/* Keyword documentation on hover (extensions.ts's keywordHover). */
+.st-sparql-editor__hover {
+  max-width: 28rem;
+  padding: var(--size-2) var(--size-3);
+  font-family: var(--st-font-family);
+
+  & p {
+    margin: var(--size-1) 0;
+  }
+
+  & pre {
+    margin: var(--size-1) 0;
+    padding: var(--size-1) var(--size-2);
+    font-family: var(--st-font-mono);
+    background: var(--st-code-background);
+    border-radius: var(--radius-1);
+    white-space: pre-wrap;
+  }
+}
+
+.st-sparql-editor__hover-type {
+  font-size: var(--font-size-0);
+  color: var(--st-code-comment);
+}

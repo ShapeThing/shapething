@@ -21,6 +21,23 @@ shui:iriEditorScore10
     shui:shapesGraphShape shui:hasNodeKindIRIConstraint, shui:hasNoClassConstraint ;
 .
 
+# An IRI written as an xsd:anyURI literal, such as sh:namespace: the same field, writing the
+# literal back (see the widget).
+shui:iriEditorScoreAnyURI20
+    a shui:WidgetScore ;
+    shui:editor shui:IRIEditor ;
+    shui:score 20 ;
+    shui:dataGraphShape shui:isAnyURI ;
+    shui:shapesGraphShape shui:hasDatatypeAnyURIConstraint ;
+.
+
+shui:iriEditorScoreAnyURI10
+    a shui:WidgetScore ;
+    shui:editor shui:IRIEditor ;
+    shui:score 10 ;
+    shui:shapesGraphShape shui:hasDatatypeAnyURIConstraint ;
+.
+
 shui:iriEditorScore0
     a shui:WidgetScore ;
     shui:editor shui:IRIEditor ;
@@ -31,5 +48,5 @@ shui:iriEditorScore0
 shui:iriEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
     shui:editor shui:IRIEditor ;
-    shui:dataGraphShape shui:isIRI ;
+    shui:dataGraphShape shui:isIRIOrAnyURI ;
 .

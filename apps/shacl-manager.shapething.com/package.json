@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fluent/bundle": "^0.19.1",
+    "@fluent/react": "^0.15.2",
     "@rdfjs/types": "^2.0.1",
     "@shapething/localstore": "workspace:*",
     "@shapething/shacl-manager": "workspace:*",

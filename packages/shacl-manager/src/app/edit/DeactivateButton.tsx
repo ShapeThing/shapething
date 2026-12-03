@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { isDeactivated, setDeactivated } from "../../data-model/editGraphs.ts";
 import type { Resource } from "../../data-model/rdf.ts";
@@ -10,17 +11,17 @@ export function DeactivateButton({ term }: { term: Resource }) {
   const deactivated = isDeactivated(dataModel, term);
   const blank = term.termType === "BlankNode";
 
+  // The .title explains why a blank node's button is disabled.
   return (
-    <button
-      type="button"
-      className="st-button"
-      disabled={blank}
-      title={
-        blank ? "A blank node from an import can't be referred to from the data model." : undefined
-      }
-      onClick={() => commit(setDeactivated(dataModel, term, !deactivated))}
-    >
-      {deactivated ? "Enable" : "Disable"}
-    </button>
+    <Localized id={deactivated ? "enable" : "disable"} attrs={{ title: blank }}>
+      <button
+        type="button"
+        className="st-button"
+        disabled={blank}
+        onClick={() => commit(setDeactivated(dataModel, term, !deactivated))}
+      >
+        {deactivated ? "Enable" : "Disable"}
+      </button>
+    </Localized>
   );
 }

@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { rdf, rdfs } from "@shapething/shacl-renderer";
 import { Suspense } from "react";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
@@ -16,7 +17,7 @@ export function ClassProperties() {
 
   return (
     <ListDetail
-      title="Properties"
+      title="tab-properties"
       empty={
         term && (
           <Suspense>
@@ -30,7 +31,7 @@ export function ClassProperties() {
         origin === "managed" && (
           <CreateButton
             {...owlMeta.property.edit}
-            label="property"
+            label="new-property"
             kind="property"
             type={rdf("Property")}
             links={(node) => [factory.quad(node, rdfs("domain"), term)]}
@@ -40,7 +41,7 @@ export function ClassProperties() {
       }
     >
       {term && (
-        <Suspense fallback="Loading properties…">
+        <Suspense fallback={<Localized id="class-properties-loading" />}>
           <PropertyTree term={term} />
         </Suspense>
       )}
@@ -57,7 +58,11 @@ function PropertyTree({ term }: { term: Resource }) {
 // Shown in the detail column: an empty tree leaves nothing to select.
 function EmptyMessage({ term }: { term: Resource }) {
   const nodes = useClassPropertyTree(term);
-  return nodes.length === 0 ? <p>No properties with this class as rdfs:domain.</p> : null;
+  return nodes.length === 0 ? (
+    <p>
+      <Localized id="class-properties-empty" />
+    </p>
+  ) : null;
 }
 
 export function ClassPropertiesCount() {

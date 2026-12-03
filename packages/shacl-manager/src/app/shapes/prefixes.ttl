@@ -1,0 +1,47 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix prefixes: <http://shapething.com/shacl-manager/prefixes-meta#>.
+
+# Prefix declarations (sh:declare), each a prefix and its namespace. Loaded with the data model
+# shape and the SPARQL query and rule shapes (DataModelPage.tsx, shacl/metaShapes.ts): the data
+# model declares them itself, a query or rule through the node its sh:prefixes points to.
+prefixes:declarations
+    a sh:NodeShape ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Prefix declarations"@en, "Prefixdeclaraties"@nl ;
+        sh:path sh:declare ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node prefixes:declaration ;
+    ] .
+
+prefixes:declaration
+    a sh:NodeShape ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Prefix"@en, "Prefix"@nl ;
+        sh:path sh:prefix ;
+        sh:group prefixes:fields ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:order 1 ;
+        sh:name "Namespace"@en, "Namespace"@nl ;
+        sh:path sh:namespace ;
+        sh:group prefixes:fields ;
+        sh:datatype xsd:anyURI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+# A prefix and its namespace side by side.
+prefixes:fields
+    a st:HorizontalPropertyGroup ;
+    sh:order 0 .

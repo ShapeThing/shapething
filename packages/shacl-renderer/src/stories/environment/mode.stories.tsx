@@ -52,6 +52,24 @@ export const editMode: Story = {
   },
 };
 
+export const editModeTypedOnly: Story = {
+  name: '"edit" with a focus node that only has its rdf:type: still a new resource, so "Create"',
+  args: {
+    ...baseArgs,
+    mode: "edit",
+    dataGraph: `
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:data a schema:Person .
+    `,
+  } as ShaclRendererProps,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(await canvas.findByRole("button", { name: "Create" }, { timeout: 5000 })).toBeVisible();
+    expect(canvas.queryByRole("button", { name: "Update" })).toBeNull();
+  },
+};
+
 export const viewMode: Story = {
   name: '"view": renders the same data read-only, no inputs or submit button',
   args: { ...baseArgs, mode: "view" } as ShaclRendererProps,

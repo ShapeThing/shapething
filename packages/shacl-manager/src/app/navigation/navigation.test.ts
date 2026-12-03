@@ -93,6 +93,26 @@ test("filtering keeps the way to a match as context", async () => {
   ]);
 });
 
+test("a class that is its own shape is one node, with the shape's count", async () => {
+  const merged = RdfStore.createDefault();
+  for (const [s, p, o] of [
+    [iri("Concept"), rdfType, owlClass],
+    [iri("Concept"), rdfType, sh("NodeShape")],
+    [iri("Concept"), sh("property"), iri("p1")],
+    [iri("ConceptShape"), sh("targetClass"), iri("Concept")],
+  ] as [NamedNode, NamedNode, NamedNode][]) {
+    merged.addQuad(factory.quad(s, p, o, imported));
+  }
+  const { classes, shapesWithoutClass } = buildClassTree(
+    await select(classesQuery, merged),
+    await select(shapesQuery, merged),
+    () => ({ origin: "imported" as const }),
+  );
+  expect(outline(classes)).toEqual([{ "class Concept imported": ["shape ConceptShape imported"] }]);
+  expect(classes[0]).toMatchObject({ alsoShape: true, count: 1 });
+  expect(shapesWithoutClass).toEqual([]);
+});
+
 test("an import's short name: its prefix, else the end of its IRI", () => {
   const graph = factory.namedNode("https://example.org/shapes/dcat-ap-nl-SHACL.ttl");
   expect(sourceLabel(graph, {})).toBe("dcat-ap-nl-SHACL");

@@ -13,7 +13,17 @@
   --st-manager-gutter: var(--size-5);
   /* The data model link and the toolbar beside it: one line across the sidebar and the page. */
   --st-manager-bar-height: 3.5rem;
+  /* Below that line, the sidebar's filter and a page's heading with its tabs: one more line across
+     both, as long as neither grows (wrapped chips, a long IRI, the Knowledge/Shapes tabs). */
+  --st-manager-header-height: 8.75rem;
+  --st-manager-tabs-height: 2.5rem;
   --st-manager-row-hover: hsl(from var(--st-primary-color) h s l / 0.1);
+  /* A colour per vocabulary: chips of its types, the sidebar's marks and its filter. A
+     .vocabulary-* class puts one in the renderer's contextual --color, like .severity-*.
+     Each apart from the primary colour (indigo) and from each other. */
+  --st-color-owl: var(--green-9);
+  --st-color-rdfs: var(--pink-8);
+  --st-color-shacl: var(--yellow-10);
 
   /* The viewport's height, not more: every column scrolls on its own, the page never does. */
   display: flex;
@@ -165,6 +175,9 @@
 .st-manager__filter {
   display: grid;
   gap: var(--size-2);
+  align-content: center;
+  box-sizing: border-box;
+  min-height: var(--st-manager-header-height);
   padding: var(--size-3) var(--size-2) var(--size-2);
   border-block-end: 1px solid var(--st-color-border);
 }
@@ -240,9 +253,21 @@
 }
 
 .st-manager__filter-chips > button[aria-pressed="true"] {
-  color: var(--st-primary-color);
+  color: var(--color);
   border-color: currentColor;
-  background-color: color-mix(in srgb, var(--st-primary-color) 8%, white);
+  background-color: color-mix(in srgb, var(--color) 8%, white);
+}
+
+.vocabulary-owl {
+  --color: var(--st-color-owl);
+}
+
+.vocabulary-rdfs {
+  --color: var(--st-color-rdfs);
+}
+
+.vocabulary-shacl {
+  --color: var(--st-color-shacl);
 }
 
 .st-manager__filter-chips > button:focus-visible {
@@ -301,6 +326,25 @@
 .st-section__tabs > :is(a.active, [aria-selected="true"]) {
   color: var(--st-primary-color);
   border-block-end-color: currentColor;
+}
+
+/* Knowledge or Shapes, for a class that is a shape too: tabs like the subject's own just below
+   (.st-section__tabs), the selected one in its vocabulary's colour. */
+/* Apart from the subject's tabs below it, so the two rows read as two levels. */
+.st-section__tabs.st-perspective-tabs {
+  margin-block-end: var(--size-3);
+}
+
+.st-section__tabs.st-perspective-tabs > a:is(:hover, [aria-current="page"]) {
+  color: var(--color);
+}
+
+.st-section__tabs.st-perspective-tabs > a[aria-current="page"] {
+  border-block-end-color: currentColor;
+}
+
+.st-section__tabs.st-perspective-tabs > a:focus-visible {
+  outline-color: var(--color);
 }
 
 .st-manager__tab-count {
@@ -453,16 +497,20 @@ a.active > .st-manager__tab-count {
   opacity: 0.7;
 }
 
+/* A class is OWL's (or RDFS's) colour, a shape or group SHACL's. */
 .st-tree__icon--class {
   border-radius: 50%;
+  color: var(--st-color-owl);
 }
 
 .st-tree__icon--shape {
   border-radius: 1px;
+  color: var(--st-color-shacl);
 }
 
 .st-tree__icon--group {
   border-radius: 1px;
+  color: var(--st-color-shacl);
   background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
 }
 
@@ -685,6 +733,10 @@ a.active > .st-manager__tab-count {
 }
 
 .st-section > .st-heading {
+  align-content: center;
+  box-sizing: border-box;
+  /* With the tabs below it, as tall as the sidebar's filter. */
+  min-height: calc(var(--st-manager-header-height) - var(--st-manager-tabs-height));
   padding: var(--size-5) var(--st-manager-gutter) var(--size-3);
 }
 
@@ -721,8 +773,8 @@ a.active > .st-manager__tab-count {
 .st-chip {
   padding: 0.125rem var(--size-2);
   border-radius: var(--radius-round);
-  background-color: hsl(from var(--st-primary-color) h s l / 0.1);
-  color: var(--st-primary-color);
+  background-color: hsl(from var(--color) h s l / 0.1);
+  color: var(--color);
   font-size: var(--st-font-size-smallest);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -744,6 +796,10 @@ a.active > .st-manager__tab-count {
 }
 
 .st-section__tabs {
+  /* A scroll container's min-height is 0: without this a tall panel below squashes the tabs. */
+  flex: none;
+  box-sizing: border-box;
+  height: var(--st-manager-tabs-height);
   gap: var(--size-2);
   padding-inline: calc(var(--st-manager-gutter) - var(--size-3));
   overflow-x: auto;
@@ -889,6 +945,27 @@ a.st-button {
   font-family: var(--st-font-family);
 }
 
+/* A member of a list of shapes (sh:or, sh:and, sh:xone) shows its properties without its group's
+   chrome - no heading, rule, border or indent - so its labels start in the value column of the
+   property holding the list, right under the values above it. The root in front outranks
+   DetailsViewer's own indent, which the renderer loads after this file. */
+.st-manager-root .st-member-shape-list__item > .st-property-object__widget > .st-details-viewer {
+  padding-inline-start: 0;
+}
+
+.st-member-shape-list__item .st-details-viewer__body {
+  margin-top: 0;
+}
+
+.st-member-shape-list__item .st-property-group__legend {
+  display: none;
+}
+
+.st-member-shape-list__item .st-property-group__body {
+  border-left: none;
+  padding-left: 0;
+}
+
 /* Aside */
 
 .st-manager__aside {
@@ -910,7 +987,8 @@ a.st-button {
 }
 
 /* A question before a destructive action: its text, then Cancel and the action on the right. */
-.st-confirm {
+/* Outweighs the manager's 800px width for every modal (.st-manager-root .st-modal, below). */
+.st-manager-root .st-modal.st-confirm {
   max-width: min(90vw, 32rem);
 }
 
@@ -972,7 +1050,6 @@ a.st-button {
 }
 
 .st-preview-dialog .st-section__tabs {
-  flex: none;
   padding-inline: 0;
 }
 
@@ -988,4 +1065,80 @@ a.st-button {
 /* Every modal in the manager, the renderer's own included, stays a readable width. */
 .st-manager-root .st-modal {
   max-width: min(90vw, 800px);
+}
+
+/* The form's Create/Update bar sticks to the dialog's bottom edge over a solid background, so
+   fields scrolling under it don't show through. A sticky element stops at its scroll container's
+   padding: the bar's own padding replaces the dialog's at the bottom. Its own content only (>):
+   a modal opened from inside the form, such as the delete confirmation, keeps its padding. */
+.st-edit-dialog > .st-modal__content {
+  padding-block-end: 0;
+}
+
+/* As tall as its form, up to the large modal's 90vh - not always 90vh, which leaves a short form
+   (a few fields, or a tab with little in it) above an empty white area. fit-content, not auto: a
+   modal <dialog> is inset on all sides, so auto would stretch it to its max-height all the same. */
+.st-manager-root .st-edit-dialog {
+  height: fit-content;
+  /* Its top stays put when another tab makes it taller or shorter: only the bottom edge moves. */
+  margin-block: 5vh auto;
+}
+
+.st-manager-root .st-edit-dialog > .st-modal__content {
+  height: auto;
+}
+
+.st-edit-dialog .st-edit-mode--actions {
+  bottom: 0;
+  padding-block: var(--size-3);
+  background-color: white;
+  border-block-start: 1px solid var(--st-color-border);
+}
+
+/* Prefix declarations (shapes/prefixes.ttl) when viewed: each one a row of its prefix and its
+   namespace, like a Turtle @prefix line, without a label per field. Fixed first column, so the
+   namespaces of consecutive declarations line up. */
+.st-view-mode
+  .st-property-group[data-iri="http://shapething.com/shacl-manager/prefixes-meta#fields"]
+  > .st-property-group__body {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  column-gap: var(--size-3);
+  align-items: baseline;
+
+  > .st-form-element {
+    display: block;
+    padding: 0;
+  }
+
+  .st-form-element__header {
+    display: none;
+  }
+
+  .st-literal-viewer::after {
+    content: ":";
+  }
+}
+
+/* The nested views around them start level with their label instead of a line lower. */
+.st-view-mode
+  .st-details-viewer__body:has(
+    .st-property-group[data-iri="http://shapething.com/shacl-manager/prefixes-meta#fields"]
+  ) {
+  margin-top: 0;
+}
+
+/* In a query or rule, sh:prefixes points to the node that declares them: its "Prefix
+   declarations" label adds nothing below "Prefixes", so the declarations take its place. */
+.st-view-mode
+  .st-details-viewer__body
+  > .st-form-element:has(
+    .st-property-group[data-iri="http://shapething.com/shacl-manager/prefixes-meta#fields"]
+  ) {
+  display: block;
+  padding: 0;
+
+  > .st-form-element__header {
+    display: none;
+  }
 }

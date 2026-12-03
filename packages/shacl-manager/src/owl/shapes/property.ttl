@@ -6,6 +6,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/shacl-manager/owl-property-meta#>.
+@prefix expr: <http://shapething.com/shacl-manager/owl-class-expression#>.
 
 # How an RDF/OWL property is shown. Predicates not declared here are generated into meta:other.
 meta:property
@@ -40,31 +41,6 @@ meta:property
         sh:nodeKind sh:IRI ;
     ] ;
 
-    sh:property [
-        sh:order 3 ;
-        sh:name "Deprecated"@en, "Verouderd"@nl ;
-        sh:path owl:deprecated ;
-        sh:group meta:general ;
-        sh:datatype xsd:boolean ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 4 ;
-        sh:name "Defined by"@en, "Gedefinieerd door"@nl ;
-        sh:path rdfs:isDefinedBy ;
-        sh:group meta:general ;
-        sh:nodeKind sh:IRI ;
-    ] ;
-
-    sh:property [
-        sh:order 5 ;
-        sh:name "See also"@en, "Zie ook"@nl ;
-        sh:path rdfs:seeAlso ;
-        sh:group meta:general ;
-        sh:nodeKind sh:IRI ;
-    ] ;
-
     # Domain and range
 
     sh:property [
@@ -73,6 +49,7 @@ meta:property
         sh:path rdfs:domain ;
         sh:group meta:domainRange ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node expr:classExpression ;
     ] ;
 
     sh:property [
@@ -81,6 +58,7 @@ meta:property
         sh:path rdfs:range ;
         sh:group meta:domainRange ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node expr:classExpression ;
     ] ;
 
     # Hierarchy
@@ -135,6 +113,33 @@ meta:property
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
     ] ;
 
+    # Annotations: about the term, not part of its definition
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Deprecated"@en, "Verouderd"@nl ;
+        sh:path owl:deprecated ;
+        sh:group meta:annotations ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Defined by"@en, "Gedefinieerd door"@nl ;
+        sh:path rdfs:isDefinedBy ;
+        sh:group meta:annotations ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "See also"@en, "Zie ook"@nl ;
+        sh:path rdfs:seeAlso ;
+        sh:group meta:annotations ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
     .
 
 meta:general
@@ -157,7 +162,12 @@ meta:axioms
     sh:name "Property axioms"@en, "Eigenschapsaxioma's"@nl ;
     sh:order 3 .
 
+meta:annotations
+    a sh:PropertyGroup ;
+    sh:name "Annotations"@en, "Annotaties"@nl ;
+    sh:order 4 .
+
 meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
-    sh:order 4 .
+    sh:order 5 .

@@ -45,6 +45,18 @@ shui:isIRI
     sh:nodeKind sh:IRI ;
 .
 
+shui:isIRIOrAnyURI
+    a sh:NodeShape ;
+    sh:or (
+        [
+            sh:nodeKind sh:IRI ;
+        ]
+        [
+            sh:datatype xsd:anyURI ;
+        ]
+    ) ;
+.
+
 shui:isIRIOrBlankNode
     a sh:NodeShape ;
     sh:or (
@@ -81,7 +93,10 @@ shui:isString
 
 shui:isLangString
     a sh:NodeShape ;
-    sh:datatype rdf:langString ;
+    sh:or (
+        [ sh:datatype rdf:langString ]
+        [ sh:datatype rdf:dirLangString ]
+    ) ;
 .
 
 shui:isAnyURI
@@ -421,6 +436,26 @@ shui:hasDatatypeLangStringConstraint
     ) ;
 .
 
+shui:hasDatatypeDirLangStringConstraint
+    a sh:NodeShape ;
+    sh:or (
+        [
+            sh:property [
+                sh:path sh:datatype ;
+                sh:minCount 1 ;
+                sh:hasValue rdf:dirLangString ;
+            ] ;
+        ]
+        [
+            sh:property [
+                sh:path ( sh:datatype [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+                sh:minCount 1 ;
+                sh:hasValue rdf:dirLangString ;
+            ] ;
+        ]
+    ) ;
+.
+
 shui:hasDatatypeBooleanConstraint
     a sh:NodeShape ;
     sh:or (
@@ -456,6 +491,26 @@ shui:hasDatatypeDateConstraint
                 sh:path ( sh:datatype [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
                 sh:minCount 1 ;
                 sh:hasValue xsd:date ;
+            ] ;
+        ]
+    ) ;
+.
+
+shui:hasDatatypeAnyURIConstraint
+    a sh:NodeShape ;
+    sh:or (
+        [
+            sh:property [
+                sh:path sh:datatype ;
+                sh:minCount 1 ;
+                sh:hasValue xsd:anyURI ;
+            ] ;
+        ]
+        [
+            sh:property [
+                sh:path ( sh:datatype [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+                sh:minCount 1 ;
+                sh:hasValue xsd:anyURI ;
             ] ;
         ]
     ) ;

@@ -1,5 +1,6 @@
 import type { NamedNode } from "@rdfjs/types";
-import type { BCP47 } from "@shapething/shacl-renderer";
+import { Localized } from "@fluent/react";
+import type { BCP47, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 import {
   startTransition,
   Suspense,
@@ -14,6 +15,7 @@ import {
 import { RouterProvider } from "react-router";
 import "@shapething/shacl-renderer/style.css";
 import { createShaclManagerRouter } from "./app/router.tsx";
+import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { LanguagesContext } from "./app/termLabel.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
@@ -34,6 +36,7 @@ import {
 export type { LoadGraph, DataModel } from "./data-model/loadDataModel.ts";
 export type { Changes } from "./data-model/editGraphs.ts";
 export { clearImportCache } from "./data-model/importCache.ts";
+export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 
 // For a host that asks for the changes itself, e.g. from its own save button.
 export type ShaclManagerHandle = {
@@ -46,9 +49,14 @@ export type ShaclManagerHandle = {
 export type ShaclManagerProps = {
   dataModelIRI: NamedNode;
   loadGraph: LoadGraph;
+  // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
-  // Most preferred first; the browser's by default.
+  // Most preferred first; the browser's by default. The interface (the manager's own text and the
+  // renderers') is in the first of them there is a locale for, content labels follow them in order.
   languages?: BCP47[];
+  // The manager's interface locales (Fluent .ftl loaders) by BCP47 tag, over the built-in en-GB
+  // and nl-NL: a loader adds or overrides a locale, null removes a built-in one. Read once, on mount.
+  interfaceLocales?: LocaleLoaderOverrides;
   // Shows a save button. Return a promise to have the changes marked saved when it resolves;
   // otherwise call markSaved() once they are.
   onSubmit?: (changes: Changes) => void | Promise<unknown>;
@@ -58,8 +66,9 @@ export type ShaclManagerProps = {
 export function ShaclManager({
   dataModelIRI,
   loadGraph,
-  fallback = "Loading…",
+  fallback,
   languages = navigatorLanguages(),
+  interfaceLocales,
   onSubmit,
   ref,
 }: ShaclManagerProps) {
@@ -74,17 +83,22 @@ export function ShaclManager({
     setLoad({ dataModelIRI, loadGraph, promise: loadDataModel(dataModelIRI, loadGraph) });
   }
 
+  // The outer boundary only while the interface's bundles load, which the built-in ones do at once.
   return (
-    <Suspense fallback={fallback}>
-      <LanguagesContext value={languages}>
-        <DataModelView
-          key={load.dataModelIRI.value}
-          dataModelPromise={load.promise}
-          loadGraph={load.loadGraph}
-          onSubmit={onSubmit}
-          handle={ref}
-        />
-      </LanguagesContext>
+    <Suspense fallback={fallback ?? null}>
+      <L10nProvider languages={languages} interfaceLocales={interfaceLocales}>
+        <Suspense fallback={fallback ?? <Localized id="loading" />}>
+          <LanguagesContext value={languages}>
+            <DataModelView
+              key={load.dataModelIRI.value}
+              dataModelPromise={load.promise}
+              loadGraph={load.loadGraph}
+              onSubmit={onSubmit}
+              handle={ref}
+            />
+          </LanguagesContext>
+        </Suspense>
+      </L10nProvider>
     </Suspense>
   );
 }

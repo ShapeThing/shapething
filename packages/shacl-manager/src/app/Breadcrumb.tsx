@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { Suspense } from "react";
 import { Link, useMatch } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -28,7 +29,7 @@ type Selection = {
   linkTo: (segment: string) => string;
   // The sidebar tree it sits in, for its trail of ancestors; without one the crumb stays flat.
   sections?: (dataModel: DataModel, origin: Origin) => Promise<Sections>;
-  // The open tab, and the item open in it.
+  // The open tab (its label a message id), and the item open in it.
   tab?: { path: string; label: string; listTab?: ListTab };
   item?: string;
 };
@@ -62,7 +63,10 @@ function useSelection(): Selection | undefined {
       origin,
       linkTo: (segment) => classPath(origin, segment),
       sections: classSections,
-      tab: knowledge.tab === "properties" ? { path: "properties", label: "Properties" } : undefined,
+      tab:
+        knowledge.tab === "properties"
+          ? { path: "properties", label: "tab-properties" }
+          : undefined,
       item: notNew(knowledge.item),
     };
   }
@@ -78,21 +82,33 @@ export function Breadcrumb() {
   const home = originPath(perspective.path, origin.path);
 
   return (
-    <nav className="st-breadcrumb" aria-label="Breadcrumb">
-      <ol>
-        <li>
-          <Link to={home}>{perspective.label}</Link>
-        </li>
-        <li>
-          <Link to={home}>{origin.label}</Link>
-        </li>
-        {selection && (
-          <Suspense key={selection.segment} fallback={<Crumbs selection={selection} />}>
-            <Trail selection={selection} />
-          </Suspense>
-        )}
-      </ol>
-    </nav>
+    <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
+      <nav className="st-breadcrumb">
+        <ol>
+          <li>
+            <Link to={home}>
+              <Localized id={perspective.label} />
+            </Link>
+          </li>
+          <li>
+            <Link to={home}>
+              <Localized id={origin.label} />
+            </Link>
+          </li>
+          {selection && (
+            // Keyed by page, not only by subject: a class that is a shape too has the same segment on
+            // both, and switching between them must show the flat crumbs while the trail loads,
+            // instead of keeping the previous page on screen.
+            <Suspense
+              key={`${home} ${selection.segment}`}
+              fallback={<Crumbs selection={selection} />}
+            >
+              <Trail selection={selection} />
+            </Suspense>
+          )}
+        </ol>
+      </nav>
+    </Localized>
   );
 }
 
@@ -161,7 +177,9 @@ function TabCrumbs({ self, selection }: { self: Resource; selection: Selection }
   return (
     <>
       <li>
-        <Link to={tabPath}>{selection.tab!.label}</Link>
+        <Link to={tabPath}>
+          <Localized id={selection.tab!.label} />
+        </Link>
       </li>
       {item && (
         <Crumb

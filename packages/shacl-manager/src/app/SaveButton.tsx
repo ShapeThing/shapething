@@ -1,3 +1,4 @@
+import { Localized, useLocalization } from "@fluent/react";
 import { use } from "react";
 import { SaveContext } from "../data-model/dataModelContext.ts";
 import { useRefreshing } from "../data-model/storeCache.ts";
@@ -5,11 +6,13 @@ import { useRefreshing } from "../data-model/storeCache.ts";
 export function SaveButton() {
   const { pending, saving, updating, save, discard } = use(SaveContext);
   const refreshing = useRefreshing();
+  // confirm() takes a string.
+  const { l10n } = useLocalization();
 
   return (
     <div className="st-manager__save-area">
       <span className="st-manager__status" aria-live="polite">
-        {(updating || refreshing) && "Updating…"}
+        {(updating || refreshing) && <Localized id="updating" />}
       </span>
       {save && discard && pending > 0 && (
         <button
@@ -17,11 +20,10 @@ export function SaveButton() {
           className="st-button st-manager__cancel"
           disabled={saving}
           onClick={() => {
-            const count = pending === 1 ? "1 change" : `${pending} changes`;
-            if (confirm(`Discard ${count}? This cannot be undone.`)) discard();
+            if (confirm(l10n.getString("discard-confirm", { count: pending }))) discard();
           }}
         >
-          Cancel
+          <Localized id="cancel" />
         </button>
       )}
       {save && (
@@ -31,7 +33,7 @@ export function SaveButton() {
           disabled={pending === 0 || saving}
           onClick={save}
         >
-          {saving ? "Saving…" : "Save changes"}
+          <Localized id={saving ? "saving" : "save-changes"} />
           {pending > 0 && <span className="st-manager__tab-count">{pending}</span>}
         </button>
       )}

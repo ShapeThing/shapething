@@ -6,10 +6,10 @@ shui:DateTimePickerEditor
     rdfs:isDefinedBy shui: ;
     rdfs:label "Date & Time Picker"@en, "Datum- en tijdkiezer"@nl .
 
-shui:dateTimePickerEditorScore20
+shui:dateTimePickerEditorScore30
     a shui:WidgetScore ;
     shui:editor shui:DateTimePickerEditor ;
-    shui:score 20 ;
+    shui:score 30 ;
     shui:dataGraphShape shui:isDateTime ;
 .
 

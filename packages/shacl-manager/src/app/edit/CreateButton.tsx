@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { rdf } from "@shapething/shacl-renderer";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { NEW } from "./routes.ts";
 import { useRouteDialog } from "./useRouteDialog.ts";
 
 type CreateButtonProps = ShapeSource & {
-  // The button reads "New {label}".
+  // The message id of the button's text, also the dialog's title, e.g. new-class.
   label: string;
   // The first word of the minted IRI's local name.
   kind: string;
@@ -54,12 +55,12 @@ export function CreateButton({
   return (
     <>
       <Link className="st-button st-button-small" {...dialog.link}>
-        New {label}
+        <Localized id={label} />
       </Link>
       {node && (
         <EditDialog
           {...shape}
-          title={`New ${label}`}
+          title={<Localized id={label} />}
           open={dialog.open}
           onClose={dialog.close}
           term={node}

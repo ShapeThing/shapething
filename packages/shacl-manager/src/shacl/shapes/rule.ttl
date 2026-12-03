@@ -4,6 +4,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
 @prefix st: <http://shapething.com/>.
+@prefix prefixes: <http://shapething.com/shacl-manager/prefixes-meta#>.
 @prefix meta: <http://shapething.com/shacl-manager/rule-meta#>.
 
 # How a SHACL rule (sh:SPARQLRule or sh:TripleRule) is shown. Predicates not declared here are
@@ -73,6 +74,7 @@ meta:shape
         sh:name "CONSTRUCT query"@en, "CONSTRUCT-query"@nl ;
         sh:path sh:construct ;
         shui:viewer st:SparqlViewer ;
+        shui:editor st:SparqlEditor ;
         sh:group meta:sparqlRule ;
         sh:datatype xsd:string ;
         sh:singleLine false ;
@@ -82,9 +84,14 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Prefixes"@en, "Prefixen"@nl ;
+        sh:description "The prefixes the query may use, each a prefix and its namespace. Usually the data model's own, which its Prefixes tab shows too."@en,
+            "De prefixen die de query mag gebruiken, elk een prefix en zijn namespace. Meestal die van het datamodel zelf, die ook op zijn tab Prefixen staan."@nl ;
         sh:path sh:prefixes ;
         sh:group meta:sparqlRule ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node prefixes:declarations ;
     ] ;
 
     # Triple rule
