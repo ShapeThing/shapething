@@ -77,6 +77,9 @@ resize-sidebar =
 resize-list =
     .aria-label = Resize the list
     .title = { -resize-hint }
+resize-aside =
+    .aria-label = Resize the side panel
+    .title = { -resize-hint }
 
 ## Tabs and lists
 
