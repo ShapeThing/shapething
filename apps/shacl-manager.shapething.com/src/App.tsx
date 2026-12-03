@@ -68,9 +68,13 @@ export function App() {
 const listMounts = (): Promise<string[]> =>
   supported ? LocalStore.listMounts().catch(() => []) : Promise.resolve([]);
 
+// Made once, outside render: Shell suspends on it before it first commits, and React drops the state
+// of a render that never committed, so a promise made in useState would be made anew on every retry.
+const initialMounts = listMounts();
+
 function Shell() {
   const [folder, setFolder] = useState<Folder | undefined>(use(initialFolder));
-  const [mounts, setMounts] = useState(listMounts);
+  const [mounts, setMounts] = useState(initialMounts);
   const [error, setError] = useState<string>();
   // The base IRI from the folder's .config, kept here so the workspace starts over when it changes.
   const [baseIri, setBaseIri] = useState(() => folder && configuredBaseIri(folder));
