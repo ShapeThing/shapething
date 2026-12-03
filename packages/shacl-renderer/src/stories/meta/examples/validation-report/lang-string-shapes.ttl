@@ -1,0 +1,33 @@
+@prefix ex: <http://example.org/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+
+# Language-tagged text that is required but missing: a definition (an error) and a preferred
+# label (a warning), each in a property group, as in many SKOS application profiles.
+ex:TermShape
+    a sh:NodeShape ;
+    sh:targetClass ex:Term ;
+    sh:property ex:TermShape-prefLabel, ex:TermShape-definition ;
+    .
+
+ex:TermShape-prefLabel
+    sh:path ex:prefLabel ;
+    sh:name "Preferred label"@en ;
+    sh:datatype rdf:langString ;
+    sh:minCount 1 ;
+    sh:uniqueLang true ;
+    sh:severity sh:Warning ;
+    sh:group ex:Labels ;
+    .
+
+ex:TermShape-definition
+    sh:path ex:definition ;
+    sh:name "Definition"@en ;
+    sh:datatype rdf:langString ;
+    sh:minCount 1 ;
+    sh:group ex:Descriptions ;
+    .
+
+ex:Labels a sh:PropertyGroup ; rdfs:label "Labels"@en ; sh:order 0 .
+ex:Descriptions a sh:PropertyGroup ; rdfs:label "Descriptions"@en ; sh:order 1 .

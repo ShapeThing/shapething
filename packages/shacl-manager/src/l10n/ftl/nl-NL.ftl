@@ -33,6 +33,23 @@ kind-class = Klasse
 kind-shape = Shape
 kind-group = Eigenschapsgroep
 kind-class-and-shape = Klasse en shape
+kind-property = Eigenschap
+kind-query = Query
+kind-rule = Regel
+
+## Search
+
+search-open =
+    .aria-label = Zoeken in het datamodel (Ctrl+K)
+    .title = Zoeken in het datamodel (Ctrl+K)
+search-input =
+    .placeholder = Zoek klassen, shapes, eigenschappen, query's en regels
+    .aria-label = Zoeken in het datamodel
+search-in = in { $shape }
+search-hint-move = om te bewegen
+search-hint-open = om te openen
+search-hint-close = om te sluiten
+search-no-match = Niets komt overeen met “{ $query }”.
 
 ## Create buttons
 
@@ -67,6 +84,12 @@ sidebar-shapes-without-class = Shapes zonder klasse
 sidebar-property-groups = Eigenschapsgroepen
 sidebar-anonymous-classes = Anonieme klassen
 tree-from = Uit { $source }
+tree-expand-all =
+    .aria-label = Alles uitklappen
+    .title = Alles uitklappen
+tree-collapse-all =
+    .aria-label = Alles inklappen
+    .title = Alles inklappen
 
 ## Resizers
 
@@ -170,3 +193,62 @@ intro-imported = Geïmporteerd is wat het datamodel uit andere bronnen haalt via
 intro-imported-cached = (uit de browsercache)
 intro-imports-none = Dit datamodel importeert niets.
 intro-imports-failed = Deze imports konden niet geladen worden:
+
+## Turtle
+
+turtle = Turtle
+turtle-title = { $label } in Turtle
+turtle-copy = Kopiëren
+turtle-copied = Gekopieerd
+turtle-download = Downloaden
+turtle-error = De Turtle kon niet worden geschreven: { $error }
+
+## Renaming
+
+rename = Hernoemen
+    .title = Een import zegt er ook iets over: hier hernoemen zou het in tweeën splitsen.
+rename-title = Hernoemen
+rename-label = Nieuwe IRI
+rename-help = Een volledige IRI, of een naam met een van de prefixen van het datamodel.
+rename-invalid = Dit is geen IRI, en ook geen naam met een bekend prefix.
+rename-taken = Deze IRI wordt al gebruikt in het datamodel of zijn imports.
+rename-imported-references = { $count ->
+    [one] 1 triple in de imports verwijst ernaar; die houdt de oude IRI.
+   *[other] { $count } triples in de imports verwijzen ernaar; die houden de oude IRI.
+}
+
+## Specialising
+
+specialise = Specialiseren
+    .title = { -blank-node-unreferable }
+specialise-title = { $label } specialiseren?
+specialise-description = Dit kopieert de shape, met zijn property shapes, query's en regels, naar het datamodel, waar je hem kunt aanpassen. Het origineel wordt uitgeschakeld, zodat de kopie zijn plaats inneemt.
+specialise-references = { $count ->
+    [one] 1 triple in de imports verwijst naar het origineel. Dat blijft zo, terwijl het nu is uitgeschakeld: daar geldt de kopie niet.
+   *[other] { $count } triples in de imports verwijzen naar het origineel. Dat blijft zo, terwijl het nu is uitgeschakeld: daar geldt de kopie niet.
+}
+
+## Problems
+
+problem-node-undefined = sh:node verwijst naar { $term }, dat nergens is gedefinieerd.
+problem-group-undefined = sh:group verwijst naar { $term }, dat geen eigenschapsgroep is.
+problem-class-undeclared = { $term } is geen klasse in het datamodel of zijn imports.
+problem-path-undeclared = { $term } is geen eigenschap in het datamodel of zijn imports.
+problem-group-unused = Er zit geen property shape in deze groep.
+problem-shape-unused = Deze shape heeft geen target, en geen andere shape verwijst ernaar.
+
+## Validating data
+
+validate-open-page =
+    .aria-label = Data valideren
+    .title = Data valideren
+validate-title = Data valideren
+validate-intro = Controleer data tegen de shapes van dit datamodel en zijn imports. Elke shape kiest met zijn eigen targets, zoals sh:targetClass, op welke nodes hij van toepassing is. Het rapport werkt bij terwijl je het datamodel aanpast.
+validate-data = Data, als Turtle
+validate-placeholder =
+    .placeholder = @prefix ex: <https://example.org/> .
+validate-open = Bestand openen…
+validate-run = Valideren
+validate-conforms = De data voldoet aan de shapes.
+validate-parse-error = De data kon niet gelezen worden: { $error }
+validate-error = De data kon niet gevalideerd worden: { $error }

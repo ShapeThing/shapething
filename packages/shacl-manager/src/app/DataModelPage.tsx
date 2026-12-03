@@ -4,6 +4,8 @@ import { NavLink, type RouteObject } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { factory } from "../data-model/rdf.ts";
 import { editRoute } from "./edit/routes.ts";
+import { Search } from "./search/Search.tsx";
+import { ValidateLink } from "./ValidatePage.tsx";
 import { metaShapes, MetaView } from "./MetaView.tsx";
 import dataModelLayout from "./shapes/dataModel.edit.ttl?raw";
 import dataModel from "./shapes/dataModel.ttl?raw";
@@ -35,7 +37,7 @@ function DataModelPage() {
         term={dataModelIRI}
         shapes={dataModelMeta}
         heading={{ type: "data-model" }}
-        actions={{ edit: { shapes: dataModelMeta.edit, startingQuads } }}
+        actions={{ edit: { shapes: dataModelMeta.edit, startingQuads }, turtle: "graph" }}
       />
     </section>
   );
@@ -61,6 +63,8 @@ export function DataModelHeader() {
           {termLabel(dataModelIRI)}
         </span>
       </div>
+      <Search />
+      <ValidateLink />
       <Localized id="data-model-settings" attrs={{ "aria-label": true, title: true }}>
         <NavLink to={DATA_MODEL_PATH} className="st-manager__icon-button">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

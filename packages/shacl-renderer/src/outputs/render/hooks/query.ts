@@ -742,6 +742,10 @@ export async function fetchOptions(
  * post-processing. Running it through Comunica instead costs loading and starting the engine
  * (hundreds of ms on a first load) for what are a few indexed store reads. Like that query - whose
  * patterns outside GRAPH {} only match the default graph - it reads the default graph only.
+ *
+ * A value the dataGraph has no label for takes its label from the shapes graph instead: an option
+ * offered but not yet used (a st:suggestedValues or sh:in value) can only be named in the shape,
+ * as nothing in the data says anything about it yet.
  */
 export function resolveRolesLocally(
   values: NamedNode[],
@@ -760,6 +764,9 @@ export function resolveRolesLocally(
     (language === undefined || term.language === "" || term.language.toLowerCase() === language);
   const walk = (paths: PropertyPath[], from: Term) =>
     paths.flatMap((path) => walkPropertyPath(path, from, store));
+  const { shapesGraph } = propertyShape;
+  const walkShapes = (paths: PropertyPath[], from: Term) =>
+    paths.flatMap((path) => walkPropertyPath(path, from, shapesGraph));
   // An untagged literal only when there is none in the language - the query's sample() picks either.
   const bestLiteral = (terms: Term[]) => {
     const literals = terms.filter(inLanguage);
@@ -781,7 +788,7 @@ export function resolveRolesLocally(
 
   return values.map((term) => {
     const resolved: ResolvedTerm = { term };
-    const label = bestLiteral(walk(labelPaths, term));
+    const label = bestLiteral(walk(labelPaths, term)) ?? bestLiteral(walkShapes(labelPaths, term));
     if (label) resolved.label = label.value;
     const depiction = walk(depictionPaths, term).find((value) => value.termType === "NamedNode");
     if (depiction) resolved.depiction = depiction as NamedNode;

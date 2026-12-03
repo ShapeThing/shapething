@@ -5,7 +5,9 @@ import type { DataModel } from "../../data-model/loadDataModel.ts";
 import { isOwn } from "../../data-model/editGraphs.ts";
 import { factory, termKey, type Resource } from "../../data-model/rdf.ts";
 import { cached, useCached } from "../../data-model/storeCache.ts";
-import { buildTree, type TreeNode } from "../../data-model/tree.ts";
+import { buildTree, countNodes, type TreeNode } from "../../data-model/tree.ts";
+import { classPropertyTree, propertyIndex } from "../../owl/propertyIndex.ts";
+import { vocabulariesOf } from "../../data-model/vocabularies.ts";
 import { classSections } from "../../owl/useClassTree.ts";
 import propertyGroups from "../../shacl/queries/propertyGroups.rq";
 import type { Origin } from "../paths.ts";
@@ -47,11 +49,13 @@ const hasManaged = (node: TreeNode): boolean =>
 
 // The classes nested by rdfs:subClassOf, across origins, each with the shapes targeting it first.
 // Siblings with something of the data model's own in or below them go first. A shape targeting
-// several classes shows under each. A class that is its own shape is one node (alsoShape).
+// several classes shows under each. A class that is its own shape is one node (alsoShape), with the
+// shape's count; any other class counts its OWL properties, when propertyCount is given.
 export function buildClassTree(
   classRows: ClassRow[],
   shapeRows: ShapeRow[],
   place: (term: Resource) => Placement,
+  propertyCount?: (cls: Resource) => number,
 ): Pick<Navigation, "classes" | "shapesWithoutClass"> {
   const shapeNode = (row: ShapeRow): TreeNode => ({
     term: row.shape,
@@ -93,7 +97,8 @@ export function buildClassTree(
         ...node,
         kind: "class" as const,
         ...place(node.term),
-        ...(self && { alsoShape: true, count: shapeNode(self).count }),
+        count: self ? shapeNode(self).count : propertyCount?.(node.term),
+        ...(self && { alsoShape: true }),
         children: [
           ...shapes.filter((row) => row !== self).map(shapeNode),
           ...complete(node.children),
@@ -108,6 +113,18 @@ export function buildClassTree(
     classes: complete(buildTree(classRows, (row) => row.class)),
     shapesWithoutClass: [...withoutClass.values()].map(shapeNode),
   };
+}
+
+// Without the OWL side, a class is only the way to the shapes below it: those without any go, the
+// rest stay as inert context.
+function classesAsContext(nodes: TreeNode[]): TreeNode[] {
+  return nodes.flatMap((node) => {
+    if (node.kind !== "class" || node.alsoShape) {
+      return [{ ...node, children: classesAsContext(node.children) }];
+    }
+    const children = classesAsContext(node.children);
+    return children.length ? [{ ...node, children, context: true, inert: true }] : [];
+  });
 }
 
 // The nodes that match, with the nodes above them as context; below a match only what matches too.
@@ -136,12 +153,14 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
   const { store, dataModelIRI } = dataModel;
   return cached(store, "navigation", async () => {
     const place = (term: Resource) => placementOf(dataModel, term);
+    const vocabularies = vocabulariesOf(dataModel);
 
-    const [classRows, shapeRows, groupsByOrigin, anonymousByOrigin] = await Promise.all([
+    const [classRows, shapeRows, index, groupsByOrigin, anonymousByOrigin] = await Promise.all([
       select(classesQuery, store),
-      select(shapesQuery, store),
+      vocabularies.shacl ? select(shapesQuery, store) : [],
+      propertyIndex(store),
       Promise.all(
-        origins.map(async (origin) => {
+        (vocabularies.shacl ? origins : []).map(async (origin) => {
           const rows = await select(propertyGroups, store, {
             dataModel: dataModelIRI,
             origin: factory.literal(origin),
@@ -154,7 +173,7 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
         }),
       ),
       Promise.all(
-        origins.map(async (origin) =>
+        (vocabularies.owl ? origins : []).map(async (origin) =>
           (await classSections(dataModel, origin)).other.map((node) => ({
             ...node,
             kind: "class" as const,
@@ -165,8 +184,15 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
       ),
     ]);
 
+    const { classes, shapesWithoutClass } = buildClassTree(
+      classRows,
+      shapeRows,
+      place,
+      vocabularies.owl ? (cls) => countNodes(classPropertyTree(index, cls)) : undefined,
+    );
     return {
-      ...buildClassTree(classRows, shapeRows, place),
+      classes: vocabularies.owl ? classes : classesAsContext(classes),
+      shapesWithoutClass,
       groups: mergeOrigins(groupsByOrigin),
       anonymousClasses: mergeOrigins(anonymousByOrigin),
     };

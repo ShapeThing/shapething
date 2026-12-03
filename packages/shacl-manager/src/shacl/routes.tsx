@@ -1,9 +1,9 @@
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
-import { KeepAliveOutlet } from "../app/KeepAliveOutlet.tsx";
 import { MetaPage } from "../app/MetaView.tsx";
 import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
+import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
 import { RelatedProperties } from "./RelatedProperties.tsx";
@@ -68,7 +68,7 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
     {
       actions:
         kind === "shape"
-          ? { ...subjectEdit, delete: true, deactivate: true, preview: "shape" }
+          ? { ...subjectEdit, delete: true, deactivate: true, specialise: true, preview: "shape" }
           : {},
     },
   );
@@ -93,7 +93,7 @@ const originRoute = (origin: "managed" | "imported", title: string) =>
 
 export const shaclRoutes: RouteObject = {
   path: "shapes",
-  element: <KeepAliveOutlet />,
+  element: <VocabularyRoute vocabulary="shacl" />,
   children: [
     { index: true, element: <Navigate to="managed" replace /> },
     originRoute("managed", "origin-managed"),

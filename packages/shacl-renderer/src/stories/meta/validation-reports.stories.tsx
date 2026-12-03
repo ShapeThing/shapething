@@ -150,6 +150,41 @@ export const severalValuesWithDifferentResults: Story = {
   },
 };
 
+// Required language-tagged text that is missing (sh:datatype rdf:langString): the property is
+// shown with its message like any other missing value, also when the interface shows each
+// language's values side by side.
+const langStringArgs = {
+  mode: "report",
+  validationReport: example("lang-string-report.ttl"),
+  shapesGraph: example("lang-string-shapes.ttl"),
+  dataGraph: example("lang-string-data.ttl"),
+  interfaceLanguage: "en-GB",
+} as ShaclRendererProps;
+
+const expectMissingLangStrings = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  expect(await canvas.findByText(/2\W*errors/)).toBeVisible();
+  const tree = canvas.getByRole("heading", { name: "tree" }).closest("section") as HTMLElement;
+  const branch = canvas.getByRole("heading", { name: "branch" }).closest("section") as HTMLElement;
+  expect(within(tree).getByText("Definition")).toBeVisible();
+  expect(within(tree).getByText("Preferred label")).toBeVisible();
+  expect(within(tree).getAllByText("Is required")).toHaveLength(2);
+  expect(within(branch).getByText("Definition")).toBeVisible();
+  expect(within(branch).getByText("Is required")).toBeVisible();
+};
+
+export const missingLangStrings: Story = {
+  name: "Missing language-tagged text",
+  args: langStringArgs,
+  play: async ({ canvasElement }) => expectMissingLangStrings(canvasElement),
+};
+
+export const missingLangStringsIndividual: Story = {
+  name: "Missing language-tagged text (languages side by side)",
+  args: { ...langStringArgs, languageMode: "individual" } as ShaclRendererProps,
+  play: async ({ canvasElement }) => expectMissingLangStrings(canvasElement),
+};
+
 // Expected reports from the W3C SHACL test suite (examples/shacl-test-suite/, copied verbatim).
 // Each test file holds its data, its shapes and its expected report in one graph - so the same
 // file is passed as all three.

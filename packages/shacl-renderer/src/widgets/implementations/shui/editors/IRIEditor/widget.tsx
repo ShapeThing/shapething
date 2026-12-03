@@ -5,6 +5,7 @@ import { factory } from "@/helpers/factory.ts";
 import { Link, Loading } from "@/helpers/icons.tsx";
 import { sh, st, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
+import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import { prefixedIri } from "@/helpers/prefixedIri.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import ResourceEditButton, {
@@ -30,16 +31,21 @@ import "./style.css";
 const IMAGE_EXTENSION_PATTERN = /\.(jpg|jpeg|png|gif|bmp|svg|webp|avif)$/i;
 
 // The full IRI + a friendlier display name for a suggestion row, regardless of which source it
-// came from - a suggested/local match's own prefixedIri() (falling back to its full IRI when no
-// known prefix matches) for a "suggested"/"local" suggestion, the already-compact prefixedName lovTermSearch.ts
-// built from the typed prefix for a "lov" one (no local prefix lookup needed for it).
+// came from - for a "suggested"/"local" suggestion its label (`labelOf`, when it has one of its
+// own), else its prefixedIri() (falling back to its full IRI when no known prefix matches); the
+// already-compact prefixedName lovTermSearch.ts built from the typed prefix for a "lov" one (no
+// local prefix lookup needed for it).
 function suggestionDisplay(
   suggestion: Suggestion,
   sourcePrefixes: Record<string, string>,
+  labelOf: (iri: NamedNode) => string | undefined,
 ): { name: string; iri: string } {
   if (suggestion.kind !== "lov") {
     const iri = suggestion.iri.value;
-    return { name: prefixedIri(suggestion.iri, sourcePrefixes) ?? iri, iri };
+    return {
+      name: labelOf(suggestion.iri) ?? prefixedIri(suggestion.iri, sourcePrefixes) ?? iri,
+      iri,
+    };
   }
   return { name: suggestion.term.prefixedName, iri: suggestion.term.uri.value };
 }
@@ -166,6 +172,14 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
     () => valueNodeLabel({ term, propertyShape: shape, languages: [activeLanguage] }).value,
   );
 
+  // A suggestion row's label: the same valueNodeLabel resolution, the data graph first and then the
+  // shapes graph - where an offered value nothing uses yet (st:suggestedValues) can only be named.
+  // Its local-name fallback doesn't count as a label: the row shows the prefixed IRI instead.
+  const suggestionLabel = (iri: NamedNode): string | undefined => {
+    const label = valueNodeLabel({ term: iri, propertyShape: shape, languages: [activeLanguage] });
+    return label.value === (localNameLabel(iri) ?? iri.value) ? undefined : label.value;
+  };
+
   // Shown muted after displayName in the collapsed value: the compact prefix:localName form
   // (falling back to the full IRI when no known prefix matches).
   const displayIri =
@@ -286,7 +300,7 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                   {suggestions.map((suggestion, index) => {
                     const isFirstOfGroup =
                       index === 0 || suggestions[index - 1].kind !== suggestion.kind;
-                    const display = suggestionDisplay(suggestion, sourcePrefixes);
+                    const display = suggestionDisplay(suggestion, sourcePrefixes, suggestionLabel);
                     return (
                       <div key={suggestionKey(suggestion)}>
                         {isFirstOfGroup && (

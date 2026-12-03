@@ -73,6 +73,20 @@ meta:dataModel
         sh:path owl:imports ;
         sh:group meta:imports ;
         sh:nodeKind sh:IRI ;
+        # The files themselves, so each loads without content negotiation.
+        st:suggestedValues (
+            <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/profiles/skos-ap-nl.ttl>
+            <https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl>
+            <https://www.w3.org/2009/08/skos-reference/skos.rdf>
+            <https://www.w3.org/ns/dcat.ttl>
+            <https://www.w3.org/ns/prov-o.ttl>
+            <https://www.w3.org/2006/time.ttl>
+            <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl>
+            <http://xmlns.com/foaf/spec/index.rdf>
+            <https://www.w3.org/ns/org.ttl>
+            <https://www.w3.org/2006/vcard/ns.ttl>
+            <https://schema.org/version/latest/schemaorg-current-https.ttl>
+        ) ;
     ] ;
 
     # Prefixes
@@ -109,3 +123,16 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other"@en, "Overig"@nl ;
     sh:order 3 .
+
+# Names for the suggested imports.
+<https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/profiles/skos-ap-nl.ttl> rdfs:label "NL-SBB (SKOS-AP-NL)" .
+<https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl> rdfs:label "DCAT-AP-NL 3.0 (SHACL)" .
+<https://www.w3.org/2009/08/skos-reference/skos.rdf> rdfs:label "SKOS" .
+<https://www.w3.org/ns/dcat.ttl> rdfs:label "DCAT" .
+<https://www.w3.org/ns/prov-o.ttl> rdfs:label "PROV-O" .
+<https://www.w3.org/2006/time.ttl> rdfs:label "OWL-Time" .
+<https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl> rdfs:label "Dublin Core Terms" .
+<http://xmlns.com/foaf/spec/index.rdf> rdfs:label "FOAF" .
+<https://www.w3.org/ns/org.ttl> rdfs:label "ORG" .
+<https://www.w3.org/2006/vcard/ns.ttl> rdfs:label "vCard" .
+<https://schema.org/version/latest/schemaorg-current-https.ttl> rdfs:label "schema.org" .

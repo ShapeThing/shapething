@@ -126,6 +126,7 @@ export const shuiIRIEditorSuggestedValues: Story = {
       ]),
     );
     expect(canvas.getByText("Suggested")).toBeInTheDocument();
+    expect(canvas.getByText("MIT License")).toBeInTheDocument();
 
     // Typing narrows them with the same prefix match as the "already in use" group.
     await userEvent.type(field, "cc-by");

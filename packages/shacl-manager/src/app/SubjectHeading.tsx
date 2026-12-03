@@ -11,9 +11,13 @@ import { termKey, type Resource } from "../data-model/rdf.ts";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton } from "./edit/EditButton.tsx";
+import { RenameButton } from "./edit/RenameButton.tsx";
+import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
 import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
+import { ProblemShield } from "./ProblemShield.tsx";
 import { useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
+import { TurtleButton, type TurtleScope } from "./TurtleButton.tsx";
 import { termTitle, useBestByLanguage, useTermLabel } from "./termLabel.ts";
 import { vocabularyClass, vocabularyOf } from "./vocabulary.ts";
 
@@ -40,6 +44,10 @@ export type HeadingActions = {
   // An example instance generated from shapes: for a class, from all the shapes that apply to it;
   // for a shape, from that shape only.
   preview?: "class" | "shape";
+  // An imported shape can be replaced by an editable copy in the data model.
+  specialise?: boolean;
+  // The Turtle button's scope: the node by default, or the data model's whole own graph.
+  turtle?: TurtleScope;
 };
 
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
@@ -94,7 +102,10 @@ export function SubjectHeading({
           )}
         </ul>
       )}
-      <h2>{termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}</h2>
+      <h2>
+        {termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}
+        <ProblemShield term={term} withMembers />
+      </h2>
       <div className="st-heading__actions">
         {origin === "managed" && actions.edit && (
           <EditButton
@@ -105,10 +116,15 @@ export function SubjectHeading({
             {...actions.edit.shapes}
           />
         )}
+        {origin === "managed" && actions.delete && term.termType === "NamedNode" && (
+          <RenameButton term={term} />
+        )}
         {origin === "managed" && actions.delete && <DeleteButton term={term} />}
+        {origin === "imported" && actions.specialise && <SpecialiseButton term={term} />}
         {origin === "imported" && actions.deactivate && <DeactivateButton term={term} />}
         {actions.preview === "class" && <PreviewButton term={term} />}
         {actions.preview === "shape" && <ShapePreviewButton term={term} />}
+        <TurtleButton term={term} scope={actions.turtle} />
       </div>
       {term.termType === "NamedNode" && <p className="st-heading__iri">{term.value}</p>}
     </header>

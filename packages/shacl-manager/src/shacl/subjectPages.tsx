@@ -4,6 +4,7 @@ import { NavLink } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
 import { MetaView } from "../app/MetaView.tsx";
+import { ProblemShield } from "../app/ProblemShield.tsx";
 import { useOrigin, type Origin } from "../app/paths.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "../app/termLabel.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -105,6 +106,7 @@ function Items({
                 className={deactivatedClass(dataModel, item)}
               >
                 {itemLabel(item)}
+                <ProblemShield term={item} />
               </NavLink>
             </li>
           );

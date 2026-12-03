@@ -12,6 +12,7 @@ import VerticalTabbedPropertyGroupFamily from "@/outputs/render/modes/edit/Verti
 import PropertyUIElementComponent from "@/outputs/render/modes/view/PropertyUIComponent.tsx";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
+import { useIsReport } from "@/outputs/render/hooks/useReportResults.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { termKey } from "@/helpers/termKey.ts";
 import { hasViewableContent } from "@/structure/hasViewableContent.ts";
@@ -42,14 +43,19 @@ export default function UIElementChildren({
   // language) is dropped before it reaches its widget or a tab family - otherwise its heading, or
   // a vertical/horizontal tab with an empty panel, is left behind with nothing under it. Properties
   // and choices already render null on their own when empty, so only groups need filtering here.
+  // Not in a report: it lists only the properties with results, and a missing value (sh:minCount)
+  // is one of them - a group of only such properties is exactly what it has to show.
+  const isReport = useIsReport();
   const firstElement = allElements[0];
   const elements = useReactiveRead(
     firstElement?.dataGraph ?? EMPTY_STORE,
-    `${firstElement ? `${termKey(firstElement.focusNode)}@${shapesGraphId(firstElement.shapesGraph)}` : ""}|${allElements.map(elementKey).join("|")}|${languageMode}|${activeLanguage}`,
+    `${firstElement ? `${termKey(firstElement.focusNode)}@${shapesGraphId(firstElement.shapesGraph)}` : ""}|${allElements.map(elementKey).join("|")}|${languageMode}|${activeLanguage}|${isReport}`,
     () =>
       allElements.filter(
         (element) =>
-          element.kind !== "group" || hasViewableContent(element, activeLanguage, languageMode),
+          element.kind !== "group" ||
+          isReport ||
+          hasViewableContent(element, activeLanguage, languageMode),
       ),
   );
 
