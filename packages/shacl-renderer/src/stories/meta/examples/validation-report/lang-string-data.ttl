@@ -1,0 +1,5 @@
+@prefix ex: <http://example.org/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+
+ex:tree a ex:Term ; rdfs:label "tree" .
+ex:branch a ex:Term ; rdfs:label "branch" ; ex:prefLabel "branch"@en, "bough"@en .

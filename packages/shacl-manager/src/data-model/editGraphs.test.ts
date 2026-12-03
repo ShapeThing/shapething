@@ -1,3 +1,4 @@
+import type { NamedNode } from "@rdfjs/types";
 import { DataFactory } from "rdf-data-factory";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
@@ -7,11 +8,15 @@ import {
   deleteNode,
   editDataGraph,
   importedQuads,
+  importedReferences,
   isDeactivated,
+  isImported,
   isOwn,
+  isUsed,
   mintIri,
   ownGraph,
   ownQuads,
+  renameNode,
   setDeactivated,
   withChanges,
 } from "./editGraphs.ts";
@@ -168,4 +173,26 @@ test("deleteNode removes a node, the blank nodes only it uses and the references
   expect(next.store.getQuads(null, null, iri("shape"), main)).toEqual([]);
   // The import's quads about it stay.
   expect(next.store.getQuads(iri("shape"), null, null, imported)).toHaveLength(1);
+});
+
+test("renameNode: every use in the own graph, the imports left alone", () => {
+  const model = dataModel();
+  const { store } = model;
+  const sh = (local: string) => factory.namedNode(`http://www.w3.org/ns/shacl#${local}`);
+  store.addQuad(factory.quad(iri("other"), sh("node"), iri("other"), main));
+  store.addQuad(factory.quad(iri("person"), sh("node"), iri("other"), imported));
+  expect(isImported(model, iri("other"))).toBe(false);
+  expect(isImported(model, iri("shape"))).toBe(true);
+  expect(importedReferences(model, iri("other"))).toBe(1);
+
+  const renamed = renameNode(model, iri("other"), iri("renamed"));
+  const own = (s: string, p?: NamedNode, o?: string) =>
+    renamed.store.countQuads(iri(s), p ?? null, o ? iri(o) : null, main);
+  expect(own("other")).toBe(0);
+  expect(own("renamed", sh("node"), "renamed")).toBe(1);
+  expect(own("renamed", label)).toBe(1);
+  // The import still points to the old IRI.
+  expect(renamed.store.countQuads(iri("person"), sh("node"), iri("other"), imported)).toBe(1);
+  expect(isUsed(renamed, iri("renamed"))).toBe(true);
+  expect(isUsed(renamed, iri("unused"))).toBe(false);
 });

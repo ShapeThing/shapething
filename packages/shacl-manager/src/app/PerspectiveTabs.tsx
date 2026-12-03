@@ -3,6 +3,7 @@ import { owl, rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { Link, useLocation } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useVocabularies } from "../data-model/vocabularies.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { placementOf } from "./navigation/navigation.ts";
@@ -20,11 +21,14 @@ export function isClassAndShape(store: RdfStore, term: Resource): boolean {
 const shared = new Set(["meta", "properties"]);
 
 // Above the subject's tabs, for a class that is a shape too: its class page (Knowledge) and its
-// shape page (Shapes), each in the origin it is declared in. Nothing for anything else.
+// shape page (Shapes), each in the origin it is declared in. Nothing for anything else, nor when the
+// data model is only one of an owl:Ontology and a sh:ShapesGraph.
 export function PerspectiveTabs({ param }: { param: string }) {
   const dataModel = useDataModel();
+  const vocabularies = useVocabularies();
   const term = useTermParam(param);
   const { pathname } = useLocation();
+  if (!vocabularies.owl || !vocabularies.shacl) return null;
   if (!term || !isClassAndShape(dataModel.store, term)) return null;
 
   const segment = termToSegment(term, dataModel);

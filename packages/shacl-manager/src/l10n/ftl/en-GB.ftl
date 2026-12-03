@@ -33,6 +33,23 @@ kind-class = Class
 kind-shape = Shape
 kind-group = Property group
 kind-class-and-shape = Class and shape
+kind-property = Property
+kind-query = Query
+kind-rule = Rule
+
+## Search
+
+search-open =
+    .aria-label = Search the data model (Ctrl+K)
+    .title = Search the data model (Ctrl+K)
+search-input =
+    .placeholder = Search classes, shapes, properties, queries and rules
+    .aria-label = Search the data model
+search-in = in { $shape }
+search-hint-move = to move
+search-hint-open = to open
+search-hint-close = to close
+search-no-match = Nothing matches “{ $query }”.
 
 ## Create buttons
 
@@ -67,6 +84,12 @@ sidebar-shapes-without-class = Shapes without a class
 sidebar-property-groups = Property groups
 sidebar-anonymous-classes = Anonymous classes
 tree-from = From { $source }
+tree-expand-all =
+    .aria-label = Expand all
+    .title = Expand all
+tree-collapse-all =
+    .aria-label = Collapse all
+    .title = Collapse all
 
 ## Resizers
 
@@ -170,3 +193,62 @@ intro-imported = Imported is what the data model takes from other sources throug
 intro-imported-cached = (from the browser cache)
 intro-imports-none = This data model imports nothing.
 intro-imports-failed = These imports could not be loaded:
+
+## Turtle
+
+turtle = Turtle
+turtle-title = { $label } in Turtle
+turtle-copy = Copy
+turtle-copied = Copied
+turtle-download = Download
+turtle-error = Could not write the Turtle: { $error }
+
+## Renaming
+
+rename = Rename
+    .title = An import says something about it too: renaming it here would split it in two.
+rename-title = Rename
+rename-label = New IRI
+rename-help = A full IRI, or a prefixed name with one of the data model's prefixes.
+rename-invalid = This is not an IRI, nor a prefixed name with a known prefix.
+rename-taken = This IRI is already used in the data model or its imports.
+rename-imported-references = { $count ->
+    [one] 1 triple in the imports points to it; it will keep the old IRI.
+   *[other] { $count } triples in the imports point to it; they will keep the old IRI.
+}
+
+## Specialising
+
+specialise = Specialise
+    .title = { -blank-node-unreferable }
+specialise-title = Specialise { $label }?
+specialise-description = This copies the shape, with its property shapes, queries and rules, into the data model, where you can change it. The original is disabled, so the copy takes its place.
+specialise-references = { $count ->
+    [one] 1 triple in the imports points to the original. It keeps pointing to it, now disabled: the copy does not apply there.
+   *[other] { $count } triples in the imports point to the original. They keep pointing to it, now disabled: the copy does not apply there.
+}
+
+## Problems
+
+problem-node-undefined = sh:node points to { $term }, which is not defined anywhere.
+problem-group-undefined = sh:group points to { $term }, which is not a property group.
+problem-class-undeclared = { $term } is not a class in the data model or its imports.
+problem-path-undeclared = { $term } is not a property in the data model or its imports.
+problem-group-unused = No property shape is in this group.
+problem-shape-unused = This shape has no target, and no other shape refers to it.
+
+## Validating data
+
+validate-open-page =
+    .aria-label = Validate data
+    .title = Validate data
+validate-title = Validate data
+validate-intro = Check data against the shapes of this data model and its imports. Each shape selects the nodes it applies to by its own targets, such as sh:targetClass. The report updates as you edit the data model.
+validate-data = Data, as Turtle
+validate-placeholder =
+    .placeholder = @prefix ex: <https://example.org/> .
+validate-open = Open a file…
+validate-run = Validate
+validate-conforms = The data conforms to the shapes.
+validate-parse-error = The data could not be read: { $error }
+validate-error = The data could not be validated: { $error }

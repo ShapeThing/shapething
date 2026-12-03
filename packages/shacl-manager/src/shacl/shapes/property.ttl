@@ -314,13 +314,8 @@ meta:shape
 
     # Presentation (SHACL UI), and the non-validating characteristics forms use (Core 5.6)
 
-    sh:property [
-        sh:order 0 ;
-        sh:name "Editor"@en, "Editor"@nl ;
-        sh:path shui:editor ;
-        sh:group meta:presentation ;
-        sh:nodeKind sh:IRI ;
-    ] ;
+    # Its sh:in, every editor the renderer ships, is added in shacl/metaShapes.ts.
+    sh:property meta:editor ;
 
     sh:property [
         sh:order 1 ;
@@ -437,3 +432,10 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
     sh:order 10 .
+
+meta:editor
+    sh:order 0 ;
+    sh:name "Editor"@en, "Editor"@nl ;
+    sh:path shui:editor ;
+    sh:group meta:presentation ;
+    sh:nodeKind sh:IRI .

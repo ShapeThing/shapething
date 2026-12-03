@@ -4,6 +4,7 @@ import { rdf, sh, ShaclRenderer } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useVocabularies } from "../data-model/vocabularies.ts";
 import { factory, type Resource } from "../data-model/rdf.ts";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import { LanguagesContext, useTermLabel } from "../app/termLabel.ts";
@@ -18,10 +19,12 @@ const tabs: { value: Tab; label: string }[] = [
 
 // Opens an example instance of the class, generated from all the shapes that apply to it. Only
 // shown when those shapes have a property shape between them: without one there is nothing to
-// generate (as for ShapePreviewButton).
+// generate (as for ShapePreviewButton). Shapes are SHACL: none without a sh:ShapesGraph.
 export function PreviewButton({ term }: { term: Resource }) {
   const { store } = useDataModel();
+  const vocabularies = useVocabularies();
   const nodeShapes = useMemo(() => classShapes(store, term), [store, term]);
+  if (!vocabularies.shacl) return null;
   if (!nodeShapes.some((shape) => store.getQuads(shape, sh("property")).length)) return null;
   return (
     <PreviewDialogButton

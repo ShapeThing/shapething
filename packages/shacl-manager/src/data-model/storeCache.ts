@@ -22,6 +22,9 @@ export function replaceStore(store: RdfStore, next: RdfStore): void {
   predecessors.set(next, store);
 }
 
+// The store `store` replaced, if any.
+export const predecessorOf = (store: RdfStore): RdfStore | undefined => predecessors.get(store);
+
 function previousResult(store: RdfStore, key: string): { value: unknown } | undefined {
   for (let older = predecessors.get(store); older; older = predecessors.get(older)) {
     const promise = caches.get(older)?.get(key);

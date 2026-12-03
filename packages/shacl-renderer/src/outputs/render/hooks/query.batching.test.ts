@@ -161,3 +161,22 @@ test("fetchOptions() resolves local lookups without a SPARQL query", async () =>
   expect(recordedQueries).toHaveLength(1);
   expect(recordedQueries[0].endpoint).toBe("https://endpoint-a.example/sparql");
 });
+
+// An offered option nothing in the data mentions yet (st:suggestedValues, sh:in) can only be named
+// in the shape: the label falls back to the shapes graph, the data's own label still wins.
+test("fetchOptions() takes a label from the shapes graph when the data has none", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; st:suggestedValues ( ex:a ex:b ) .
+      ex:a rdfs:label "A from the shape" .
+      ex:b rdfs:label "B from the shape" .
+    `,
+    `ex:b rdfs:label "B from the data" .`,
+  );
+
+  const [a, b] = await fetchOptions(shape, [ex("a"), ex("b")]);
+
+  expect(a.label).toBe("A from the shape");
+  expect(b.label).toBe("B from the data");
+  expect(recordedQueries).toHaveLength(0);
+});
