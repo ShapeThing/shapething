@@ -19,6 +19,7 @@ import { rebuildRdfList } from "@/helpers/rdfList.ts";
 import { getHistory, getReactivity, transact, untracked } from "@/helpers/reactiveRdfStore.ts";
 import { renameInQuads } from "@/helpers/renameTerm.ts";
 import { termKey } from "@/helpers/termKey.ts";
+import { rdf } from "@/helpers/namespaces.ts";
 import NodeUIComponent from "@/outputs/render/modes/edit/NodeUIComponent.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
@@ -100,7 +101,20 @@ export default function EditModeWrapper({ children, className }: Props) {
   const [isDirty] = useState(() => isDirtyComparedTo(originalStore));
   // The title's Create/Edit pick, fixed at mount (unlike the submit button's live hasTriples) so
   // "Create Person" doesn't turn into "Edit A" as soon as the user starts typing a name.
-  const [isNew] = useState(() => dataGraph.getQuads(focusNode, null, null).length === 0);
+  // A focus node whose only triples are its rdf:type still counts as new: an embedder creating,
+  // say, "a new node shape" hands it over typed already.
+  const [startingTypeQuadKeys] = useState(
+    () =>
+      new Set(
+        dataGraph
+          .getQuads(focusNode, null, null)
+          .filter((quad) => quad.predicate.equals(rdf("type")))
+          .map(quadKey),
+      ),
+  );
+  const [isNew] = useState(
+    () => dataGraph.getQuads(focusNode, null, null).length === startingTypeQuadKeys.size,
+  );
   // A brand-new resource starts out with the rdf:type of its shapes' class target and their
   // sh:defaultValue values (see structure/targetClassTypes.ts and defaultValues.ts) - written after the mount-time snapshot above, so they're part of
   // what onSubmit reports as additions, but untracked, so Ctrl+Z can't undo past where the form
@@ -159,10 +173,16 @@ export default function EditModeWrapper({ children, className }: Props) {
     };
   }, [dataGraph, openedStore, onDirtyChange]);
 
-  // Whether the focus node holds anything beyond its own seeded defaults - an untouched new
-  // resource still reads "Create", not "Update", just because a default prefilled one field.
+  // Whether the focus node holds anything beyond its own seeded defaults (and, when it started
+  // out new, the type it came with) - an untouched new resource still reads "Create", not
+  // "Update", just because a default prefilled one field.
   const hasTriples = useReactiveRead(dataGraph, focusNode.value, () =>
-    dataGraph.getQuads(focusNode, null, null).some((quad) => !seededQuadKeys.has(quadKey(quad))),
+    dataGraph
+      .getQuads(focusNode, null, null)
+      .some(
+        (quad) =>
+          !seededQuadKeys.has(quadKey(quad)) && !(isNew && startingTypeQuadKeys.has(quadKey(quad))),
+      ),
   );
 
   // Whether the <form> below has been submitted at least once - usePropertyValidationResults

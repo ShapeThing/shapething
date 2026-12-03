@@ -6,7 +6,7 @@ shui:DatePickerEditor
     rdfs:isDefinedBy shui: ;
     rdfs:label "Date Picker"@en, "Datumkiezer"@nl .
 
-shui:datePickerEditorScore20
+shui:datePickerEditorScore30
     a shui:WidgetScore ;
     shui:editor shui:DatePickerEditor ;
     shui:score 30 ;

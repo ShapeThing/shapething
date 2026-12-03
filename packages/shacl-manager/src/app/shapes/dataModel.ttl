@@ -7,6 +7,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
 @prefix st: <http://shapething.com/>.
+@prefix prefixes: <http://shapething.com/shacl-manager/prefixes-meta#>.
 @prefix meta: <http://shapething.com/shacl-manager/data-model-meta#>.
 
 # How the data model itself is shown: the subject of its own graph, an owl:Ontology and
@@ -86,37 +87,8 @@ meta:dataModel
         sh:nodeKind sh:BlankNodeOrIRI ;
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
-        sh:node meta:prefixDeclaration ;
+        sh:node prefixes:declaration ;
     ] .
-
-meta:prefixDeclaration
-    a sh:NodeShape ;
-    sh:property [
-        sh:order 0 ;
-        sh:name "Prefix"@en, "Prefix"@nl ;
-        sh:path sh:prefix ;
-        sh:group meta:prefixDeclarationFields ;
-        sh:datatype xsd:string ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        shui:propertyRole shui:LabelRole ;
-    ] ;
-    sh:property [
-        sh:order 1 ;
-        sh:name "Namespace"@en, "Namespace"@nl ;
-        sh:path sh:namespace ;
-        sh:group meta:prefixDeclarationFields ;
-        sh:datatype xsd:anyURI ;
-        # No editor scores xsd:anyURI literals; a text field writes them back with the datatype.
-        shui:editor shui:TextFieldEditor ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-    ] .
-
-# A prefix and its namespace side by side.
-meta:prefixDeclarationFields
-    a st:HorizontalPropertyGroup ;
-    sh:order 0 .
 
 meta:general
     a sh:PropertyGroup ;

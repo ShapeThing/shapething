@@ -712,6 +712,12 @@ importers:
 
   apps/shacl-manager.shapething.com:
     dependencies:
+      '@fluent/bundle':
+        specifier: ^0.19.1
+        version: 0.19.1
+      '@fluent/react':
+        specifier: ^0.15.2
+        version: 0.15.2(@fluent/bundle@0.19.1)(react@19.3.1)
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
@@ -1050,6 +1056,12 @@ importers:
 
   packages/shacl-manager:
     dependencies:
+      '@fluent/bundle':
+        specifier: ^0.19.1
+        version: 0.19.1
+      '@fluent/react':
+        specifier: ^0.15.2
+        version: 0.15.2(@fluent/bundle@0.19.1)(react@19.3.1)
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
@@ -1114,6 +1126,27 @@ importers:
 
   packages/shacl-renderer:
     dependencies:
+      '@codemirror/autocomplete':
+        specifier: ^6.20.4
+        version: 6.20.4
+      '@codemirror/commands':
+        specifier: ^6.11.1
+        version: 6.11.1
+      '@codemirror/language':
+        specifier: ^6.12.4
+        version: 6.12.4
+      '@codemirror/lint':
+        specifier: ^6.9.8
+        version: 6.9.8
+      '@codemirror/search':
+        specifier: ^6.7.2
+        version: 6.7.2
+      '@codemirror/state':
+        specifier: ^6.7.6
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: ^6.43.13
+        version: 6.43.13
       '@comunica/query-sparql':
         specifier: ^5.4.1
         version: 5.4.1
@@ -1162,6 +1195,12 @@ importers:
       '@js-temporal/polyfill':
         specifier: ^0.5.1
         version: 0.5.1
+      '@lezer/common':
+        specifier: ^1.5.5
+        version: 1.5.5
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@r2wc/react-to-web-component':
         specifier: ^2.1.1
         version: 2.1.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1192,6 +1231,12 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      codemirror:
+        specifier: ^6.0.2
+        version: 6.0.2
+      codemirror-lang-sparql:
+        specifier: ^2.1.0
+        version: 2.1.0
       maplibre-gl:
         specifier: ^6.19.0
         version: 6.19.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -1228,6 +1273,12 @@ importers:
       shacl-engine:
         specifier: github:rdf-ext/shacl-engine#1d111fc772a71ec2118eed2974709c2b04f47510
         version: https://codeload.github.com/rdf-ext/shacl-engine/tar.gz/1d111fc772a71ec2118eed2974709c2b04f47510(patch_hash=64444a7b1c07e14483245ce758a2fc1870104a9f7d93c7ebee1a6df183d301c5)
+      sparql-formatter:
+        specifier: ^1.0.2
+        version: 1.0.2
+      sparqljs:
+        specifier: ^3.7.4
+        version: 3.7.4
       string-to-stream:
         specifier: ^3.0.1
         version: 3.0.1
@@ -1292,6 +1343,9 @@ importers:
       '@types/react-syntax-highlighter':
         specifier: ^15.5.13
         version: 15.5.13
+      '@types/sparqljs':
+        specifier: ^3.1.12
+        version: 3.1.12
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -4084,6 +4138,9 @@ packages:
 
   '@lezer/highlight@1.2.4':
     resolution: {integrity: sha512-4UeRVFO0lsBaM7GA32zOqbmqNPme9jedo8Ey+5c5656MU3MLitMLIA8aCZTYjUMEpEsuSeXEm78Uea6Iq3bvSg==}
+
+  '@lezer/highlight@1.2.5':
+    resolution: {integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==}
 
   '@lezer/javascript@1.5.6':
     resolution: {integrity: sha512-sEvOqpl4vJQca0NugSQK02vQPbc5KrvoojnYGoqqFgFO0MtcYhwGiHKVEB+LuXYJnfyXo4QPA8ztbrEa4Fw5NA==}
@@ -17085,6 +17142,10 @@ snapshots:
   '@lezer/common@1.5.5': {}
 
   '@lezer/highlight@1.2.4':
+    dependencies:
+      '@lezer/common': 1.5.5
+
+  '@lezer/highlight@1.2.5':
     dependencies:
       '@lezer/common': 1.5.5
 

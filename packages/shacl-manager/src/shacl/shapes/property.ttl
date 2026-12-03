@@ -48,44 +48,11 @@ meta:shape
 
     sh:property [
         sh:order 4 ;
-        sh:name "Group"@en, "Groep"@nl ;
-        sh:path sh:group ;
-        sh:group meta:general ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 5 ;
-        sh:name "Order"@en, "Volgorde"@nl ;
-        sh:path sh:order ;
-        sh:group meta:general ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 6 ;
         sh:name "Deactivated"@en, "Gedeactiveerd"@nl ;
         sh:path sh:deactivated ;
         sh:group meta:general ;
         sh:datatype xsd:boolean ;
         sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 7 ;
-        sh:name "Severity"@en, "Ernst"@nl ;
-        sh:path sh:severity ;
-        sh:group meta:general ;
-        sh:nodeKind sh:IRI ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 8 ;
-        sh:name "Message"@en, "Melding"@nl ;
-        sh:path sh:message ;
-        sh:group meta:general ;
-        sh:datatype ( xsd:string rdf:langString ) ;
     ] ;
 
     # Value type (SHACL 1.2 Core 7.1)
@@ -163,7 +130,7 @@ meta:shape
         sh:maxCount 1 ;
     ] ;
 
-    # Values: ranges (7.3), strings (7.4), lists of allowed values (7.8)
+    # Values: allowed and required values (7.8)
 
     sh:property [
         sh:order 0 ;
@@ -180,91 +147,88 @@ meta:shape
         sh:group meta:values ;
     ] ;
 
+    # Range (7.3)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Minimum (inclusive)"@en, "Minimum (inclusief)"@nl ;
+        sh:path sh:minInclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Minimum (exclusive)"@en, "Minimum (exclusief)"@nl ;
+        sh:path sh:minExclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+    ] ;
+
     sh:property [
         sh:order 2 ;
-        sh:name "Default value"@en, "Standaardwaarde"@nl ;
-        sh:path sh:defaultValue ;
-        sh:group meta:values ;
+        sh:name "Maximum (inclusive)"@en, "Maximum (inclusief)"@nl ;
+        sh:path sh:maxInclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
     ] ;
 
     sh:property [
         sh:order 3 ;
-        sh:name "Minimum (inclusive)"@en, "Minimum (inclusief)"@nl ;
-        sh:path sh:minInclusive ;
-        sh:group meta:values ;
+        sh:name "Maximum (exclusive)"@en, "Maximum (exclusief)"@nl ;
+        sh:path sh:maxExclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+    ] ;
+
+    # Text: string-based constraints (7.4)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Minimum length"@en, "Minimale lengte"@nl ;
+        sh:path sh:minLength ;
+        sh:group meta:text ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Maximum length"@en, "Maximale lengte"@nl ;
+        sh:path sh:maxLength ;
+        sh:group meta:text ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Pattern"@en, "Patroon"@nl ;
+        sh:path sh:pattern ;
+        sh:group meta:text ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Flags"@en, "Vlaggen"@nl ;
+        sh:path sh:flags ;
+        sh:group meta:text ;
+        sh:datatype xsd:string ;
         sh:maxCount 1 ;
     ] ;
 
     sh:property [
         sh:order 4 ;
-        sh:name "Minimum (exclusive)"@en, "Minimum (exclusief)"@nl ;
-        sh:path sh:minExclusive ;
-        sh:group meta:values ;
+        sh:name "Allowed languages"@en, "Toegestane talen"@nl ;
+        sh:path sh:languageIn ;
+        sh:group meta:text ;
         sh:maxCount 1 ;
     ] ;
 
     sh:property [
         sh:order 5 ;
-        sh:name "Maximum (inclusive)"@en, "Maximum (inclusief)"@nl ;
-        sh:path sh:maxInclusive ;
-        sh:group meta:values ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 6 ;
-        sh:name "Maximum (exclusive)"@en, "Maximum (exclusief)"@nl ;
-        sh:path sh:maxExclusive ;
-        sh:group meta:values ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 7 ;
-        sh:name "Minimum length"@en, "Minimale lengte"@nl ;
-        sh:path sh:minLength ;
-        sh:group meta:values ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 8 ;
-        sh:name "Maximum length"@en, "Maximale lengte"@nl ;
-        sh:path sh:maxLength ;
-        sh:group meta:values ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 9 ;
-        sh:name "Pattern"@en, "Patroon"@nl ;
-        sh:path sh:pattern ;
-        sh:group meta:values ;
-        sh:datatype xsd:string ;
-    ] ;
-
-    sh:property [
-        sh:order 10 ;
-        sh:name "Flags"@en, "Vlaggen"@nl ;
-        sh:path sh:flags ;
-        sh:group meta:values ;
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 11 ;
-        sh:name "Allowed languages"@en, "Toegestane talen"@nl ;
-        sh:path sh:languageIn ;
-        sh:group meta:values ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
-        sh:order 12 ;
         sh:name "Unique language"@en, "Unieke taal"@nl ;
         sh:path sh:uniqueLang ;
-        sh:group meta:values ;
+        sh:group meta:text ;
         sh:datatype xsd:boolean ;
         sh:maxCount 1 ;
     ] ;
@@ -303,14 +267,15 @@ meta:shape
         sh:nodeKind sh:IRI ;
     ] ;
 
-    # Logical constraints (7.6) and SPARQL-based constraints
+    # Logical constraints (7.6) and SPARQL-based constraints. Their members are shapes themselves,
+    # often blank nodes: shown inline with their own constraints, as this shape shows them.
 
     sh:property [
         sh:order 0 ;
         sh:name "And"@en, "En"@nl ;
         sh:path sh:and ;
         sh:group meta:logical ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -318,7 +283,7 @@ meta:shape
         sh:name "Or"@en, "Of"@nl ;
         sh:path sh:or ;
         sh:group meta:logical ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -326,7 +291,7 @@ meta:shape
         sh:name "Exactly one of"@en, "Precies één van"@nl ;
         sh:path sh:xone ;
         sh:group meta:logical ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -335,6 +300,8 @@ meta:shape
         sh:path sh:not ;
         sh:group meta:logical ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node meta:shape ;
+        shui:viewer shui:DetailsViewer ;
     ] ;
 
     sh:property [
@@ -345,7 +312,7 @@ meta:shape
         sh:nodeKind sh:BlankNodeOrIRI ;
     ] ;
 
-    # Presentation (SHACL UI)
+    # Presentation (SHACL UI), and the non-validating characteristics forms use (Core 5.6)
 
     sh:property [
         sh:order 0 ;
@@ -372,6 +339,48 @@ meta:shape
         sh:maxCount 1 ;
     ] ;
 
+    sh:property [
+        sh:order 3 ;
+        sh:name "Group"@en, "Groep"@nl ;
+        sh:path sh:group ;
+        sh:group meta:presentation ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Order"@en, "Volgorde"@nl ;
+        sh:path sh:order ;
+        sh:group meta:presentation ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Default value"@en, "Standaardwaarde"@nl ;
+        sh:path sh:defaultValue ;
+        sh:group meta:presentation ;
+    ] ;
+
+    # How a violation of this shape is reported.
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Severity"@en, "Ernst"@nl ;
+        sh:path sh:severity ;
+        sh:group meta:report ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Message"@en, "Melding"@nl ;
+        sh:path sh:message ;
+        sh:group meta:report ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
     .
 
 meta:general
@@ -394,22 +403,37 @@ meta:values
     sh:name "Values"@en, "Waarden"@nl ;
     sh:order 3 .
 
+meta:range
+    a sh:PropertyGroup ;
+    sh:name "Range"@en, "Waardebereik"@nl ;
+    sh:order 4 .
+
+meta:text
+    a sh:PropertyGroup ;
+    sh:name "Text"@en, "Tekst"@nl ;
+    sh:order 5 .
+
 meta:pairs
     a sh:PropertyGroup ;
     sh:name "Property pairs"@en, "Eigenschapsparen"@nl ;
-    sh:order 4 .
+    sh:order 6 .
 
 meta:logical
     a sh:PropertyGroup ;
     sh:name "Logical and SPARQL constraints"@en, "Logische en SPARQL-beperkingen"@nl ;
-    sh:order 5 .
+    sh:order 7 .
 
 meta:presentation
     a sh:PropertyGroup ;
     sh:name "Presentation"@en, "Weergave"@nl ;
-    sh:order 6 .
+    sh:order 8 .
+
+meta:report
+    a sh:PropertyGroup ;
+    sh:name "Validation results"@en, "Validatieresultaten"@nl ;
+    sh:order 9 .
 
 meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
-    sh:order 7 .
+    sh:order 10 .

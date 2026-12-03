@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { useMemo } from "react";
 import { NavLink } from "react-router";
 import { subjectPath } from "../app/paths.ts";
@@ -28,7 +29,9 @@ export function RelatedProperties({ param }: { param: string }) {
 
   return (
     <aside className="st-meta__aside st-related-properties">
-      <h3 className="st-usage__label">Related properties</h3>
+      <h3 className="st-usage__label">
+        <Localized id="related-properties" />
+      </h3>
       <ul>
         {related.map(({ property: relatedProperty, shapes }) => (
           <li key={termKey(relatedProperty)}>

@@ -1,13 +1,14 @@
 import { useMatch } from "react-router";
 
+// `label`: a message id, see l10n/ftl.
 export const perspectives = [
-  { path: "shapes", label: "Shapes" },
-  { path: "knowledge", label: "Knowledge" },
+  { path: "shapes", label: "perspective-shapes" },
+  { path: "knowledge", label: "perspective-knowledge" },
 ] as const;
 
 export const origins = [
-  { path: "managed", label: "Managed" },
-  { path: "imported", label: "Imported" },
+  { path: "managed", label: "origin-managed" },
+  { path: "imported", label: "origin-imported" },
 ] as const;
 
 export type Perspective = (typeof perspectives)[number]["path"];

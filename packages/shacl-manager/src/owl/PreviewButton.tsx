@@ -1,5 +1,6 @@
+import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
-import { rdf, ShaclRenderer } from "@shapething/shacl-renderer";
+import { rdf, sh, ShaclRenderer } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -9,37 +10,85 @@ import { LanguagesContext, useTermLabel } from "../app/termLabel.ts";
 import { classShapes } from "./classShapes.ts";
 
 type Tab = "view" | "edit";
+// Labels are message ids.
 const tabs: { value: Tab; label: string }[] = [
-  { value: "view", label: "View" },
-  { value: "edit", label: "Edit" },
+  { value: "view", label: "preview-view" },
+  { value: "edit", label: "preview-edit" },
 ];
 
-// Opens an example instance of the class, generated from the shapes that apply to it. Only shown
-// when some shape does.
+// Opens an example instance of the class, generated from all the shapes that apply to it. Only
+// shown when those shapes have a property shape between them: without one there is nothing to
+// generate (as for ShapePreviewButton).
 export function PreviewButton({ term }: { term: Resource }) {
   const { store } = useDataModel();
   const nodeShapes = useMemo(() => classShapes(store, term), [store, term]);
-  const [open, setOpen] = useState(false);
-  if (!nodeShapes.length) return null;
+  if (!nodeShapes.some((shape) => store.getQuads(shape, sh("property")).length)) return null;
+  return (
+    <PreviewDialogButton
+      term={term}
+      nodeShapes={nodeShapes}
+      type={term}
+      label="preview-all"
+      count={nodeShapes.length}
+    />
+  );
+}
 
+// Opens an example instance generated from this shape alone. Only shown when the shape has property
+// shapes, since without them there is nothing to generate.
+export function ShapePreviewButton({ term }: { term: Resource }) {
+  const { store } = useDataModel();
+  const only = useMemo(() => [term], [term]);
+  if (!store.getQuads(term, sh("property")).length) return null;
+  return <PreviewDialogButton term={term} nodeShapes={only} label="preview-shape-only" />;
+}
+
+type PreviewDialogButtonProps = {
+  term: Resource;
+  nodeShapes: Quad_Subject[];
+  // The class the example is an instance of, when it is not one of the shapes' target classes.
+  type?: Resource;
+  // A message id.
+  label: string;
+  // Shown after the label, like a tab's count: how many shapes the preview is generated from.
+  count?: number;
+};
+
+function PreviewDialogButton({ term, nodeShapes, type, label, count }: PreviewDialogButtonProps) {
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="st-button" onClick={() => setOpen(true)}>
-        Preview
+        <Localized id={label} />
+        {count !== undefined && (
+          <>
+            {" "}
+            <span className="st-manager__tab-count">{count}</span>
+          </>
+        )}
       </button>
-      {open && <PreviewDialog term={term} nodeShapes={nodeShapes} onClose={() => setOpen(false)} />}
+      {open && (
+        <PreviewDialog
+          term={term}
+          nodeShapes={nodeShapes}
+          type={type}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-type PreviewDialogProps = { term: Resource; nodeShapes: Quad_Subject[]; onClose: () => void };
+type PreviewDialogProps = Omit<PreviewDialogButtonProps, "label" | "count"> & {
+  onClose: () => void;
+};
 
-function PreviewDialog({ term, nodeShapes, onClose }: PreviewDialogProps) {
+function PreviewDialog({ term, nodeShapes, type, onClose }: PreviewDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const termLabel = useTermLabel();
   const id = useId();
   const [tab, setTab] = useState<Tab>("view");
-  const generated = useGenerated(term, nodeShapes);
+  const generated = useGenerated(nodeShapes, type);
   const preview = generated && "focusNode" in generated ? generated : undefined;
   // An edit replaces the generated data, so the View tab shows it too.
   const [edited, setEdited] = useState<RdfStore>();
@@ -61,10 +110,14 @@ function PreviewDialog({ term, nodeShapes, onClose }: PreviewDialogProps) {
     >
       <div className="st-modal__content">
         <header className="st-modal__header">
-          <h2 className="st-modal__title">Preview of {termLabel(term)}</h2>
-          <button type="button" className="st-icon-button" aria-label="Close" onClick={onClose}>
-            ✕
-          </button>
+          <h2 className="st-modal__title">
+            <Localized id="preview-title" vars={{ label: termLabel(term) }} />
+          </h2>
+          <Localized id="close" attrs={{ "aria-label": true }}>
+            <button type="button" className="st-icon-button" onClick={onClose}>
+              ✕
+            </button>
+          </Localized>
         </header>
         <nav className="st-section__tabs" role="tablist">
           {tabs.map(({ value, label }) => (
@@ -77,7 +130,7 @@ function PreviewDialog({ term, nodeShapes, onClose }: PreviewDialogProps) {
               aria-selected={tab === value}
               onClick={() => setTab(value)}
             >
-              {label}
+              <Localized id={label} />
             </button>
           ))}
         </nav>
@@ -88,9 +141,13 @@ function PreviewDialog({ term, nodeShapes, onClose }: PreviewDialogProps) {
           className="st-preview-dialog__panel"
         >
           {generated && "error" in generated ? (
-            <p>Could not generate an example: {String(generated.error)}</p>
+            <p>
+              <Localized id="preview-error" vars={{ error: String(generated.error) }} />
+            </p>
           ) : !preview || !dataGraph ? (
-            <p>Generating an example…</p>
+            <p>
+              <Localized id="preview-generating" />
+            </p>
           ) : (
             <ShaclRenderer
               key={tab}
@@ -116,9 +173,9 @@ function PreviewDialog({ term, nodeShapes, onClose }: PreviewDialogProps) {
   );
 }
 
-// An example instance of the class, generated once per opening. It starts from a copy of the data
+// An example instance of the shapes, generated once per opening. It starts from a copy of the data
 // model, so references can point at resources it already has.
-function useGenerated(term: Resource, nodeShapes: Quad_Subject[]) {
+function useGenerated(nodeShapes: Quad_Subject[], type?: Resource) {
   const { store } = useDataModel();
   const [language] = use(LanguagesContext);
   const [preview, setPreview] = useState<
@@ -141,8 +198,8 @@ function useGenerated(term: Resource, nodeShapes: Quad_Subject[]) {
         ...(language && { contentLanguage: language }),
       });
       // generate types the instance with its shapes' target classes, which may be superclasses.
-      if (term.termType === "NamedNode") {
-        dataGraph.addQuad(factory.quad(focusNode, rdf("type"), term));
+      if (type?.termType === "NamedNode") {
+        dataGraph.addQuad(factory.quad(focusNode, rdf("type"), type));
       }
       if (current) setPreview({ focusNode, dataGraph });
     })().catch((error) => {
@@ -152,7 +209,7 @@ function useGenerated(term: Resource, nodeShapes: Quad_Subject[]) {
     return () => {
       current = false;
     };
-  }, [store, term, nodeShapes, language]);
+  }, [store, type, nodeShapes, language]);
 
   return preview;
 }

@@ -3,7 +3,7 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
 import { Link, Loading } from "@/helpers/icons.tsx";
-import { sh, st } from "@/helpers/namespaces.ts";
+import { sh, st, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
 import { prefixedIri } from "@/helpers/prefixedIri.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
@@ -115,8 +115,14 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   });
   const dropdownOpen = suggestionsOpen && (suggestions.length > 0 || isSearchingLov);
 
+  // A property taking its IRIs as xsd:anyURI literals (such as sh:namespace), or a value that
+  // already is one, keeps the literal form.
+  const asLiteral =
+    (term.termType === "Literal" && term.datatype.equals(xsd("anyURI"))) ||
+    Boolean(shape.get(sh("datatype"))?.equals(xsd("anyURI")));
   const commit = (value: string) => {
-    if (value !== term.value) setTerm(factory.namedNode(value));
+    if (value === term.value) return;
+    setTerm(asLiteral ? factory.literal(value, xsd("anyURI")) : factory.namedNode(value));
   };
 
   const activateSuggestion = (suggestion: Suggestion) => {
@@ -163,7 +169,8 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   // Shown muted after displayName in the collapsed value: the compact prefix:localName form
   // (falling back to the full IRI when no known prefix matches).
   const displayIri =
-    (term.termType === "NamedNode" ? prefixedIri(term, sourcePrefixes) : undefined) ?? term.value;
+    (term.value ? prefixedIri(factory.namedNode(term.value), sourcePrefixes) : undefined) ??
+    term.value;
 
   // The shape(s) to render the referenced resource with for Environment.enableEditInPlace/
   // enableViewInPlace - only when it already exists in dataGraph (same gate as

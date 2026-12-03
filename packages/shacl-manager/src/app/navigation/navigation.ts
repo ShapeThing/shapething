@@ -2,6 +2,7 @@ import type { NamedNode } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import type { DataModel } from "../../data-model/loadDataModel.ts";
+import { isOwn } from "../../data-model/editGraphs.ts";
 import { factory, termKey, type Resource } from "../../data-model/rdf.ts";
 import { cached, useCached } from "../../data-model/storeCache.ts";
 import { buildTree, type TreeNode } from "../../data-model/tree.ts";
@@ -32,12 +33,11 @@ export type ShapeRow = {
 type Placement = Pick<TreeNode, "origin" | "source">;
 
 // Managed when the data model's own graph says anything about it, even about an imported term: that
-// is the part that can be edited. Otherwise the first import that declares it.
-export function placementOf(
-  { store, dataModelIRI, importedGraphIRIs }: DataModel,
-  term: Resource,
-): Placement {
-  if (store.countQuads(term, null, null, dataModelIRI) > 0) return { origin: "managed" };
+// is the part that can be edited. A sh:deactivated override alone doesn't make it managed (isOwn).
+// Otherwise the first import that declares it.
+export function placementOf(dataModel: DataModel, term: Resource): Placement {
+  const { store, importedGraphIRIs } = dataModel;
+  if (isOwn(dataModel, term)) return { origin: "managed" };
   const source = importedGraphIRIs.find((graph) => store.countQuads(term, null, null, graph) > 0);
   return source ? { origin: "imported", source } : {};
 }
@@ -47,7 +47,7 @@ const hasManaged = (node: TreeNode): boolean =>
 
 // The classes nested by rdfs:subClassOf, across origins, each with the shapes targeting it first.
 // Siblings with something of the data model's own in or below them go first. A shape targeting
-// several classes shows under each.
+// several classes shows under each. A class that is its own shape is one node (alsoShape).
 export function buildClassTree(
   classRows: ClassRow[],
   shapeRows: ShapeRow[],
@@ -67,12 +67,16 @@ export function buildClassTree(
   const classKeys = new Set(classRows.map((row) => termKey(row.class)));
   const shapesByClass = new Map<string, ShapeRow[]>();
   const placed = new Set<string>();
+  // A shape that is a class too targets itself (an implicit class target), sh:targetClass or not.
   for (const row of shapeRows) {
-    if (!row.class || !classKeys.has(termKey(row.class))) continue;
-    const shapes = shapesByClass.get(termKey(row.class)) ?? [];
-    if (!shapes.some((known) => known.shape.equals(row.shape))) shapes.push(row);
-    shapesByClass.set(termKey(row.class), shapes);
-    placed.add(termKey(row.shape));
+    const targets = [row.class, classKeys.has(termKey(row.shape)) ? row.shape : undefined];
+    for (const target of targets) {
+      if (!target || !classKeys.has(termKey(target))) continue;
+      const shapes = shapesByClass.get(termKey(target)) ?? [];
+      if (!shapes.some((known) => known.shape.equals(row.shape))) shapes.push(row);
+      shapesByClass.set(termKey(target), shapes);
+      placed.add(termKey(row.shape));
+    }
   }
   // Shapes without a target class, and those whose target class has no place (a blank node).
   const withoutClass = new Map<string, ShapeRow>();
@@ -82,15 +86,20 @@ export function buildClassTree(
   }
 
   const complete = (nodes: TreeNode[]): TreeNode[] => {
-    const completed = nodes.map((node) => ({
-      ...node,
-      kind: "class" as const,
-      ...place(node.term),
-      children: [
-        ...(shapesByClass.get(termKey(node.term)) ?? []).map(shapeNode),
-        ...complete(node.children),
-      ],
-    }));
+    const completed = nodes.map((node): TreeNode => {
+      const shapes = shapesByClass.get(termKey(node.term)) ?? [];
+      const self = shapes.find((row) => row.shape.equals(node.term));
+      return {
+        ...node,
+        kind: "class" as const,
+        ...place(node.term),
+        ...(self && { alsoShape: true, count: shapeNode(self).count }),
+        children: [
+          ...shapes.filter((row) => row !== self).map(shapeNode),
+          ...complete(node.children),
+        ],
+      };
+    });
     // Stable: within each group, the query's order stays.
     return [...completed.filter(hasManaged), ...completed.filter((node) => !hasManaged(node))];
   };

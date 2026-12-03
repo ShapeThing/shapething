@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { select } from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
 import { subjectPath, type Origin } from "../app/paths.ts";
@@ -38,7 +39,13 @@ export function RelatedShapes({ subject, origin }: { subject: Subject; origin: O
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const related = useCached(loadRelatedShapes(dataModel, subject, origin));
-  if (related.length === 0) return <p>No related shapes.</p>;
+  if (related.length === 0) {
+    return (
+      <p>
+        <Localized id="related-shapes-empty" />
+      </p>
+    );
+  }
 
   return (
     <ul className="st-related">

@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { Suspense } from "react";
 import { termKey } from "../data-model/rdf.ts";
 import { RelatedShapes } from "../shacl/RelatedShapes.tsx";
@@ -13,10 +14,12 @@ export function Aside() {
   return (
     <aside className="st-manager__aside">
       <section>
-        <h3>Related shapes</h3>
+        <h3>
+          <Localized id="related-shapes" />
+        </h3>
         <Suspense
           key={`${origin} ${subject.kind} ${termKey(subject.term)}`}
-          fallback="Loading related shapes…"
+          fallback={<Localized id="related-shapes-loading" />}
         >
           <RelatedShapes subject={subject} origin={origin} />
         </Suspense>

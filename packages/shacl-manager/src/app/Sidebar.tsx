@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
 import { Suspense, useDeferredValue, useEffect, useId, useState, type ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -10,39 +11,44 @@ import { filterTree, useNavigation } from "./navigation/navigation.ts";
 import { classPath, subjectPath } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 import { SidebarResizer } from "./SidebarResizer.tsx";
+import { vocabularyClass } from "./vocabulary.ts";
 import { Tree } from "./Tree.tsx";
 
 // What to show, each toggled on its own: knowledge (OWL classes) and shapes (SHACL shapes and
 // groups), from the data model itself (managed) and from its imports.
 type Toggles = { owl: boolean; shacl: boolean; managed: boolean; imported: boolean };
 type Toggle = keyof Toggles;
-type Chip = { value: Toggle; label: string; title: string };
+type Chip = { value: Toggle; label: string };
 
-// One row of chips for what something is, one for where it comes from.
+// One row of chips for what something is, one for where it comes from. Labels are message ids, a
+// chip's with its .title.
 const chipRows: { label: string; chips: Chip[] }[] = [
   {
-    label: "Show",
+    label: "sidebar-show",
     chips: [
-      { value: "owl", label: "Knowledge", title: "Classes (OWL)" },
-      { value: "shacl", label: "Shapes", title: "Shapes and property groups (SHACL)" },
+      { value: "owl", label: "sidebar-chip-knowledge" },
+      { value: "shacl", label: "sidebar-chip-shapes" },
     ],
   },
   {
-    label: "From",
+    label: "sidebar-from",
     chips: [
-      { value: "managed", label: "Managed", title: "What the data model itself declares" },
-      { value: "imported", label: "Imported", title: "What the imports declare" },
+      { value: "managed", label: "sidebar-chip-managed" },
+      { value: "imported", label: "sidebar-chip-imported" },
     ],
   },
 ];
 
-const kindOf = (node: TreeNode): "owl" | "shacl" => (node.kind === "class" ? "owl" : "shacl");
+// A class that is its own shape is both, and shows with either on.
+const kindsOf = (node: TreeNode): ("owl" | "shacl")[] =>
+  node.kind !== "class" ? ["shacl"] : node.alsoShape ? ["owl", "shacl"] : ["owl"];
 
 // A class only a shape refers to isn't the data model's own, so it goes with the imports.
 const matchesOrigin = (toggles: Toggles) => (node: TreeNode) =>
   node.origin === "managed" ? toggles.managed : toggles.imported;
 
-const matchesKind = (toggles: Toggles) => (node: TreeNode) => toggles[kindOf(node)];
+const matchesKind = (toggles: Toggles) => (node: TreeNode) =>
+  kindsOf(node).some((kind) => toggles[kind]);
 
 // A row with nothing on would show nothing at all, so it counts as all on: the tree shows that
 // straight away, the chips follow after a moment.
@@ -57,15 +63,38 @@ function filled(toggles: Toggles): Toggles {
 
 const fillDelay = 1000;
 
+const defaultToggles: Toggles = { owl: true, shacl: true, managed: true, imported: false };
+const storageKey = "st-sidebar-filters";
+
+// The toggles as last set, per browser; anything missing or unreadable takes its default.
+function loadToggles(): Toggles {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+    const next = { ...defaultToggles };
+    for (const key of Object.keys(next) as Toggle[]) {
+      const value = (stored as Partial<Record<Toggle, unknown>>)?.[key];
+      if (typeof value === "boolean") next[key] = value;
+    }
+    return filled(next);
+  } catch {
+    return defaultToggles;
+  }
+}
+
+function saveToggles(toggles: Toggles) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(toggles));
+  } catch {
+    // Not remembered then, it still works for this visit.
+  }
+}
+
 // One tree for classes and shapes, from the data model and its imports together. Where something
 // comes from is a marker on its row and a filter, not a separate tab.
 export function Sidebar() {
-  const [toggles, setToggles] = useState<Toggles>({
-    owl: true,
-    shacl: true,
-    managed: true,
-    imported: false,
-  });
+  const [toggles, setToggles] = useState(loadToggles);
+  // Stored as the tree shows them: a row left empty is all on.
+  useEffect(() => saveToggles(filled(toggles)), [toggles]);
   const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
   const empty = chipRows.some((row) => row.chips.every((chip) => !toggles[chip.value]));
   useEffect(() => {
@@ -80,18 +109,24 @@ export function Sidebar() {
     <aside className="st-manager__sidebar">
       <DataModelHeader />
       <div className="st-manager__filter">
-        <input
-          type="search"
-          className="st-manager__filter-input"
-          placeholder="Filter classes and shapes"
-          aria-label="Filter classes and shapes"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
+        <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
+          <input
+            type="search"
+            className="st-manager__filter-input"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </Localized>
         <Chips toggles={toggles} onToggle={toggle} />
       </div>
       <div className="st-manager__sidebar-content">
-        <Suspense fallback={<p>Loading the data model…</p>}>
+        <Suspense
+          fallback={
+            <p>
+              <Localized id="data-model-loading" />
+            </p>
+          }
+        >
           <Sections toggles={filled(toggles)} query={query} />
         </Suspense>
       </div>
@@ -131,19 +166,22 @@ function ChipRow({
   return (
     <>
       <span id={id} className="st-manager__filter-label">
-        {row.label}
+        <Localized id={row.label} />
       </span>
       <div className="st-manager__filter-chips" role="group" aria-labelledby={id}>
         {row.chips.map((chip) => (
-          <button
-            key={chip.value}
-            type="button"
-            title={chip.title}
-            aria-pressed={toggles[chip.value]}
-            onClick={() => onToggle(chip.value)}
-          >
-            {chip.label}
-          </button>
+          <Localized key={chip.value} id={chip.label} attrs={{ title: true }}>
+            <button
+              type="button"
+              aria-pressed={toggles[chip.value]}
+              className={
+                chip.value === "owl" || chip.value === "shacl"
+                  ? vocabularyClass(undefined, chip.value)
+                  : undefined
+              }
+              onClick={() => onToggle(chip.value)}
+            />
+          </Localized>
         ))}
       </div>
     </>
@@ -154,9 +192,15 @@ function ChipRow({
 // its own in either; it opens with what the imports say about it.
 const linkTo = (segment: string, node: TreeNode) => {
   const origin = node.origin ?? "imported";
+  // A class that is its own shape opens as the shape: its tabs are what the row counts.
+  if (node.alsoShape) return subjectPath(origin, "shape", segment);
   if (node.kind === "class") return classPath(origin, segment);
   return subjectPath(origin, node.kind ?? "shape", segment);
 };
+
+// ...and its row stays selected on the class's page as well.
+const alsoActiveAt = (segment: string, node: TreeNode) =>
+  node.alsoShape ? classPath(node.origin ?? "imported", segment) : undefined;
 
 function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
   const navigation = useNavigation();
@@ -185,17 +229,21 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
       <section>
         <header className="st-manager__section-header">
           <h3>
-            {toggles.owl && !toggles.shacl
-              ? "Classes"
-              : toggles.shacl && !toggles.owl
-                ? "Shapes"
-                : "Classes and shapes"}
+            <Localized
+              id={
+                toggles.owl && !toggles.shacl
+                  ? "sidebar-classes"
+                  : toggles.shacl && !toggles.owl
+                    ? "sidebar-shapes"
+                    : "sidebar-classes-and-shapes"
+              }
+            />
           </h3>
           <div className="st-manager__section-actions">
             {toggles.owl && (
               <CreateButton
                 {...owlMeta.class.edit}
-                label="class"
+                label="new-class"
                 kind="class"
                 type={owl("Class")}
                 path="/knowledge/managed/new"
@@ -206,7 +254,7 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
             {toggles.shacl && (
               <CreateButton
                 {...shaclMeta.shape.edit}
-                label="shape"
+                label="new-shape"
                 kind="shape"
                 type={sh("NodeShape")}
                 path="/shapes/managed/new/shape"
@@ -217,22 +265,32 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
           </div>
         </header>
         {empty && filtering ? (
-          <p>Nothing matches the filter.</p>
+          <p>
+            <Localized id="sidebar-no-match" />
+          </p>
         ) : classes.length ? (
-          <Tree nodes={classes} linkTo={linkTo} />
+          <Tree nodes={classes} linkTo={linkTo} alsoActiveAt={alsoActiveAt} />
         ) : (
-          !filtering && <p>No classes yet.</p>
+          !filtering && (
+            <p>
+              <Localized id="sidebar-no-classes" />
+            </p>
+          )
         )}
       </section>
-      <Section title="Shapes without a class" nodes={shapesWithoutClass} filtering={filtering} />
       <Section
-        title="Property groups"
+        title="sidebar-shapes-without-class"
+        nodes={shapesWithoutClass}
+        filtering={filtering}
+      />
+      <Section
+        title="sidebar-property-groups"
         nodes={groups}
         filtering={filtering}
         action={
           <CreateButton
             {...shaclMeta.shape.edit}
-            label="group"
+            label="new-group"
             kind="group"
             type={sh("PropertyGroup")}
             path="/shapes/managed/new/group"
@@ -241,7 +299,7 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
           />
         }
       />
-      <Section title="Anonymous classes" nodes={anonymousClasses} filtering={filtering} />
+      <Section title="sidebar-anonymous-classes" nodes={anonymousClasses} filtering={filtering} />
     </>
   );
 }
@@ -249,7 +307,7 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
 const hasManaged = (nodes: TreeNode[]): boolean =>
   nodes.some((node) => node.origin === "managed" || hasManaged(node.children));
 
-// A secondary section: collapsed, unless the data model has something of its own in it or a
+// A secondary section (its title a message id): collapsed, unless the data model has something of its own in it or a
 // filter is on. Without anything to show and nothing to create, it is left out.
 function Section({
   title,
@@ -271,7 +329,8 @@ function Section({
       <details key={String(open)} open={open} className="st-manager__collapsible">
         <summary className="st-manager__section-header">
           <h3>
-            {title} <span className="st-manager__section-count">{nodes.length}</span>
+            <Localized id={title} />{" "}
+            <span className="st-manager__section-count">{nodes.length}</span>
           </h3>
           {action}
         </summary>

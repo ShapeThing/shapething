@@ -198,15 +198,18 @@ export const guidedTour: Story = {
 
         const modal = await openPropertyShape(canvasElement, "Material", "Value constraints");
         for (const material of materials) {
-          // The empty textbox "Add item" appends - the modal has other empty ones above it (e.g.
-          // Description), and the list's earlier items may be re-rendered as new elements.
-          const before = new Set(modal.getAllByRole("textbox"));
-          await userEvent.click(modal.getAllByRole("button", { name: "Add item" })[0]);
-          const added = modal
-            .getAllByRole("textbox")
-            .filter((input) => !before.has(input) && !(input as HTMLInputElement).value)
-            .at(-1)!;
-          await userEvent.type(added, material);
+          // The list's empty item: there from the start, and appended by "Add item" after that.
+          // Looked up afresh each time - the list's earlier items may be re-rendered as new
+          // elements.
+          const addItem = modal.getAllByRole("button", { name: "Add item" })[0];
+          const list = addItem.closest<HTMLElement>(".st-member-shape-list")!;
+          const emptyItem = () =>
+            within(list)
+              .queryAllByRole("textbox")
+              .find((input) => !(input as HTMLInputElement).value);
+          if (!emptyItem()) await userEvent.click(addItem);
+          await waitFor(() => expect(emptyItem()).toBeDefined());
+          await userEvent.type(emptyItem()!, material);
           await userEvent.tab();
         }
         await userEvent.click(modal.getByRole("button", { name: "Update" }));

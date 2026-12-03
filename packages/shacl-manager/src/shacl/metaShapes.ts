@@ -1,4 +1,5 @@
 import { metaShapes } from "../app/MetaView.tsx";
+import prefixes from "../app/shapes/prefixes.ttl?raw";
 import shapeLayout from "./shapes/shape.edit.ttl?raw";
 import shape from "./shapes/shape.ttl?raw";
 import propertyLayout from "./shapes/property.edit.ttl?raw";
@@ -13,6 +14,6 @@ const base = "http://shapething.com/shacl-manager";
 export const shaclMeta = {
   shape: metaShapes(shape, shapeLayout, `${base}/meta#shape`),
   property: metaShapes(property, propertyLayout, `${base}/property-meta#shape`),
-  query: metaShapes(query, queryLayout, `${base}/query-meta#shape`),
-  rule: metaShapes(rule, ruleLayout, `${base}/rule-meta#shape`),
+  query: metaShapes(`${query}\n${prefixes}`, queryLayout, `${base}/query-meta#shape`),
+  rule: metaShapes(`${rule}\n${prefixes}`, ruleLayout, `${base}/rule-meta#shape`),
 };
