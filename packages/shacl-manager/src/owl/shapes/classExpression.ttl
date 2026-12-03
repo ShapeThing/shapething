@@ -1,0 +1,125 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix expr: <http://shapething.com/shacl-manager/owl-class-expression#>.
+
+# An anonymous class, e.g. [ owl:unionOf ( A B ) ] as a range or a restriction as a superclass:
+# shown in place, since a blank node has no page of its own. Loaded with the class and property
+# shapes (metaShapes.ts), whose class-valued properties point here with sh:node.
+expr:classExpression
+    a sh:NodeShape ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Union of"@en, "Vereniging van"@nl ;
+        sh:path owl:unionOf ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Intersection of"@en, "Doorsnede van"@nl ;
+        sh:path owl:intersectionOf ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Complement of"@en, "Complement van"@nl ;
+        sh:path owl:complementOf ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "One of"@en, "Een van"@nl ;
+        sh:path owl:oneOf ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:IRI ] ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "On property"@en, "Op eigenschap"@nl ;
+        sh:path owl:onProperty ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Some values from"@en, "Sommige waarden uit"@nl ;
+        sh:path owl:someValuesFrom ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "All values from"@en, "Alle waarden uit"@nl ;
+        sh:path owl:allValuesFrom ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "Has value"@en, "Heeft waarde"@nl ;
+        sh:path owl:hasValue ;
+    ] ;
+
+    sh:property [
+        sh:order 8 ;
+        sh:name "On class"@en, "Op klasse"@nl ;
+        sh:path owl:onClass ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 9 ;
+        sh:name "Cardinality"@en, "Kardinaliteit"@nl ;
+        sh:path owl:cardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 10 ;
+        sh:name "Min cardinality"@en, "Minimale kardinaliteit"@nl ;
+        sh:path owl:minCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 11 ;
+        sh:name "Max cardinality"@en, "Maximale kardinaliteit"@nl ;
+        sh:path owl:maxCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 12 ;
+        sh:name "Qualified cardinality"@en, "Gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:qualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 13 ;
+        sh:name "Min qualified cardinality"@en, "Minimale gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:minQualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 14 ;
+        sh:name "Max qualified cardinality"@en, "Maximale gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:maxQualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    .

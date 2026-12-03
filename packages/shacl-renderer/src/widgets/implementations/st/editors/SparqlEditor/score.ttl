@@ -1,0 +1,11 @@
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
+PREFIX st: <http://shapething.com/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Opt-in only, via an explicit shui:editor declaration: a SPARQL query is a plain xsd:string, with
+# nothing in the data to tell it apart from any other text (as st:SparqlViewer). No WidgetScore
+# rule at all, therefore - select()'s own explicit-shui:editor fast path makes it selectable.
+st:SparqlEditor
+    a shui:Editor ;
+    rdfs:isDefinedBy st: ;
+    rdfs:label "SPARQL query"@en, "SPARQL-query"@nl .

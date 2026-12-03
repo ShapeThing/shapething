@@ -1,4 +1,4 @@
-import type { NamedNode, Term } from "@rdfjs/types";
+import type { NamedNode, Quad_Subject, Term } from "@rdfjs/types";
 import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import {
   closestCenter,
@@ -21,8 +21,8 @@ import { getRdfListCells, rebuildRdfList } from "@/helpers/rdfList.ts";
 import { Plus } from "@/helpers/icons.tsx";
 import { rdf, sh, shui } from "@/helpers/namespaces.ts";
 import { transact } from "@/helpers/reactiveRdfStore.ts";
-import { useAutoFocusRef } from "@/outputs/render/hooks/useAutoFocusRef.ts";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
+import { useDefaultObject } from "@/outputs/render/hooks/useDefaultObject.tsx";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { useRegisterContentLanguageSwitcherWidget } from "@/outputs/render/hooks/useRegisterContentLanguageSwitcherWidget.tsx";
@@ -53,7 +53,7 @@ export default function MemberShapeList({
   labelledBy: string;
   // True when this property is the first field of a nested form (DetailsEditor) that was itself
   // just added - see NodeUIElementChildren. A genuinely new nested node has no list items yet
-  // (see `head`/`currentHead` below), so there's nothing to focus but the "Add item" button.
+  // (see `head`/`currentHead` below), so this focuses the empty placeholder item instead.
   autoFocusFirst?: boolean;
 }) {
   const { activeLanguage } = useContentLanguage();
@@ -126,11 +126,29 @@ export default function MemberShapeList({
   useEffect(() => {
     justClickedAddRef.current = false;
   });
+  // An empty list shows one empty item to fill in straight away, like an ordinary property's empty
+  // widget (see PropertyUIComponentValues' showEmptyWidget) - instead of only an "Add item" button.
+  // It is a placeholder only: nothing is written until it gets a value (see commitPlaceholder).
+  // Passing the items as existing objects makes the hook mint a fresh default once this one has
+  // become an item, so emptying the list again never brings back the term just removed.
+  const cellValues = useMemo(() => cells.map((entry) => entry.value), [cells]);
+  const defaultObject = useDefaultObject(memberElement, true, cellValues);
+  const placeholder = cells.length === 0 ? defaultObject : undefined;
+
+  // A widget that edits its value in place (DetailsEditor writing the placeholder node's own
+  // triples) never calls setTerm for a member - see DetailsEditor's own comment - so the
+  // placeholder becomes the list's first item the moment it gains a triple of its own.
+  const placeholderHasTriples = useReactiveRead(
+    propertyUIElement.dataGraph,
+    `member-shape-list-placeholder@${placeholder?.value ?? ""}`,
+    () =>
+      placeholder !== undefined &&
+      placeholder.termType !== "Literal" &&
+      propertyUIElement.dataGraph.getQuads(placeholder as Quad_Subject).length > 0,
+  );
+
   // eslint-disable-next-line react/refs -- one-shot flag, deliberately non-reactive (reset after every render)
-  const targetFocusIndex = justClickedAddRef.current ? cells.length - 1 : -1;
-  // autoFocusFirst only ever arrives for a freshly-created, still-empty list (see the doc above) -
-  // nothing in `cells` to focus yet, so the "Add item" button itself is the closest stand-in.
-  const addButtonRef = useAutoFocusRef<HTMLButtonElement>(autoFocusFirst && cells.length === 0);
+  const targetFocusIndex = justClickedAddRef.current ? cells.length - 1 : autoFocusFirst ? 0 : -1;
 
   // Every mutation rebuilds the list skeleton from scratch and swaps the property's value to the
   // fresh head - see rebuildRdfList - which is also what keeps this reactive for free: the
@@ -143,6 +161,12 @@ export default function MemberShapeList({
       else propertyUIElement.replaceObject(head, newHead);
     });
   };
+
+  useEffect(() => {
+    if (placeholder !== undefined && placeholderHasTriples) commit([placeholder]);
+    // commit is a fresh closure every render; placeholder and its triples are what decide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeholder, placeholderHasTriples]);
 
   const sensors = useSensors(
     useSensor(MouseSensor),
@@ -183,6 +207,23 @@ export default function MemberShapeList({
     />
   ));
 
+  if (placeholder !== undefined) {
+    items.push(
+      <MemberShapeListItem
+        key={`placeholder-${placeholder.value}`}
+        id={`placeholder-${placeholder.value}`}
+        memberElement={memberElement}
+        value={placeholder}
+        labelledBy={labelledBy}
+        canRemove={false}
+        onChange={(newValue) => commit([newValue])}
+        onRemove={() => {}}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- only a just-added nested form's first field
+        autoFocus={autoFocusFirst}
+      />,
+    );
+  }
+
   return (
     <div className="st-member-shape-list">
       {tableColumns && (
@@ -190,7 +231,10 @@ export default function MemberShapeList({
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext
-          items={cells.map((entry) => entry.cell.value)}
+          items={[
+            ...cells.map((entry) => entry.cell.value),
+            ...(placeholder ? [`placeholder-${placeholder.value}`] : []),
+          ]}
           strategy={verticalListSortingStrategy}
         >
           <ul className="st-member-shape-list__items">
@@ -206,10 +250,10 @@ export default function MemberShapeList({
       </DndContext>
       <Localized id="member-shape-list-add-item" attrs={{ "aria-label": true }}>
         <button
-          ref={addButtonRef}
           type="button"
           className="st-button st-member-shape-list__add"
-          disabled={!canAdd}
+          // Nothing to add after an item that has no value yet.
+          disabled={!canAdd || placeholder !== undefined}
           aria-label="Add item"
           onClick={addItem}
         >

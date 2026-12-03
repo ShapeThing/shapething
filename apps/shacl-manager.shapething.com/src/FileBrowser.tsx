@@ -1,3 +1,4 @@
+import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import type { CSSProperties } from "react";
 import { fileLabel, type DataModelFile, type Folder } from "./folder.ts";
@@ -47,13 +48,19 @@ export function FileBrowser({ folder, models, onOpen }: FileBrowserProps) {
   const root = buildTree(models, folder);
 
   return (
-    <div className="file-browser" role="tree" aria-label={`Data models in ${folder.name}`}>
-      <div className="file-browser__head" aria-hidden="true">
-        <span>Name</span>
-        <span>Data model</span>
+    <Localized id="file-browser" vars={{ folder: folder.name }} attrs={{ "aria-label": true }}>
+      <div className="file-browser" role="tree">
+        <div className="file-browser__head" aria-hidden="true">
+          <span>
+            <Localized id="file-browser-name" />
+          </span>
+          <span>
+            <Localized id="file-browser-model" />
+          </span>
+        </div>
+        <DirectoryContents directory={root} depth={0} onOpen={onOpen} />
       </div>
-      <DirectoryContents directory={root} depth={0} onOpen={onOpen} />
-    </div>
+    </Localized>
   );
 }
 
@@ -77,7 +84,7 @@ function DirectoryContents({ directory, depth, onOpen }: DirectoryContentsProps)
               {child.name}
             </span>
             <span className="file-browser__meta">
-              {count(child)} {count(child) === 1 ? "file" : "files"}
+              <Localized id="file-browser-count" vars={{ count: count(child) }} />
             </span>
           </summary>
           <div role="group">

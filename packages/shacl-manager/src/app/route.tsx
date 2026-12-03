@@ -1,16 +1,18 @@
+import { Localized } from "@fluent/react";
 import { type ComponentType, Suspense } from "react";
 import { NavLink, useParams, type RouteObject } from "react-router";
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
+import { PerspectiveTabs } from "./PerspectiveTabs.tsx";
 import { SubjectHeading, type HeadingActions } from "./SubjectHeading.tsx";
 import { useTermParam } from "./useTermParam.ts";
 
-// A sub-route's tab: its label, a number next to it (a component that may suspend while it loads),
+// A sub-route's tab: its label (a message id), a number next to it (a component that may suspend while it loads),
 // or no tab at all (an edit or create form's route).
 export type TabHandle = { label?: string; Count?: ComponentType; hidden?: boolean };
 
 type Tab = { path: string; label: string; Count?: ComponentType };
 
-// A layout route: its title, tabs for its static sub-routes, and the active one below. A path
+// A layout route: its title (a message id), tabs for its static sub-routes, and the active one below. A path
 // ending in a parameter (class/:class) shows its value next to the title.
 // `actions`: what the subject's header offers, see HeadingActions.
 export function route(
@@ -38,12 +40,19 @@ function Section({ title, param, tabs, actions }: SectionProps) {
 
   return (
     <section className="st-section">
-      {param ? <SubjectHeader param={param} title={title} actions={actions} /> : <h2>{title}</h2>}
+      {param ? (
+        <SubjectHeader param={param} title={title} actions={actions} />
+      ) : (
+        <h2>
+          <Localized id={title} />
+        </h2>
+      )}
+      {param && <PerspectiveTabs param={param} />}
       {tabs.length > 0 && (
         <nav className="st-section__tabs">
           {tabs.map(({ path, label, Count }) => (
             <NavLink key={path} to={path}>
-              {label}
+              <Localized id={label} />
               {Count && (
                 <Suspense key={value} fallback={null}>
                   {" "}
@@ -72,6 +81,12 @@ function SubjectHeader({
   actions: HeadingActions;
 }) {
   const term = useTermParam(param);
-  if (!term) return <h2>{title}</h2>;
+  if (!term) {
+    return (
+      <h2>
+        <Localized id={title} />
+      </h2>
+    );
+  }
   return <SubjectHeading term={term} fallbacks={{ type: title }} actions={actions} />;
 }

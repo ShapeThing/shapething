@@ -10,19 +10,19 @@ import { owlMeta } from "./metaShapes.ts";
 const classRoute = (): RouteObject =>
   route(
     ":class",
-    "Class",
+    "kind-class",
     [
       { index: true, element: <Navigate to="meta" replace /> },
       {
         path: "meta",
         element: <MetaPage param="class" shapes={owlMeta.class} />,
-        handle: { label: "Meta" },
+        handle: { label: "tab-meta" },
         children: [editRoute],
       },
       {
         path: "properties",
         element: <ClassProperties />,
-        handle: { label: "Properties", Count: ClassPropertiesCount },
+        handle: { label: "tab-properties", Count: ClassPropertiesCount },
         children: [
           {
             path: ":property",
@@ -41,7 +41,9 @@ const classRoute = (): RouteObject =>
       },
     ],
     // The class's Edit button is in the section's heading; its dialog's route is below the Meta tab.
-    { actions: { edit: { shapes: owlMeta.class.edit, at: "meta" }, delete: true, preview: true } },
+    {
+      actions: { edit: { shapes: owlMeta.class.edit, at: "meta" }, delete: true, preview: "class" },
+    },
   );
 
 export const owlRoutes: RouteObject = {
@@ -49,12 +51,12 @@ export const owlRoutes: RouteObject = {
   element: <KeepAliveOutlet />,
   children: [
     { index: true, element: <Navigate to="managed" replace /> },
-    route("managed", "Managed", [
+    route("managed", "origin-managed", [
       { index: true, element: <OriginIntro perspective="knowledge" origin="managed" /> },
       classRoute(),
       newRoute(),
     ]),
-    route("imported", "Imported", [
+    route("imported", "origin-imported", [
       { index: true, element: <OriginIntro perspective="knowledge" origin="imported" /> },
       classRoute(),
     ]),

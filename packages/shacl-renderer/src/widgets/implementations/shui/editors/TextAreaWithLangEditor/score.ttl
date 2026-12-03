@@ -28,6 +28,13 @@ shui:textAreaWithLangEditorScore5
     shui:shapesGraphShape shui:hasDatatypeLangStringConstraint ;
 .
 
+shui:textAreaWithLangEditorScore5DirLang
+    a shui:WidgetScore ;
+    shui:editor shui:TextAreaWithLangEditor ;
+    shui:score 5 ;
+    shui:shapesGraphShape shui:hasDatatypeDirLangStringConstraint ;
+.
+
 shui:textAreaWithLangEditorScore0
     a shui:WidgetScore ;
     shui:editor shui:TextAreaWithLangEditor ;

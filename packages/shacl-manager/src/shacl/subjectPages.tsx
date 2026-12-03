@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { Localized, useLocalization } from "@fluent/react";
+import { Suspense, useDeferredValue, useState } from "react";
 import { NavLink } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
@@ -25,10 +26,13 @@ export function SubjectList({ tab }: { tab: ListTab }) {
   const subject = useSubject();
   const origin = useOrigin();
   const { create } = tab;
+  const [text, setText] = useState("");
+  const query = useDeferredValue(text.trim().toLowerCase());
 
   return (
     <ListDetail
       title={tab.label}
+      filter={{ value: text, onChange: setText, placeholder: tab.filter }}
       empty={
         subject && (
           <Suspense>
@@ -52,37 +56,61 @@ export function SubjectList({ tab }: { tab: ListTab }) {
       }
     >
       {subject && (
-        <Suspense fallback="Loading…">
-          <Items tab={tab} subject={subject} origin={origin} />
+        <Suspense fallback={<Localized id="loading" />}>
+          <Items tab={tab} subject={subject} origin={origin} query={query} />
         </Suspense>
       )}
     </ListDetail>
   );
 }
 
-function Items({ tab, subject, origin }: { tab: ListTab; subject: Subject; origin: Origin }) {
+// `query`: lowercased text an item's label or IRI must contain; empty shows all.
+function Items({
+  tab,
+  subject,
+  origin,
+  query,
+}: {
+  tab: ListTab;
+  subject: Subject;
+  origin: Origin;
+  query: string;
+}) {
   const dataModel = useDataModel();
   const items = useCached(listItems(dataModel, tab, subject, origin));
   const itemLabel = useItemLabel(tab);
   if (items.length === 0) return null;
+  const shown = query
+    ? items.filter(
+        (item) =>
+          itemLabel(item).toLowerCase().includes(query) || item.value.toLowerCase().includes(query),
+      )
+    : items;
 
   return (
-    <ul>
+    <>
       <SelectFirst to={termToSegment(items[0], dataModel)} />
-      {items.map((item) => {
-        return (
-          <li key={termKey(item)}>
-            <NavLink
-              to={`./${termToSegment(item, dataModel)}`}
-              title={termTitle(item, dataModel)}
-              className={deactivatedClass(dataModel, item)}
-            >
-              {itemLabel(item)}
-            </NavLink>
-          </li>
-        );
-      })}
-    </ul>
+      {shown.length === 0 && (
+        <p>
+          <Localized id={tab.noMatch} vars={{ query }} />
+        </p>
+      )}
+      <ul>
+        {shown.map((item) => {
+          return (
+            <li key={termKey(item)}>
+              <NavLink
+                to={`./${termToSegment(item, dataModel)}`}
+                title={termTitle(item, dataModel)}
+                className={deactivatedClass(dataModel, item)}
+              >
+                {itemLabel(item)}
+              </NavLink>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -98,14 +126,19 @@ function EmptyMessage({
 }) {
   const dataModel = useDataModel();
   const items = useCached(listItems(dataModel, tab, subject, origin));
-  return items.length === 0 ? <p>{tab.empty}</p> : null;
+  return items.length === 0 ? (
+    <p>
+      <Localized id={tab.empty} />
+    </p>
+  ) : null;
 }
 
 export function useItemLabel(tab: ListTab | undefined): (term: Resource) => string {
   const { store } = useDataModel();
   const termLabel = useTermLabel();
   const bestByLanguage = useBestByLanguage();
-  return (term) => termLabel(term, tab?.fallbackLabel?.(term, store, bestByLanguage));
+  const { l10n } = useLocalization();
+  return (term) => termLabel(term, tab?.fallbackLabel?.(term, store, bestByLanguage, l10n));
 }
 
 function ListCount({ tab }: { tab: ListTab }) {

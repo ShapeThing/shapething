@@ -22,7 +22,7 @@ const subjectEdit = { edit: { shapes: shaclMeta.shape.edit, at: "meta" } };
 const metaRoute: RouteObject = {
   path: "meta",
   element: <SubjectMeta />,
-  handle: { label: "Meta" },
+  handle: { label: "tab-meta" },
   children: [editRoute],
 };
 
@@ -65,14 +65,19 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
       listRoute("rules", listTabs.rules, RulesCount),
     ],
     // A class page gathers what several shapes say: nothing of its own to edit or delete.
-    { actions: kind === "shape" ? { ...subjectEdit, delete: true, deactivate: true } : {} },
+    {
+      actions:
+        kind === "shape"
+          ? { ...subjectEdit, delete: true, deactivate: true, preview: "shape" }
+          : {},
+    },
   );
 
 // A property group gathers property shapes from any shape, so it is a subject of its own.
 const groupRoute = (): RouteObject =>
   route(
     "group/:group",
-    "Property group",
+    "kind-group",
     [{ index: true, element: <Navigate to="meta" replace /> }, metaRoute, propertiesRoute],
     { actions: { ...subjectEdit, delete: true } },
   );
@@ -80,8 +85,8 @@ const groupRoute = (): RouteObject =>
 const originRoute = (origin: "managed" | "imported", title: string) =>
   route(origin, title, [
     { index: true, element: <OriginIntro perspective="shapes" origin={origin} /> },
-    subjectRoute("class", "Class"),
-    subjectRoute("shape", "Shape"),
+    subjectRoute("class", "kind-class"),
+    subjectRoute("shape", "kind-shape"),
     groupRoute(),
     ...(origin === "managed" ? [newRoute("new/shape"), newRoute("new/group")] : []),
   ]);
@@ -91,7 +96,7 @@ export const shaclRoutes: RouteObject = {
   element: <KeepAliveOutlet />,
   children: [
     { index: true, element: <Navigate to="managed" replace /> },
-    originRoute("managed", "Managed"),
-    originRoute("imported", "Imported"),
+    originRoute("managed", "origin-managed"),
+    originRoute("imported", "origin-imported"),
   ],
 };

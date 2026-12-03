@@ -1,5 +1,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
@@ -11,8 +13,15 @@ meta:shape
     a sh:NodeShape ;
     st:missingPropertiesGroup meta:other ;
 
-    # The other tabs show these: properties, queries and rules. They are not generated here.
-    sh:ignoredProperties ( sh:property sh:sparql sh:rule ) ;
+    # The other tabs show these: properties, queries and rules. They are not generated here. Nor is
+    # what only a class's own page shows (owl/shapes/class.ttl): a class that is a node shape too
+    # has its labels, deprecation and class axioms there, under Knowledge.
+    sh:ignoredProperties (
+        sh:property sh:sparql sh:rule
+        skos:prefLabel skos:definition owl:deprecated
+        owl:equivalentClass owl:disjointWith owl:unionOf owl:intersectionOf owl:complementOf
+        owl:oneOf owl:disjointUnionOf owl:hasKey
+    ) ;
 
     # General
 
@@ -59,19 +68,19 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 5 ;
+        sh:order 0 ;
         sh:name "Severity"@en, "Ernst"@nl ;
         sh:path sh:severity ;
-        sh:group meta:general ;
+        sh:group meta:report ;
         sh:nodeKind sh:IRI ;
         sh:maxCount 1 ;
     ] ;
 
     sh:property [
-        sh:order 6 ;
+        sh:order 1 ;
         sh:name "Message"@en, "Melding"@nl ;
         sh:path sh:message ;
-        sh:group meta:general ;
+        sh:group meta:report ;
         sh:datatype ( xsd:string rdf:langString ) ;
     ] ;
 
@@ -115,10 +124,12 @@ meta:shape
         sh:group meta:targets ;
     ] ;
 
-    # Node constraints
+    # Node constraints. sh:datatype, sh:in and sh:class have no field here: a node shape's focus
+    # nodes are resources, rarely restricted to a datatype or a fixed list, and sh:targetClass
+    # already says their class. Where a shape has one anyway, it shows under meta:other.
 
     sh:property [
-        sh:order 0 ;
+        sh:order 1 ;
         sh:name "Closed"@en, "Gesloten"@nl ;
         sh:path sh:closed ;
         sh:group meta:constraints ;
@@ -127,7 +138,7 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 1 ;
+        sh:order 2 ;
         sh:name "Ignored properties"@en, "Genegeerde eigenschappen"@nl ;
         sh:path sh:ignoredProperties ;
         sh:group meta:constraints ;
@@ -136,7 +147,7 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 2 ;
+        sh:order 3 ;
         sh:name "Node"@en, "Knoop"@nl ;
         sh:path sh:node ;
         sh:group meta:constraints ;
@@ -144,7 +155,7 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 3 ;
+        sh:order 4 ;
         sh:name "And"@en, "En"@nl ;
         sh:path sh:and ;
         sh:group meta:constraints ;
@@ -152,7 +163,7 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 4 ;
+        sh:order 5 ;
         sh:name "Or"@en, "Of"@nl ;
         sh:path sh:or ;
         sh:group meta:constraints ;
@@ -160,7 +171,7 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 5 ;
+        sh:order 6 ;
         sh:name "Exactly one of"@en, "Precies één van"@nl ;
         sh:path sh:xone ;
         sh:group meta:constraints ;
@@ -168,27 +179,11 @@ meta:shape
     ] ;
 
     sh:property [
-        sh:order 6 ;
+        sh:order 7 ;
         sh:name "Not"@en, "Niet"@nl ;
         sh:path sh:not ;
         sh:group meta:constraints ;
         sh:nodeKind sh:BlankNodeOrIRI ;
-    ] ;
-
-    sh:property [
-        sh:order 7 ;
-        sh:name "Class"@en, "Klasse"@nl ;
-        sh:path sh:class ;
-        sh:group meta:constraints ;
-        sh:nodeKind sh:IRI ;
-    ] ;
-
-    sh:property [
-        sh:order 8 ;
-        sh:name "Datatype"@en, "Datatype"@nl ;
-        sh:path sh:datatype ;
-        sh:group meta:constraints ;
-        sh:nodeKind sh:IRI ;
     ] ;
 
     sh:property [
@@ -197,14 +192,6 @@ meta:shape
         sh:path sh:nodeKind ;
         sh:group meta:constraints ;
         sh:nodeKind sh:IRI ;
-    ] ;
-
-    sh:property [
-        sh:order 10 ;
-        sh:name "Allowed values"@en, "Toegestane waarden"@nl ;
-        sh:path sh:in ;
-        sh:group meta:constraints ;
-        sh:maxCount 1 ;
     ] ;
 
     .
@@ -224,7 +211,13 @@ meta:constraints
     sh:name "Constraints"@en, "Beperkingen"@nl ;
     sh:order 2 .
 
+# How a violation of this shape is reported.
+meta:report
+    a sh:PropertyGroup ;
+    sh:name "Validation results"@en, "Validatieresultaten"@nl ;
+    sh:order 3 .
+
 meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
-    sh:order 3 .
+    sh:order 4 .

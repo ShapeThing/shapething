@@ -1,0 +1,22 @@
+# Widget scoring rules the manager adds to the renderer's own, for its pages only (see widgets.ts).
+# Prefixes: the renderer declares every well-known one in front of this turtle.
+PREFIX meta: <http://shapething.com/shacl-manager/scoring#>
+
+# A blank node has no page of its own to link to, so when its property names the node shape
+# describing it (sh:node), its fields show in place: an anonymous class as a domain or range, say.
+# Beats BlankNodeViewer's label (score 1), which for a blank node without one is its generated id.
+meta:detailsViewerBlankNodeWithNodeShape
+    a shui:WidgetScore ;
+    shui:viewer shui:DetailsViewer ;
+    shui:score 2 ;
+    shui:dataGraphShape shui:isBlankNode ;
+    shui:shapesGraphShape meta:hasNodeConstraint ;
+.
+
+meta:hasNodeConstraint
+    a sh:NodeShape ;
+    sh:property [
+        sh:path sh:node ;
+        sh:minCount 1 ;
+    ] ;
+.
