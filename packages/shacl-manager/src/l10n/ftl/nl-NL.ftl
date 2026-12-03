@@ -75,6 +75,10 @@ sidebar-chip-managed = Beheerd
     .title = Wat het datamodel zelf declareert
 sidebar-chip-imported = Geïmporteerd
     .title = Wat de imports declareren
+sidebar-prefix = Prefix
+sidebar-chip-empty-prefix = Standaard
+sidebar-chip-other-prefix = Overig
+    .title = IRI's buiten de namespaces van de prefixen
 sidebar-classes = Klassen
 sidebar-shapes = Shapes
 sidebar-classes-and-shapes = Klassen en shapes
@@ -236,19 +240,3 @@ problem-class-undeclared = { $term } is geen klasse in het datamodel of zijn imp
 problem-path-undeclared = { $term } is geen eigenschap in het datamodel of zijn imports.
 problem-group-unused = Er zit geen property shape in deze groep.
 problem-shape-unused = Deze shape heeft geen target, en geen andere shape verwijst ernaar.
-
-## Validating data
-
-validate-open-page =
-    .aria-label = Data valideren
-    .title = Data valideren
-validate-title = Data valideren
-validate-intro = Controleer data tegen de shapes van dit datamodel en zijn imports. Elke shape kiest met zijn eigen targets, zoals sh:targetClass, op welke nodes hij van toepassing is. Het rapport werkt bij terwijl je het datamodel aanpast.
-validate-data = Data, als Turtle
-validate-placeholder =
-    .placeholder = @prefix ex: <https://example.org/> .
-validate-open = Bestand openen…
-validate-run = Valideren
-validate-conforms = De data voldoet aan de shapes.
-validate-parse-error = De data kon niet gelezen worden: { $error }
-validate-error = De data kon niet gevalideerd worden: { $error }

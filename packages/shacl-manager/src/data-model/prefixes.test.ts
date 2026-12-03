@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { compactIri, iriToSegment, segmentToIri } from "./prefixes.ts";
+import { compactIri, iriToSegment, namespaceAlias, segmentToIri } from "./prefixes.ts";
 
 const prefixes = {
   "": "https://data.norg.nl/def/begrippenkader#",
@@ -36,4 +36,11 @@ test("segments round-trip, prefixed or not", () => {
 
 test("an unknown prefix is taken as written", () => {
   expect(segmentToIri("nope:X", prefixes).value).toBe("nope:X");
+});
+
+test("finds the namespace an IRI is in, also past a slash", () => {
+  expect(namespaceAlias("https://example.org/shapes/deep/X", prefixes)).toBe("deep");
+  expect(namespaceAlias("https://example.org/shapes/a/b", prefixes)).toBe("shapes");
+  expect(namespaceAlias("https://data.norg.nl/def/begrippenkader#X", prefixes)).toBe("");
+  expect(namespaceAlias("https://unknown.org/X", prefixes)).toBeUndefined();
 });
