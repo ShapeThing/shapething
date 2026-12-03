@@ -1086,9 +1086,6 @@ importers:
       react-router:
         specifier: ^8.5.1
         version: 8.5.1(patch_hash=56da0dd444a906009daadb63ba631c57385240029cbfe3a2f955ec568f991464)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      shacl-engine:
-        specifier: github:rdf-ext/shacl-engine#1d111fc772a71ec2118eed2974709c2b04f47510
-        version: https://codeload.github.com/rdf-ext/shacl-engine/tar.gz/1d111fc772a71ec2118eed2974709c2b04f47510(patch_hash=64444a7b1c07e14483245ce758a2fc1870104a9f7d93c7ebee1a6df183d301c5)
     devDependencies:
       '@shapething/typed-sparql':
         specifier: workspace:*
