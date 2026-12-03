@@ -25,6 +25,9 @@ export type TreeNode = {
   source?: NamedNode;
   // Shown only because something below it matches the sidebar's filter.
   context?: boolean;
+  // Shown, but without a page to open: a class holding shapes in a data model that isn't an
+  // owl:Ontology.
+  inert?: boolean;
 };
 
 // A sidebar's two sections: the nested hierarchy and everything outside it.

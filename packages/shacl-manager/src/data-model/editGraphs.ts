@@ -166,3 +166,30 @@ export function deleteNode(dataModel: DataModel, term: Resource): DataModel {
   }
   return commitEdit(dataModel, kept);
 }
+
+// Whether an import says anything about `term`: renaming it in the data model would split it in two.
+export const isImported = ({ store, importedGraphIRIs }: DataModel, term: Resource): boolean =>
+  importedGraphIRIs.some((graph) => store.countQuads(term, null, null, graph) > 0);
+
+// How many triples in the imports point to `term`; renaming leaves them pointing to the old IRI.
+export const importedReferences = ({ store, dataModelIRI }: DataModel, term: Resource): number =>
+  store.getQuads(null, null, term).filter((quad) => !quad.graph.equals(dataModelIRI)).length;
+
+// Whether anything in the data model or its imports uses `term`, as subject, predicate or object.
+export const isUsed = ({ store }: DataModel, term: NamedNode): boolean =>
+  store.countQuads(term, null, null, null) > 0 ||
+  store.countQuads(null, term, null, null) > 0 ||
+  store.countQuads(null, null, term, null) > 0;
+
+// The data model with `from` renamed to `to` everywhere in its own graph. The imports are left as
+// they are.
+export function renameNode(dataModel: DataModel, from: NamedNode, to: NamedNode): DataModel {
+  const swap = <T extends Term>(term: T): T => (term.equals(from) ? (to as unknown as T) : term);
+  const renamed = RdfStore.createDefault();
+  for (const quad of ownQuads(dataModel)) {
+    renamed.addQuad(
+      factory.quad(swap(quad.subject), swap(quad.predicate), swap(quad.object), quad.graph),
+    );
+  }
+  return commitEdit(dataModel, renamed);
+}

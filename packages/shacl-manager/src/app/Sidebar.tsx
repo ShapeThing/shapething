@@ -2,6 +2,7 @@ import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
 import { Suspense, useDeferredValue, useEffect, useId, useState, type ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.ts";
 import type { TreeNode } from "../data-model/tree.ts";
 import { owlMeta } from "../owl/metaShapes.ts";
 import { shaclMeta } from "../shacl/metaShapes.ts";
@@ -61,6 +62,18 @@ function filled(toggles: Toggles): Toggles {
   return next;
 }
 
+// What the data model is not stays off, whatever was last chosen; with nothing it is left on, all
+// of what it is.
+function available(toggles: Toggles, vocabularies: Vocabularies): Toggles {
+  const next = {
+    ...toggles,
+    owl: toggles.owl && vocabularies.owl,
+    shacl: toggles.shacl && vocabularies.shacl,
+  };
+  if (!next.owl && !next.shacl) Object.assign(next, vocabularies);
+  return next;
+}
+
 const fillDelay = 1000;
 
 const defaultToggles: Toggles = { owl: true, shacl: true, managed: true, imported: false };
@@ -92,6 +105,7 @@ function saveToggles(toggles: Toggles) {
 // One tree for classes and shapes, from the data model and its imports together. Where something
 // comes from is a marker on its row and a filter, not a separate tab.
 export function Sidebar() {
+  const vocabularies = useVocabularies();
   const [toggles, setToggles] = useState(loadToggles);
   // Stored as the tree shows them: a row left empty is all on.
   useEffect(() => saveToggles(filled(toggles)), [toggles]);
@@ -117,7 +131,7 @@ export function Sidebar() {
             onChange={(event) => setText(event.target.value)}
           />
         </Localized>
-        <Chips toggles={toggles} onToggle={toggle} />
+        <Chips toggles={toggles} onToggle={toggle} vocabularies={vocabularies} />
       </div>
       <div className="st-manager__sidebar-content">
         <Suspense
@@ -127,7 +141,11 @@ export function Sidebar() {
             </p>
           }
         >
-          <Sections toggles={filled(toggles)} query={query} />
+          <Sections
+            toggles={available(filled(toggles), vocabularies)}
+            vocabularies={vocabularies}
+            query={query}
+          />
         </Suspense>
       </div>
       <SidebarResizer />
@@ -135,11 +153,21 @@ export function Sidebar() {
   );
 }
 
-function Chips({ toggles, onToggle }: { toggles: Toggles; onToggle: (key: Toggle) => void }) {
+// Only a choice between what the data model is: one kind alone needs no chips.
+function Chips({
+  toggles,
+  onToggle,
+  vocabularies,
+}: {
+  toggles: Toggles;
+  onToggle: (key: Toggle) => void;
+  vocabularies: Vocabularies;
+}) {
   const id = useId();
+  const rows = vocabularies.owl && vocabularies.shacl ? chipRows : chipRows.slice(1);
   return (
     <div className="st-manager__filter-rows">
-      {chipRows.map((row) => (
+      {rows.map((row) => (
         <ChipRow
           key={row.label}
           id={`${id}-${row.label}`}
@@ -189,7 +217,7 @@ function ChipRow({
 }
 
 // The node's page, in the origin it is declared in. A class only a shape refers to has no page of
-// its own in either; it opens with what the imports say about it.
+// its own in either; it opens with what the imports say about it. (An inert node isn't linked.)
 const linkTo = (segment: string, node: TreeNode) => {
   const origin = node.origin ?? "imported";
   // A class that is its own shape opens as the shape: its tabs are what the row counts.
@@ -202,7 +230,15 @@ const linkTo = (segment: string, node: TreeNode) => {
 const alsoActiveAt = (segment: string, node: TreeNode) =>
   node.alsoShape ? classPath(node.origin ?? "imported", segment) : undefined;
 
-function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
+function Sections({
+  toggles,
+  vocabularies,
+  query,
+}: {
+  toggles: Toggles;
+  vocabularies: Vocabularies;
+  query: string;
+}) {
   const navigation = useNavigation();
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
@@ -213,7 +249,13 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
     (!query ||
       termLabel(node.term).toLowerCase().includes(query) ||
       termTitle(node.term, dataModel).toLowerCase().includes(query));
-  const filtering = Object.values(toggles).some((on) => !on) || !!query;
+  // Leaving out what the data model is not isn't a filter the user set.
+  const filtering =
+    !toggles.managed ||
+    !toggles.imported ||
+    toggles.owl !== vocabularies.owl ||
+    toggles.shacl !== vocabularies.shacl ||
+    !!query;
   const filter = (nodes: TreeNode[]) => (filtering ? filterTree(nodes, matches) : nodes);
 
   const classes = filter(navigation.classes);
@@ -283,22 +325,24 @@ function Sections({ toggles, query }: { toggles: Toggles; query: string }) {
         nodes={shapesWithoutClass}
         filtering={filtering}
       />
-      <Section
-        title="sidebar-property-groups"
-        nodes={groups}
-        filtering={filtering}
-        action={
-          <CreateButton
-            {...shaclMeta.shape.edit}
-            label="new-group"
-            kind="group"
-            type={sh("PropertyGroup")}
-            path="/shapes/managed/new/group"
-            back="/shapes/managed"
-            to={(segment) => subjectPath("managed", "group", segment)}
-          />
-        }
-      />
+      {vocabularies.shacl && (
+        <Section
+          title="sidebar-property-groups"
+          nodes={groups}
+          filtering={filtering}
+          action={
+            <CreateButton
+              {...shaclMeta.shape.edit}
+              label="new-group"
+              kind="group"
+              type={sh("PropertyGroup")}
+              path="/shapes/managed/new/group"
+              back="/shapes/managed"
+              to={(segment) => subjectPath("managed", "group", segment)}
+            />
+          }
+        />
+      )}
       <Section title="sidebar-anonymous-classes" nodes={anonymousClasses} filtering={filtering} />
     </>
   );

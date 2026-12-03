@@ -19,6 +19,9 @@
     ] ;
     .
 
+# A suggested value named in the shape: its row shows the name, with the IRI below it.
+ex:mit rdfs:label "MIT License"@en .
+
 <#data>
     a schema:Person ;
     schema:givenName "Hendrik" ;

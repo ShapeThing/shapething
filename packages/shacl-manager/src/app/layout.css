@@ -157,6 +157,14 @@
     background-color 0.15s;
 }
 
+/* The same as a link, as a <button>: none of the browser's own button look. */
+button.st-manager__icon-button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
 .st-manager__icon-button svg {
   fill: none;
   stroke: currentColor;
@@ -420,7 +428,8 @@ a.active > .st-manager__tab-count {
   padding-inline-start: 1.25rem;
 }
 
-:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button) {
+:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button),
+.st-tree__inert {
   display: flex;
   align-items: baseline;
   gap: 0.75ch;
@@ -449,6 +458,18 @@ a.active > .st-manager__tab-count {
   background-color: var(--st-primary-color-lighter);
   color: var(--st-primary-color);
   font-weight: 600;
+}
+
+/* Expand all and Collapse all, above a tree with branches. */
+.st-tree__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-1);
+}
+
+.st-tree__actions .st-manager__icon-button {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .st-tree__count {
@@ -489,13 +510,13 @@ a.active > .st-manager__tab-count {
 }
 
 /* Only a flat top level goes without the gutter. */
-.st-tree:has(> li > details) > li > a:not(.st-button),
-.st-tree .st-tree > li > a:not(.st-button) {
+.st-tree:has(> li > details) > li > :is(a:not(.st-button), .st-tree__inert),
+.st-tree .st-tree > li > :is(a:not(.st-button), .st-tree__inert) {
   margin-inline-start: 1.25rem;
 }
 
-/* The sidebar mixes classes, shapes and groups: a small mark says which. A class is a circle, a
-   shape a square, a group a square with a line through it. */
+/* The sidebar mixes classes, shapes and groups: a small mark says which. A class is a filled
+   circle, a shape a filled square, a group an open square with a line through it. */
 .st-tree__icon {
   flex: none;
   align-self: center;
@@ -510,11 +531,13 @@ a.active > .st-manager__tab-count {
 .st-tree__icon--class {
   border-radius: 50%;
   color: var(--st-color-owl);
+  background-color: currentColor;
 }
 
 .st-tree__icon--shape {
   border-radius: 1px;
   color: var(--st-color-shacl);
+  background-color: currentColor;
 }
 
 .st-tree__icon--group {
@@ -528,12 +551,12 @@ a.active > .st-manager__tab-count {
 }
 
 /* Imported (and only referenced) rows step back; the data model's own read as normal text. */
-:is(.st-tree) a.st-tree__item--imported:not(.active) {
+:is(.st-tree) :is(a, .st-tree__inert).st-tree__item--imported:not(.active) {
   color: var(--st-manager-text-muted);
 }
 
 /* Shown only as the way to a match. */
-:is(.st-tree) a.st-tree__item--context:not(.active) {
+:is(.st-tree) :is(a, .st-tree__inert).st-tree__item--context:not(.active) {
   opacity: 0.6;
 }
 
@@ -966,6 +989,13 @@ a.st-button {
   margin-top: 0;
 }
 
+/* Only the outermost labelled group's title sticks: one inside it would stick at the same top and
+   cover it. A group without a title of its own in between, such as a vertical tab's panel, doesn't
+   count as labelled. */
+.st-property-group:has(> .st-property-group__legend) .st-property-group .st-property-group__legend {
+  position: static;
+}
+
 .st-member-shape-list__item .st-property-group__legend {
   display: none;
 }
@@ -1043,7 +1073,7 @@ a.st-button {
 
 /* Edit, Delete, Disable and Enable: one size and font, whether a <button> or a link, so they
    line up and Disable/Enable don't jump. */
-:is(.st-heading__actions, .st-confirm__actions) > .st-button {
+:is(.st-heading__actions, .st-confirm__actions, .st-validate__actions) > .st-button {
   min-inline-size: 5.5rem;
   justify-content: center;
   padding: var(--size-1) var(--size-3);
@@ -1159,4 +1189,172 @@ a.st-button {
   > .st-form-element__header {
     display: none;
   }
+}
+
+/* The Turtle view: as tall as its code, up to the large modal's height; each graph's part under
+   its name, the code scrolling on its own. */
+.st-manager-root .st-modal--large.st-turtle {
+  width: min(90vw, 60rem);
+  height: auto;
+}
+
+.st-turtle .st-modal__content {
+  overflow-y: hidden;
+}
+
+.st-turtle__sections {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.st-turtle__graph {
+  margin: var(--size-3) 0 var(--size-1);
+  font-size: var(--st-font-size-small);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--st-manager-text-muted);
+}
+
+.st-turtle__code {
+  margin: 0;
+  padding: var(--size-3) var(--size-4);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: var(--gray-0, #f8f9fa);
+  font-size: var(--st-font-size-small);
+  line-height: 1.6;
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* The new IRI in the rename dialog, and what it reads as below it. */
+.st-rename__input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-mono, monospace);
+}
+
+.st-confirm p.st-rename__help,
+.st-confirm p.st-rename__error {
+  margin-block-start: var(--size-1);
+  font-size: var(--st-font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.st-confirm p.st-rename__help {
+  color: var(--st-manager-text-muted);
+}
+
+.st-confirm p.st-rename__error {
+  color: var(--st-severity-error);
+}
+
+/* A node with problems (see ProblemShield): a shield after its name, what is wrong as its tooltip. */
+.st-problem {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  margin-inline-start: var(--size-1);
+  color: var(--st-severity-warning);
+  cursor: help;
+}
+
+.st-problem svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-heading h2 .st-problem svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The validation page: the data to check, then its report. */
+.st-validate__body {
+  display: grid;
+  gap: var(--size-3);
+  padding: var(--size-4) var(--st-manager-gutter);
+  overflow-y: auto;
+}
+
+.st-validate__intro {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.st-validate__label {
+  font-weight: 600;
+}
+
+.st-validate__data {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--st-font-size-small);
+  min-block-size: 14rem;
+  resize: vertical;
+}
+
+.st-validate__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-2);
+}
+
+.st-validate__actions > .st-button {
+  cursor: pointer;
+}
+
+.st-validate__conforms {
+  color: var(--st-severity-info);
+  font-weight: 600;
+}
+
+.st-validate__error {
+  color: var(--st-severity-error);
+}
+
+/* Turtle's tokens (see TurtleCode), in the colours of the renderer's Storybook. */
+.st-turtle-token--comment {
+  color: #6e7781;
+  font-style: italic;
+}
+
+.st-turtle-token--string {
+  color: #116329;
+}
+
+.st-turtle-token--iri {
+  color: #0550ae;
+}
+
+.st-turtle-token--directive {
+  color: #8250df;
+  font-weight: 600;
+}
+
+.st-turtle-token--prefixedName {
+  color: #953800;
+}
+
+.st-turtle-token--keyword {
+  color: #cf222e;
+  font-weight: 600;
+}
+
+.st-turtle-token--number {
+  color: #0b7285;
+}
+
+.st-turtle-token--punctuation {
+  color: #6e7781;
 }
