@@ -160,6 +160,10 @@ export default defineConfig({
         test: {
           name: "unit",
           exclude: ["**/*.stories.*", "node_modules/**"],
+          // Whichever test runs the first SPARQL query loads Comunica and the GeoSPARQL
+          // functions (@turf/turf) cold; on a CI runner, next to the browser project, that alone
+          // passed the default 5s (generate.test.ts, shui:searchQuery). Warm, it is well under 1s.
+          testTimeout: 30000,
         },
       },
       {
