@@ -1,14 +1,18 @@
-import { examples } from "./examples";
+import { examples } from "./playground";
 
 type ExampleId = (typeof examples)[number]["id"];
 
-// The published ShapeThing packages, shown on /packages and the homepage.
+// The ShapeThing packages, each with a page at /packages/{directory} and its documentation from
+// packages/{directory}/docs.
 export type Package = {
   name: string;
   directory: string;
   summary: string;
   description: string;
-  example: ExampleId;
+  // Its tab in the playground, when it has one.
+  example?: ExampleId;
+  // Not on npm yet.
+  unpublished?: true;
 };
 
 export const packages: Package[] = [
@@ -52,6 +56,17 @@ export const packages: Package[] = [
     description:
       "An RDF/JS store that reads Turtle files from a folder and writes changes back to them, so you can query and update them with a SPARQL engine such as Comunica. Runs in Chrome.",
   },
+  {
+    name: "@shapething/shacl-manager",
+    directory: "shacl-manager",
+    unpublished: true,
+    summary: "A React component to manage a data model of SHACL shapes and OWL classes.",
+    description:
+      "Give it the IRI of a data model and a way to load graphs. It follows the model's owl:imports, and lets you browse everything and edit the model's own graph. Everything is shown and edited through the SHACL renderer.",
+  },
 ];
 
-export const exampleHref = (pkg: Package) => `/examples#${pkg.example}`;
+export const packageHref = (pkg: Package) => `/packages/${pkg.directory}`;
+export const docsHref = (pkg: Package, doc?: string) =>
+  `/packages/${pkg.directory}/docs${doc ? `/${doc}` : ""}`;
+export const playgroundHref = (pkg: Package) => pkg.example && `/playground#${pkg.example}`;

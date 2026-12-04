@@ -1,7 +1,8 @@
 ---
 const links = [
   { href: '/packages', label: 'Packages' },
-  { href: '/examples', label: 'Examples' },
+  { href: '/playground', label: 'Playground' },
+  { href: '/examples', label: 'Example apps' },
   { href: '/glossary', label: 'Glossary' },
   { href: 'https://github.com/ShapeThing/shapething', label: 'GitHub' },
 ]
@@ -17,7 +18,11 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
   <nav class="menu">
     {
       links.map(({ href, label }) => (
-        <a class="menu-link" href={href} aria-current={href === currentPath ? 'page' : undefined}>
+        <a
+          class="menu-link"
+          href={href}
+          aria-current={href === currentPath ? 'page' : currentPath.startsWith(`${href}/`) ? 'true' : undefined}
+        >
           {label}
         </a>
       ))
@@ -51,7 +56,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
     transform: translateX(-50%);
     background: color-mix(in srgb, var(--blue-lightest) 30%, white);
     border-bottom: 1px solid var(--blue-lightest);
-    box-shadow: 0 2px 8px rgb(0 68 170 / 0.06);
+    box-shadow: 0 2px 8px rgb(11 61 140 / 0.06);
   }
 
   .site-logo {
@@ -62,9 +67,13 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
 
   .menu {
     margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
   }
 
   .menu-link {
+    display: block;
     text-decoration: none;
     color: var(--blue-dark);
     font-weight: 500;
@@ -72,7 +81,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
     border-radius: 0.5em;
   }
 
-  .menu-link[aria-current='page'] {
+  .menu-link[aria-current] {
     background: var(--blue-dark);
     color: white;
   }
@@ -83,8 +92,8 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
     color: var(--purple);
   }
 
-  .menu-link[aria-current='page']:hover,
-  .menu-link[aria-current='page']:focus-visible {
+  .menu-link[aria-current]:hover,
+  .menu-link[aria-current]:focus-visible {
     background: var(--purple);
     color: white;
   }

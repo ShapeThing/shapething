@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <oskar-lindqvist.svg> ;
+  schema:givenName "Oskar" ;
+  schema:familyName "Lindqvist" ;
+  schema:email "oskar@example.org" ;
+  schema:telephone "+46 8 123 456 78" ;
+  schema:jobTitle "Mountain guide" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Fjäll Outdoor" ] ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Kiruna" ; schema:addressCountry "Sweden" ] ;
+  schema:keywords "friends" ;
+  schema:birthDate "1976-04-27"^^xsd:date .

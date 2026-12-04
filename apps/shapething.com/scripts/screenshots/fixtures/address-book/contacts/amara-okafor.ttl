@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <amara-okafor.svg> ;
+  schema:givenName "Amara" ;
+  schema:familyName "Okafor" ;
+  schema:email "amara.okafor@example.net" ;
+  schema:telephone "+44 20 7946 0123" ;
+  schema:jobTitle "Architect" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Okafor & Lowe" ] ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "18 Fennel Street" ; schema:postalCode "M4 3DU" ; schema:addressLocality "Manchester" ; schema:addressCountry "United Kingdom" ] ;
+  schema:keywords "work" ;
+  schema:birthDate "1991-11-23"^^xsd:date .

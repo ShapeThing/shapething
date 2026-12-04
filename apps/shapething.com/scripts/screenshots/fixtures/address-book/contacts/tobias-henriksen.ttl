@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <tobias-henriksen.svg> ;
+  schema:givenName "Tobias" ;
+  schema:familyName "Henriksen" ;
+  schema:email "tobias@example.org" ;
+  schema:telephone "+45 20 11 22 33" ;
+  schema:jobTitle "Shipwright" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Nordlys Boats" ] ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Havnegade 4" ; schema:postalCode "1058" ; schema:addressLocality "Copenhagen" ; schema:addressCountry "Denmark" ] ;
+  schema:keywords "family" ;
+  schema:birthDate "1979-07-02"^^xsd:date .
