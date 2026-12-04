@@ -16,6 +16,11 @@ const ignorePatterns = [
 ];
 
 export default defineConfig({
+  // `vp test` from the root runs each package with its own config (aliases, plugins, browser
+  // projects) instead of running every test file under this root config.
+  test: {
+    projects: ["packages/*", "apps/*", "!apps/app.shapething.com"],
+  },
   lint: {
     ignorePatterns,
     overrides: [

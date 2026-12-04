@@ -1,21 +1,25 @@
 ## General
 
 loading = Loading…
-reading-folder = Reading the folder…
+reading-project = Reading the project…
 save = Save
 cancel = Cancel
 create = Create
 
-## Choosing a folder
+## Choosing a project
 
-start-intro = Edit the SHACL shapes and OWL ontologies in a folder on your computer. Nothing leaves your machine, the Turtle files are read and written in place. When the folder is a git repository, the changes can be committed and pushed from here.
-start-unsupported = This browser can't open folders on your computer. Use a Chromium based browser, such as Chrome or Edge.
+start-intro = Edit SHACL shapes and OWL ontologies in a folder on your computer or in the named graphs of a SPARQL endpoint. A folder never leaves your machine, its Turtle files are read and written in place, and when it is a git repository the changes can be committed and pushed from here.
+start-unsupported = This browser can't open folders on your computer, for those use a Chromium based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
-recent-folders = Recent folders
+connect-sparql = Connect a SPARQL endpoint…
+recent-projects = Recent projects
 recent-last-opened = (last opened)
-recent-remove = Remove
-    .title = Remove { $name } from the recent folders, the folder itself is kept
-    .aria-label = Remove { $name } from the recent folders
+recent-remove =
+    .title = { $kind ->
+        [sparql] Remove { $name } from the recent projects, its graphs stay at the endpoint
+       *[folder] Remove { $name } from the recent projects, its folder is kept
+    }
+    .aria-label = Remove { $name } from the recent projects
 
 ## The base IRI
 
@@ -26,12 +30,17 @@ base-iri-edit =
 base-iri-set = Set the base IRI of this folder
 base-iri-hint = The Turtle files in this folder are named by appending their path to the base IRI, and relative IRIs in them, such as <code>&lt;#Shape&gt;</code>, resolve against that name. It is saved in <code>.config</code> in the folder, so it is only asked once and travels with the folder.
 base-iri = Base IRI
-base-iri-input =
-    .title = An IRI that ends on a / or a #
-base-iri-example = <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>
-base-iri-invalid = The base IRI ends on a / or a #.
 base-iri-files-unchanged = The files are not changed, their relative IRIs resolve against the new base IRI.
 choose-another-folder = Choose another folder
+
+## A SPARQL endpoint
+
+sparql-new = Connect a SPARQL endpoint
+sparql-change = Change the connection
+sparql-edit =
+    .title = Change the connection
+    .aria-label = Change the connection
+sparql-connect-failed = Could not list the graphs at the endpoint: { $error }
 
 ## The workspace
 
@@ -39,24 +48,50 @@ open-failed = Could not open { $file }: { $error }
 choose-another-model = Choose another data model
 location =
     .aria-label = Location
-location-folder =
-    .title = { $folder }, choose another data model
+location-project =
+    .title = { $project }, choose another data model
 
 ## Choosing a data model
 
-no-ttl-files = There are no Turtle (.ttl) files in this folder yet.
+no-models = { $kind ->
+    [sparql] There are no named graphs under this base IRI yet.
+   *[folder] There are no Turtle (.ttl) files in this folder yet.
+}
 data-models = Data models
 new-model = New data model
-new-model-hint = Starts empty. The file is created in this folder when you first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
-new-model-file = File
+new-model-hint = { $kind ->
+    [sparql] Starts empty. The graph is created at the endpoint when you first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+   *[folder] Starts empty. The file is created in this folder when you first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
+}
+new-model-file = { $kind ->
+    [sparql] Path
+   *[folder] File
+}
 file-browser =
-    .aria-label = Data models in { $folder }
+    .aria-label = Data models in { $project }
 file-browser-name = Name
 file-browser-model = Data model
-file-browser-count = { $count ->
-    [one] 1 file
-   *[other] { $count } files
+file-browser-count = { $kind ->
+    [sparql] { $count ->
+        [one] 1 graph
+       *[other] { $count } graphs
+    }
+   *[folder] { $count ->
+        [one] 1 file
+       *[other] { $count } files
+    }
 }
+
+## Saving
+
+save-conflict = { $kind ->
+    [sparql] Not saved: the graph was changed at the endpoint since it was opened, and saving would undo that. Your changes are kept here; open the data model again to see the other changes.
+   *[folder] Not saved: the file was changed since it was opened.
+}
+save-failed = Not saved: { $error }
+save-error-dismiss =
+    .title = Dismiss
+    .aria-label = Dismiss
 
 ## Publishing
 

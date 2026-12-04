@@ -14,6 +14,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "triplestore": "mkdir -p .oxigraph && docker run --rm --name shapething-oxigraph --user \"$(id -u):$(id -g)\" -p 7878:7878 -v \"$PWD/.oxigraph:/data\" ghcr.io/oxigraph/oxigraph:0.5.13 serve --location /data --bind 0.0.0.0:7878 --cors",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
     "test": "turbo run test",
