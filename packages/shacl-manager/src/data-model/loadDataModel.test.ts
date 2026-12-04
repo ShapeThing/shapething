@@ -62,7 +62,7 @@ test("follows owl:imports transitively, survives cycles and dead imports", async
     "http://example.org/b",
   ]);
   expect(dataModel.store.size).toBe(6);
-  expect(dataModel.prefixes).toEqual(expectedPrefixes);
+  expect(dataModel.prefixes).toMatchObject(expectedPrefixes);
   expect(loadGraph).toHaveBeenCalledTimes(4); // main, a, b (fails), c
 });
 
@@ -84,7 +84,7 @@ test("a second load reads imports (and known failures) from the cache, but refet
   ]);
   expect(dataModel.store.size).toBe(6);
   // Prefixes come back from the cache too.
-  expect(dataModel.prefixes).toEqual(expectedPrefixes);
+  expect(dataModel.prefixes).toMatchObject(expectedPrefixes);
 
   // Literals survive the round trip, and blank nodes of different graphs stay distinct.
   const labels = dataModel.store.getQuads(null, label);
@@ -92,4 +92,23 @@ test("a second load reads imports (and known failures) from the cache, but refet
     expect.arrayContaining([factory.literal("A", "en"), factory.literal("C")]),
   );
   expect(new Set(labels.map((quad) => quad.subject.value)).size).toBe(2);
+});
+
+test("adds well-known prefixes for namespaces nothing declares, a declared alias wins", async () => {
+  const loadGraph = vi.fn<LoadGraph>(async () => ({
+    quads: [],
+    prefixes: { dct: "http://purl.org/dc/terms/", skos: "http://example.org/not-skos#" },
+  }));
+  const { prefixes } = await loadDataModel(iri("solo"), loadGraph);
+
+  // Declared: dct, not the well-known dcterms for the same namespace.
+  expect(prefixes.dct).toBe("http://purl.org/dc/terms/");
+  expect(prefixes).not.toHaveProperty("dcterms");
+  // Declared for another namespace: the declaration stays.
+  expect(prefixes.skos).toBe("http://example.org/not-skos#");
+  // Not declared: the well-known alias.
+  expect(prefixes.prov).toBe("http://www.w3.org/ns/prov#");
+  // ShapeThing's own and example namespaces are not offered.
+  expect(prefixes).not.toHaveProperty("ex");
+  expect(prefixes).not.toHaveProperty("st");
 });

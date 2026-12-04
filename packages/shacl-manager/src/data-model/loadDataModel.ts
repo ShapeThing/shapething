@@ -1,5 +1,5 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { owl } from "@shapething/shacl-renderer";
+import { owl, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import { replaceStore } from "./storeCache.ts";
 import {
@@ -84,6 +84,21 @@ export async function reloadImports(
   return next;
 }
 
+// ShapeThing's own and example namespaces, not vocabularies a data model would use.
+const notWellKnown = new Set(["ex", "st", "faker", "ed"]);
+
+// The well-known prefixes for namespaces nothing declares: a declared alias always wins, also over
+// a well-known one for the same namespace (dct over dcterms).
+function wellKnown(declared: Record<string, string>): Record<string, string> {
+  const namespaces = new Set(Object.values(declared));
+  return Object.fromEntries(
+    Object.entries(wellKnownPrefixes).filter(
+      ([alias, namespace]) =>
+        !notWellKnown.has(alias) && !namespaces.has(namespace) && !Object.hasOwn(declared, alias),
+    ),
+  );
+}
+
 async function resolveImports(
   dataModelIRI: NamedNode,
   ownQuads: Quad[],
@@ -127,10 +142,11 @@ async function resolveImports(
     }
   }
 
+  const declared = { ...importedPrefixes, ...ownPrefixes };
   return {
     dataModelIRI,
     store,
-    prefixes: { ...importedPrefixes, ...ownPrefixes },
+    prefixes: { ...wellKnown(declared), ...declared },
     ownPrefixes,
     importedGraphIRIs,
     cachedGraphIRIs,

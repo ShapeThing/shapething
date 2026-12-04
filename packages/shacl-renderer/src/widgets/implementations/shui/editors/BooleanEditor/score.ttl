@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:BooleanEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Checkbox"@en, "Aankruisvakje"@nl .
+    rdfs:label "Checkbox"@en, "Aankruisvakje"@nl ;
+    rdfs:comment "A checkbox for a true or false value."@en, "Een aankruisvakje voor een waarde waar of onwaar."@nl .
 
 shui:booleanEditorScore20
     a shui:WidgetScore ;

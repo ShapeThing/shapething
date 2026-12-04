@@ -201,6 +201,19 @@ export class PropertyUIElement {
   }
 
   /**
+   * st:logicalBranchSwitching on this field's own shapes (a property shape, or an sh:memberShape for
+   * a list's items): whether its sh:or/sh:xone branch switcher shows, overriding the environment's
+   * enableLogicalBranchSwitching (`fallback`) for this one field.
+   */
+  logicalBranchSwitching(fallback: boolean): boolean {
+    for (const shape of this.propertyShapes) {
+      const [quad] = this.shapesGraph.getQuads(shape as Quad_Subject, st("logicalBranchSwitching"));
+      if (quad) return quad.object.value === "true";
+    }
+    return fallback;
+  }
+
+  /**
    * Writes `value` into `this.dataGraph` as an additional value of this property on
    * `this.focusNode` - the write-side counterpart to getObjects(), walking (and creating any
    * missing intermediate nodes along) this element's path rather than reading through it.

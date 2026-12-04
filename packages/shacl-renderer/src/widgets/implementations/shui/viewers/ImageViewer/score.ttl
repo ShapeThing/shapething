@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:ImageViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Image"@en, "Afbeelding"@nl .
+    rdfs:label "Image"@en, "Afbeelding"@nl ;
+    rdfs:comment "The image the web address points to."@en, "De afbeelding waar het webadres naar wijst."@nl .
 
 shui:imageViewerScore30
     a shui:WidgetScore ;

@@ -38,6 +38,7 @@ meta:shape
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
     ] ;
 
     sh:property [

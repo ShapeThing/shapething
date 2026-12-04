@@ -118,7 +118,10 @@ function PreviewDialog({ term, nodeShapes, type, onClose }: PreviewDialogProps) 
           </h2>
           <Localized id="close" attrs={{ "aria-label": true }}>
             <button type="button" className="st-icon-button" onClick={onClose}>
-              ✕
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M18 6l-12 12" />
+                <path d="M6 6l12 12" />
+              </svg>
             </button>
           </Localized>
         </header>

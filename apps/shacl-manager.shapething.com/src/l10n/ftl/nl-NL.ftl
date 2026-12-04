@@ -20,6 +20,9 @@ recent-remove = Verwijderen
 ## The base IRI
 
 base-iri-change = De basis-IRI wijzigen
+base-iri-edit =
+    .title = De basis-IRI wijzigen
+    .aria-label = De basis-IRI wijzigen
 base-iri-set = De basis-IRI van deze map instellen
 base-iri-hint = De Turtle-bestanden in deze map krijgen hun naam door hun pad achter de basis-IRI te zetten, en relatieve IRI's erin, zoals <code>&lt;#Shape&gt;</code>, worden ten opzichte van die naam opgelost. Hij wordt opgeslagen in <code>.config</code> in de map, zodat hij maar één keer gevraagd wordt en met de map meegaat.
 base-iri = Basis-IRI
@@ -32,22 +35,18 @@ choose-another-folder = Een andere map kiezen
 
 ## The workspace
 
-close-folder = Map sluiten
 open-failed = Kon { $file } niet openen: { $error }
 choose-another-model = Een ander datamodel kiezen
 location =
     .aria-label = Locatie
 location-folder =
     .title = { $folder }, een ander datamodel kiezen
-folder-settings =
-    .title = De basis-IRI wijzigen
-    .aria-label = Instellingen van de map
 
 ## Choosing a data model
 
-choose-model = Kies het datamodel om te bewerken
 no-ttl-files = Er staan nog geen Turtle-bestanden (.ttl) in deze map.
-new-model = Nieuw datamodel…
+data-models = Datamodellen
+new-model = Nieuw datamodel
 new-model-hint = Begint leeg. Het bestand wordt in deze map aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 new-model-file = Bestand
 file-browser =

@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:FileUploadEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "File upload"@en, "Bestand uploaden"@nl .
+    rdfs:label "File upload"@en, "Bestand uploaden"@nl ;
+    rdfs:comment "Uploads files to the server set in st:uploadUrl and keeps their addresses."@en, "Uploadt bestanden naar de server uit st:uploadUrl en bewaart hun adressen."@nl .
 
 # A property shape declaring st:uploadUrl (the multipart-POST endpoint this widget's own
 # widget.tsx reads via shape.get(st("uploadUrl"))) is just as unambiguous a signal as an explicit

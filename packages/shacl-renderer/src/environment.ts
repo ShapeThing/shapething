@@ -18,6 +18,9 @@ export type SubmitResult = {
   // Edit mode only: the focus node as submitted - Environment.focusNode, unless it was renamed
   // through Environment.enableFocusNodeEditor, in which case every quad above already uses this.
   focusNode?: NamedNode | BlankNode;
+  // Edit mode only: whether the submitted data conforms to the shapes (no sh:Violation; warnings
+  // and infos don't count). Only ever false through Environment.enableSaveWithViolations.
+  conforms?: boolean;
 };
 
 export type Environment = {
@@ -211,6 +214,11 @@ export type Environment = {
   // so the browser's own native text-undo still works for an in-progress, not-yet-committed edit.
   // Set to false when an embedder's host page already binds these keys to something else.
   enableUndoRedo?: boolean;
+  // Edit mode only. Normally an sh:Violation blocks submitting the form. With this on, a
+  // "Save with validation failures" button takes the submit button's place while the form shows a
+  // violation, and submits it anyway - onSubmit then receives data that doesn't conform to the
+  // shapes, with SubmitResult.conforms false. Off by default.
+  enableSaveWithViolations?: boolean;
   // Called when the edit mode form is submitted - or, in facet mode, with the generated filter
   // shape (see structure/filterShape.ts and facetChangeMode below). Both hand back the same
   // SubmitResult shape (a fresh, non-reactive RdfStore plus its additions/deletions since the
@@ -416,6 +424,7 @@ export const defaultEnvironment: Environment = {
   enableFocusNodeEditor: false,
   enableLinksToResources: true,
   enableUndoRedo: true,
+  enableSaveWithViolations: false,
   facetChangeMode: "live",
   enableFacetTypeUnion: false,
   enableFacetOptionCounts: false,
@@ -459,6 +468,7 @@ export const minimalEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableFocusNodeEditor: false,
   enableLinksToResources: false,
   enableUndoRedo: false,
+  enableSaveWithViolations: false,
   facetChangeMode: "live",
   enableFacetTypeUnion: false,
   enableFacetOptionCounts: false,
@@ -507,6 +517,7 @@ export const testingEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableCreateInPlace: true,
   enableLinksToResources: true,
   enableUndoRedo: true,
+  enableSaveWithViolations: false,
   facetChangeMode: "live",
   enableFacetTypeUnion: true,
   enableFacetOptionCounts: true,

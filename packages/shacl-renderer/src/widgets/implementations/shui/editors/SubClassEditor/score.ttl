@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:SubClassEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Class Picker"@en, "Klassekiezer"@nl .
+    rdfs:label "Class Picker"@en, "Klassekiezer"@nl ;
+    rdfs:comment "A tree of classes to pick a subclass of the given class from."@en, "Een boom van klassen om een subklasse van de opgegeven klasse uit te kiezen."@nl .
 
 shui:subClassEditorScore40
     a shui:WidgetScore ;

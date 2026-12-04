@@ -3,6 +3,7 @@ import { editRoute, newRoute } from "../app/edit/routes.ts";
 import { MetaPage } from "../app/MetaView.tsx";
 import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
+import { VocabularyOverview } from "../app/VocabularyOverview.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { ClassProperties, ClassPropertiesCount } from "./ClassProperties.tsx";
 import { owlMeta } from "./metaShapes.ts";
@@ -50,7 +51,7 @@ export const owlRoutes: RouteObject = {
   path: "knowledge",
   element: <VocabularyRoute vocabulary="owl" />,
   children: [
-    { index: true, element: <Navigate to="managed" replace /> },
+    { index: true, element: <VocabularyOverview perspective="knowledge" /> },
     route("managed", "origin-managed", [
       { index: true, element: <OriginIntro perspective="knowledge" origin="managed" /> },
       classRoute(),

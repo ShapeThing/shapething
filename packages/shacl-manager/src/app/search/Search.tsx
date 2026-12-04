@@ -13,7 +13,7 @@ import { useNavigate } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
 import { useCached } from "../../data-model/storeCache.ts";
-import { ownLabel, placementOf, sourceLabel, useNavigation } from "../navigation/navigation.ts";
+import { markOf, placementOf, useNavigation } from "../navigation/navigation.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "../termLabel.ts";
 import {
   matchingText,
@@ -184,12 +184,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                   </span>
                   <span
                     className={
-                      source ? "st-search__source" : "st-search__source st-search__source--own"
+                      entry.origin === "managed"
+                        ? "st-search__source st-search__source--own"
+                        : "st-search__source"
                     }
                   >
-                    {source
-                      ? sourceLabel(source, dataModel.prefixes)
-                      : entry.origin === "managed" && ownLabel(dataModel)}
+                    {markOf(entry.term, { origin: entry.origin, source }, dataModel)?.label}
                   </span>
                 </li>
               );

@@ -6,7 +6,8 @@ PREFIX sh: <http://www.w3.org/ns/shacl#>
 st:PropertyPathEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Property path"@en, "Eigenschapspad"@nl .
+    rdfs:label "Property path"@en, "Eigenschapspad"@nl ;
+    rdfs:comment "A property path built from steps, such as a sequence or an inverse."@en, "Een eigenschapspad opgebouwd uit stappen, zoals een reeks of een inverse."@nl .
 
 st:propertyPathEditorScore40
     a shui:WidgetScore ;

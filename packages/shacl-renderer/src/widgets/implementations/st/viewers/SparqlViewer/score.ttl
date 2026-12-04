@@ -8,4 +8,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:SparqlViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "SPARQL query"@en, "SPARQL-query"@nl .
+    rdfs:label "SPARQL query"@en, "SPARQL-query"@nl ;
+    rdfs:comment "A SPARQL query, with syntax highlighting."@en, "Een SPARQL-query, met syntaxkleuring."@nl .

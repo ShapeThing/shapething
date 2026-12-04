@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:TextFieldWithLangEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Text Field with Language"@en, "Tekstveld met taal"@nl .
+    rdfs:label "Text Field with Language"@en, "Tekstveld met taal"@nl ;
+    rdfs:comment "Short text on a single line, with the language it is written in."@en, "Korte tekst op één regel, met de taal waarin hij geschreven is."@nl .
 
 shui:textFieldWithLangEditorScore30
     a shui:WidgetScore ;

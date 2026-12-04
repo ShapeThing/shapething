@@ -150,6 +150,12 @@ st:mergeTemplate
     rdfs:domain sh:PropertyShape ;
     rdfs:range xsd:string .
 
+st:logicalBranchSwitching
+    a rdf:Property ;
+    rdfs:label "logical branch switching"@en ;
+    rdfs:comment "On a property shape, or on the sh:memberShape of a list's items, whose values are constrained by sh:or or sh:xone: when true, edit mode shows a switcher to pick which branch a value follows (such as text or an IRI); when false, it never does. Overrides the renderer's enableLogicalBranchSwitching setting for this one field."@en ;
+    rdfs:range xsd:boolean .
+
 # Shapes (node and property)
 
 st:dirty

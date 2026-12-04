@@ -3,6 +3,7 @@ import { select } from "@shapething/shacl-renderer";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import type { DataModel } from "../../data-model/loadDataModel.ts";
 import { isOwn } from "../../data-model/editGraphs.ts";
+import { namespaceAlias } from "../../data-model/prefixes.ts";
 import { factory, termKey, type Resource } from "../../data-model/rdf.ts";
 import { cached, useCached } from "../../data-model/storeCache.ts";
 import { buildTree, countNodes, type TreeNode } from "../../data-model/tree.ts";
@@ -225,4 +226,45 @@ export function sourceLabel(graph: NamedNode, prefixes: Record<string, string>):
       .split(/[#/]/)
       .pop() ?? iri;
   return last.replace(/\.(ttl|rdf|owl|jsonld|nt|nq|trig|n3|xml)$/i, "") || iri;
+}
+
+// The mark on a row in the tree, which is also its prefix chip in the sidebar: the prefix of its
+// IRI; for a blank node, or an IRI in no prefix's namespace, the graph it comes from, by its
+// prefix or else its file name (the data model's own by its preferred prefix). The empty prefix
+// shows as the data model's preferred alias when it is the data model's own namespace. Undefined when there is nothing to go by: "Overig".
+export type Mark = { key: string; label: string; title: string };
+
+export function markOf(
+  term: Resource,
+  node: { origin?: Origin; source?: NamedNode },
+  dataModel: DataModel,
+): Mark | undefined {
+  const { prefixes, dataModelIRI } = dataModel;
+  const byAlias = (alias: string): Mark => ({
+    key: alias,
+    label: alias === "" ? (ownAliasOfEmpty(dataModel) ?? ":") : alias,
+    title: prefixes[alias],
+  });
+  if (term.termType === "NamedNode") {
+    const alias = namespaceAlias(term.value, prefixes);
+    if (alias !== undefined) return byAlias(alias);
+  }
+  const graph = node.source ?? (node.origin === "managed" ? dataModelIRI : undefined);
+  if (!graph) return undefined;
+  const graphAlias = [`${graph.value}#`, `${graph.value}/`, graph.value]
+    .map((namespace) => namespaceAlias(namespace, prefixes))
+    .find((alias) => alias !== undefined);
+  if (graphAlias !== undefined) return byAlias(graphAlias);
+  const label =
+    (graph.equals(dataModelIRI) ? ownLabel(dataModel) : undefined) ?? sourceLabel(graph, prefixes);
+  return { key: `<${graph.value}>`, label, title: graph.value };
+}
+
+// The data model's preferred alias, when its empty prefix (":") is the data model's own namespace.
+function ownAliasOfEmpty(dataModel: DataModel): string | undefined {
+  const own = ownLabel(dataModel);
+  const iri = dataModel.dataModelIRI.value;
+  return own && [iri, `${iri}#`, `${iri}/`].includes(dataModel.prefixes[""] ?? "")
+    ? own
+    : undefined;
 }

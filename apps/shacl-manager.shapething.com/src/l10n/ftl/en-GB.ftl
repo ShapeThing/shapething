@@ -20,6 +20,9 @@ recent-remove = Remove
 ## The base IRI
 
 base-iri-change = Change the base IRI
+base-iri-edit =
+    .title = Change the base IRI
+    .aria-label = Change the base IRI
 base-iri-set = Set the base IRI of this folder
 base-iri-hint = The Turtle files in this folder are named by appending their path to the base IRI, and relative IRIs in them, such as <code>&lt;#Shape&gt;</code>, resolve against that name. It is saved in <code>.config</code> in the folder, so it is only asked once and travels with the folder.
 base-iri = Base IRI
@@ -32,22 +35,18 @@ choose-another-folder = Choose another folder
 
 ## The workspace
 
-close-folder = Close folder
 open-failed = Could not open { $file }: { $error }
 choose-another-model = Choose another data model
 location =
     .aria-label = Location
 location-folder =
     .title = { $folder }, choose another data model
-folder-settings =
-    .title = Change the base IRI
-    .aria-label = Folder settings
 
 ## Choosing a data model
 
-choose-model = Choose the data model to edit
 no-ttl-files = There are no Turtle (.ttl) files in this folder yet.
-new-model = New data model…
+data-models = Data models
+new-model = New data model
 new-model-hint = Starts empty. The file is created in this folder when you first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 new-model-file = File
 file-browser =

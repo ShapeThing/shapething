@@ -2,7 +2,7 @@ import type { NamedNode, Quad } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
 import type { LoadGraph } from "@shapething/shacl-manager";
 import { type BCP47, dereferenceUrl, owl, rdf, sh, termLabel } from "@shapething/shacl-renderer";
-import { DataFactory, Store } from "n3";
+import { DataFactory, Parser, Store } from "n3";
 import { RdfStore } from "rdf-stores";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { Repository } from "./git/repository.ts";
@@ -115,6 +115,28 @@ async function readGraph(store: LocalStore, graph: NamedNode): Promise<Quad[]> {
   return quads;
 }
 
+// The prefixes a file declares itself. The store's own map has those of every file it read, so
+// two files that each declare ":" would get one another's.
+async function filePrefixes(store: LocalStore, file: NamedNode): Promise<Record<string, string>> {
+  const path = store.filePath(file.value);
+  // A graph is named by its file without the .ttl.
+  const contents = path && (await (await store.readFile(`${path}.ttl`))?.text());
+  if (!contents) return {};
+  const prefixes: Record<string, string> = {};
+  try {
+    new Parser({ baseIRI: file.value }).parse(
+      contents,
+      () => {},
+      (prefix, namespace) => {
+        prefixes[prefix] = namespace.value;
+      },
+    );
+  } catch {
+    // Kept: the prefixes declared before what could not be parsed.
+  }
+  return prefixes;
+}
+
 export type DataModelSource = {
   loadGraph: LoadGraph;
   // Writes the data model's own graph back to its file.
@@ -150,7 +172,7 @@ export function dataModelSource(
         own.removeQuads(own.getQuads(null, null, null, null));
         own.addQuads(quads);
       }
-      return { quads, prefixes: { ...folder.store.prefixes } };
+      return { quads, prefixes: await filePrefixes(folder.store, file) };
     }
 
     // A new data model: its file is written on the first save.

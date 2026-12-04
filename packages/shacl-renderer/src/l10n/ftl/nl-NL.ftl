@@ -1,6 +1,7 @@
 node-ui-property-element = Eigenschap UI-element
 node-ui-submit-create = Aanmaken
 node-ui-submit-update = Bijwerken
+save-with-violations = Opslaan met validatiefouten
 facet-mode-apply = Filters toepassen
 calendar-previous =
     .aria-label = Vorige
