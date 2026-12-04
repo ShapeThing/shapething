@@ -29,3 +29,4 @@ stats.html
 .env
 package-lock.json
 .claude
+.oxigraph

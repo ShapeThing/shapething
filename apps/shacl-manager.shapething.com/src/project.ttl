@@ -1,0 +1,101 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix http: <http://www.w3.org/2011/http#>.
+@prefix project: <http://shapething.com/shacl-manager/project#>.
+
+# The settings of a project, as the start screen and the project's own settings ask for them
+# (App.tsx, projectForm.ts). A folder only has a base IRI; a SPARQL endpoint is connected with a
+# name, its URLs, a base IRI and the HTTP headers it is sent.
+
+project:baseIri
+    a sh:PropertyShape ;
+    sh:order 3 ;
+    sh:name "Base IRI"@en, "Basis-IRI"@nl ;
+    sh:description "The data models are named by appending their path to it: model is <https://example.com/def/model> under https://example.com/def/. It ends on a / or a #."@en,
+        "De datamodellen krijgen hun naam door hun pad erachter te zetten: model is <https://example.com/def/model> onder https://example.com/def/. Hij eindigt op een / of een #."@nl ;
+    sh:path project:baseIri ;
+    sh:datatype xsd:anyURI ;
+    sh:pattern "^[a-zA-Z][a-zA-Z0-9+.-]*:.*[/#]$" ;
+    sh:message "An IRI that ends on a / or a #."@en, "Een IRI die eindigt op een / of een #."@nl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 .
+
+project:folder
+    a sh:NodeShape ;
+    sh:property project:baseIri .
+
+project:sparql
+    a sh:NodeShape ;
+    sh:property project:baseIri ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path rdfs:label ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Query URL"@en, "Query-URL"@nl ;
+        sh:path project:queryUrl ;
+        sh:datatype xsd:anyURI ;
+        sh:pattern "^https?://" ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Update URL"@en, "Update-URL"@nl ;
+        sh:description "Only when updates go elsewhere than queries."@en,
+            "Alleen als updates ergens anders heen gaan dan queries."@nl ;
+        sh:path project:updateUrl ;
+        sh:datatype xsd:anyURI ;
+        sh:pattern "^https?://" ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "HTTP headers"@en, "HTTP-headers"@nl ;
+        sh:description "Sent with every request, such as Authorization: Bearer …. They are kept in this browser."@en,
+            "Meegestuurd met elk verzoek, zoals Authorization: Bearer …. Ze worden in deze browser bewaard."@nl ;
+        sh:path http:headers ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node project:header ;
+    ] .
+
+# A header's name and value side by side, as the HTTP vocabulary names them.
+project:header
+    a sh:NodeShape ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path http:fieldName ;
+        sh:group project:headerFields ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:order 1 ;
+        sh:name "Value"@en, "Waarde"@nl ;
+        sh:path http:fieldValue ;
+        sh:group project:headerFields ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+project:headerFields
+    a st:HorizontalPropertyGroup ;
+    sh:order 0 .

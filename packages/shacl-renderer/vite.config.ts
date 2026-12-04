@@ -101,13 +101,17 @@ function workerUrlFallback() {
 // own bundler never runs Babel over a dependency, so this is the only place it can happen.
 const reactCompiler = () => babel({ presets: [reactCompilerPreset()] });
 
+// Icon sets (@iconify/json) are resolved from this package, not from process.cwd(), so a
+// `vp test` run from the monorepo root finds them too.
+const icons = () => Icons({ compiler: "jsx", jsx: "react", collectionsNodeResolvePath: dirname });
+
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
   plugins: [
     ttlQuadsPlugin(dirname),
     react(),
     reactCompiler(),
-    Icons({ compiler: "jsx", jsx: "react" }),
+    icons(),
     corsProxy(),
     sparqlCopyPage(),
   ],
@@ -132,7 +136,7 @@ export default defineConfig({
     plugins: [
       ttlQuadsPlugin(dirname),
       reactCompiler(),
-      Icons({ compiler: "jsx", jsx: "react" }),
+      icons(),
       rawImportFallback(),
       workerUrlFallback(),
     ],

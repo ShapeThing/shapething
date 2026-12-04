@@ -1,43 +1,71 @@
-import { Localized } from "@fluent/react";
+import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { LocalStore } from "@shapething/localstore";
 import { ShaclManager } from "@shapething/shacl-manager";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
-  configuredBaseIri,
+  foldersSupported,
+  forgetFolder,
+  listFolders,
+  openFolder,
+  rememberBaseIri,
+  rememberedBaseIris,
+} from "./folder.ts";
+import {
   dataModelSource,
   fileGraph,
   fileLabel,
   listDataModels,
-  openFolder,
+  projectParam,
+  SaveConflictError,
   type DataModelFile,
-  type Folder,
-} from "./folder.ts";
+  type DataModelSource,
+  type Project,
+} from "./project.ts";
+import {
+  findConnection,
+  forgetConnection,
+  listConnections,
+  listGraphs,
+  saveConnection,
+  sparqlProject,
+  type SparqlConnection,
+} from "./sparql.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
+import { ProjectForm, readBaseIri, readConnection } from "./ProjectForm.tsx";
 
-// The folder and data model are kept in the query string; the hash belongs to the manager.
+// The project and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
 
-// file is the path of the file in the folder, not its graph name, so it follows the base IRI.
-function writeParams(params: { folder?: string; file?: string }) {
+// file is the path of the data model in the project, not its graph name, so it follows the base
+// IRI.
+function writeParams(params: { project?: Project; file?: string }) {
   const search = new URLSearchParams();
-  if (params.folder) search.set("folder", params.folder);
+  if (params.project) search.set("project", projectParam(params.project));
   if (params.file) search.set("file", params.file);
   const query = search.size ? `?${search}` : "";
   history.replaceState(null, "", `${location.pathname}${query}${params.file ? location.hash : ""}`);
 }
 
-const supported = typeof globalThis.showDirectoryPicker === "function";
+// project=folder:{name} or project=sparql:{id}.
+const parseProjectParam = (value?: string) => {
+  const match = value?.match(/^(folder|sparql):(.+)$/);
+  return match ? { kind: match[1] as Project["kind"], id: match[2] } : undefined;
+};
 
-// Reopens the folder of the last visit, when the browser still has permission for it.
-const initialFolder = (() => {
-  const name = readParam("folder");
-  return name && supported
-    ? openFolder(name, { interactive: false }).catch(() => undefined)
+// Reopens the project of the last visit; a folder only when the browser still has permission for
+// it.
+const initialProject: Promise<Project | undefined> = (() => {
+  const param = parseProjectParam(readParam("project"));
+  if (param?.kind === "sparql") {
+    const connection = findConnection(param.id);
+    return Promise.resolve(connection && sparqlProject(connection));
+  }
+  return param && foldersSupported
+    ? openFolder(param.id, { interactive: false }).catch(() => undefined)
     : Promise.resolve(undefined);
 })();
 
@@ -63,82 +91,113 @@ export function App() {
   );
 }
 
-// The folders the browser keeps a connection to. Read again each time the start screen shows: a
-// folder opened since is one of them now.
-const listMounts = (): Promise<string[]> =>
-  supported ? LocalStore.listMounts().catch(() => []) : Promise.resolve([]);
-
 // Made once, outside render: Shell suspends on it before it first commits, and React drops the state
 // of a render that never committed, so a promise made in useState would be made anew on every retry.
-const initialMounts = listMounts();
+const initialFolders = listFolders();
 
 function Shell() {
-  const [folder, setFolder] = useState<Folder | undefined>(use(initialFolder));
-  const [mounts, setMounts] = useState(initialMounts);
+  const [project, setProject] = useState<Project | undefined>(use(initialProject));
+  // The folders the browser keeps a connection to. Read again each time the start screen shows: a
+  // folder opened since is one of them now.
+  const [folders, setFolders] = useState(initialFolders);
   const [error, setError] = useState<string>();
-  // The base IRI from the folder's .config, kept here so the workspace starts over when it changes.
-  const [baseIri, setBaseIri] = useState(() => folder && configuredBaseIri(folder));
-  const [editingBaseIri, setEditingBaseIri] = useState(false);
+  // The base IRI the project sets, kept here so the workspace starts over when it changes.
+  const [baseIri, setBaseIri] = useState(() => project?.configuredBaseIri());
+  // Bumped when an endpoint's connection changes, which starts the workspace over too.
+  const [revision, setRevision] = useState(0);
+  const [editing, setEditing] = useState(false);
 
-  const open = async (name?: string) => {
+  // For the recent folders on the start screen.
+  useEffect(() => {
+    if (project?.kind === "folder" && baseIri) rememberBaseIri(project.id, baseIri);
+  }, [project, baseIri]);
+
+  const show = (opened: Project) => {
+    writeParams({ project: opened });
+    setProject(opened);
+    setBaseIri(opened.configuredBaseIri());
+    setEditing(false);
+  };
+
+  const openFolderProject = async (name?: string) => {
     setError(undefined);
     const opened = await openFolder(name, { interactive: true }).catch((error: unknown) => {
       setError(String(error));
       return undefined;
     });
-    if (!opened) return;
-    writeParams({ folder: opened.name });
-    setFolder(opened);
-    setBaseIri(configuredBaseIri(opened));
-    setEditingBaseIri(false);
+    if (opened) show(opened);
   };
 
   const close = () => {
-    setMounts(listMounts());
+    setFolders(listFolders());
     writeParams({});
-    setFolder(undefined);
+    setProject(undefined);
     setBaseIri(undefined);
-    setEditingBaseIri(false);
+    setEditing(false);
   };
 
-  if (!folder) return <FolderPicker mounts={mounts} onOpen={open} error={error} />;
+  if (!project) {
+    return (
+      <ProjectPicker
+        folders={folders}
+        onOpenFolder={openFolderProject}
+        onOpenEndpoint={(connection) => show(sparqlProject(connection))}
+        error={error}
+      />
+    );
+  }
 
   const onSaved = (saved: string) => {
     // The files are other graphs now, a chosen one is chosen again.
-    writeParams({ folder: folder.name });
+    writeParams({ project });
     setBaseIri(saved);
-    setEditingBaseIri(false);
+    setEditing(false);
   };
 
   // Asked for once per folder, on a page of its own: after that it is in the folder's .config, and
-  // changed in a dialog over the folder.
+  // changed in a dialog over the folder. An endpoint is given its base IRI when it is connected.
   if (!baseIri) {
     return (
       <div className="app-start">
         <h1 className="app-start__title">
-          <img src="/logo.svg" alt="" className="app-logo" /> {folder.name}
+          <img src="/logo.svg" alt="" className="app-logo" /> {project.name}
         </h1>
-        <BaseIriForm folder={folder} onSaved={onSaved} onCancel={close} />
+        <BaseIriForm project={project} onSaved={onSaved} onCancel={close} />
       </div>
     );
   }
 
+  const connection = project.kind === "sparql" ? findConnection(project.id) : undefined;
+
   return (
     <>
       <Workspace
-        key={`${folder.name} ${baseIri}`}
-        folder={folder}
+        key={`${projectParam(project)} ${baseIri} ${revision}`}
+        project={project}
         onClose={close}
-        onEditBaseIri={() => setEditingBaseIri(true)}
+        onEdit={() => setEditing(true)}
       />
-      {editingBaseIri && (
-        <BaseIriDialog
-          folder={folder}
-          current={baseIri}
-          onSaved={onSaved}
-          onClose={() => setEditingBaseIri(false)}
-        />
-      )}
+      {editing &&
+        (connection ? (
+          <SparqlDialog
+            current={connection}
+            onSaved={(saved) => {
+              writeParams({ project });
+              setProject(sparqlProject(saved));
+              setBaseIri(saved.baseIri);
+              setRevision((revision) => revision + 1);
+              setEditing(false);
+            }}
+            onClose={() => setEditing(false)}
+          />
+        ) : (
+          <BaseIriDialog
+            project={project}
+            current={baseIri}
+            onSaved={onSaved}
+            onClose={() => setEditing(false)}
+          />
+        ))}
     </>
   );
 }
@@ -159,114 +218,90 @@ function BaseIriDialog({
   );
 }
 
-const endsOnSlashOrHash = /[/#]$/;
-
 type BaseIriFormProps = {
-  folder: Folder;
+  project: Project;
   // The base IRI the folder has, when it is changed.
   current?: string;
   onSaved: (baseIri: string) => void;
   onCancel: () => void;
 };
 
-function BaseIriForm({ folder, current, onSaved, onCancel }: BaseIriFormProps) {
-  const [value, setValue] = useState(current ?? "");
-  const [error, setError] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const valid = URL.canParse(value) && endsOnSlashOrHash.test(value);
-
+function BaseIriForm({ project, current, onSaved, onCancel }: BaseIriFormProps) {
+  const { l10n } = useLocalization();
   return (
-    <form
-      className="app-new-model app-base-iri"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setError(undefined);
-        setSaving(true);
-        try {
-          const baseUri = new URL(value);
-          await folder.store.saveBaseUri(baseUri);
-          onSaved(baseUri.toString());
-        } catch (error) {
-          setError(String(error));
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
+    <div className="app-new-model app-base-iri">
       <h2>
         <Localized id={current ? "base-iri-change" : "base-iri-set"} />
       </h2>
       <Localized id="base-iri-hint" elems={{ code: <code /> }}>
         <p className="app-hint" />
       </Localized>
-      <label htmlFor="base-iri">
-        <Localized id="base-iri" />
-      </label>
-      <Localized id="base-iri-input" attrs={{ title: true }}>
-        <input
-          id="base-iri"
-          className="st-input"
-          type="url"
-          required
-          autoFocus
-          pattern=".*[\/#]"
-          placeholder="https://example.com/def/"
-          value={value}
-          onChange={(event) => setValue(event.currentTarget.value)}
-        />
-      </Localized>
-      {valid ? (
-        <Localized
-          id="base-iri-example"
-          vars={{ iri: `${new URL(value).toString()}model` }}
-          elems={{ code: <code /> }}
-        >
-          <p className="app-hint" />
-        </Localized>
-      ) : (
-        value && (
-          <p className="app-hint">
-            <Localized id="base-iri-invalid" />
-          </p>
-        )
-      )}
       {current && (
         <p className="app-hint">
           <Localized id="base-iri-files-unchanged" />
         </p>
       )}
-      <div className="app-base-iri__actions">
-        <button type="submit" className="st-button st-button--primary" disabled={saving}>
-          <Localized id="save" />
-        </button>
-        <button type="button" className="st-button" onClick={onCancel}>
-          <Localized id={current ? "cancel" : "choose-another-folder"} />
-        </button>
-      </div>
-      {error && <p className="app-error">{error}</p>}
-    </form>
+      <ProjectForm
+        kind="folder"
+        baseIri={current}
+        onSubmit={async (dataGraph) => {
+          const baseIri = new URL(readBaseIri(dataGraph));
+          await project.saveBaseIri(baseIri);
+          onSaved(baseIri.toString());
+        }}
+        // In the renderer's form, whose own strings don't have the app's.
+        actions={
+          <button type="button" className="st-button" onClick={onCancel}>
+            {l10n.getString(current ? "cancel" : "choose-another-folder")}
+          </button>
+        }
+      />
+    </div>
   );
 }
 
-type FolderPickerProps = {
-  mounts: Promise<string[]>;
-  onOpen: (name?: string) => void;
+// A project on the start screen: a folder the browser keeps a connection to, or a stored endpoint.
+type Recent = { kind: Project["kind"]; id: string; name: string; baseIri?: string };
+
+type ProjectPickerProps = {
+  folders: Promise<string[]>;
+  onOpenFolder: (name?: string) => void;
+  onOpenEndpoint: (connection: SparqlConnection) => void;
   error?: string;
 };
 
-function FolderPicker({ mounts: listed, onOpen, error }: FolderPickerProps) {
+function ProjectPicker({ folders, onOpenFolder, onOpenEndpoint, error }: ProjectPickerProps) {
   const [removed, setRemoved] = useState<string[]>([]);
-  const mounts = use(listed).filter((mount) => !removed.includes(mount));
-  const [last, setLast] = useState(() => readParam("folder"));
+  const [baseIris] = useState(rememberedBaseIris);
+  const [connections] = useState(listConnections);
+  const [connecting, setConnecting] = useState(false);
+  const recent: Recent[] = [
+    ...use(folders).map((name) => ({
+      kind: "folder" as const,
+      id: name,
+      name,
+      baseIri: baseIris[name],
+    })),
+    ...connections.map(({ id, name, baseIri }) => ({ kind: "sparql" as const, id, name, baseIri })),
+  ].filter((project) => !removed.includes(projectParam(project)));
+  const [last, setLast] = useState(() => readParam("project"));
   const [removeError, setRemoveError] = useState<string>();
 
-  // Only the connection is forgotten, the folder on disk stays as it is.
-  const remove = async (name: string) => {
+  const open = (project: Recent) => {
+    if (project.kind === "folder") return onOpenFolder(project.id);
+    const connection = findConnection(project.id);
+    if (connection) onOpenEndpoint(connection);
+  };
+
+  // A folder's connection is forgotten, the folder on disk stays as it is; an endpoint's graphs stay
+  // at the endpoint.
+  const remove = async (project: Recent) => {
     setRemoveError(undefined);
     try {
-      await LocalStore.removeMount(name);
-      setRemoved((removed) => [...removed, name]);
-      if (name === last) {
+      if (project.kind === "folder") await forgetFolder(project.id);
+      else forgetConnection(project.id);
+      setRemoved((removed) => [...removed, projectParam(project)]);
+      if (projectParam(project) === last) {
         writeParams({});
         setLast(undefined);
       }
@@ -283,79 +318,178 @@ function FolderPicker({ mounts: listed, onOpen, error }: FolderPickerProps) {
       <p>
         <Localized id="start-intro" />
       </p>
-      {!supported ? (
-        <p className="app-error">
+      <div className="app-start__actions">
+        <button
+          type="button"
+          className="st-button st-button--primary"
+          disabled={!foldersSupported}
+          onClick={() => onOpenFolder()}
+        >
+          <Localized id="open-folder" />
+        </button>
+        <button type="button" className="st-button" onClick={() => setConnecting(true)}>
+          <Localized id="connect-sparql" />
+        </button>
+      </div>
+      {!foldersSupported && (
+        <p className="app-hint">
           <Localized id="start-unsupported" />
         </p>
-      ) : (
-        <>
-          <button type="button" className="st-button st-button--primary" onClick={() => onOpen()}>
-            <Localized id="open-folder" />
-          </button>
-          {mounts.length > 0 && (
-            <section className="app-start__recent">
-              <h2>
-                <Localized id="recent-folders" />
-              </h2>
-              <ul>
-                {mounts.map((name) => (
-                  <li key={name} className="app-start__recent-item">
-                    <button type="button" className="st-button" onClick={() => onOpen(name)}>
-                      {name}
-                      {name === last && (
-                        <>
-                          {" "}
-                          <Localized id="recent-last-opened" />
-                        </>
-                      )}
-                    </button>
-                    <Localized
-                      id="recent-remove"
-                      vars={{ name }}
-                      attrs={{ title: true, "aria-label": true }}
-                    >
-                      <button
-                        type="button"
-                        className="st-button app-start__remove"
-                        onClick={() => remove(name)}
-                      >
-                        Remove
-                      </button>
-                    </Localized>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
+      )}
+      {recent.length > 0 && (
+        <section className="app-start__recent">
+          <h2>
+            <Localized id="recent-projects" />
+          </h2>
+          <ul>
+            {recent.map((project) => (
+              <li key={projectParam(project)} className="app-start__recent-item">
+                <button
+                  type="button"
+                  className="st-button app-start__open"
+                  onClick={() => open(project)}
+                >
+                  <span className="app-start__name">
+                    {project.kind === "sparql" ? <EndpointIcon /> : <FolderIcon />}
+                    <strong>{project.name}</strong>
+                    {projectParam(project) === last && <Localized id="recent-last-opened" />}
+                  </span>
+                  {project.baseIri && (
+                    <code className="app-start__base-iri">{project.baseIri}</code>
+                  )}
+                </button>
+                <Localized
+                  id="recent-remove"
+                  vars={{ name: project.name, kind: project.kind }}
+                  attrs={{ title: true, "aria-label": true }}
+                >
+                  <button
+                    type="button"
+                    className="app-start__remove"
+                    onClick={() => remove(project)}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <path d="M18 6l-12 12" />
+                      <path d="M6 6l12 12" />
+                    </svg>
+                  </button>
+                </Localized>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {error && <p className="app-error">{error}</p>}
       {removeError && <p className="app-error">{removeError}</p>}
+      {connecting && <SparqlDialog onSaved={onOpenEndpoint} onClose={() => setConnecting(false)} />}
     </div>
   );
 }
 
-// The chosen file, by its graph name in the folder.
+const iconProps = {
+  viewBox: "0 0 24 24",
+  width: 16,
+  height: 16,
+  "aria-hidden": true,
+  className: "app-start__icon",
+} as const;
+
+const FolderIcon = () => (
+  <svg {...iconProps}>
+    <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+  </svg>
+);
+
+const EndpointIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </svg>
+);
+
+type SparqlDialogProps = {
+  // The connection that is changed; without one a new endpoint is connected.
+  current?: SparqlConnection;
+  onSaved: (connection: SparqlConnection) => void;
+  onClose: () => void;
+};
+
+// Connecting an endpoint, or changing its connection. It is only saved once its graphs can be
+// listed, so a wrong URL or a missing header shows here and not on the next page.
+function SparqlDialog({ current, onSaved, onClose }: SparqlDialogProps) {
+  const { l10n } = useLocalization();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [id] = useState(() => current?.id ?? crypto.randomUUID());
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="app-dialog app-dialog--form" onClose={onClose}>
+      <h2>
+        <Localized id={current ? "sparql-change" : "sparql-new"} />
+      </h2>
+      <ProjectForm
+        kind="sparql"
+        connection={current}
+        onSubmit={async (dataGraph) => {
+          const connection = readConnection(dataGraph, id);
+          try {
+            await listGraphs(connection);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(l10n.getString("sparql-connect-failed", { error: message }));
+          }
+          saveConnection(connection);
+          onSaved(connection);
+        }}
+        // In the renderer's form, whose own strings don't have the app's.
+        actions={
+          <button type="button" className="st-button" onClick={() => dialog.current?.close()}>
+            {l10n.getString("cancel")}
+          </button>
+        }
+      />
+    </dialog>
+  );
+}
+
+// The chosen data model, by its graph name in the project.
 type Selection = { file: NamedNode };
 
-type WorkspaceProps = { folder: Folder; onClose: () => void; onEditBaseIri: () => void };
+// The data models of a project, listed outside render: Workspace can render many times before it
+// first commits, as the boundary above it retries, and React drops the state of every render that
+// did not commit; a list started in useState would be started anew on each one. Listed again when
+// the base IRI changed, or when asked to.
+const modelLists = new WeakMap<Project, { baseIri: string; models: Promise<DataModelFile[]> }>();
 
-function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
-  const [modelsPromise, setModelsPromise] = useState(() => listDataModels(folder));
+function modelsOf(project: Project, { fresh = false } = {}) {
+  const listed = modelLists.get(project);
+  if (!fresh && listed?.baseIri === project.baseIri()) return listed.models;
+  const models = listDataModels(project);
+  modelLists.set(project, { baseIri: project.baseIri(), models });
+  return models;
+}
+
+type WorkspaceProps = { project: Project; onClose: () => void; onEdit: () => void };
+
+function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
+  const [modelsPromise, setModelsPromise] = useState(() => modelsOf(project));
   const [selection, setSelection] = useState<Selection | undefined>(() => {
     const path = readParam("file");
-    return path ? { file: fileGraph(folder, path) } : undefined;
+    return path ? { file: fileGraph(project, path) } : undefined;
   });
   // Bumped on every save, so the git panel looks at the files again.
   const [saves, setSaves] = useState(0);
+  // The manager keeps the changes of a save that failed, but does not say why.
+  const [saveError, setSaveError] = useState<unknown>();
 
   const select = (next?: Selection) => {
-    writeParams({
-      folder: folder.name,
-      file: next && fileLabel(next.file, folder),
-    });
-    // Back at the list: files may have been added or declare another IRI by now.
-    if (!next) setModelsPromise(listDataModels(folder));
+    writeParams({ project, file: next && fileLabel(next.file, project) });
+    // Back at the list: data models may have been added or declare another IRI by now.
+    if (!next) setModelsPromise(modelsOf(project, { fresh: true }));
     setSelection(next);
   };
 
@@ -367,12 +501,38 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
           SHACL manager
         </span>
         <FilePath
-          folder={folder}
-          file={selection && fileLabel(selection.file, folder)}
-          onFolder={() => select()}
+          project={project}
+          file={selection && fileLabel(selection.file, project)}
+          onProject={() => select()}
         />
-        {folder.repository && <GitPanel repository={folder.repository} refresh={saves} />}
+        {project.repository && <GitPanel repository={project.repository} refresh={saves} />}
       </header>
+      {saveError !== undefined && (
+        <div className="app-save-error" role="alert">
+          <p>
+            {saveError instanceof SaveConflictError ? (
+              <Localized id="save-conflict" vars={{ kind: project.kind }} />
+            ) : (
+              <Localized
+                id="save-failed"
+                vars={{ error: saveError instanceof Error ? saveError.message : String(saveError) }}
+              />
+            )}
+          </p>
+          <Localized id="save-error-dismiss" attrs={{ title: true, "aria-label": true }}>
+            <button
+              type="button"
+              className="app-start__remove"
+              onClick={() => setSaveError(undefined)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M18 6l-12 12" />
+                <path d="M6 6l12 12" />
+              </svg>
+            </button>
+          </Localized>
+        </div>
+      )}
       {selection ? (
         <ErrorBoundary
           key={selection.file.value}
@@ -381,7 +541,7 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
               <p className="app-error">
                 <Localized
                   id="open-failed"
-                  vars={{ file: fileLabel(selection.file, folder), error: String(error) }}
+                  vars={{ file: fileLabel(selection.file, project), error: String(error) }}
                 />
               </p>
               <button type="button" className="st-button" onClick={() => select()}>
@@ -393,15 +553,19 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
           <Suspense
             fallback={
               <div className="app-message">
-                <Localized id="reading-folder" />
+                <Localized id="reading-project" />
               </div>
             }
           >
             <Manager
-              folder={folder}
+              project={project}
               modelsPromise={modelsPromise}
               selection={selection}
-              onSaved={() => setSaves((saves) => saves + 1)}
+              onSaved={() => {
+                setSaveError(undefined);
+                setSaves((saves) => saves + 1);
+              }}
+              onSaveFailed={setSaveError}
             />
           </Suspense>
         </ErrorBoundary>
@@ -409,15 +573,15 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
         <Suspense
           fallback={
             <div className="app-message">
-              <Localized id="reading-folder" />
+              <Localized id="reading-project" />
             </div>
           }
         >
           <GraphPicker
-            folder={folder}
+            project={project}
             modelsPromise={modelsPromise}
             onSelect={select}
-            onEditBaseIri={onEditBaseIri}
+            onEdit={onEdit}
           />
         </Suspense>
       )}
@@ -425,21 +589,21 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
   );
 }
 
-// Where you are, as a path: the folder's base IRI, then the file in it. The base IRI leads back to
-// the files, the cog behind it to the folder's settings.
+// Where you are, as a path: the project's base IRI, then the data model in it. The base IRI leads
+// back to the data models.
 function FilePath({
-  folder,
+  project,
   file,
-  onFolder,
+  onProject,
 }: {
-  folder: Folder;
+  project: Project;
   file?: string;
-  onFolder: () => void;
+  onProject: () => void;
 }) {
   // A file outside the base IRI is labeled by its full IRI, which is not split up.
   const segments = !file ? [] : file.includes("://") ? [file] : file.split("/");
   // Its trailing slash is the path's first separator.
-  const base = folder.store.getBaseUri().toString().replace(/\/$/, "");
+  const base = project.baseIri().replace(/\/$/, "");
 
   return (
     <Localized id="location" attrs={{ "aria-label": true }}>
@@ -448,17 +612,17 @@ function FilePath({
           <li>
             {file ? (
               <Localized
-                id="location-folder"
-                vars={{ folder: folder.name }}
+                id="location-project"
+                vars={{ project: project.name }}
                 attrs={{ title: true }}
               >
-                <button type="button" className="app-path__segment" onClick={onFolder}>
+                <button type="button" className="app-path__segment" onClick={onProject}>
                   {base}
                 </button>
               </Localized>
             ) : (
               <span className="app-path__segment" aria-current="page">
-                <span className="app-path__folder">{folder.name}</span>
+                <span className="app-path__folder">{project.name}</span>
                 <span className="app-path__iri">{base}</span>
               </span>
             )}
@@ -480,27 +644,30 @@ function FilePath({
 }
 
 type GraphPickerProps = {
-  folder: Folder;
+  project: Project;
   modelsPromise: Promise<DataModelFile[]>;
   onSelect: (selection: Selection) => void;
-  onEditBaseIri: () => void;
+  onEdit: () => void;
 };
 
-function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPickerProps) {
+function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerProps) {
   const models = use(modelsPromise);
   const newModel = useRef<HTMLDialogElement>(null);
 
   return (
     <div className="app-start app-start--wide app-folder">
-      {/* The folder's base IRI, which names its files: only here, where the files are listed. */}
+      {/* The project's base IRI, which names its data models: only here, where they are listed. */}
       <section>
         <h2>
           <Localized id="base-iri" />
         </h2>
         <p className="app-folder__base-iri">
-          <code>{folder.store.getBaseUri().toString()}</code>
-          <Localized id="base-iri-edit" attrs={{ title: true, "aria-label": true }}>
-            <button type="button" className="app-folder__edit" onClick={onEditBaseIri}>
+          <code>{project.baseIri()}</code>
+          <Localized
+            id={project.kind === "sparql" ? "sparql-edit" : "base-iri-edit"}
+            attrs={{ title: true, "aria-label": true }}
+          >
+            <button type="button" className="app-folder__edit" onClick={onEdit}>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
                 <path d="M13.5 6.5l4 4" />
@@ -524,10 +691,10 @@ function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPi
         </header>
         {models.length === 0 ? (
           <p>
-            <Localized id="no-ttl-files" />
+            <Localized id="no-models" vars={{ kind: project.kind }} />
           </p>
         ) : (
-          <FileBrowser folder={folder} models={models} onOpen={(file) => onSelect({ file })} />
+          <FileBrowser project={project} models={models} onOpen={(file) => onSelect({ file })} />
         )}
       </section>
       <dialog ref={newModel} className="app-dialog">
@@ -535,7 +702,7 @@ function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPi
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            onSelect({ file: fileGraph(folder, data.get("name") as string) });
+            onSelect({ file: fileGraph(project, data.get("name") as string) });
           }}
         >
           <h2>
@@ -543,20 +710,20 @@ function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPi
           </h2>
           <Localized
             id="new-model-hint"
-            vars={{ iri: fileGraph(folder, "model.ttl").value }}
+            vars={{ iri: fileGraph(project, "model").value, kind: project.kind }}
             elems={{ code: <code /> }}
           >
             <p className="app-hint" />
           </Localized>
           <label>
-            <Localized id="new-model-file" />
+            <Localized id="new-model-file" vars={{ kind: project.kind }} />
             <input
               name="name"
               className="st-input"
               required
               autoFocus
               pattern="[\w.\/\-]+"
-              placeholder="model.ttl"
+              placeholder={`model${project.extension}`}
             />
           </label>
           <div className="app-dialog__actions">
@@ -573,14 +740,28 @@ function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPi
   );
 }
 
+// The source of each data model, kept outside render for the same reason as the lists: the manager
+// starts loading again whenever it is handed another loadGraph. By the list it was made from,
+// which is made anew when the project is listed again.
+const sources = new WeakMap<DataModelFile[], Map<string, DataModelSource>>();
+
+function sourceOf(project: Project, model: DataModelFile, models: DataModelFile[]) {
+  let byFile = sources.get(models);
+  if (!byFile) sources.set(models, (byFile = new Map()));
+  let source = byFile.get(model.file.value);
+  if (!source) byFile.set(model.file.value, (source = dataModelSource(project, model, models)));
+  return source;
+}
+
 type ManagerProps = {
-  folder: Folder;
+  project: Project;
   modelsPromise: Promise<DataModelFile[]>;
   selection: Selection;
   onSaved: () => void;
+  onSaveFailed: (error: unknown) => void;
 };
 
-function Manager({ folder, modelsPromise, selection, onSaved }: ManagerProps) {
+function Manager({ project, modelsPromise, selection, onSaved, onSaveFailed }: ManagerProps) {
   const models = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file.
   const model = useMemo(
@@ -591,14 +772,20 @@ function Manager({ folder, modelsPromise, selection, onSaved }: ManagerProps) {
       },
     [models, selection],
   );
-  const source = useMemo(() => dataModelSource(folder, model, models), [folder, model, models]);
+  const source = sourceOf(project, model, models);
 
   return (
     <ShaclManager
       dataModelIRI={model.iri}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
-        await source.save(changes);
+        try {
+          await source.save(changes);
+        } catch (error) {
+          onSaveFailed(error);
+          // The manager keeps the changes pending.
+          throw error;
+        }
         onSaved();
       }}
     />
