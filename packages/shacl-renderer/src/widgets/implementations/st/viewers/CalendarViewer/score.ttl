@@ -7,4 +7,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:CalendarViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Calendar"@en, "Kalender"@nl .
+    rdfs:label "Calendar"@en, "Kalender"@nl ;
+    rdfs:comment "All values of the property as events in one calendar."@en, "Alle waarden van de eigenschap als gebeurtenissen in één kalender."@nl .

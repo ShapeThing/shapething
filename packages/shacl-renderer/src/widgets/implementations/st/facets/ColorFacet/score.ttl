@@ -5,4 +5,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 # AddressEditor/score.ttl, the same idiom this is ported from) for why a facet over a compound
 # blank node never auto-scores against sh:node. No WidgetScore rule at all, therefore - select()'s
 # own explicit-st:facet fast path is what makes it selectable.
-st:ColorFacet rdfs:label "Color"@en, "Kleur"@nl .
+st:ColorFacet rdfs:label "Color"@en, "Kleur"@nl ;
+    rdfs:comment "Filter by a color group, such as blue or red."@en, "Filter op een kleurgroep, zoals blauw of rood."@nl .

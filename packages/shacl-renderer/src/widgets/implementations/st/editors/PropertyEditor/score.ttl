@@ -6,7 +6,8 @@ PREFIX sh: <http://www.w3.org/ns/shacl#>
 st:PropertyEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Property editor"@en, "Eigenschappeneditor"@nl .
+    rdfs:label "Property editor"@en, "Eigenschappeneditor"@nl ;
+    rdfs:comment "A node shape's property shapes as a tree in their groups, ordered by dragging."@en, "De property shapes van een node shape als boom in hun groepen, te ordenen door te slepen."@nl .
 
 # A node shape's own sh:property values - the properties of the shape being edited.
 st:propertyEditorScore50

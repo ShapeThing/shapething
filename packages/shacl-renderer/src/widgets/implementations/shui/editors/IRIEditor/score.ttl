@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:IRIEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "IRI Field"@en, "IRI-veld"@nl .
+    rdfs:label "IRI Field"@en, "IRI-veld"@nl ;
+    rdfs:comment "A web address (IRI), with suggestions from the data and from known vocabularies."@en, "Een webadres (IRI), met suggesties uit de data en uit bekende vocabulaires."@nl .
 
 shui:iriEditorScore20
     a shui:WidgetScore ;

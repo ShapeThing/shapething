@@ -1,5 +1,5 @@
 import { useLocalization } from "@fluent/react";
-import { sh } from "@shapething/shacl-renderer";
+import { sh, Tooltip } from "@shapething/shacl-renderer";
 import { Suspense } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { problems } from "../data-model/problems.ts";
@@ -48,13 +48,25 @@ function Shield({ term, withMembers }: { term: Resource; withMembers?: boolean }
   if (lines.length === 0) return null;
   const text = lines.join("\n");
 
+  // The renderer's own tooltip, each problem on a line of its own.
   return (
-    <span className="st-problem" role="img" aria-label={text} title={text}>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
-        <path d="M12 8v4" />
-        <path d="M12 16h.01" />
-      </svg>
-    </span>
+    <Tooltip
+      bare
+      enabled
+      severity="warning"
+      placement="right"
+      className="st-problem"
+      tip={lines.map((line, index) => (
+        <div key={index}>{line}</div>
+      ))}
+    >
+      <span role="img" aria-label={text}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+      </span>
+    </Tooltip>
   );
 }

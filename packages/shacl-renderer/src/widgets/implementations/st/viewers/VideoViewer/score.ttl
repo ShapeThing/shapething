@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:VideoViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Video"@en, "Video"@nl .
+    rdfs:label "Video"@en, "Video"@nl ;
+    rdfs:comment "A player for the video."@en, "Een speler voor de video."@nl .
 
 # Same score as shui:ImageViewer's file extension rule: a value ending in a video file extension
 # beats the generic IRI/literal viewers.

@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:HTMLViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Rich Text"@en, "Uitgebreide tekst"@nl .
+    rdfs:label "Rich Text"@en, "Uitgebreide tekst"@nl ;
+    rdfs:comment "Formatted text, shown from its HTML."@en, "Opgemaakte tekst, getoond vanuit de HTML."@nl .
 
 shui:htmlViewerScore20
     a shui:WidgetScore ;

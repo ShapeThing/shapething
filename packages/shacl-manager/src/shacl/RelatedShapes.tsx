@@ -1,4 +1,3 @@
-import { Localized } from "@fluent/react";
 import { select } from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
 import { subjectPath, type Origin } from "../app/paths.ts";
@@ -39,13 +38,8 @@ export function RelatedShapes({ subject, origin }: { subject: Subject; origin: O
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const related = useCached(loadRelatedShapes(dataModel, subject, origin));
-  if (related.length === 0) {
-    return (
-      <p>
-        <Localized id="related-shapes-empty" />
-      </p>
-    );
-  }
+  // None: nothing, and the aside is left out with it (see .st-manager__aside in layout.css).
+  if (related.length === 0) return null;
 
   return (
     <ul className="st-related">

@@ -11,6 +11,7 @@ import { classSections } from "../owl/useClassTree.ts";
 import { findListTab, type ListTab } from "../shacl/listTabs.ts";
 import { useItemLabel } from "../shacl/subjectPages.tsx";
 import { shapeSections } from "../shacl/useShapeTree.ts";
+import { DATA_MODEL_PATH } from "./DataModelPage.tsx";
 import { NEW } from "./edit/routes.ts";
 import {
   classPath,
@@ -21,6 +22,7 @@ import {
   type Origin,
   type SubjectKind,
 } from "./paths.ts";
+import { FilterLink, originFilters, perspectiveFilters } from "./sidebarFilters.tsx";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 
 type Selection = {
@@ -75,10 +77,35 @@ function useSelection(): Selection | undefined {
 
 export function Breadcrumb() {
   const params = useMatch("/:perspective/:origin/*")?.params;
+  const dataModelPage = useMatch(`${DATA_MODEL_PATH}/*`);
+  const start = useMatch("/");
+  // A perspective's own page (VocabularyOverview), above its origins.
+  const overview = useMatch("/:perspective")?.params;
   const selection = useSelection();
-  const perspective = perspectives.find((tab) => tab.path === params?.perspective);
+  if (dataModelPage || start) return <DataModelBreadcrumb details={!!dataModelPage} />;
+  const perspective = perspectives.find(
+    (tab) => tab.path === (params?.perspective ?? overview?.perspective),
+  );
   const origin = origins.find((tab) => tab.path === params?.origin);
-  if (!perspective || !origin) return null;
+  if (!perspective) return null;
+  if (!origin) {
+    return (
+      <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
+        <nav className="st-breadcrumb">
+          <ol>
+            <li>
+              <FilterLink
+                to={`/${perspective.path}`}
+                filters={perspectiveFilters[perspective.path]}
+              >
+                <Localized id={perspective.label} />
+              </FilterLink>
+            </li>
+          </ol>
+        </nav>
+      </Localized>
+    );
+  }
   const home = originPath(perspective.path, origin.path);
 
   return (
@@ -86,14 +113,14 @@ export function Breadcrumb() {
       <nav className="st-breadcrumb">
         <ol>
           <li>
-            <Link to={home}>
+            <FilterLink to={`/${perspective.path}`} filters={perspectiveFilters[perspective.path]}>
               <Localized id={perspective.label} />
-            </Link>
+            </FilterLink>
           </li>
           <li>
-            <Link to={home}>
+            <FilterLink to={home} filters={originFilters(perspective.path, origin.path)}>
               <Localized id={origin.label} />
-            </Link>
+            </FilterLink>
           </li>
           {selection && (
             // Keyed by page, not only by subject: a class that is a shape too has the same segment on
@@ -106,6 +133,26 @@ export function Breadcrumb() {
               <Trail selection={selection} />
             </Suspense>
           )}
+        </ol>
+      </nav>
+    </Localized>
+  );
+}
+
+// The start page, the data model's overview: Data model. Its own page (`details`), which is in no
+// perspective either: Data model / its name.
+function DataModelBreadcrumb({ details }: { details: boolean }) {
+  const { dataModelIRI } = useDataModel();
+  return (
+    <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
+      <nav className="st-breadcrumb">
+        <ol>
+          <li>
+            <Link to="/">
+              <Localized id="data-model" />
+            </Link>
+          </li>
+          {details && <Crumb term={dataModelIRI} to={DATA_MODEL_PATH} />}
         </ol>
       </nav>
     </Localized>

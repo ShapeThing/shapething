@@ -10,4 +10,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:AddressEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Address"@en, "Adres"@nl .
+    rdfs:label "Address"@en, "Adres"@nl ;
+    rdfs:comment "A postal address, filled in by searching OpenStreetMap."@en, "Een postadres, ingevuld door te zoeken in OpenStreetMap."@nl .

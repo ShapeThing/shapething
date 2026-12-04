@@ -10,6 +10,10 @@ export type LinkAttributes = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "chil
  * of its own instead of the IRI), drop `target` to keep it in the page, mark it (`aria-current`,
  * `className`), label it or handle its click. An `onClick` it returns runs before the viewer's own,
  * and can call preventDefault() to stop that too. `undefined` keeps the link as it is.
+ *
+ * With a resolveLink, every link gets a class that says which it was: `st-link--resolved` when it
+ * returned attributes, `st-link--unresolved` when it returned `undefined`. An embedder can style
+ * the links it leaves alone, e.g. as leaving the app.
  */
 export type ResolveLink = (href: string) => LinkAttributes | undefined;
 
@@ -38,7 +42,15 @@ export default function Link({ href, onClick, children, ...attributes }: Props) 
 
   if (isInsideLink) return <span className={attributes.className}>{children}</span>;
 
-  const { onClick: resolvedOnClick, ...resolved } = (href && resolveLink?.(href)) || {};
+  const resolution = href ? resolveLink?.(href) : undefined;
+  const { onClick: resolvedOnClick, ...resolved } = resolution ?? {};
+  const className =
+    [
+      resolved.className ?? attributes.className,
+      resolveLink && href && (resolution ? "st-link--resolved" : "st-link--unresolved"),
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const handleClick =
     resolvedOnClick || onClick
       ? (event: MouseEvent<HTMLAnchorElement>) => {
@@ -48,7 +60,7 @@ export default function Link({ href, onClick, children, ...attributes }: Props) 
       : undefined;
 
   return (
-    <a href={href} {...attributes} {...resolved} onClick={handleClick}>
+    <a href={href} {...attributes} {...resolved} className={className} onClick={handleClick}>
       {children}
     </a>
   );

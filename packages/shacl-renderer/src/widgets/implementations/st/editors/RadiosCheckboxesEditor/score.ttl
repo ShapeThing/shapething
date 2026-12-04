@@ -11,4 +11,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:RadiosCheckboxesEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Radios/Checkboxes"@en, "Keuzerondjes/-vakjes"@nl .
+    rdfs:label "Radios/Checkboxes"@en, "Keuzerondjes/-vakjes"@nl ;
+    rdfs:comment "Every option at once, as radio buttons or checkboxes."@en, "Alle opties tegelijk, als keuzerondjes of aankruisvakjes."@nl .

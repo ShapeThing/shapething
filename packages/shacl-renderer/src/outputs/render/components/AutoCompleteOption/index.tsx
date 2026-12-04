@@ -24,6 +24,8 @@ type Props = {
   // precedence LabelViewer gives it, since this small next-to-the-label slot is what icons are for.
   icon?: NamedNode;
   highlight?: string;
+  // A line of explanation under the label, in a dropdown's list (never for the selected value).
+  description?: string;
   // Only passed for the currently selected value (never for a row in a dropdown list) - see
   // EnumSelectEditor. Offers a small "edit" affordance that opens `term` in a modal, rendered
   // through `nodeShapes`, when `term` both has a known shape and already exists in `dataGraph` -
@@ -38,6 +40,7 @@ export default function AutoCompleteOption({
   depiction,
   icon,
   highlight,
+  description,
   resourceEditor,
 }: Props) {
   const { enableLinksToResources } = useEnvironment();
@@ -68,6 +71,7 @@ export default function AutoCompleteOption({
           &nbsp;&nbsp;
         </span>
         <ClassificationChips classifications={classifications} />
+        {description && <span className="st-autocomplete-option__description">{description}</span>}
       </span>
       <span className="st-autocomplete-option__content">
         {term.termType === "NamedNode" && (

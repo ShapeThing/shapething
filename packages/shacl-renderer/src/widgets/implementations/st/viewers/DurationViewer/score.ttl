@@ -8,7 +8,8 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 st:DurationViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Duration"@en, "Tijdsduur"@nl .
+    rdfs:label "Duration"@en, "Tijdsduur"@nl ;
+    rdfs:comment "A length of time, written out."@en, "Een tijdsduur, uitgeschreven."@nl .
 
 # Same signal DurationEditor/score.ttl auto-scores its own widget on: a value literal already
 # typed xsd:duration - beats LiteralViewer's generic isLiteral rule (score.ttl of that widget),

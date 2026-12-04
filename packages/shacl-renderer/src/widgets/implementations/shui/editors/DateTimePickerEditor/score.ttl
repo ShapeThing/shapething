@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:DateTimePickerEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Date & Time Picker"@en, "Datum- en tijdkiezer"@nl .
+    rdfs:label "Date & Time Picker"@en, "Datum- en tijdkiezer"@nl ;
+    rdfs:comment "A calendar with a time to pick a moment (xsd:dateTime)."@en, "Een kalender met tijd om een moment te kiezen (xsd:dateTime)."@nl .
 
 shui:dateTimePickerEditorScore30
     a shui:WidgetScore ;

@@ -6,7 +6,7 @@ import { Link, Loading } from "@/helpers/icons.tsx";
 import { sh, st, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import ResourceEditButton, {
   type ResourceEditor,
@@ -126,7 +126,9 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   const asLiteral =
     (term.termType === "Literal" && term.datatype.equals(xsd("anyURI"))) ||
     Boolean(shape.get(sh("datatype"))?.equals(xsd("anyURI")));
-  const commit = (value: string) => {
+  // A typed prefixed name ("ex:Thing") is stored as the full IRI its prefix stands for.
+  const commit = (typed: string) => {
+    const value = expandPrefixed(typed, sourcePrefixes);
     if (value === term.value) return;
     setTerm(asLiteral ? factory.literal(value, xsd("anyURI")) : factory.namedNode(value));
   };

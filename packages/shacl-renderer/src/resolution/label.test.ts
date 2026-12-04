@@ -5,12 +5,14 @@ import { factory } from "@/helpers/factory.ts";
 import { ex, queryPrefixes } from "@/helpers/namespaces.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import {
+  ontologyDescription,
   propertyLabel,
   termLabel,
   valueNodeColor,
   valueNodeIcon,
   valueNodeLabel,
 } from "@/resolution/label.ts";
+import type { BCP47 } from "@/types/BCP47.ts";
 import { defaultWidgets } from "@/widgets/registry.ts";
 
 const createShape = async ({
@@ -511,4 +513,22 @@ test("termLabel: bare-term label resolution for a whole shapes graph in one stor
   expect(label(ex("BirthDateShape"))).toBe("birth Date");
   expect(label(ex("Group"))).toBe("Basis");
   expect(label(ex("Person"), ["en"])).toBe("Person");
+});
+
+test("ontologyDescription: the term's rdfs:comment, data graph first, then shapes, then scores", async () => {
+  const shape = await createShape({
+    shapes: `
+      ex:property1 a sh:PropertyShape ; sh:path ex:widget .
+      ex:InShapes rdfs:comment "From the shapes"@en .
+    `,
+    data: `ex:InShapes rdfs:comment "From the data"@en .`,
+    scores: `ex:Widget rdfs:comment "Een widget"@nl, "A widget"@en .`,
+    propertyShapes: [ex("property1")],
+  });
+  const describe = (term: NamedNode, languages: BCP47[] = ["en"]) =>
+    ontologyDescription({ term, propertyShape: shape, languages });
+  expect(describe(ex("InShapes"))).toBe("From the data");
+  expect(describe(ex("Widget"))).toBe("A widget");
+  expect(describe(ex("Widget"), ["nl"])).toBe("Een widget");
+  expect(describe(ex("Nothing"))).toBeUndefined();
 });

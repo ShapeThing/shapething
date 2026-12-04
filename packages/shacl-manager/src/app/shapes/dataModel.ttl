@@ -52,6 +52,7 @@ meta:dataModel
         sh:path vann:preferredNamespacePrefix ;
         sh:group meta:general ;
         sh:datatype xsd:string ;
+        sh:minCount 1 ;
         sh:maxCount 1 ;
     ] ;
 

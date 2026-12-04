@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:TextAreaWithLangEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Text Area with Language"@en, "Tekstvak met taal"@nl .
+    rdfs:label "Text Area with Language"@en, "Tekstvak met taal"@nl ;
+    rdfs:comment "Longer text over several lines, with the language it is written in."@en, "Langere tekst over meerdere regels, met de taal waarin hij geschreven is."@nl .
 
 shui:textAreaWithLangEditorScore30
     a shui:WidgetScore ;

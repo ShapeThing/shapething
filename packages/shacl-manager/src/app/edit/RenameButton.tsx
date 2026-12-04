@@ -82,8 +82,6 @@ export function RenameButton({ term }: { term: NamedNode }) {
           Rename
         </button>
       </Localized>
-      {/* No <form>: inside an edit form (see EditDialog) its submit would bubble up to the
-          renderer's form and save the edit. */}
       <dialog ref={dialog} className="st-modal st-confirm">
         <div className="st-modal__content">
           <header className="st-modal__header">

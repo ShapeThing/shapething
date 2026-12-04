@@ -1,5 +1,5 @@
 import { Localized } from "@fluent/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, ArrowUp } from "@/helpers/icons.tsx";
 import "./style.css";
 
@@ -31,13 +31,10 @@ function firstEnabled(target: HTMLElement, selector: string): HTMLElement | unde
 }
 
 /**
- * Up/down buttons stepping focus to the previous/next field with an error, shown only while the
- * form shows any. "Next" is relative to whatever currently has focus in the form, so after the
- * user tabs or clicks somewhere the arrows carry on from there.
+ * Whether the <form> around `ref` currently shows any sh:Violation message - read from the
+ * rendered form, see MESSAGE_SELECTOR above.
  */
-export default function ErrorNavigator() {
-  const ref = useRef<HTMLDivElement>(null);
-  const lastTargetRef = useRef<HTMLElement | null>(null);
+export function useFormShowsErrors(ref: RefObject<HTMLElement | null>): boolean {
   const [hasErrors, setHasErrors] = useState(false);
 
   useEffect(() => {
@@ -60,7 +57,20 @@ export default function ErrorNavigator() {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [ref]);
+
+  return hasErrors;
+}
+
+/**
+ * Up/down buttons stepping focus to the previous/next field with an error, shown only while the
+ * form shows any. "Next" is relative to whatever currently has focus in the form, so after the
+ * user tabs or clicks somewhere the arrows carry on from there.
+ */
+export default function ErrorNavigator() {
+  const ref = useRef<HTMLDivElement>(null);
+  const lastTargetRef = useRef<HTMLElement | null>(null);
+  const hasErrors = useFormShowsErrors(ref);
 
   const go = useCallback((direction: 1 | -1) => {
     const form = ref.current?.closest("form");

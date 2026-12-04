@@ -1,0 +1,14 @@
+.st-save-with-violations {
+  --color: var(--orange-7);
+  border-width: 2px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* While the form shows a violation, this button takes the primary submit button's place. */
+.st-edit-mode--actions:has(> .st-save-with-violations:not([hidden]))
+  > .st-button--primary:not(.st-save-with-violations) {
+  display: none;
+}

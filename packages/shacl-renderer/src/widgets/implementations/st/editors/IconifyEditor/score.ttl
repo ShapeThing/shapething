@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:IconifyEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Icon Picker"@en, "Icoonkiezer"@nl .
+    rdfs:label "Icon Picker"@en, "Icoonkiezer"@nl ;
+    rdfs:comment "Search and pick an icon from the Iconify icon sets."@en, "Zoek en kies een icoon uit de icoonsets van Iconify."@nl .
 
 # A property shape declaring sh:datatype <https://iconify.design> (see namespaces.ts's
 # iconifyDatatype) always means "this value is an Iconify icon name" - beats TextFieldEditor's own

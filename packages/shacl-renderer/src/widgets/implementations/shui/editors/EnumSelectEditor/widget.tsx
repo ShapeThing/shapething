@@ -10,7 +10,7 @@ import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguag
 import { useOptionLookups } from "@/outputs/render/hooks/useOptionLookups.tsx";
 import { useSelectOptions, type ResolvedOption } from "@/outputs/render/hooks/useSelectOptions.tsx";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
-import { ontologyLabel, valueNodeShapes } from "@/resolution/label.ts";
+import { ontologyDescription, ontologyLabel, valueNodeShapes } from "@/resolution/label.ts";
 import { shaclInstancesOfClass } from "@/resolution/targets.ts";
 import { selectQueryFor } from "@/structure/selectQuery.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
@@ -121,6 +121,14 @@ export default function EnumSelectEditor({
             classifications: match?.classifications,
             depiction: match?.depiction,
             icon: match?.icon,
+            // Likewise: a shui:DescriptionRole value, else the option's own rdfs:comment.
+            description:
+              match?.description ??
+              ontologyDescription({
+                term: option,
+                propertyShape: shape,
+                languages: [activeInterfaceLanguage],
+              }),
           };
         })
   ).sort((a, b) => {
@@ -289,6 +297,7 @@ export default function EnumSelectEditor({
                 classifications={option.classifications}
                 depiction={option.depiction}
                 icon={option.icon}
+                description={option.description}
               />
             </div>
           ))}

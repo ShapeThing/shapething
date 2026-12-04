@@ -537,6 +537,8 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
     validationReport,
     importedDataGraph,
     nodeShapes: raw.nodeShapes?.length ? raw.nodeShapes : nodeShapes,
-    sourcePrefixes: Object.fromEntries(sourcePrefixes),
+    // The embedder's own prefixes (such as an app that parsed its sources itself) win over the
+    // ones found while parsing.
+    sourcePrefixes: { ...Object.fromEntries(sourcePrefixes), ...raw.sourcePrefixes },
   };
 };

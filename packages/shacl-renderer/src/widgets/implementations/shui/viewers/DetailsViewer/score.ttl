@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:DetailsViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Collapsible Section"@en, "Uitklapbare sectie"@nl .
+    rdfs:label "Collapsible Section"@en, "Uitklapbare sectie"@nl ;
+    rdfs:comment "The value's own fields, in a section that folds open."@en, "De eigen velden van de waarde, in een sectie die openklapt."@nl .
 
 shui:detailsViewerScore0
     a shui:WidgetScore ;
