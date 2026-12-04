@@ -24,12 +24,10 @@ recent-remove =
 ## The base IRI
 
 base-iri-change = Change the base IRI
-base-iri-edit =
-    .title = Change the base IRI
-    .aria-label = Change the base IRI
+project-settings = Settings
+project-settings-edit = Edit
 base-iri-set = Set the base IRI of this folder
 base-iri-hint = The Turtle files in this folder are named by appending their path to the base IRI, and relative IRIs in them, such as <code>&lt;#Shape&gt;</code>, resolve against that name. It is saved in <code>.config</code> in the folder, so it is only asked once and travels with the folder.
-base-iri = Base IRI
 base-iri-files-unchanged = The files are not changed, their relative IRIs resolve against the new base IRI.
 choose-another-folder = Choose another folder
 
@@ -37,9 +35,6 @@ choose-another-folder = Choose another folder
 
 sparql-new = Connect a SPARQL endpoint
 sparql-change = Change the connection
-sparql-edit =
-    .title = Change the connection
-    .aria-label = Change the connection
 sparql-connect-failed = Could not list the graphs at the endpoint: { $error }
 
 ## The workspace
