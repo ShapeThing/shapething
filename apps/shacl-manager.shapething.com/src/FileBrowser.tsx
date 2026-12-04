@@ -1,9 +1,9 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import type { CSSProperties } from "react";
-import { fileLabel, type DataModelFile, type Folder } from "./folder.ts";
+import { fileLabel, type DataModelFile, type Project } from "./project.ts";
 
-// A folder in the browser: its subfolders and the data model files directly in it.
+// A folder in the browser: its subfolders and the data models directly in it.
 type Directory = {
   name: string;
   path: string;
@@ -11,11 +11,12 @@ type Directory = {
   files: { name: string; model: DataModelFile }[];
 };
 
-// The files are named by their path in the folder, a/b/model.ttl; the tree is rebuilt from those.
-function buildTree(models: DataModelFile[], folder: Folder): Directory {
-  const root: Directory = { name: folder.name, path: "", directories: new Map(), files: [] };
+// The data models are named by their path in the project, a/b/model.ttl; the tree is rebuilt from
+// those.
+function buildTree(models: DataModelFile[], project: Project): Directory {
+  const root: Directory = { name: project.name, path: "", directories: new Map(), files: [] };
   for (const model of models) {
-    const segments = fileLabel(model.file, folder).split("/");
+    const segments = fileLabel(model.file, project).split("/");
     const name = segments.pop()!;
     let directory = root;
     for (const segment of segments) {
@@ -39,16 +40,16 @@ const count = (directory: Directory): number =>
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
 type FileBrowserProps = {
-  folder: Folder;
+  project: Project;
   models: DataModelFile[];
   onOpen: (file: NamedNode) => void;
 };
 
-export function FileBrowser({ folder, models, onOpen }: FileBrowserProps) {
-  const root = buildTree(models, folder);
+export function FileBrowser({ project, models, onOpen }: FileBrowserProps) {
+  const root = buildTree(models, project);
 
   return (
-    <Localized id="file-browser" vars={{ folder: folder.name }} attrs={{ "aria-label": true }}>
+    <Localized id="file-browser" vars={{ project: project.name }} attrs={{ "aria-label": true }}>
       <div className="file-browser" role="tree">
         <div className="file-browser__head" aria-hidden="true">
           <span>
@@ -58,7 +59,7 @@ export function FileBrowser({ folder, models, onOpen }: FileBrowserProps) {
             <Localized id="file-browser-model" />
           </span>
         </div>
-        <DirectoryContents directory={root} depth={0} onOpen={onOpen} />
+        <DirectoryContents directory={root} depth={0} kind={project.kind} onOpen={onOpen} />
       </div>
     </Localized>
   );
@@ -67,10 +68,11 @@ export function FileBrowser({ folder, models, onOpen }: FileBrowserProps) {
 type DirectoryContentsProps = {
   directory: Directory;
   depth: number;
+  kind: Project["kind"];
   onOpen: (file: NamedNode) => void;
 };
 
-function DirectoryContents({ directory, depth, onOpen }: DirectoryContentsProps) {
+function DirectoryContents({ directory, depth, kind, onOpen }: DirectoryContentsProps) {
   const indent = { "--depth": depth } as CSSProperties;
 
   return (
@@ -84,11 +86,11 @@ function DirectoryContents({ directory, depth, onOpen }: DirectoryContentsProps)
               {child.name}
             </span>
             <span className="file-browser__meta">
-              <Localized id="file-browser-count" vars={{ count: count(child) }} />
+              <Localized id="file-browser-count" vars={{ count: count(child), kind }} />
             </span>
           </summary>
           <div role="group">
-            <DirectoryContents directory={child} depth={depth + 1} onOpen={onOpen} />
+            <DirectoryContents directory={child} depth={depth + 1} kind={kind} onOpen={onOpen} />
           </div>
         </details>
       ))}

@@ -1,0 +1,190 @@
+import type { NamedNode, Quad } from "@rdfjs/types";
+import type { LoadGraph } from "@shapething/shacl-manager";
+import { type BCP47, dereferenceUrl, owl, rdf, sh, termLabel } from "@shapething/shacl-renderer";
+import { DataFactory, Store } from "n3";
+import { RdfStore } from "rdf-stores";
+import { CORS_PROXY_URL } from "./corsProxy.ts";
+import type { Repository } from "./git/repository.ts";
+
+// Where the data models of a project live: the files of a folder on this computer, or the named
+// graphs of a SPARQL endpoint. Either way a data model is a named graph, named by its path appended
+// to the project's base IRI: model.ttl in a folder, or <{base}model> at an endpoint, is
+// <{base}model>.
+export type Project = {
+  kind: "folder" | "sparql";
+  // What the project is found again by, in the query string: the folder's name, or the
+  // endpoint's stored id.
+  id: string;
+  name: string;
+  // The base IRI the graphs are named by.
+  baseIri: () => string;
+  // The base IRI the project sets itself, undefined while a folder has none.
+  configuredBaseIri: () => string | undefined;
+  saveBaseIri: (baseIri: URL) => Promise<void>;
+  listGraphs: () => Promise<NamedNode[]>;
+  hasGraph: (graph: NamedNode) => Promise<boolean>;
+  readGraph: (graph: NamedNode) => Promise<Quad[]>;
+  // The prefixes a graph's own source declares.
+  prefixes: (graph: NamedNode) => Promise<Record<string, string>>;
+  // Writes a graph that was read as before and is now after.
+  saveGraph: (graph: NamedNode, before: Quad[], after: Quad[]) => Promise<void>;
+  // What the path of a graph ends on: a folder's files are Turtle files.
+  extension: string;
+  // Only when the project is a folder that is a git repository.
+  repository?: Repository;
+};
+
+// The graph was changed elsewhere since it was read.
+export class SaveConflictError extends Error {
+  constructor() {
+    super("The graph was changed elsewhere since it was read.");
+    this.name = "SaveConflictError";
+  }
+}
+
+export const projectParam = ({ kind, id }: Pick<Project, "kind" | "id">) => `${kind}:${id}`;
+
+// A graph and the data model it holds: the subject it declares an owl:Ontology or sh:ShapesGraph,
+// or the graph's own name when it declares none. The title is the data model's label as the
+// renderer resolves it, the same as the manager shows it.
+export type DataModelFile = { file: NamedNode; iri: NamedNode; title?: string };
+
+function declaredIri(quads: Quad[]): NamedNode | undefined {
+  let shapesGraph: NamedNode | undefined;
+  for (const quad of quads) {
+    if (quad.subject.termType !== "NamedNode" || !quad.predicate.equals(rdf("type"))) continue;
+    if (quad.object.equals(owl("Ontology"))) return quad.subject;
+    if (quad.object.equals(sh("ShapesGraph"))) shapesGraph ??= quad.subject;
+  }
+  return shapesGraph;
+}
+
+function titleOf(quads: Quad[], iri: NamedNode) {
+  const graph = RdfStore.createDefault();
+  for (const quad of quads) graph.addQuad(quad);
+  return termLabel({
+    term: iri,
+    shapesGraph: graph,
+    languages: [...navigator.languages] as BCP47[],
+  });
+}
+
+export async function listDataModels(project: Project): Promise<DataModelFile[]> {
+  const files = await project.listGraphs();
+  const models = await Promise.all(
+    files.map(async (file) => {
+      // A graph that can't be read is still listed, opening it shows the error.
+      const quads = await project.readGraph(file).catch(() => []);
+      const declared = declaredIri(quads);
+      const iri = declared ?? file;
+      // Without a declared IRI the label would only be the file name again. At an endpoint the
+      // declared IRI is often the graph's own name.
+      let title: string | undefined;
+      try {
+        if (declared) title = titleOf(quads, declared);
+      } catch {
+        // Listed by its file name.
+      }
+      return { file, iri, title };
+    }),
+  );
+  return models.sort((a, b) => a.file.value.localeCompare(b.file.value));
+}
+
+// The graph of a path in the project: model.ttl, or model, is <{base}model>.
+export const fileGraph = (project: Project, path: string) =>
+  DataFactory.namedNode(project.baseIri() + encodeURI(path.replace(/\.ttl$/, "")));
+
+// What the user recognizes a graph by: its path in the project.
+export const fileLabel = (file: NamedNode, project: Project) => {
+  const base = project.baseIri();
+  return file.value.startsWith(base)
+    ? `${decodeURI(file.value.slice(base.length))}${project.extension}`
+    : file.value;
+};
+
+export type DataModelSource = {
+  loadGraph: LoadGraph;
+  // Writes the data model's own graph back.
+  save: (changes: { additions: Quad[]; deletions: Quad[] }) => Promise<void>;
+};
+
+// The data model and any import that is a graph in the project come from the project, other
+// imports from the web. An import names a data model by its IRI, so the project's graphs are looked
+// up by the IRI they declare. What was loaded of the data model is kept, so a save can write the
+// whole graph: blank nodes can't be matched for deletion between two reads of the graph.
+//
+// Each graph is loaded once: the manager starts loading anew on every render that React drops
+// before it commits, which would otherwise read every graph again each time.
+export function dataModelSource(
+  project: Project,
+  model: DataModelFile,
+  // The other data models in the project, for imports.
+  others: DataModelFile[],
+): DataModelSource {
+  let own = new Store();
+
+  const fileOf = async (graph: NamedNode) => {
+    if (graph.equals(model.iri)) return model.file;
+    const other = others.find(({ iri }) => iri.equals(graph));
+    if (other) return other.file;
+    if (await project.hasGraph(graph)) return graph;
+  };
+
+  const read: LoadGraph = async (graph) => {
+    const file = await fileOf(graph);
+    if (file && (await project.hasGraph(file))) {
+      const quads = (await project.readGraph(file)).map((quad) =>
+        DataFactory.quad(quad.subject, quad.predicate, quad.object, graph),
+      );
+      if (graph.equals(model.iri)) {
+        own.removeQuads(own.getQuads(null, null, null, null));
+        own.addQuads(quads);
+      }
+      return { quads, prefixes: await project.prefixes(file) };
+    }
+
+    // A new data model: its graph is written on the first save.
+    if (graph.equals(model.iri)) return { quads: [], prefixes: {} };
+
+    const prefixes = new Map<string, string>();
+    const fetched = await dereferenceUrl(new URL(graph.value), new Map(), CORS_PROXY_URL, prefixes);
+    return {
+      quads: fetched
+        .getQuads()
+        .map((quad) => DataFactory.quad(quad.subject, quad.predicate, quad.object, graph)),
+      prefixes: Object.fromEntries(prefixes),
+    };
+  };
+
+  const loads = new Map<string, ReturnType<LoadGraph>>();
+  const loadGraph: LoadGraph = (graph) => {
+    let load = loads.get(graph.value);
+    if (!load) {
+      load = read(graph);
+      loads.set(graph.value, load);
+      // A failed load is tried again the next time.
+      load.catch(() => loads.delete(graph.value));
+    }
+    return load;
+  };
+
+  // The loaded graph only takes the changes once they are written: a save that failed is tried
+  // again from the same graph.
+  const save: DataModelSource["save"] = async ({ additions, deletions }) => {
+    const next = new Store();
+    next.addQuads(own.getQuads(null, null, null, null));
+    for (const quad of deletions) next.removeQuad(quad);
+    next.addQuads(additions);
+    await project.saveGraph(
+      model.file,
+      own.getQuads(null, null, null, null),
+      next.getQuads(null, null, null, null),
+    );
+    own = next;
+    // Loaded again from what was written.
+    loads.delete(model.iri.value);
+  };
+
+  return { loadGraph, save };
+}

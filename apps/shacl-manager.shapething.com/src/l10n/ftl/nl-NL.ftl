@@ -1,21 +1,25 @@
 ## General
 
 loading = Laden…
-reading-folder = De map lezen…
+reading-project = Het project lezen…
 save = Opslaan
 cancel = Annuleren
 create = Aanmaken
 
-## Choosing a folder
+## Choosing a project
 
-start-intro = Bewerk de SHACL-shapes en OWL-ontologieën in een map op je computer. Niets verlaat je computer: de Turtle-bestanden worden ter plekke gelezen en geschreven. Is de map een git-repository, dan kunnen de wijzigingen van hieruit worden gecommit en gepusht.
-start-unsupported = Deze browser kan geen mappen op je computer openen. Gebruik een browser op basis van Chromium, zoals Chrome of Edge.
+start-intro = Bewerk SHACL-shapes en OWL-ontologieën in een map op je computer of in de named graphs van een SPARQL-endpoint. Een map verlaat je computer nooit: de Turtle-bestanden worden ter plekke gelezen en geschreven, en is de map een git-repository, dan kunnen de wijzigingen van hieruit worden gecommit en gepusht.
+start-unsupported = Deze browser kan geen mappen op je computer openen, gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
-recent-folders = Recente mappen
+connect-sparql = Een SPARQL-endpoint koppelen…
+recent-projects = Recente projecten
 recent-last-opened = (laatst geopend)
-recent-remove = Verwijderen
-    .title = { $name } uit de recente mappen verwijderen, de map zelf blijft bestaan
-    .aria-label = { $name } uit de recente mappen verwijderen
+recent-remove =
+    .title = { $kind ->
+        [sparql] { $name } uit de recente projecten verwijderen, de graphs blijven op het endpoint
+       *[folder] { $name } uit de recente projecten verwijderen, de map blijft bestaan
+    }
+    .aria-label = { $name } uit de recente projecten verwijderen
 
 ## The base IRI
 
@@ -26,12 +30,17 @@ base-iri-edit =
 base-iri-set = De basis-IRI van deze map instellen
 base-iri-hint = De Turtle-bestanden in deze map krijgen hun naam door hun pad achter de basis-IRI te zetten, en relatieve IRI's erin, zoals <code>&lt;#Shape&gt;</code>, worden ten opzichte van die naam opgelost. Hij wordt opgeslagen in <code>.config</code> in de map, zodat hij maar één keer gevraagd wordt en met de map meegaat.
 base-iri = Basis-IRI
-base-iri-input =
-    .title = Een IRI die eindigt op een / of een #
-base-iri-example = <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>
-base-iri-invalid = De basis-IRI eindigt op een / of een #.
 base-iri-files-unchanged = De bestanden worden niet gewijzigd, hun relatieve IRI's worden ten opzichte van de nieuwe basis-IRI opgelost.
 choose-another-folder = Een andere map kiezen
+
+## A SPARQL endpoint
+
+sparql-new = Een SPARQL-endpoint koppelen
+sparql-change = De koppeling wijzigen
+sparql-edit =
+    .title = De koppeling wijzigen
+    .aria-label = De koppeling wijzigen
+sparql-connect-failed = Kon de graphs op het endpoint niet opvragen: { $error }
 
 ## The workspace
 
@@ -39,24 +48,50 @@ open-failed = Kon { $file } niet openen: { $error }
 choose-another-model = Een ander datamodel kiezen
 location =
     .aria-label = Locatie
-location-folder =
-    .title = { $folder }, een ander datamodel kiezen
+location-project =
+    .title = { $project }, een ander datamodel kiezen
 
 ## Choosing a data model
 
-no-ttl-files = Er staan nog geen Turtle-bestanden (.ttl) in deze map.
+no-models = { $kind ->
+    [sparql] Er zijn nog geen named graphs onder deze basis-IRI.
+   *[folder] Er staan nog geen Turtle-bestanden (.ttl) in deze map.
+}
 data-models = Datamodellen
 new-model = Nieuw datamodel
-new-model-hint = Begint leeg. Het bestand wordt in deze map aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
-new-model-file = Bestand
+new-model-hint = { $kind ->
+    [sparql] Begint leeg. De graph wordt op het endpoint aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+   *[folder] Begint leeg. Het bestand wordt in deze map aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
+}
+new-model-file = { $kind ->
+    [sparql] Pad
+   *[folder] Bestand
+}
 file-browser =
-    .aria-label = Datamodellen in { $folder }
+    .aria-label = Datamodellen in { $project }
 file-browser-name = Naam
 file-browser-model = Datamodel
-file-browser-count = { $count ->
-    [one] 1 bestand
-   *[other] { $count } bestanden
+file-browser-count = { $kind ->
+    [sparql] { $count ->
+        [one] 1 graph
+       *[other] { $count } graphs
+    }
+   *[folder] { $count ->
+        [one] 1 bestand
+       *[other] { $count } bestanden
+    }
 }
+
+## Saving
+
+save-conflict = { $kind ->
+    [sparql] Niet opgeslagen: de graph is op het endpoint gewijzigd sinds hij geopend werd, en opslaan zou dat ongedaan maken. Je wijzigingen blijven hier bewaard; open het datamodel opnieuw om de andere wijzigingen te zien.
+   *[folder] Niet opgeslagen: het bestand is gewijzigd sinds het geopend werd.
+}
+save-failed = Niet opgeslagen: { $error }
+save-error-dismiss =
+    .title = Sluiten
+    .aria-label = Sluiten
 
 ## Publishing
 

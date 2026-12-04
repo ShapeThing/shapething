@@ -154,9 +154,72 @@ button.app-path__segment:focus-visible {
   gap: var(--size-2);
 }
 
-.app-start__recent-item > .st-button:first-child {
+.app-start__recent-item > .app-start__open {
   flex: 1;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--size-1);
   text-align: start;
+}
+
+.app-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2);
+}
+
+.app-start__name {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+.app-start__icon {
+  flex: none;
+  fill: none;
+  stroke: var(--st-color-text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-start__remove {
+  appearance: none;
+  align-self: center;
+  display: inline-flex;
+  padding: var(--size-2);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--gray-6);
+  cursor: pointer;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    color: var(--st-color-text);
+    background-color: var(--gray-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.app-start__base-iri {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--st-color-text-muted);
+  font-size: 0.9em;
 }
 
 .app-new-model {
@@ -171,30 +234,20 @@ button.app-path__segment:focus-visible {
   margin: 0;
 }
 
-.app-base-iri__actions {
-  display: flex;
-  gap: var(--size-2);
-}
-
 .app-hint {
   margin: 0;
 }
 
-.app-new-model label {
+.app-new-model label:not(.app-project-form *) {
   font-weight: var(--font-weight-6);
 }
 
-.app-new-model .st-input {
+.app-new-model .st-input:not(.app-project-form *) {
   inline-size: 100%;
 }
 
 .app-base-iri h2 {
   margin: 0;
-}
-
-.app-base-iri__actions {
-  display: flex;
-  gap: var(--size-2);
 }
 
 .app-hint {
@@ -245,7 +298,8 @@ button.app-path__segment:focus-visible {
   padding: var(--size-4);
 }
 
-:is(.git-dialog, .app-dialog) :is(form, label) {
+/* The app's own forms; the renderer's form inside a dialog lays itself out. */
+:is(.git-dialog, .app-dialog) :is(form, label):not(.app-project-form *) {
   display: grid;
   gap: var(--size-2);
 }
@@ -281,16 +335,9 @@ button.app-path__segment:focus-visible {
   gap: var(--size-2);
 }
 
-/* The base IRI form in a dialog: no gap above it, and its buttons at the end, Cancel first, as in
-   the other dialogs. */
+/* The base IRI form in a dialog: no gap above it. */
 .app-dialog .app-new-model {
   margin: 0;
-}
-
-.app-dialog .app-base-iri__actions {
-  justify-self: stretch;
-  flex-direction: row-reverse;
-  justify-content: flex-start;
 }
 
 :is(.git-dialog__actions, .app-dialog__actions) {
@@ -547,4 +594,25 @@ button.app-path__segment:focus-visible {
     outline: 2px solid var(--st-primary-color);
     outline-offset: -2px;
   }
+}
+
+/* A save that failed, between the bar and the manager, until it is dismissed or a save succeeds. */
+.app-save-error {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+  padding: var(--size-2) var(--app-gutter);
+  border-bottom: 1px solid var(--st-color-border);
+  background-color: var(--red-0);
+  color: var(--st-severity-error);
+
+  & p {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+/* A project's settings, rendered from project.ttl: as wide as the form around it. */
+.app-project-form {
+  justify-self: stretch;
 }
