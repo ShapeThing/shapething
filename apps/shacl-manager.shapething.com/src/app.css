@@ -531,12 +531,54 @@ button.app-path__segment:focus-visible {
 
 .app-folder > section h2 {
   margin: 0 0 var(--size-2);
-  font-size: var(--st-font-size-small);
+  font-size: var(--font-size-3);
   font-weight: var(--font-weight-6);
 }
 
 .app-folder > section p {
   margin: 0;
+}
+
+/* The project's settings, framed as the data models' list below them is. The labels are quiet,
+   the values carry the weight. */
+.app-settings {
+  --st-label-column-width: 9rem;
+  padding: var(--size-2) var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+
+  & .st-form-element[data-label-layout="columns"] {
+    padding-block: var(--size-1);
+  }
+
+  & .st-form-element__label {
+    font-size: var(--st-font-size-small);
+    font-weight: var(--font-weight-4);
+    color: var(--st-color-text-muted);
+  }
+
+  /* A header is its name and its value on one line, without their own labels: Authorization
+     ••••••••. */
+  & .st-property-group--horizontal .st-form-element {
+    display: block;
+    flex: none;
+    padding: 0;
+  }
+
+  & .st-property-group--horizontal .st-form-element__header {
+    display: none;
+  }
+
+  & .st-property-group--horizontal .st-property-group__body {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--size-2);
+  }
+
+  & .st-property-group--horizontal .st-form-element:first-child {
+    font-family: var(--font-mono);
+    font-size: var(--st-font-size-small);
+  }
 }
 
 /* A label with its section's action at the other end, e.g. New data model. */
@@ -550,50 +592,6 @@ button.app-path__segment:focus-visible {
 
 .app-folder__header h2 {
   margin: 0;
-}
-
-.app-folder__base-iri {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--size-1);
-  color: var(--st-color-text-muted);
-  font-size: var(--st-font-size-small);
-}
-
-/* A pencil, its bottom on the text's baseline and lowered to center on the capitals. */
-.app-folder__edit {
-  appearance: none;
-  /* Its padding is for the hover background, not for the line it sits on. */
-  margin-block: calc(-1 * var(--size-1));
-  align-self: baseline;
-  position: relative;
-  inset-block-start: 0.15em;
-  display: inline-flex;
-  padding: var(--size-1);
-  border: 0;
-  border-radius: var(--radius-2);
-  background: none;
-  color: var(--gray-6);
-  cursor: pointer;
-
-  & svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  &:hover {
-    color: var(--st-color-text);
-    background-color: var(--gray-2);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--st-primary-color);
-    outline-offset: -2px;
-  }
 }
 
 /* A save that failed, between the bar and the manager, until it is dismissed or a save succeeds. */

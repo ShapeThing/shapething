@@ -69,6 +69,43 @@ const baseIriGraph = (baseIri?: string) => graphOf([[project("baseIri"), baseIri
 
 export const readBaseIri = (graph: RdfStore) => value(graph, focusNode, project("baseIri")) ?? "";
 
+type ProjectSettingsProps = {
+  kind: "sparql" | "folder";
+  connection?: SparqlConnection;
+  baseIri?: string;
+};
+
+// The settings of a project as they are, rendered from project.ttl as the form edits them. Header
+// values stay hidden: an Authorization header is a secret.
+export function ProjectSettings({ kind, connection, baseIri }: ProjectSettingsProps) {
+  const interfaceLanguage = use(InterfaceLanguageContext);
+  const dataGraph = useMemo(
+    () =>
+      kind === "sparql" && connection
+        ? connectionGraph({
+            ...connection,
+            headers: connection.headers.map(([name]) => [name, "••••••••"]),
+          })
+        : baseIriGraph(baseIri),
+    [kind, connection, baseIri],
+  );
+  const nodeShapes = useMemo(() => [project(kind)], [kind]);
+  return (
+    <ShaclRenderer
+      mode="view"
+      shapesGraph={shapes}
+      nodeShapes={nodeShapes}
+      dataGraph={dataGraph}
+      focusNode={focusNode}
+      interfaceLanguage={interfaceLanguage}
+      enableInterfaceLanguageSwitcher={false}
+      // The predicates the settings are stored as mean nothing to who reads them.
+      enableShPathInLabelTitle={false}
+      viewModeLabelLayout="columns"
+    />
+  );
+}
+
 type ProjectFormProps = {
   // The connection or the folder's base IRI, as the form starts from.
   kind: "sparql" | "folder";
@@ -112,6 +149,8 @@ export function ProjectForm({ kind, connection, baseIri, onSubmit, actions }: Pr
         focusNode={focusNode}
         interfaceLanguage={interfaceLanguage}
         enableInterfaceLanguageSwitcher={false}
+        // The predicates the settings are stored as mean nothing to who reads them.
+        enableShPathInLabelTitle={false}
         // As in the manager: the shapes decide each property's widget, nothing to switch.
         enableWidgetSwitching={false}
         enableLogicalBranchSwitching={false}

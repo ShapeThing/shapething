@@ -24,12 +24,10 @@ recent-remove =
 ## The base IRI
 
 base-iri-change = De basis-IRI wijzigen
-base-iri-edit =
-    .title = De basis-IRI wijzigen
-    .aria-label = De basis-IRI wijzigen
+project-settings = Instellingen
+project-settings-edit = Wijzigen
 base-iri-set = De basis-IRI van deze map instellen
 base-iri-hint = De Turtle-bestanden in deze map krijgen hun naam door hun pad achter de basis-IRI te zetten, en relatieve IRI's erin, zoals <code>&lt;#Shape&gt;</code>, worden ten opzichte van die naam opgelost. Hij wordt opgeslagen in <code>.config</code> in de map, zodat hij maar één keer gevraagd wordt en met de map meegaat.
-base-iri = Basis-IRI
 base-iri-files-unchanged = De bestanden worden niet gewijzigd, hun relatieve IRI's worden ten opzichte van de nieuwe basis-IRI opgelost.
 choose-another-folder = Een andere map kiezen
 
@@ -37,9 +35,6 @@ choose-another-folder = Een andere map kiezen
 
 sparql-new = Een SPARQL-endpoint koppelen
 sparql-change = De koppeling wijzigen
-sparql-edit =
-    .title = De koppeling wijzigen
-    .aria-label = De koppeling wijzigen
 sparql-connect-failed = Kon de graphs op het endpoint niet opvragen: { $error }
 
 ## The workspace
