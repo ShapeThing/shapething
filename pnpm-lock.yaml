@@ -1071,6 +1071,9 @@ importers:
       '@shapething/textstore':
         specifier: workspace:*
         version: link:../text-store
+      elkjs:
+        specifier: ^0.12.2
+        version: 0.12.2
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
@@ -7865,6 +7868,9 @@ packages:
 
   electron-to-chromium@1.5.490:
     resolution: {integrity: sha512-I0dPyEsiaYAlbGJlr0SdRRGSWk9BpOz8AIo/4f93A6bAGuN3YafmT71rpss72SA05isaAkcAOYcW0F0H48om4Q==}
+
+  elkjs@0.12.2:
+    resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -21636,6 +21642,8 @@ snapshots:
   ejs@6.0.1: {}
 
   electron-to-chromium@1.5.490: {}
+
+  elkjs@0.12.2: {}
 
   emoji-regex@10.6.0: {}
 

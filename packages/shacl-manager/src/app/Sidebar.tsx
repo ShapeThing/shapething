@@ -1,6 +1,6 @@
 import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
-import { Suspense, use, useDeferredValue, useEffect, useId, useState, type ReactNode } from "react";
+import { Suspense, use, useDeferredValue, useId, useState, type ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.ts";
@@ -22,7 +22,33 @@ import { termTitle, useTermLabel } from "./termLabel.ts";
 import { SidebarResizer } from "./SidebarResizer.tsx";
 import { vocabularyClass } from "./vocabulary.ts";
 import { useSidebarFilters, type Toggle, type Toggles } from "./sidebarFilters.tsx";
+import { DataModelGraph } from "./graph/DataModelGraph.tsx";
+import { useStored } from "./storage.ts";
 import { ExpansionButtons, ExpansionContext, Tree, useExpansion } from "./Tree.tsx";
+
+// The sidebar's two views of what the filters leave: the class and shape tree, and a graph.
+type View = "hierarchy" | "graph";
+const views: { value: View; label: string }[] = [
+  { value: "hierarchy", label: "sidebar-view-hierarchy" },
+  { value: "graph", label: "sidebar-view-graph" },
+];
+
+const asIs = (value: string) => value;
+
+// A choice among `values` kept per browser and data model, `values[0]` until one is made.
+function useStoredChoice<T extends string>(
+  name: string,
+  values: readonly T[],
+): [T, (value: T) => void] {
+  return useStored<T>(
+    name,
+    (stored) => values.find((known) => known === stored) ?? values[0]!,
+    asIs,
+  );
+}
+
+const viewValues = ["hierarchy", "graph"] as const;
+const expansionValues = ["collapsed", "expanded"] as const;
 
 type Chip = { value: Toggle; label: string };
 
@@ -71,26 +97,21 @@ type HiddenImports = string[];
 // An IRI in none of the prefixes' namespaces; no alias contains a "#".
 const OTHER = "#";
 
-function loadHidden(key: string): string[] {
+function parseHidden(raw: string | null): string[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const stored: unknown = JSON.parse(raw ?? "[]");
     return Array.isArray(stored) ? stored.filter((item) => typeof item === "string") : [];
   } catch {
     return [];
   }
 }
 
-// A list of hidden chips kept per browser, a toggle for one of them, and one for all of them:
-// all on when any is off, otherwise all off.
-function useHidden(key: string): [string[], (item: string) => void, (items: string[]) => void] {
-  const [hidden, setHidden] = useState(() => loadHidden(key));
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(hidden));
-    } catch {
-      // Not remembered then, it still works for this visit.
-    }
-  }, [key, hidden]);
+const serializeHidden = (hidden: string[]) => JSON.stringify(hidden);
+
+// A list of hidden chips kept per browser and data model, a toggle for one of them, and one for all
+// of them: all on when any is off, otherwise all off.
+function useHidden(name: string): [string[], (item: string) => void, (items: string[]) => void] {
+  const [hidden, setHidden] = useStored(name, parseHidden, serializeHidden);
   const toggle = (item: string) =>
     setHidden((current) =>
       current.includes(item) ? current.filter((other) => other !== item) : [...current, item],
@@ -192,60 +213,112 @@ export function Sidebar() {
   const [text, setText] = useState("");
   const query = useDeferredValue(text.trim().toLowerCase());
   const shown = available(toggles, vocabularies);
+  const [view, setView] = useStoredChoice("st-sidebar-view", viewValues);
+  // The graph over the main page as well; only in the Graph view.
+  const [expansion, setExpansion] = useStoredChoice("st-sidebar-graph", expansionValues);
+  const expanded = expansion === "expanded";
+  const id = useId();
+  const filters = { toggles: shown, hiddenPrefixes, hiddenImports, vocabularies, query };
+  const loading = (
+    <p>
+      <Localized id="data-model-loading" />
+    </p>
+  );
 
   return (
-    <aside className="st-manager__sidebar">
-      <DataModelHeader />
-      <div className="st-manager__filter">
-        <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
-          <input
-            type="search"
-            className="st-manager__filter-input"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </Localized>
-        <Chips
-          toggles={toggles}
-          onToggle={toggle}
-          onToggleAll={toggleAll}
-          vocabularies={vocabularies}
-        >
-          {/* The imports and prefixes come with the tree: until it is there, their rows are too. */}
-          <Suspense fallback={null}>
-            <ImportChips
-              toggles={shown}
-              hidden={hiddenImports}
-              onToggle={toggleImport}
-              onToggleAll={toggleAllImports}
+    <aside
+      className={`st-manager__sidebar${view === "graph" && expanded ? " is-graph-expanded" : ""}`}
+    >
+      {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
+      <div className="st-manager__sidebar-top">
+        <DataModelHeader />
+        <div className="st-manager__filter">
+          <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
+            <input
+              type="search"
+              className="st-manager__filter-input"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
             />
-            <PrefixChips
-              toggles={shown}
-              hidden={hiddenPrefixes}
-              onToggle={togglePrefix}
-              onToggleAll={toggleAllPrefixes}
-            />
-          </Suspense>
-        </Chips>
-      </div>
-      <div className="st-manager__sidebar-content">
-        <Suspense
-          fallback={
-            <p>
-              <Localized id="data-model-loading" />
-            </p>
-          }
-        >
-          <Sections
-            toggles={shown}
-            hiddenPrefixes={hiddenPrefixes}
-            hiddenImports={hiddenImports}
+          </Localized>
+          <Chips
+            toggles={toggles}
+            onToggle={toggle}
+            onToggleAll={toggleAll}
             vocabularies={vocabularies}
-            query={query}
-          />
-        </Suspense>
+          >
+            {/* The imports and prefixes come with the tree: until it is there, their rows are too. */}
+            <Suspense fallback={null}>
+              <ImportChips
+                toggles={shown}
+                hidden={hiddenImports}
+                onToggle={toggleImport}
+                onToggleAll={toggleAllImports}
+              />
+              <PrefixChips
+                toggles={shown}
+                hidden={hiddenPrefixes}
+                onToggle={togglePrefix}
+                onToggleAll={toggleAllPrefixes}
+              />
+            </Suspense>
+          </Chips>
+        </div>
+        <nav className="st-section__tabs" role="tablist">
+          {views.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              id={`${id}-${value}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+            >
+              <Localized id={label} />
+            </button>
+          ))}
+        </nav>
+        <SidebarResizer />
       </div>
-      <SidebarResizer />
+      {view === "hierarchy" ? (
+        <div
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${view}`}
+          className="st-manager__sidebar-content"
+        >
+          <Suspense fallback={loading}>
+            <Sections {...filters} />
+          </Suspense>
+        </div>
+      ) : (
+        <div
+          id={`${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${view}`}
+          className="st-manager__graph-panel"
+        >
+          <Suspense fallback={loading}>
+            <SidebarGraph {...filters} />
+          </Suspense>
+          <Localized
+            id={expanded ? "graph-collapse" : "graph-expand"}
+            attrs={{ title: true, "aria-label": true }}
+          >
+            <button
+              type="button"
+              className="st-manager__icon-button st-manager__graph-expand"
+              aria-expanded={expanded}
+              onClick={() => setExpansion(expanded ? "collapsed" : "expanded")}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d={expanded ? "M15 6l-6 6l6 6" : "M9 6l6 6l-6 6"} />
+              </svg>
+            </button>
+          </Localized>
+        </div>
+      )}
     </aside>
   );
 }
@@ -484,19 +557,23 @@ const linkTo = (segment: string, node: TreeNode) => {
 const alsoActiveAt = (segment: string, node: TreeNode) =>
   node.alsoShape ? classPath(node.origin ?? "imported", segment) : undefined;
 
-function Sections({
-  toggles,
-  hiddenPrefixes,
-  hiddenImports,
-  vocabularies,
-  query,
-}: {
+type Filters = {
   toggles: Toggles;
   hiddenPrefixes: HiddenPrefixes;
   hiddenImports: HiddenImports;
   vocabularies: Vocabularies;
   query: string;
-}) {
+};
+
+// What the sidebar's filters leave of the navigation, for the tree and the graph alike, and whether
+// any filter is on.
+function useFilteredNavigation({
+  toggles,
+  hiddenPrefixes,
+  hiddenImports,
+  vocabularies,
+  query,
+}: Filters) {
   const navigation = useNavigation();
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
@@ -534,6 +611,25 @@ function Sections({
   const empty = [classes, shapesWithoutClass, groups, anonymousClasses].every(
     (nodes) => nodes.length === 0,
   );
+  return { classes, shapesWithoutClass, groups, anonymousClasses, empty, filtering };
+}
+
+// The classes and shapes (property groups aren't part of it) as a graph.
+function SidebarGraph(filters: Filters) {
+  const { classes, shapesWithoutClass, anonymousClasses } = useFilteredNavigation(filters);
+  return (
+    <DataModelGraph
+      trees={[classes, shapesWithoutClass, anonymousClasses]}
+      linkTo={linkTo}
+      alsoActiveAt={alsoActiveAt}
+    />
+  );
+}
+
+function Sections(filters: Filters) {
+  const { toggles, vocabularies, query } = filters;
+  const { classes, shapesWithoutClass, groups, anonymousClasses, empty, filtering } =
+    useFilteredNavigation(filters);
   const { expansion, expand } = useExpansion(query);
 
   return (

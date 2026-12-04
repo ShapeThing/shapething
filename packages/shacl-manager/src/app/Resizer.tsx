@@ -1,14 +1,17 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Localized } from "@fluent/react";
+import { readStored, useStorageKey, writeStored } from "./storage.ts";
 
 // A column's width lives in a CSS variable on the root element (`property`), so the layout using
-// it stays in CSS; this only sets that variable and remembers it in localStorage (`storageKey`).
-// `min` is a function: the page may set the minimum in CSS, see SidebarResizer.
+// it stays in CSS; this only sets that variable and remembers it in localStorage (`storageKey`,
+// per data model).
+// `min` is a function: the page may set the minimum in CSS, see SidebarResizer. `max` may be one
+// too, for a maximum that follows the window.
 export type ResizerOptions = {
   property: string;
   storageKey: string;
   min: () => number;
-  max: number;
+  max: number | (() => number);
   // A message id, with the strip's .aria-label and .title.
   label: string;
   // The column's border the strip sits on: "end" for a column on the left, "start" for one on the
@@ -19,17 +22,18 @@ export type ResizerOptions = {
 const step = 16;
 
 // Returns the strip to put inside the column, on the border given by `edge`: drag it, or focus it and
-// use the arrow keys. A double click resets it. The remembered width is applied right away, before
-// the column renders, so the page doesn't first show the default width and then jump.
+// use the arrow keys. A double click resets it. The data model's remembered width is applied when
+// the strip mounts, before the page paints (see Resizer).
 export function createResizer({
   property,
   storageKey,
   min,
-  max,
+  max: maxOption,
   label,
   edge = "end",
 }: ResizerOptions) {
-  const clamp = (width: number) => Math.round(Math.min(max, Math.max(min(), width)));
+  const max = typeof maxOption === "number" ? () => maxOption : maxOption;
+  const clamp = (width: number) => Math.round(Math.min(max(), Math.max(min(), width)));
 
   const apply = (width: number | undefined) => {
     const style = document.documentElement.style;
@@ -37,30 +41,25 @@ export function createResizer({
     else style.setProperty(property, `${width}px`);
   };
 
-  const load = (): number | undefined => {
-    try {
-      const stored = Number(localStorage.getItem(storageKey));
-      return stored ? clamp(stored) : undefined;
-    } catch {
-      return undefined;
-    }
+  const load = (key: string): number | undefined => {
+    const stored = Number(readStored(key));
+    return stored ? clamp(stored) : undefined;
   };
-
-  const save = (width: number | undefined) => {
-    try {
-      if (width === undefined) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, String(width));
-    } catch {
-      // Not remembered then, it still works for this visit.
-    }
-  };
-
-  const stored = typeof document === "undefined" ? undefined : load();
-  if (stored !== undefined) apply(stored);
 
   return function Resizer() {
     const ref = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(stored);
+    const key = useStorageKey(storageKey);
+    const [width, setWidth] = useState<number | undefined>(() => load(key));
+    const save = (next: number | undefined) =>
+      writeStored(key, next === undefined ? undefined : String(next));
+
+    // The data model's width, before the page paints, so it doesn't first show another width and
+    // then jump; again when the data model changes.
+    useLayoutEffect(() => {
+      const stored = load(key);
+      apply(stored);
+      setWidth(stored);
+    }, [key]);
 
     const current = () => ref.current?.parentElement?.getBoundingClientRect().width ?? min();
 
@@ -94,7 +93,7 @@ export function createResizer({
       const grow = edge === "end" ? step : -step;
       const delta = { ArrowLeft: -grow, ArrowRight: grow }[event.key];
       if (event.key === "Home") save(resize(min()));
-      else if (event.key === "End") save(resize(max));
+      else if (event.key === "End") save(resize(max()));
       else if (delta) save(resize(current() + delta));
       else return;
       event.preventDefault();
@@ -108,7 +107,7 @@ export function createResizer({
           role="separator"
           aria-orientation="vertical"
           aria-valuemin={Math.round(min())}
-          aria-valuemax={max}
+          aria-valuemax={Math.round(max())}
           aria-valuenow={Math.round(width ?? current())}
           tabIndex={0}
           onPointerDown={onPointerDown}

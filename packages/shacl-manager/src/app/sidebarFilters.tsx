@@ -1,6 +1,7 @@
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
 import type { Origin, Perspective } from "./paths.ts";
+import { useStored } from "./storage.ts";
 
 // What the sidebar shows, each toggled on its own: knowledge (OWL classes) and shapes (SHACL shapes
 // and groups), from the data model itself (managed) and from its imports.
@@ -8,12 +9,11 @@ export type Toggles = { owl: boolean; shacl: boolean; managed: boolean; imported
 export type Toggle = keyof Toggles;
 
 const defaultToggles: Toggles = { owl: true, shacl: true, managed: true, imported: false };
-const storageKey = "st-sidebar-filters";
-
-// The toggles as last set, per browser; anything missing or unreadable takes its default.
-function loadToggles(): Toggles {
+// The toggles as last set, per browser and data model; anything missing or unreadable takes its
+// default.
+function parseToggles(raw: string | null): Toggles {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+    const stored: unknown = JSON.parse(raw ?? "{}");
     const next = { ...defaultToggles };
     for (const key of Object.keys(next) as Toggle[]) {
       const value = (stored as Partial<Record<Toggle, unknown>>)?.[key];
@@ -25,13 +25,7 @@ function loadToggles(): Toggles {
   }
 }
 
-function saveToggles(toggles: Toggles) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(toggles));
-  } catch {
-    // Not remembered then, it still works for this visit.
-  }
-}
+const serializeToggles = (toggles: Toggles) => JSON.stringify(toggles);
 
 type Filters = { toggles: Toggles; setToggles: (update: (current: Toggles) => Toggles) => void };
 
@@ -39,8 +33,7 @@ const FiltersContext = createContext<Filters | undefined>(undefined);
 
 // The sidebar's toggles, held above it so a page can set them (FilterLink).
 export function SidebarFiltersProvider({ children }: { children: ReactNode }) {
-  const [toggles, setToggles] = useState(loadToggles);
-  useEffect(() => saveToggles(toggles), [toggles]);
+  const [toggles, setToggles] = useStored("st-sidebar-filters", parseToggles, serializeToggles);
   return <FiltersContext value={{ toggles, setToggles }}>{children}</FiltersContext>;
 }
 
