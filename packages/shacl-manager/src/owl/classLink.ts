@@ -23,9 +23,13 @@ function isClass(store: RdfStore, iri: string): boolean {
   );
 }
 
-// The class a property's page is under: its rdfs:domain, or else a super-property's, as
-// propertyIndex.ts lists a sub-property under its super-property's domain.
-function domainOf(store: RdfStore, iri: string): NamedNode | undefined {
+const domainIncludes = ["http", "https"].map((scheme) =>
+  factory.namedNode(`${scheme}://schema.org/domainIncludes`),
+);
+
+// The class a property's page is under: its rdfs:domain, or else an imported schema:domainIncludes,
+// or else a super-property's, as propertyIndex.ts lists a property.
+function domainOf({ store, dataModelIRI }: DataModel, iri: string): NamedNode | undefined {
   const seen = new Set<string>();
   const queue = [iri];
   while (queue.length > 0) {
@@ -33,7 +37,13 @@ function domainOf(store: RdfStore, iri: string): NamedNode | undefined {
     if (seen.has(property)) continue;
     seen.add(property);
     const term = factory.namedNode(property);
-    for (const { object } of store.getQuads(term, rdfs("domain"), null, null)) {
+    const domains = store.getQuads(term, rdfs("domain"), null, null);
+    const included = domainIncludes.flatMap((predicate) =>
+      store
+        .getQuads(term, predicate, null, null)
+        .filter(({ graph }) => !graph.equals(dataModelIRI)),
+    );
+    for (const { object } of domains.length > 0 ? domains : included) {
       if (object.termType === "NamedNode" && isClass(store, object.value)) return object;
     }
     for (const { object } of store.getQuads(term, rdfs("subPropertyOf"), null, null)) {
@@ -50,7 +60,7 @@ function knowledgePath(dataModel: DataModel, href: string): string | undefined {
   const pathOf = (cls: NamedNode) =>
     classPath(placementOf(dataModel, cls).origin ?? "imported", termToSegment(cls, dataModel));
   if (isClass(dataModel.store, href)) return pathOf(term);
-  const domain = domainOf(dataModel.store, href);
+  const domain = domainOf(dataModel, href);
   return domain && `${pathOf(domain)}/properties/${termToSegment(term, dataModel)}`;
 }
 

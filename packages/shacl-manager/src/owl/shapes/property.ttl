@@ -61,6 +61,10 @@ meta:property
         sh:node expr:classExpression ;
     ] ;
 
+    # schema.org's own domain and range, which infer nothing. Shown for an import, the edit dialog
+    # deactivates them: the data model says rdfs:domain and rdfs:range.
+    sh:property meta:domainIncludes, meta:rangeIncludes ;
+
     # Hierarchy
 
     sh:property [
@@ -141,6 +145,20 @@ meta:property
     ] ;
 
     .
+
+meta:domainIncludes
+    sh:order 2 ;
+    sh:name "Domain includes"@en, "Domein omvat"@nl ;
+    sh:path [ sh:alternativePath ( <http://schema.org/domainIncludes> <https://schema.org/domainIncludes> ) ] ;
+    sh:group meta:domainRange ;
+    sh:nodeKind sh:IRI .
+
+meta:rangeIncludes
+    sh:order 3 ;
+    sh:name "Range includes"@en, "Bereik omvat"@nl ;
+    sh:path [ sh:alternativePath ( <http://schema.org/rangeIncludes> <https://schema.org/rangeIncludes> ) ] ;
+    sh:group meta:domainRange ;
+    sh:nodeKind sh:IRI .
 
 meta:general
     a sh:PropertyGroup ;

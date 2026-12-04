@@ -64,7 +64,13 @@
 }
 
 /* Empty states and loading text in the side columns. */
-:is(.st-manager__sidebar-content, .st-manager__aside, .st-list-detail__tabs) p {
+:is(
+    .st-manager__sidebar-content,
+    .st-manager__graph-panel,
+    .st-manager__aside,
+    .st-list-detail__tabs
+  )
+  p {
   margin: 0;
   padding: var(--size-1) var(--size-2);
   font-size: var(--st-font-size-small);
@@ -1521,4 +1527,77 @@ a.st-button {
   background-color: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6'/%3E%3Cpath d='M11 13l9 -9'/%3E%3Cpath d='M15 4h5v5'/%3E%3C/svg%3E")
     center / contain no-repeat;
+}
+
+/* The sidebar's Graph view: the graph fills what is left below the tabs. */
+.st-manager__graph-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* At the bottom, in line with the graph's zoom buttons (.st-graph__controls), at the other end:
+   the graph over the main page, and back. */
+.st-manager__graph-expand.st-manager__icon-button {
+  position: absolute;
+  inset-inline-end: var(--size-2);
+  inset-block-end: var(--size-2);
+  /* The same frame as theirs: a 1px border, 2px around the button. */
+  box-sizing: content-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 2px;
+  border: 1px solid var(--st-color-border);
+  background-color: white;
+}
+
+/* As the renderer's .st-icon-button: the primary colour with an outline. */
+.st-manager__graph-expand.st-manager__icon-button:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: var(--st-primary-color);
+  background-color: white;
+  outline: 2px solid var(--st-primary-color);
+}
+
+/* Expanded, it is filled with the primary colour, hovered or not. */
+.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"] {
+  color: white;
+  background-color: var(--st-primary-color);
+  border-color: var(--st-primary-color);
+}
+
+/* Hovered, a shade darker, as the renderer's filled buttons. */
+.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"]:hover {
+  background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
+}
+
+/* Expanded, the sidebar takes the whole width: the page and the aside wait behind it. */
+.st-manager:has(> .st-manager__sidebar.is-graph-expanded) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.st-manager:has(> .st-manager__sidebar.is-graph-expanded)
+  > :is(.st-manager__main, .st-manager__aside) {
+  display: none;
+}
+
+/* ...the graph filling the whole sidebar, up to the bar above; the data model's header, the
+   filters and the tabs keep the sidebar's width and lie on top of it. */
+.st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
+  position: absolute;
+  inset: 0;
+}
+
+.st-manager__sidebar-top {
+  display: contents;
+}
+
+.st-manager__sidebar.is-graph-expanded > .st-manager__sidebar-top {
+  display: block;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--st-manager-sidebar-width);
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
 }

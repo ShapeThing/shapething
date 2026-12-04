@@ -1,0 +1,31 @@
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+# What the graph draws between classes and shapes, or lists inside their boxes. Each row binds one
+# of these; graphRelations.ts joins them:
+# - a property's rdfs:domain or rdfs:range;
+# - schema.org's domainIncludes / rangeIncludes (http or https), from an import only, as in
+#   propertyIndex.rq: the fallback for a property without an rdfs:domain or rdfs:range;
+# - a shape's sh:property with an IRI sh:path, and its sh:class, sh:node or sh:datatype.
+# Inputs: ?dataModel.
+SELECT DISTINCT ?property ?domain ?includedDomain ?range ?includedRange ?shape ?target ?datatype WHERE {
+  {
+    ?property rdfs:domain ?domain .
+  } UNION {
+    VALUES ?domainIncludes { <http://schema.org/domainIncludes> <https://schema.org/domainIncludes> }
+    GRAPH ?domainGraph { ?property ?domainIncludes ?includedDomain }
+    FILTER(?domainGraph != ?dataModel && isIRI(?includedDomain))
+  } UNION {
+    ?property rdfs:range ?range .
+  } UNION {
+    VALUES ?rangeIncludes { <http://schema.org/rangeIncludes> <https://schema.org/rangeIncludes> }
+    GRAPH ?rangeGraph { ?property ?rangeIncludes ?includedRange }
+    FILTER(?rangeGraph != ?dataModel && isIRI(?includedRange))
+  } UNION {
+    ?shape sh:property ?propertyShape .
+    ?propertyShape sh:path ?property .
+    OPTIONAL { ?propertyShape sh:class|sh:node ?target }
+    OPTIONAL { ?propertyShape sh:datatype ?datatype }
+  }
+  FILTER(isIRI(?property))
+}

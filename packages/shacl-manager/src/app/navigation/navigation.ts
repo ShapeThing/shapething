@@ -159,7 +159,7 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
     const [classRows, shapeRows, index, groupsByOrigin, anonymousByOrigin] = await Promise.all([
       select(classesQuery, store),
       vocabularies.shacl ? select(shapesQuery, store) : [],
-      propertyIndex(store),
+      propertyIndex(dataModel),
       Promise.all(
         (vocabularies.shacl ? origins : []).map(async (origin) => {
           const rows = await select(propertyGroups, store, {

@@ -5,6 +5,7 @@ import type { Prettify, TypedQuery } from '@shapething/typed-sparql'
 interface QueryResult {
   property: NamedNode
   domain: NamedNode | BlankNode | Literal
+  includedDomain: NamedNode
   superProperty: NamedNode
 }
 

@@ -36,7 +36,7 @@ const shape = (nodes: TreeNode[]): unknown[] =>
   });
 
 test("a class's properties, with sub-properties nested and cycles cut", async () => {
-  const index = await loadPropertyIndex(store);
+  const index = await loadPropertyIndex({ store, dataModelIRI: iri("dataModel") });
   expect(shape(classPropertyTree(index, iri("Concept")))).toEqual([
     "inScheme",
     {
@@ -50,4 +50,25 @@ test("a class's properties, with sub-properties nested and cycles cut", async ()
   ]);
   expect(shape(classPropertyTree(index, iri("Scheme")))).toEqual(["hasTop"]);
   expect(classPropertyTree(index, iri("Nothing"))).toEqual([]);
+});
+
+// schema.org's domainIncludes, in an import only, and only for a property without an rdfs:domain.
+test("schema:domainIncludes is the fallback domain in an import", async () => {
+  const dataModelIRI = iri("dataModel");
+  const includes = factory.namedNode("https://schema.org/domainIncludes");
+  const store = RdfStore.createDefault();
+  const quads: [string, string, string, typeof graph][] = [
+    ["name", "includes", "Person", graph],
+    ["name", "includes", "Place", graph],
+    ["typed", "includes", "Person", graph],
+    ["typed", "domain", "Agent", graph],
+    ["own", "includes", "Person", dataModelIRI],
+  ];
+  for (const [s, p, o, g] of quads) {
+    store.addQuad(factory.quad(iri(s), p === "includes" ? includes : rdfs(p), iri(o), g));
+  }
+  const index = await loadPropertyIndex({ store, dataModelIRI });
+  expect(shape(classPropertyTree(index, iri("Person")))).toEqual(["name"]);
+  expect(shape(classPropertyTree(index, iri("Place")))).toEqual(["name"]);
+  expect(shape(classPropertyTree(index, iri("Agent")))).toEqual(["typed"]);
 });

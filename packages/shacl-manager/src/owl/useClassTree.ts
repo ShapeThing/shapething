@@ -17,7 +17,7 @@ export function classSections({ store, dataModelIRI }: DataModel, origin: Origin
           origin: factory.literal(origin),
           section: factory.literal(name),
         }),
-        propertyIndex(store),
+        propertyIndex({ store, dataModelIRI }),
       ]);
       const counted = rows.map((row) => ({
         ...row,

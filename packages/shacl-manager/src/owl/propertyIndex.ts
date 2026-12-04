@@ -1,7 +1,7 @@
 import type { NamedNode } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
-import type { RdfStore } from "rdf-stores";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { cached, useCached } from "../data-model/storeCache.ts";
 import { buildTree, type TreeNode } from "../data-model/tree.ts";
@@ -19,14 +19,25 @@ const push = (map: Map<string, NamedNode[]>, key: string, value: NamedNode) => {
   map.set(key, list);
 };
 
-export async function loadPropertyIndex(store: RdfStore): Promise<PropertyIndex> {
+type IndexSource = Pick<DataModel, "store" | "dataModelIRI">;
+
+export async function loadPropertyIndex({
+  store,
+  dataModelIRI,
+}: IndexSource): Promise<PropertyIndex> {
   const index: PropertyIndex = {
     byDomain: new Map(),
     subProperties: new Map(),
     superProperties: new Map(),
   };
-  for (const { property, domain, superProperty } of await select(propertyIndexQuery, store)) {
+  const rows = await select(propertyIndexQuery, store, { dataModel: dataModelIRI });
+  // A schema.org domainIncludes is the fallback for a property without an rdfs:domain.
+  const hasDomain = new Set(rows.filter((row) => row.domain).map((row) => termKey(row.property)));
+  for (const { property, domain, includedDomain, superProperty } of rows) {
     if (domain) push(index.byDomain, termKey(domain), property);
+    if (includedDomain && !hasDomain.has(termKey(property))) {
+      push(index.byDomain, termKey(includedDomain), property);
+    }
     if (superProperty) {
       push(index.subProperties, termKey(superProperty), property);
       push(index.superProperties, termKey(property), superProperty);
@@ -35,10 +46,10 @@ export async function loadPropertyIndex(store: RdfStore): Promise<PropertyIndex>
   return index;
 }
 
-export const propertyIndex = (store: RdfStore): Promise<PropertyIndex> =>
-  cached(store, "propertyIndex", () => loadPropertyIndex(store));
+export const propertyIndex = (dataModel: IndexSource): Promise<PropertyIndex> =>
+  cached(dataModel.store, "propertyIndex", () => loadPropertyIndex(dataModel));
 
-// The properties with rdfs:domain `cls`, with their sub-properties nested below them: under RDFS a
+// The properties with rdfs:domain `cls` (or an imported schema:domainIncludes, see above), with their sub-properties nested below them: under RDFS a
 // sub-property has its super-property's domain too. Siblings sort by IRI.
 export function classPropertyTree(index: PropertyIndex, cls: Resource): TreeNode[] {
   const reached = new Map<string, NamedNode>();
@@ -64,6 +75,5 @@ export function classPropertyTree(index: PropertyIndex, cls: Resource): TreeNode
 }
 
 export function useClassPropertyTree(cls: Resource): TreeNode[] {
-  const { store } = useDataModel();
-  return classPropertyTree(useCached(propertyIndex(store)), cls);
+  return classPropertyTree(useCached(propertyIndex(useDataModel())), cls);
 }
