@@ -35,7 +35,7 @@ import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
-import { ProjectForm, readBaseIri, readConnection } from "./ProjectForm.tsx";
+import { ProjectForm, ProjectSettings, readBaseIri, readConnection } from "./ProjectForm.tsx";
 
 // The project and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
@@ -167,8 +167,6 @@ function Shell() {
     );
   }
 
-  const connection = project.kind === "sparql" ? findConnection(project.id) : undefined;
-
   return (
     <>
       <Workspace
@@ -178,9 +176,9 @@ function Shell() {
         onEdit={() => setEditing(true)}
       />
       {editing &&
-        (connection ? (
+        (project.kind === "sparql" ? (
           <SparqlDialog
-            current={connection}
+            current={findConnection(project.id)}
             onSaved={(saved) => {
               writeParams({ project });
               setProject(sparqlProject(saved));
@@ -656,25 +654,24 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
 
   return (
     <div className="app-start app-start--wide app-folder">
-      {/* The project's base IRI, which names its data models: only here, where they are listed. */}
+      {/* The project's settings: the base IRI names its data models, so only here, where they are
+          listed. */}
       <section>
-        <h2>
-          <Localized id="base-iri" />
-        </h2>
-        <p className="app-folder__base-iri">
-          <code>{project.baseIri()}</code>
-          <Localized
-            id={project.kind === "sparql" ? "sparql-edit" : "base-iri-edit"}
-            attrs={{ title: true, "aria-label": true }}
-          >
-            <button type="button" className="app-folder__edit" onClick={onEdit}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
-                <path d="M13.5 6.5l4 4" />
-              </svg>
-            </button>
-          </Localized>
-        </p>
+        <header className="app-folder__header">
+          <h2>
+            <Localized id="project-settings" />
+          </h2>
+          <button type="button" className="st-button st-button-small" onClick={onEdit}>
+            <Localized id="project-settings-edit" />
+          </button>
+        </header>
+        <div className="app-settings">
+          <ProjectSettings
+            kind={project.kind}
+            connection={project.kind === "sparql" ? findConnection(project.id) : undefined}
+            baseIri={project.baseIri()}
+          />
+        </div>
       </section>
       <section>
         <header className="app-folder__header">
