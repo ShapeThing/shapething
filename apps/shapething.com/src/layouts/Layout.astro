@@ -45,7 +45,7 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
     align-items: center;
     flex-direction: column;
     font-size: 19px;
-    color: var(--blue-dark);
+    color: var(--ink);
   }
 
   html {
@@ -54,11 +54,22 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
 
   :root {
     --max-width: 1480px;
-    --blue-dark: #0044aa;
-    --blue-light: #2a7fff;
-    --blue-lightest: #c3dbff;
-    --purple: #d400aa;
+    /* Text, a dark blue-grey ink: the blues are kept for headings, links and actions. */
+    --ink: #1e2a3c;
+    --blue-dark: #0b3d8c;
+    --blue-light: #2360c4;
+    --blue-lightest: #d6e2f3;
+    --purple: #a8168a;
     --purple-dark: #520643;
+  }
+
+  /* Links that set no color of their own. */
+  a {
+    color: var(--blue-light);
+  }
+
+  a:hover {
+    color: var(--blue-dark);
   }
 
   h1,
@@ -70,6 +81,7 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
     color: var(--blue-light);
     letter-spacing: 1px;
     font-family: 'Alumni Sans Variable', sans-serif;
+    text-wrap: balance;
   }
 
   h1 {

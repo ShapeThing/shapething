@@ -1,5 +1,5 @@
 ---
-import { examples } from '../data/examples'
+import { examples } from '../data/playground'
 import Term from './Term.astro'
 
 ---
@@ -21,7 +21,7 @@ import Term from './Term.astro'
           {
             examples.map(({ id, title, description }) => (
               <li>
-                <a href={`/examples#${id}`}>
+                <a href={`/playground#${id}`}>
                   <strong>{title}</strong>
                   <span>{description}</span>
                 </a>
@@ -37,23 +37,23 @@ import Term from './Term.astro'
       <h2>Packages</h2>
       <ul>
         <li>
-          <code>@shapething/shacl-renderer</code>
+          <a class="intro__package-link" href="/packages/shacl-renderer"><code>@shapething/shacl-renderer</code></a>
           <span>React forms and views made from <Term id="shacl">SHACL</Term> shapes, plus TypeScript types and test data.</span>
         </li>
         <li>
-          <code>@shapething/typed-sparql</code>
+          <a class="intro__package-link" href="/packages/typed-sparql"><code>@shapething/typed-sparql</code></a>
           <span>A Vite plugin that generates TypeScript types for the results of your <Term id="sparql">SPARQL</Term> queries.</span>
         </li>
         <li>
-          <code>@shapething/resource-fetcher</code>
+          <a class="intro__package-link" href="/packages/resource-fetcher"><code>@shapething/resource-fetcher</code></a>
           <span>Fetches one complete <Term id="resource">resource</Term> from a store or a SPARQL endpoint, optionally guided by a shape.</span>
         </li>
         <li>
-          <code>@shapething/textstore</code>
+          <a class="intro__package-link" href="/packages/text-store"><code>@shapething/textstore</code></a>
           <span>Fuzzy search on top of any <Term id="rdfjs">RDF/JS</Term> store, using plain SPARQL.</span>
         </li>
         <li>
-          <code>@shapething/localstore</code>
+          <a class="intro__package-link" href="/packages/local-store"><code>@shapething/localstore</code></a>
           <span>Use a folder on your computer as a <Term id="triplestore">triplestore</Term>. Chrome only.</span>
         </li>
       </ul>
@@ -165,6 +165,16 @@ import Term from './Term.astro'
     display: flex;
     flex-direction: column;
     margin-bottom: 0.7em;
+  }
+
+  .intro__package-link {
+    align-self: flex-start;
+    text-decoration: none;
+  }
+
+  .intro__package-link:hover code,
+  .intro__package-link:focus-visible code {
+    text-decoration: underline;
   }
 
   .intro code {

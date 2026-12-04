@@ -1,0 +1,146 @@
+---
+// The pages under /packages: the overview, the page of each package and its docs, with a sidebar
+// of all packages. The current package is opened, with its page and its doc pages.
+import Layout from './Layout.astro'
+import { getDocs } from '../data/docs'
+import { docsHref, packageHref, packages, type Package } from '../data/packages'
+
+type Props = {
+  title: string
+  class?: string
+  // The package of the page, and the doc page (by its slug, undefined for the docs index) when it is
+  // one. Neither for the overview.
+  pkg?: Package
+  doc?: { slug?: string }
+}
+
+const { title, pkg, doc } = Astro.props
+const docs = pkg ? await getDocs(pkg) : []
+const shortName = (pkg: Package) => pkg.name.replace('@shapething/', '')
+const isDoc = (slug?: string) => doc !== undefined && doc.slug === slug
+---
+
+<Layout class={Astro.props.class} title={title}>
+  <div class="packages-layout">
+    <nav class="packages-nav" aria-label="Packages">
+      <a class="packages-nav__overview" href="/packages" aria-current={!pkg ? 'page' : undefined}>All packages</a>
+      <ul>
+        {
+          packages.map((item) => {
+            const open = item === pkg
+            return (
+              <li class:list={['packages-nav__package', { 'packages-nav__package--open': open }]}>
+                <a href={packageHref(item)} aria-current={open && !doc ? 'page' : open ? 'true' : undefined}>
+                  {shortName(item)}
+                </a>
+                {open && docs.length > 0 && (
+                  <ul class="packages-nav__docs" aria-label={`Documentation of ${item.name}`}>
+                    {docs.map(({ slug, title }) => (
+                      <li>
+                        <a href={docsHref(item, slug)} aria-current={isDoc(slug) ? 'page' : undefined}>
+                          {title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })
+        }
+      </ul>
+    </nav>
+
+    <div class="packages-layout__content">
+      <slot />
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .packages-layout {
+    display: grid;
+    grid-template-columns: 15em minmax(0, 1fr);
+    gap: 2em 4em;
+    align-items: start;
+    margin-block: 1.5em 3em;
+  }
+
+  @media (max-width: 900px) {
+    .packages-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .packages-nav {
+    position: sticky;
+    top: 1em;
+    max-height: calc(100vh - 2em);
+    overflow-y: auto;
+    font-size: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .packages-nav {
+      position: static;
+      max-height: none;
+      padding-bottom: 1.5em;
+      border-bottom: 1px solid var(--blue-lightest);
+    }
+  }
+
+  .packages-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .packages-nav a {
+    display: block;
+    padding: 0.35em 0.8em;
+    border-radius: 6px;
+    color: var(--blue-dark);
+    text-decoration: none;
+  }
+
+  .packages-nav a:hover,
+  .packages-nav a:focus-visible {
+    color: var(--purple);
+  }
+
+  .packages-nav a:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 1px;
+  }
+
+  .packages-nav__overview {
+    margin-bottom: 0.6em;
+    font-weight: 500;
+  }
+
+  .packages-nav__package > a {
+    font-weight: 500;
+  }
+
+  /* The package of the page, while one of its doc pages is shown. */
+  .packages-nav__package > a[aria-current='true'] {
+    color: var(--blue-light);
+  }
+
+  .packages-nav .packages-nav__docs {
+    margin-block: 0.1em 0.6em;
+    margin-left: 0.8em;
+    padding-left: 0.4em;
+    border-left: 1px solid var(--blue-lightest);
+    font-size: 15px;
+  }
+
+  .packages-nav__docs a {
+    padding-block: 0.25em;
+  }
+
+  .packages-nav a[aria-current='page'] {
+    background: var(--blue-dark);
+    color: white;
+  }
+</style>

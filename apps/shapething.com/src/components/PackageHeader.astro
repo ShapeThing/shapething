@@ -1,0 +1,55 @@
+---
+// The top of a package's pages: its name, what it is, and where to get it. The sidebar of
+// PackagesLayout leads to its page and its docs.
+import type { Package } from '../data/packages'
+
+type Props = {
+  pkg: Package
+}
+
+const { pkg } = Astro.props
+const repo = 'https://github.com/ShapeThing/shapething/tree/main/packages'
+---
+
+<header class="package-header">
+  <h1><code>{pkg.name}</code></h1>
+  <p class="package-header__summary">{pkg.summary}</p>
+  <p class="package-header__links">
+    {pkg.unpublished ? <span>Not on npm yet</span> : <a href={`https://www.npmjs.com/package/${pkg.name}`}>npm</a>}
+    <a href={`${repo}/${pkg.directory}`}>Source on GitHub</a>
+  </p>
+</header>
+
+<style>
+  .package-header {
+    margin-bottom: 2em;
+    padding-bottom: 1.2em;
+    border-bottom: 1px solid var(--blue-lightest);
+  }
+
+  .package-header h1 {
+    margin-block: 0 0.1em;
+    overflow-wrap: anywhere;
+  }
+
+  .package-header h1 code {
+    font-family: inherit;
+  }
+
+  .package-header__summary {
+    margin-block: 0 0.6em;
+    font-size: 1.15em;
+    font-weight: 600;
+  }
+
+  .package-header__links {
+    display: flex;
+    gap: 1.2em;
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .package-header__links a {
+    color: var(--blue-light);
+  }
+</style>

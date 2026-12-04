@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <pablo-iriarte.svg> ;
+  schema:givenName "Pablo" ;
+  schema:familyName "Iriarte" ;
+  schema:email "pablo@example.net" ;
+  schema:telephone "+34 612 345 678" ;
+  schema:jobTitle "Chef" ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Calle del Pez 21" ; schema:postalCode "28004" ; schema:addressLocality "Madrid" ; schema:addressCountry "Spain" ] ;
+  schema:keywords "friends", "family" ;
+  schema:birthDate "1983-09-18"^^xsd:date .

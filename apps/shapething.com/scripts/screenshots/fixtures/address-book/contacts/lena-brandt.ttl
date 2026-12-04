@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <lena-brandt.svg> ;
+  schema:givenName "Lena" ;
+  schema:familyName "Brandt" ;
+  schema:email "lena.brandt@example.org" ;
+  schema:telephone "+49 30 123456" ;
+  schema:jobTitle "Product manager" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Spreewerk" ] ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Kastanienallee 7" ; schema:postalCode "10435" ; schema:addressLocality "Berlin" ; schema:addressCountry "Germany" ] ;
+  schema:keywords "work", "book club" ;
+  schema:birthDate "1985-01-30"^^xsd:date .

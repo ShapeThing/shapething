@@ -1,21 +1,350 @@
 ---
-import ShapeThingExamples from '../components/ShapeThingExamples.astro'
+import type { ImageMetadata } from 'astro'
+import { getImage, Image } from 'astro:assets'
 import Layout from '../layouts/Layout.astro'
+import { apps } from '../data/apps'
+import { packageHref, packages } from '../data/packages'
+
+const repo = 'https://github.com/ShapeThing/shapething/tree/main/apps'
+
+// The screenshots at full size, for the lightbox. Its size is given with the link, PhotoSwipe needs
+// it before the image is loaded.
+const screenshots = apps.flatMap((app) => [app.screenshot, ...app.gallery.map(({ image }) => image)])
+const large = new Map<ImageMetadata, string>(
+  await Promise.all(
+    screenshots.map(async (image) => [image, (await getImage({ src: image, format: 'webp', width: image.width })).src] as const),
+  ),
+)
+const lightbox = (image: ImageMetadata, caption: string) => ({
+  href: large.get(image),
+  'data-pswp-width': image.width,
+  'data-pswp-height': image.height,
+  'data-caption': caption,
+})
 ---
 
-<Layout class="examples" title="Examples">
-    <h1 class="examples-title">Examples</h1>
-    <p class="examples-intro">Everything below runs in your browser, on a small dataset of chefs and recipes. The examples share one store, so a change in one tab shows up in the others.</p>
-    <ShapeThingExamples />
+<Layout class="apps" title="Example apps">
+  <header class="apps__header">
+    <h1>Example apps</h1>
+    <p>Three apps built with ShapeThing. Each one is open source, so you can see how the packages fit together.</p>
+  </header>
+
+  {
+    apps.map(({ title, url, directory, summary, description, screenshot, gallery, packages: used }) => {
+      const builtWith = packages.filter((pkg) => used.includes(pkg.directory))
+      return (
+        <section class="app" id={directory} aria-labelledby={`${directory}-title`}>
+          <div class="app__intro">
+            <div class="app__text">
+              <h2 id={`${directory}-title`}>{title}</h2>
+              <p class="app__summary">{summary}</p>
+              <p class="app__description">{description}</p>
+            </div>
+            <div class="app__actions">
+              <a class="app__open" href={url} target="_blank" rel="noopener">Open {title}</a>
+              <p class="app__built-with">
+                Built with{' '}
+                {builtWith.map((pkg, index) => (
+                  <>{index > 0 && (index === builtWith.length - 1 ? ' and ' : ', ')}<a href={packageHref(pkg)}>{pkg.name.replace('@shapething/', '')}</a></>
+                ))}
+              </p>
+              <p class="app__source"><a href={`${repo}/${directory}`}>Source on GitHub</a></p>
+            </div>
+          </div>
+
+          <div class="app__shots">
+          <a class="app__screenshot apps__photo" {...lightbox(screenshot, `${title}: ${summary}`)}>
+            <Image src={screenshot} alt={`${title}: ${summary}`} widths={[960, 1920, 2880]} sizes="(max-width: 1100px) 100vw, 1200px" />
+          </a>
+
+          {gallery.length > 0 && (
+            <ul class="app__gallery" aria-label={`More screenshots of ${title}`}>
+              {gallery.map(({ image, caption }) => (
+                <li>
+                  <a class="apps__photo" {...lightbox(image, caption)}>
+                    <Image src={image} alt={caption} widths={[400, 800]} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 25vw, 300px" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
+        </section>
+      )
+    })
+  }
 </Layout>
 
+<script>
+  import PhotoSwipeLightbox from 'photoswipe/lightbox'
+  import 'photoswipe/style.css'
+  import { renderedImageBounds } from '../scripts/imageBounds'
+
+  // Each app is a gallery: its screenshot and the ones below it.
+  const lightbox = new PhotoSwipeLightbox({
+    gallery: '.app',
+    children: 'a.apps__photo',
+    pswpModule: () => import('photoswipe'),
+    bgOpacity: 0.9,
+    showHideAnimationType: 'zoom',
+    // Room for the counter and buttons above the image and for the caption below it.
+    paddingFn: () => ({ top: 60, bottom: 90, left: 16, right: 16 }),
+  })
+
+  // The thumbnails are cropped (object-fit), so the zoom starts from the part that is visible.
+  lightbox.addFilter('thumbBounds', (bounds, itemData) => {
+    const img = itemData.element?.querySelector('img')
+    if (!img || !itemData.width || !itemData.height) return bounds
+    return renderedImageBounds(img, Number(itemData.width), Number(itemData.height))
+  })
+
+  lightbox.on('uiRegister', () => {
+    lightbox.pswp?.ui?.registerElement({
+      name: 'caption',
+      order: 9,
+      isButton: false,
+      appendTo: 'root',
+      onInit: (element, pswp) => {
+        pswp.on('change', () => {
+          element.textContent = pswp.currSlide?.data.element?.dataset.caption ?? ''
+        })
+      },
+    })
+  })
+
+  lightbox.init()
+</script>
+
+<style is:global>
+  .pswp__caption {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    max-width: min(46em, calc(100% - 2em));
+    padding: 0.5em 1em;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.6);
+    color: white;
+    font-size: 15px;
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .pswp__caption:empty {
+    display: none;
+  }
+</style>
+
 <style>
-    .examples-title {
-        margin-block: 0.4em 0.2em;
+  .apps__header {
+    max-width: 44em;
+    margin-bottom: 4em;
+  }
+
+  .apps__header h1 {
+    margin-block: 0.4em 0.1em;
+  }
+
+  .apps__header p {
+    margin: 0;
+    text-wrap: balance;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  .app {
+    padding-block: 5em;
+    border-top: 1px solid var(--blue-lightest);
+    scroll-margin-top: 1em;
+  }
+
+  .app:last-of-type {
+    margin-bottom: 2em;
+  }
+
+  .app__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20em);
+    gap: 1.5em 4em;
+    align-items: end;
+    margin-bottom: 2em;
+  }
+
+  @media (max-width: 900px) {
+    .app__intro {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .app__text {
+    max-width: 40em;
+  }
+
+  /* The name of the app is the one loud thing in a section, in the display face of the site. */
+  .app h2 {
+    margin: 0;
+    font-size: clamp(2.6em, 5vw, 3.6em);
+    line-height: 1;
+    color: var(--blue-dark);
+  }
+
+  .app__summary {
+    margin-block: 0.4em 0.8em;
+    text-wrap: balance;
+    font-size: 1.25em;
+    font-weight: 500;
+    color: var(--blue-light);
+  }
+
+  .app__description {
+    margin: 0;
+    text-wrap: pretty;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* At the right edge, in line with the right side of the screenshot. */
+  .app__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.6em;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: right;
+  }
+
+  @media (max-width: 900px) {
+    .app__actions {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+
+  .app__actions p {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .app__open {
+    padding: 0.6em 1.2em;
+    border-radius: 6px;
+    background: var(--blue-dark);
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .app__open:hover,
+  .app__open:focus-visible {
+    background: var(--purple);
+  }
+
+  .app a:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 3px;
+  }
+
+  .app__built-with a,
+  .app__source a {
+    color: var(--blue-light);
+  }
+
+  /* A package name stays whole, typed-sparql would break at its hyphen. */
+  .app__built-with a {
+    white-space: nowrap;
+  }
+
+  .app__screenshot {
+    display: block;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px -12px rgb(11 61 140 / 0.25);
+  }
+
+  .app__screenshot img,
+  .app__gallery img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The big screenshot with the others in a column beside it, as high as the big one: four 16:10
+     thumbnails at a quarter of its width are as high as it is. Narrower, they go in a row below. */
+  .app__shots {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+    gap: 1em;
+  }
+
+  .app__gallery {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 1em;
+    /* Takes the height of the big screenshot instead of adding its own. */
+    contain: size;
+  }
+
+  .app__gallery li,
+  .app__gallery a {
+    min-height: 0;
+    height: 100%;
+  }
+
+  @media (max-width: 1100px) {
+    .app__shots {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .examples-intro {
-        font-size: 16px;
-        font-style: italic;
+    .app__gallery {
+      contain: none;
+      grid-template-rows: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+
+    .app__gallery li,
+    .app__gallery a {
+      height: auto;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .app__gallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .app__gallery a {
+    display: block;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  /* One shape for all, cropped from the top: a tall dialog would make its row much taller. The
+     lightbox shows the whole screenshot, with its caption. */
+  .app__gallery img {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  @media (max-width: 1100px) {
+    .app__gallery img {
+      height: auto;
+      aspect-ratio: 16 / 10;
+    }
+  }
+
+  .app__screenshot:hover,
+  .app__gallery a:hover {
+    border-color: var(--purple);
+  }
 </style>

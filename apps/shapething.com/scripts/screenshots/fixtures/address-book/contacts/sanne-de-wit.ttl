@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <sanne-de-wit.svg> ;
+  schema:givenName "Sanne" ;
+  schema:familyName "de Wit" ;
+  schema:email "sanne@example.org" ;
+  schema:telephone "+31 6 2468 1357" ;
+  schema:jobTitle "Teacher" ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Utrecht" ; schema:addressCountry "Netherlands" ] ;
+  schema:keywords "family" ;
+  schema:birthDate "1992-02-08"^^xsd:date .

@@ -21,4 +21,17 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { terms, pages };
+// The documentation of each package, in packages/{directory}/docs. The id is the path without
+// .md: shacl-renderer/docs/01-install.
+const docs = defineCollection({
+  loader: glob({
+    pattern: "*/docs/**/*.md",
+    base: "../../packages",
+    generateId: ({ entry }) => entry.replace(/\.md$/, ""),
+  }),
+  schema: z.object({
+    title: z.string(),
+  }),
+});
+
+export const collections = { terms, pages, docs };

@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <yara-khoury.svg> ;
+  schema:givenName "Yara" ;
+  schema:familyName "Khoury" ;
+  schema:email "yara.k@example.com" ;
+  schema:telephone "+961 1 234 567" ;
+  schema:jobTitle "Translator" ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Beirut" ; schema:addressCountry "Lebanon" ] ;
+  schema:keywords "book club", "friends" ;
+  schema:birthDate "1989-12-18"^^xsd:date .
