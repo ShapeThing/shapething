@@ -19,6 +19,7 @@ export const SidebarResizer = createResizer({
   property: "--st-sidebar-width",
   storageKey: "st-sidebar-width",
   min: minWidth,
-  max: 640,
+  // Up to 80% of the window, so some of the page always stays in view.
+  max: () => window.innerWidth * 0.8,
   label: "resize-sidebar",
 });

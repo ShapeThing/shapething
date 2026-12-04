@@ -28,6 +28,7 @@
     "@rdfjs/types": "^2.0.1",
     "@shapething/shacl-renderer": "workspace:*",
     "@shapething/textstore": "workspace:*",
+    "elkjs": "^0.12.2",
     "idb-keyval": "^6.3.0",
     "n3": "^2.13.12",
     "rdf-data-factory": "^2.1.0",

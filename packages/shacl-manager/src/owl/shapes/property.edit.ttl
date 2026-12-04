@@ -1,3 +1,4 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/shacl-manager/owl-property-meta#>.
 
@@ -8,3 +9,7 @@ meta:hierarchy a st:VerticalTabbedPropertyGroup .
 meta:axioms a st:VerticalTabbedPropertyGroup .
 meta:annotations a st:VerticalTabbedPropertyGroup .
 meta:other a st:VerticalTabbedPropertyGroup .
+
+# schema.org's domain and range are shown for an import only: the data model says rdfs:domain/range.
+meta:domainIncludes sh:deactivated true .
+meta:rangeIncludes sh:deactivated true .

@@ -2,9 +2,16 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
 # Every property's rdfs:domain and direct rdfs:subPropertyOf. propertyIndex.ts walks the
 # sub-properties itself: an rdfs:subPropertyOf* path per class is slow in Comunica.
-SELECT DISTINCT ?property ?domain ?superProperty WHERE {
+# ?includedDomain: schema.org's domainIncludes (http or https), from an import only: the data model
+# itself says rdfs:domain. propertyIndex.ts uses it for a property without an rdfs:domain.
+# Inputs: ?dataModel.
+SELECT DISTINCT ?property ?domain ?includedDomain ?superProperty WHERE {
   {
     ?property rdfs:domain ?domain .
+  } UNION {
+    VALUES ?domainIncludes { <http://schema.org/domainIncludes> <https://schema.org/domainIncludes> }
+    GRAPH ?graph { ?property ?domainIncludes ?includedDomain }
+    FILTER(?graph != ?dataModel && isIRI(?includedDomain))
   } UNION {
     ?property rdfs:subPropertyOf ?superProperty .
     FILTER(isIRI(?superProperty) && ?superProperty != ?property)

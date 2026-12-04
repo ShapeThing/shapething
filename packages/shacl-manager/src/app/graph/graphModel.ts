@@ -1,0 +1,104 @@
+import type { NamedNode } from "@rdfjs/types";
+import { termKey, type Resource } from "../../data-model/rdf.ts";
+import type { TreeNode } from "../../data-model/tree.ts";
+import type { Relation } from "./graphRelations.ts";
+
+// A property listed inside a node's box rather than drawn: its values are literals, the node
+// itself, or a class or shape the graph doesn't show.
+export type Attribute = { property: NamedNode; target?: Resource; datatype?: NamedNode };
+
+export type GraphNode = {
+  key: string;
+  // The node as the tree has it, for its kind, origin, link and mark.
+  node: TreeNode;
+  attributes: Attribute[];
+};
+
+// One line per pair of nodes and kind: all properties from one to the other, and those back, share
+// it (forward from `from`, backward from `to`).
+export type GraphEdge = {
+  key: string;
+  from: string;
+  to: string;
+  kind: "subClassOf" | "targetClass" | "property";
+  forward: NamedNode[];
+  backward: NamedNode[];
+};
+
+export type GraphModel = { nodes: GraphNode[]; edges: GraphEdge[] };
+
+const pushUnique = (list: NamedNode[], property: NamedNode) => {
+  if (!list.some((known) => known.equals(property))) list.push(property);
+};
+
+// The graph of what the sidebar's (filtered) trees show: every class and shape once, the trees'
+// nesting as subClassOf and targetClass lines, and the properties between them bundled. Property
+// groups aren't part of it.
+export function buildGraphModel(trees: TreeNode[][], relations: Relation[]): GraphModel {
+  const nodes = new Map<string, GraphNode>();
+  const edges = new Map<string, GraphEdge>();
+
+  const addEdge = (from: string, to: string, kind: "subClassOf" | "targetClass") => {
+    const key = `${kind} ${from} ${to}`;
+    if (!edges.has(key)) edges.set(key, { key, from, to, kind, forward: [], backward: [] });
+  };
+
+  const walk = (list: TreeNode[], parent?: TreeNode) => {
+    for (const node of list) {
+      if (node.kind === "group") continue;
+      const key = termKey(node.term);
+      const known = nodes.get(key);
+      // Context in one place and a match in another is a match.
+      if (!known) nodes.set(key, { key, node, attributes: [] });
+      else if (known.node.context && !node.context) known.node = { ...known.node, context: false };
+      if (parent) {
+        const parentKey = termKey(parent.term);
+        if (node.kind === "shape") addEdge(key, parentKey, "targetClass");
+        else addEdge(key, parentKey, "subClassOf");
+      }
+      walk(node.children, node);
+    }
+  };
+  for (const tree of trees) walk(tree);
+
+  for (const { subject, property, target, datatype } of relations) {
+    const from = termKey(subject);
+    const node = nodes.get(from);
+    if (!node) continue;
+    const to = target && termKey(target);
+    if (to && to !== from && nodes.has(to)) {
+      const [a, b] = from < to ? [from, to] : [to, from];
+      const key = `property ${a} ${b}`;
+      let edge = edges.get(key);
+      if (!edge) {
+        edge = { key, from: a, to: b, kind: "property", forward: [], backward: [] };
+        edges.set(key, edge);
+      }
+      pushUnique(from === a ? edge.forward : edge.backward, property);
+      continue;
+    }
+    const attribute: Attribute = {
+      property,
+      ...(target && { target }),
+      ...(datatype && { datatype }),
+    };
+    const same = (other: Attribute) =>
+      other.property.equals(property) &&
+      !!other.target === !!target &&
+      (!target || other.target!.equals(target)) &&
+      !!other.datatype === !!datatype &&
+      (!datatype || other.datatype!.equals(datatype));
+    // A property without a range next to the same one with a range says nothing new.
+    if (node.attributes.some(same)) continue;
+    node.attributes.push(attribute);
+  }
+  for (const node of nodes.values()) {
+    node.attributes = node.attributes.filter(
+      (attribute, _, all) =>
+        attribute.target ||
+        attribute.datatype ||
+        !all.some((other) => other !== attribute && other.property.equals(attribute.property)),
+    );
+  }
+  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+}

@@ -1,0 +1,228 @@
+/* The data model as a graph, in the sidebar's Graph tab. */
+
+.st-graph {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* A fade at the bottom, over the graph and under its buttons (and the expand button beside them):
+   the graph goes on below, the buttons stay clear. Positioned before the buttons, so under them;
+   the svg isn't positioned, so under it. */
+.st-graph::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 4.5rem;
+  background: linear-gradient(to bottom, transparent, var(--st-manager-surface) 70%);
+  pointer-events: none;
+}
+
+.st-graph:active {
+  cursor: grabbing;
+}
+
+.st-graph__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+
+.st-graph__viewport {
+  transform-origin: 0 0;
+}
+
+.st-graph__viewport.is-gliding {
+  transition: transform 0.35s ease;
+}
+
+/* Nodes: a white card like the main page, the kind's colour on its icon. */
+.st-graph__box {
+  fill: white;
+  stroke: var(--st-color-border);
+  stroke-width: 1;
+  transition: stroke 0.15s;
+}
+
+.st-graph__node a {
+  cursor: pointer;
+}
+
+.st-graph__node:hover .st-graph__box {
+  stroke: var(--gray-6);
+}
+
+.st-graph__node.is-active .st-graph__box {
+  stroke: var(--st-primary-color);
+  stroke-width: 2;
+}
+
+.st-graph__node--context {
+  opacity: 0.55;
+}
+
+.st-graph__node--context .st-graph__box {
+  stroke-dasharray: 4 3;
+}
+
+.st-graph__divider {
+  stroke: var(--st-color-border);
+}
+
+.st-graph__icon--class {
+  fill: var(--st-color-owl);
+}
+
+.st-graph__icon--shape {
+  fill: var(--st-color-shacl);
+}
+
+.st-graph__title {
+  dominant-baseline: central;
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--st-color-text);
+}
+
+.st-graph__node--imported .st-graph__title {
+  fill: var(--gray-8);
+}
+
+.st-graph__node.is-active .st-graph__title {
+  fill: var(--st-primary-color);
+}
+
+.st-graph__mark {
+  dominant-baseline: central;
+  text-anchor: end;
+  font-size: 10px;
+  fill: var(--st-manager-text-muted);
+}
+
+.st-graph__mark--own {
+  fill: var(--st-primary-color);
+}
+
+.st-graph__row {
+  dominant-baseline: central;
+  font-size: 11px;
+  fill: var(--st-color-text);
+}
+
+.st-graph__value {
+  fill: var(--st-manager-text-muted);
+}
+
+/* "n more" / "fewer": opens and closes a long list of properties. */
+.st-graph__more {
+  cursor: pointer;
+  outline: none;
+}
+
+.st-graph__more-hit {
+  fill: transparent;
+}
+
+.st-graph__more-text {
+  fill: var(--st-primary-color);
+}
+
+.st-graph__more:is(:hover, :focus-visible) .st-graph__more-text {
+  text-decoration: underline;
+}
+
+/* Lines: grey and thin, the hierarchy solid, a shape's target dashed. */
+.st-graph__edge path {
+  fill: none;
+  stroke: var(--gray-6);
+  stroke-width: 1.25;
+  transition:
+    stroke 0.15s,
+    opacity 0.15s;
+}
+
+.st-graph__edge--subClassOf path {
+  stroke: var(--gray-7);
+}
+
+.st-graph__edge--targetClass path {
+  stroke: var(--st-color-shacl);
+  stroke-dasharray: 4 3;
+}
+
+.st-graph__edge path.st-graph__edge-hit {
+  stroke: transparent;
+  stroke-width: 10;
+  stroke-dasharray: none;
+}
+
+.st-graph__head {
+  fill: none;
+  stroke: var(--gray-7);
+  stroke-width: 1.25;
+}
+
+.st-graph__head--hollow {
+  fill: white;
+}
+
+.st-graph__label-box {
+  fill: var(--st-manager-surface);
+}
+
+.st-graph__label {
+  dominant-baseline: central;
+  text-anchor: middle;
+  font-size: 10.5px;
+  fill: var(--gray-8);
+}
+
+.st-graph__edge.is-highlighted path:not(.st-graph__edge-hit) {
+  stroke: var(--st-primary-color);
+}
+
+.st-graph__edge.is-highlighted .st-graph__label {
+  fill: var(--st-primary-color);
+}
+
+/* Hovering a node: what isn't connected to it steps back. */
+:is(.st-graph__node, .st-graph__edge).is-dimmed {
+  opacity: 0.2;
+}
+
+.st-graph__node,
+.st-graph__edge {
+  transition: opacity 0.15s;
+}
+
+.st-graph__controls {
+  position: absolute;
+  inset-block-end: var(--size-2);
+  inset-inline-start: var(--size-2);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: white;
+}
+
+.st-graph__controls .st-manager__icon-button {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Above the boxes without any line. */
+.st-graph__loose-heading {
+  dominant-baseline: central;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: var(--gray-8);
+}
