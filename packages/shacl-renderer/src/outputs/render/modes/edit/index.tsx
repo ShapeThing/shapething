@@ -34,6 +34,9 @@ import InterfaceLanguageSwitcher from "@/outputs/render/components/InterfaceLang
 import Title from "@/outputs/render/components/Title/index.tsx";
 import FocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/index.tsx";
 import ErrorNavigator from "@/outputs/render/components/ErrorNavigator/index.tsx";
+import SaveWithViolationsButton, {
+  SAVE_WITH_VIOLATIONS,
+} from "@/outputs/render/components/SaveWithViolationsButton/index.tsx";
 import ValidationContextProvider from "@/outputs/render/contexts/ValidationContextProvider.tsx";
 import type { ValidationResult } from "@/outputs/render/contexts/validationContext.tsx";
 import { submitAttemptContext } from "@/outputs/render/contexts/submitAttemptContext.tsx";
@@ -84,6 +87,7 @@ export default function EditModeWrapper({ children, className }: Props) {
     enableUndoRedo,
     enableTitle,
     enableFocusNodeEditor,
+    enableSaveWithViolations,
   } = useEnvironment();
   // What Environment.enableFocusNodeEditor's field has renamed the focus node to - applied to the
   // submitted quads only (see handleSubmit), so the live form keeps reading and writing the focus
@@ -212,8 +216,11 @@ export default function EditModeWrapper({ children, className }: Props) {
   // Validates the data as it is at submit time - see ValidationContextProvider's validateNowRef.
   const validateNowRef = useRef<(() => Promise<ValidationResult[]>) | undefined>(undefined);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const saveWithViolations =
+      enableSaveWithViolations && submitter?.getAttribute("name") === SAVE_WITH_VIOLATIONS;
     // A value typed just now is only written when its field loses focus (see useDeferredInput),
     // and Enter submits without that happening. So the field is left and entered again: its value
     // is written before the data is validated and submitted, and the focus stays where it was.
@@ -229,7 +236,9 @@ export default function EditModeWrapper({ children, className }: Props) {
     // same rule shacl-engine itself uses for report.conforms. Validated afresh: the live results
     // may still be those of before the last edit (a value typed just now, then Enter).
     const results = (await validateNowRef.current?.()) ?? latestValidationResultsRef.current;
-    if (worstSeverity(results) === "Violation") return;
+    // Environment.enableSaveWithViolations' own button submits anyway.
+    const conforms = worstSeverity(results) !== "Violation";
+    if (!conforms && !saveWithViolations) return;
 
     // A sh:targetWhere fragment (see NodeUIComponent's own effectiveNodeShapes) that no longer
     // matches has already stopped rendering its fields - but nothing else prunes the triples those
@@ -282,6 +291,7 @@ export default function EditModeWrapper({ children, className }: Props) {
       additions,
       deletions,
       focusNode: renamedFocusNode ?? focusNode,
+      conforms,
     });
   };
 
@@ -393,6 +403,7 @@ export default function EditModeWrapper({ children, className }: Props) {
                   <Localized id="node-ui-submit-create">Create</Localized>
                 )}
               </button>
+              {enableSaveWithViolations && <SaveWithViolationsButton />}
             </div>
           </form>
         </ValidationContextProvider>

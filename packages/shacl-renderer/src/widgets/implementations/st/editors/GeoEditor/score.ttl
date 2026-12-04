@@ -8,7 +8,8 @@ PREFIX geosparql: <http://www.opengis.net/ont/geosparql#>
 st:GeoEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Geometry editor"@en, "Geometrie-editor"@nl .
+    rdfs:label "Geometry editor"@en, "Geometrie-editor"@nl ;
+    rdfs:comment "Draw a point, line or area on a map (WKT)."@en, "Teken een punt, lijn of vlak op een kaart (WKT)."@nl .
 
 # Same signal MapViewer/score.ttl auto-scores a viewer on: a value literal typed as a GeoSPARQL
 # WKT literal, the one representation this editor itself ever writes (see geometry.ts).

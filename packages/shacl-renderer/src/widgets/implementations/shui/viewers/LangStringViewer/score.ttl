@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:LangStringViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Text with Language"@en, "Tekst met taal"@nl .
+    rdfs:label "Text with Language"@en, "Tekst met taal"@nl ;
+    rdfs:comment "Text with a marker for the language it is written in."@en, "Tekst met een aanduiding van de taal waarin hij geschreven is."@nl .
 
 shui:langStringViewerScore20
     a shui:WidgetScore ;

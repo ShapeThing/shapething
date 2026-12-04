@@ -7,7 +7,8 @@ PREFIX ed: <https://editorjs.io/>
 st:EditorJsEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Block Editor"@en, "Blokeditor"@nl .
+    rdfs:label "Block Editor"@en, "Blokeditor"@nl ;
+    rdfs:comment "A document of blocks: paragraphs, headings and lists."@en, "Een document van blokken: alinea's, koppen en lijsten."@nl .
 
 # Unlike AddressEditor/ColorEditor, an Editor.js document does carry a signal of its own:
 # outputData.ts always types the node ed:OutputData. Same two rules as shacl-renderer's own

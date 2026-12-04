@@ -2,7 +2,8 @@ PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX st: <http://shapething.com/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-st:SubClassFacet rdfs:label "Class Picker"@en, "Klassekiezer"@nl .
+st:SubClassFacet rdfs:label "Class Picker"@en, "Klassekiezer"@nl ;
+    rdfs:comment "Filter by classes picked from a class tree."@en, "Filter op klassen gekozen uit een klassenboom."@nl .
 
 st:subClassFacetScoreRootClass
     a shui:WidgetScore ;

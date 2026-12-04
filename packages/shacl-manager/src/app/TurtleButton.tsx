@@ -92,7 +92,10 @@ function TurtleDialog({
               className="st-icon-button"
               onClick={() => dialog.current?.close()}
             >
-              ✕
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M18 6l-12 12" />
+                <path d="M6 6l12 12" />
+              </svg>
             </button>
           </Localized>
         </header>

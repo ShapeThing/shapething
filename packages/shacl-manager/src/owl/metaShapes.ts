@@ -8,7 +8,10 @@ import property from "./shapes/property.ttl?raw";
 const base = "http://shapething.com/shacl-manager";
 
 export const owlMeta = {
-  class: metaShapes(`${cls}\n${classExpression}`, classLayout, `${base}/owl-meta#class`),
+  // A class stays a class; a property's type also holds its characteristics, so it stays open.
+  class: metaShapes(`${cls}\n${classExpression}`, classLayout, `${base}/owl-meta#class`, {
+    fixedType: true,
+  }),
   property: metaShapes(
     `${property}\n${classExpression}`,
     propertyLayout,

@@ -8,6 +8,7 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
+import { ActionsMenu } from "./ActionsMenu.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton } from "./edit/EditButton.tsx";
@@ -112,19 +113,21 @@ export function SubjectHeading({
             term={term}
             at={actions.edit.at}
             startingQuads={actions.edit.startingQuads}
-            deletable={actions.delete}
             {...actions.edit.shapes}
           />
         )}
-        {origin === "managed" && actions.delete && term.termType === "NamedNode" && (
-          <RenameButton term={term} />
-        )}
-        {origin === "managed" && actions.delete && <DeleteButton term={term} />}
-        {origin === "imported" && actions.specialise && <SpecialiseButton term={term} />}
         {origin === "imported" && actions.deactivate && <DeactivateButton term={term} />}
-        {actions.preview === "class" && <PreviewButton term={term} />}
-        {actions.preview === "shape" && <ShapePreviewButton term={term} />}
-        <TurtleButton term={term} scope={actions.turtle} />
+        {/* Delete last, under a line: see .st-actions-menu. */}
+        <ActionsMenu>
+          {origin === "managed" && actions.delete && term.termType === "NamedNode" && (
+            <RenameButton term={term} />
+          )}
+          {origin === "imported" && actions.specialise && <SpecialiseButton term={term} />}
+          {actions.preview === "class" && <PreviewButton term={term} />}
+          {actions.preview === "shape" && <ShapePreviewButton term={term} />}
+          <TurtleButton term={term} scope={actions.turtle} />
+          {origin === "managed" && actions.delete && <DeleteButton term={term} />}
+        </ActionsMenu>
       </div>
       {term.termType === "NamedNode" && <p className="st-heading__iri">{term.value}</p>}
     </header>

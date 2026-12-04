@@ -46,3 +46,29 @@
   border-inline-start: 3px solid var(--st-primary-color);
   background-color: var(--st-manager-row-hover);
 }
+
+/* A vocabulary's page: how many of each kind, the data model's own and imported. */
+.st-overview {
+  border-collapse: collapse;
+  margin-block: var(--size-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-overview :is(th, td) {
+  padding: var(--size-1) var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+  text-align: end;
+}
+
+.st-overview th[scope="row"] {
+  padding-inline-start: 0;
+  font-weight: 600;
+  text-align: start;
+}
+
+.st-overview__iri {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+  overflow-wrap: anywhere;
+}

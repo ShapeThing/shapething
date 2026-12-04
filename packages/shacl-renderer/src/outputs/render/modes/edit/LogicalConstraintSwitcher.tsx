@@ -37,7 +37,8 @@ export default function LogicalConstraintSwitcher({
   const branches = logicalBranches(shape);
   const selectId = useId();
 
-  if (branches.length === 0 || !enableLogicalBranchSwitching) return null;
+  if (branches.length === 0 || !shape.logicalBranchSwitching(Boolean(enableLogicalBranchSwitching)))
+    return null;
 
   const handleChange = async (branchShapeValue: string) => {
     const branch = branches.find(

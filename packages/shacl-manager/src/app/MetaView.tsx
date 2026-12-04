@@ -9,11 +9,16 @@ import { useTermParam } from "./useTermParam.ts";
 // How a kind of node is shown, and how it is edited: the same shape with an edit-only layout on top.
 export type MetaShapes = { view: ShapeSource; edit: ShapeSource };
 
-export function metaShapes(view: string, editLayout: string, nodeShape: string): MetaShapes {
+export function metaShapes(
+  view: string,
+  editLayout: string,
+  nodeShape: string,
+  { fixedType = false } = {},
+): MetaShapes {
   const root = factory.namedNode(nodeShape);
   return {
     view: { shapesGraph: view, nodeShape: root },
-    edit: { shapesGraph: `${view}\n${editLayout}`, nodeShape: root },
+    edit: { shapesGraph: `${view}\n${editLayout}`, nodeShape: root, fixedType },
   };
 }
 

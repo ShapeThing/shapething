@@ -5,7 +5,8 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX geosparql: <http://www.opengis.net/ont/geosparql#>
 
-st:MapFacet rdfs:label "Map"@en, "Kaart"@nl .
+st:MapFacet rdfs:label "Map"@en, "Kaart"@nl ;
+    rdfs:comment "Filter by the area shown on a map."@en, "Filter op het gebied dat op een kaart te zien is."@nl .
 
 # Mirrors viewers/MapViewer/score.ttl's own geosparql:wktLiteral auto-scoring rules - kept as a
 # separate, facet-mode-scoped copy rather than a cross-category reference: getScoringGraph

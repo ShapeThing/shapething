@@ -9,4 +9,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:AddressViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Address"@en, "Adres"@nl .
+    rdfs:label "Address"@en, "Adres"@nl ;
+    rdfs:comment "A postal address on a few lines."@en, "Een postadres op een paar regels."@nl .

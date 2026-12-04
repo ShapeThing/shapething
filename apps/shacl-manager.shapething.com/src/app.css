@@ -32,7 +32,7 @@ body {
   display: grid;
   grid-template-columns:
     max(var(--st-sidebar-min-width), var(--st-sidebar-width))
-    minmax(0, 1fr) auto auto;
+    minmax(0, 1fr) auto;
   align-items: center;
   min-height: var(--st-manager-bar-height, 3.5rem);
   padding-inline-end: var(--app-gutter);
@@ -82,38 +82,6 @@ body {
   min-width: 0;
 }
 
-/* The folder's settings, right behind its name. */
-.app-path__settings {
-  appearance: none;
-  align-self: center;
-  display: inline-flex;
-  margin-inline-start: 0.4ch;
-  padding: var(--size-1);
-  border: 0;
-  border-radius: var(--radius-2);
-  background: none;
-  color: var(--gray-6);
-  cursor: pointer;
-}
-
-.app-path__settings svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.app-path__settings:hover {
-  color: var(--st-color-text);
-  background-color: var(--gray-2);
-}
-
-.app-path__settings:focus-visible {
-  outline: 2px solid var(--st-primary-color);
-  outline-offset: -2px;
-}
-
 .app-path li + li::before {
   content: "/";
   padding-inline: 0.6ch;
@@ -145,6 +113,15 @@ button.app-path__segment:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 2px;
   border-radius: var(--radius-1);
+}
+
+.app-path__folder {
+  margin-inline-end: var(--size-2);
+}
+
+.app-path__iri {
+  color: var(--st-color-text-muted);
+  font-weight: var(--font-weight-4);
 }
 
 .app-path__segment[aria-current="page"] {
@@ -260,20 +237,20 @@ button.app-path__segment:focus-visible {
   font-size: var(--st-font-size-small);
 }
 
-.git-dialog {
+/* The app's own dialogs: the git one and New data model. */
+:is(.git-dialog, .app-dialog) {
   width: min(36rem, 100% - 2 * var(--app-gutter));
   border: 1px solid var(--st-color-border);
   border-radius: var(--radius-3);
   padding: var(--size-4);
 }
 
-.git-dialog form,
-.git-dialog label {
+:is(.git-dialog, .app-dialog) :is(form, label) {
   display: grid;
   gap: var(--size-2);
 }
 
-.git-dialog h2 {
+:is(.git-dialog, .app-dialog) h2 {
   margin: 0;
 }
 
@@ -304,7 +281,19 @@ button.app-path__segment:focus-visible {
   gap: var(--size-2);
 }
 
-.git-dialog__actions {
+/* The base IRI form in a dialog: no gap above it, and its buttons at the end, Cancel first, as in
+   the other dialogs. */
+.app-dialog .app-new-model {
+  margin: 0;
+}
+
+.app-dialog .app-base-iri__actions {
+  justify-self: stretch;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+:is(.git-dialog__actions, .app-dialog__actions) {
   display: flex;
   justify-content: end;
   gap: var(--size-2);
@@ -349,7 +338,9 @@ button.app-path__segment:focus-visible {
   grid-template-columns: minmax(12rem, 2fr) 3fr;
   align-items: center;
   gap: var(--size-3);
-  padding: var(--size-1) var(--size-3);
+  /* None at the start: the chevrons' gutter is already there, and the chevron's own drawing
+     leaves room around it. */
+  padding: var(--size-1) var(--size-3) var(--size-1) 0;
 }
 
 .file-browser__head {
@@ -388,8 +379,18 @@ button.app-path__segment:focus-visible {
   width: 100%;
 }
 
+/* The chevron hangs in the gutter before a folder's icon, so files (which have none) and folders
+   line up, icon under icon, with the column's heading above them. */
+.file-browser {
+  --chevron-gutter: calc(16px + var(--size-1));
+}
+
+.file-browser__head > :first-child {
+  padding-inline-start: var(--chevron-gutter);
+}
+
 .file-browser__name {
-  padding-inline-start: calc(var(--depth, 0) * 1.25rem);
+  padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
   display: flex;
   align-items: center;
   gap: var(--size-1);
@@ -404,8 +405,7 @@ button.app-path__segment:focus-visible {
 }
 
 .file-browser__icon,
-.file-browser__chevron,
-.file-browser__spacer {
+.file-browser__chevron {
   flex: none;
   width: 16px;
   height: 16px;
@@ -417,6 +417,9 @@ button.app-path__segment:focus-visible {
 }
 
 .file-browser__chevron {
+  margin-inline-start: calc(-1 * var(--chevron-gutter));
+  /* Nudged off the border, without moving the folder icon after it. */
+  translate: 2px 0;
   transition: rotate 0.15s;
 }
 
@@ -472,17 +475,76 @@ button.app-path__segment:focus-visible {
   }
 }
 
-.app-new-model-toggle {
-  margin-block-start: var(--size-4);
+/* A folder's page: its base IRI, its data models and a new one, each under a label, evenly spaced. */
+.app-folder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-7);
 }
 
-.app-new-model-toggle > summary {
-  cursor: pointer;
+.app-folder > section h2 {
+  margin: 0 0 var(--size-2);
+  font-size: var(--st-font-size-small);
   font-weight: var(--font-weight-6);
-  color: var(--st-primary-color);
 }
 
-.app-new-model-toggle > .app-new-model {
-  max-width: 32rem;
-  margin-block-start: var(--size-3);
+.app-folder > section p {
+  margin: 0;
+}
+
+/* A label with its section's action at the other end, e.g. New data model. */
+.app-folder__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--size-2);
+  margin-block-end: var(--size-2);
+}
+
+.app-folder__header h2 {
+  margin: 0;
+}
+
+.app-folder__base-iri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-1);
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}
+
+/* A pencil, its bottom on the text's baseline and lowered to center on the capitals. */
+.app-folder__edit {
+  appearance: none;
+  /* Its padding is for the hover background, not for the line it sits on. */
+  margin-block: calc(-1 * var(--size-1));
+  align-self: baseline;
+  position: relative;
+  inset-block-start: 0.15em;
+  display: inline-flex;
+  padding: var(--size-1);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--gray-6);
+  cursor: pointer;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    color: var(--st-color-text);
+    background-color: var(--gray-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
 }

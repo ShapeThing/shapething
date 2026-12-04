@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:DetailsEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Nested Form"@en, "Genest formulier"@nl .
+    rdfs:label "Nested Form"@en, "Genest formulier"@nl ;
+    rdfs:comment "The value's own form, nested inside this one, through its sh:node shape."@en, "Het eigen formulier van de waarde, genest in dit formulier, via zijn sh:node-shape."@nl .
 
 shui:detailsEditorScore0
     a shui:WidgetScore ;

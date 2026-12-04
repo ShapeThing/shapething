@@ -166,6 +166,32 @@ export function ontologyLabel({
   return undefined;
 }
 
+/**
+ * A term's own description: its rdfs:comment in the DATA graph, then the SHAPES graph, then
+ * scoresGraph (e.g. a widget registry entry's own rdfs:comment), best-matching language - the
+ * description counterpart of ontologyLabel, for a picker listing terms (such as widgets) that have
+ * no shui:DescriptionRole of their own to resolve.
+ */
+export function ontologyDescription({
+  term,
+  propertyShape,
+  languages,
+}: OntologyLabelOptions): string | undefined {
+  const { scoresGraph, shapesGraph, dataGraph } = propertyShape;
+  const effLanguages = configuredLanguages(shapesGraph, languages ?? []);
+  for (const graph of [dataGraph, shapesGraph, scoresGraph]) {
+    const literal = language(
+      graph
+        .getQuads(term as Quad_Subject, rdfs("comment"))
+        .map(({ object }) => object)
+        .filter((object): object is Literal => object.termType === "Literal"),
+      effLanguages,
+    );
+    if (literal) return literal.value;
+  }
+  return undefined;
+}
+
 type GraphTermLabelOptions = {
   term: Term;
   shapesGraph: RdfStore;

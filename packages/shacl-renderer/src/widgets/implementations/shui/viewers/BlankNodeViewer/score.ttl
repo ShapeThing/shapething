@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:BlankNodeViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Nested Fields"@en, "Geneste velden"@nl .
+    rdfs:label "Nested Fields"@en, "Geneste velden"@nl ;
+    rdfs:comment "The label of a nested node without its own IRI."@en, "Het label van een geneste knoop zonder eigen IRI."@nl .
 
 shui:blankNodeViewerScore1
     a shui:WidgetScore ;

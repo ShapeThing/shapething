@@ -3,7 +3,7 @@ import type { NamedNode } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
 import { ShaclManager } from "@shapething/shacl-manager";
 import type { BCP47 } from "@shapething/shacl-renderer";
-import { Suspense, use, useMemo, useState } from "react";
+import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   configuredBaseIri,
   dataModelSource,
@@ -103,30 +103,59 @@ function Shell() {
 
   if (!folder) return <FolderPicker mounts={mounts} onOpen={open} error={error} />;
 
-  // Asked for once per folder: after that it is in the folder's .config.
-  if (!baseIri || editingBaseIri) {
+  const onSaved = (saved: string) => {
+    // The files are other graphs now, a chosen one is chosen again.
+    writeParams({ folder: folder.name });
+    setBaseIri(saved);
+    setEditingBaseIri(false);
+  };
+
+  // Asked for once per folder, on a page of its own: after that it is in the folder's .config, and
+  // changed in a dialog over the folder.
+  if (!baseIri) {
     return (
-      <BaseIriForm
-        folder={folder}
-        current={baseIri}
-        onSaved={(saved) => {
-          // The files are other graphs now, a chosen one is chosen again.
-          writeParams({ folder: folder.name });
-          setBaseIri(saved);
-          setEditingBaseIri(false);
-        }}
-        onCancel={baseIri ? () => setEditingBaseIri(false) : close}
-      />
+      <div className="app-start">
+        <h1 className="app-start__title">
+          <img src="/logo.svg" alt="" className="app-logo" /> {folder.name}
+        </h1>
+        <BaseIriForm folder={folder} onSaved={onSaved} onCancel={close} />
+      </div>
     );
   }
 
   return (
-    <Workspace
-      key={`${folder.name} ${baseIri}`}
-      folder={folder}
-      onClose={close}
-      onEditBaseIri={() => setEditingBaseIri(true)}
-    />
+    <>
+      <Workspace
+        key={`${folder.name} ${baseIri}`}
+        folder={folder}
+        onClose={close}
+        onEditBaseIri={() => setEditingBaseIri(true)}
+      />
+      {editingBaseIri && (
+        <BaseIriDialog
+          folder={folder}
+          current={baseIri}
+          onSaved={onSaved}
+          onClose={() => setEditingBaseIri(false)}
+        />
+      )}
+    </>
+  );
+}
+
+// Changing the base IRI: the form in a dialog, open from mount; closing it ends the change.
+function BaseIriDialog({
+  onClose,
+  ...props
+}: Omit<BaseIriFormProps, "onCancel"> & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialog} className="app-dialog" onClose={onClose}>
+      <BaseIriForm {...props} onCancel={() => dialog.current?.close()} />
+    </dialog>
   );
 }
 
@@ -147,80 +176,75 @@ function BaseIriForm({ folder, current, onSaved, onCancel }: BaseIriFormProps) {
   const valid = URL.canParse(value) && endsOnSlashOrHash.test(value);
 
   return (
-    <div className="app-start">
-      <h1 className="app-start__title">
-        <img src="/logo.svg" alt="" className="app-logo" /> {folder.name}
-      </h1>
-      <form
-        className="app-new-model app-base-iri"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setError(undefined);
-          setSaving(true);
-          try {
-            const baseUri = new URL(value);
-            await folder.store.saveBaseUri(baseUri);
-            onSaved(baseUri.toString());
-          } catch (error) {
-            setError(String(error));
-          } finally {
-            setSaving(false);
-          }
-        }}
-      >
-        <h2>
-          <Localized id={current ? "base-iri-change" : "base-iri-set"} />
-        </h2>
-        <Localized id="base-iri-hint" elems={{ code: <code /> }}>
+    <form
+      className="app-new-model app-base-iri"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError(undefined);
+        setSaving(true);
+        try {
+          const baseUri = new URL(value);
+          await folder.store.saveBaseUri(baseUri);
+          onSaved(baseUri.toString());
+        } catch (error) {
+          setError(String(error));
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <h2>
+        <Localized id={current ? "base-iri-change" : "base-iri-set"} />
+      </h2>
+      <Localized id="base-iri-hint" elems={{ code: <code /> }}>
+        <p className="app-hint" />
+      </Localized>
+      <label htmlFor="base-iri">
+        <Localized id="base-iri" />
+      </label>
+      <Localized id="base-iri-input" attrs={{ title: true }}>
+        <input
+          id="base-iri"
+          className="st-input"
+          type="url"
+          required
+          autoFocus
+          pattern=".*[\/#]"
+          placeholder="https://example.com/def/"
+          value={value}
+          onChange={(event) => setValue(event.currentTarget.value)}
+        />
+      </Localized>
+      {valid ? (
+        <Localized
+          id="base-iri-example"
+          vars={{ iri: `${new URL(value).toString()}model` }}
+          elems={{ code: <code /> }}
+        >
           <p className="app-hint" />
         </Localized>
-        <label htmlFor="base-iri">
-          <Localized id="base-iri" />
-        </label>
-        <Localized id="base-iri-input" attrs={{ title: true }}>
-          <input
-            id="base-iri"
-            className="st-input"
-            type="url"
-            required
-            autoFocus
-            pattern=".*[/#]"
-            placeholder="https://example.com/def/"
-            value={value}
-            onChange={(event) => setValue(event.currentTarget.value)}
-          />
-        </Localized>
-        {valid ? (
-          <Localized
-            id="base-iri-example"
-            vars={{ iri: `${new URL(value).toString()}model` }}
-            elems={{ code: <code /> }}
-          >
-            <p className="app-hint" />
-          </Localized>
-        ) : (
-          value && (
-            <p className="app-hint">
-              <Localized id="base-iri-invalid" />
-            </p>
-          )
-        )}
-        {current && (
+      ) : (
+        value && (
           <p className="app-hint">
-            <Localized id="base-iri-files-unchanged" />
+            <Localized id="base-iri-invalid" />
           </p>
-        )}
-        <div className="app-base-iri__actions">
-          <button type="submit" className="st-button st-button--primary" disabled={saving}>
-            <Localized id="save" />
-          </button>
-          <button type="button" className="st-button" onClick={onCancel}>
-            <Localized id={current ? "cancel" : "choose-another-folder"} />
-          </button>
-        </div>
-        {error && <p className="app-error">{error}</p>}
-      </form>
-    </div>
+        )
+      )}
+      {current && (
+        <p className="app-hint">
+          <Localized id="base-iri-files-unchanged" />
+        </p>
+      )}
+      <div className="app-base-iri__actions">
+        <button type="submit" className="st-button st-button--primary" disabled={saving}>
+          <Localized id="save" />
+        </button>
+        <button type="button" className="st-button" onClick={onCancel}>
+          <Localized id={current ? "cancel" : "choose-another-folder"} />
+        </button>
+      </div>
+      {error && <p className="app-error">{error}</p>}
+    </form>
   );
 }
 
@@ -346,12 +370,8 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
           folder={folder}
           file={selection && fileLabel(selection.file, folder)}
           onFolder={() => select()}
-          onSettings={onEditBaseIri}
         />
         {folder.repository && <GitPanel repository={folder.repository} refresh={saves} />}
-        <button type="button" className="st-button" onClick={onClose}>
-          <Localized id="close-folder" />
-        </button>
       </header>
       {selection ? (
         <ErrorBoundary
@@ -393,7 +413,12 @@ function Workspace({ folder, onClose, onEditBaseIri }: WorkspaceProps) {
             </div>
           }
         >
-          <GraphPicker folder={folder} modelsPromise={modelsPromise} onSelect={select} />
+          <GraphPicker
+            folder={folder}
+            modelsPromise={modelsPromise}
+            onSelect={select}
+            onEditBaseIri={onEditBaseIri}
+          />
         </Suspense>
       )}
     </div>
@@ -406,12 +431,10 @@ function FilePath({
   folder,
   file,
   onFolder,
-  onSettings,
 }: {
   folder: Folder;
   file?: string;
   onFolder: () => void;
-  onSettings: () => void;
 }) {
   // A file outside the base IRI is labeled by its full IRI, which is not split up.
   const segments = !file ? [] : file.includes("://") ? [file] : file.split("/");
@@ -434,18 +457,11 @@ function FilePath({
                 </button>
               </Localized>
             ) : (
-              <span className="app-path__segment" title={folder.name} aria-current="page">
-                {base}
+              <span className="app-path__segment" aria-current="page">
+                <span className="app-path__folder">{folder.name}</span>
+                <span className="app-path__iri">{base}</span>
               </span>
             )}
-            <Localized id="folder-settings" attrs={{ title: true, "aria-label": true }}>
-              <button type="button" className="app-path__settings" onClick={onSettings}>
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                  <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
-                  <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
-                </svg>
-              </button>
-            </Localized>
           </li>
           {segments.map((segment, index) => (
             <li key={index}>
@@ -467,35 +483,64 @@ type GraphPickerProps = {
   folder: Folder;
   modelsPromise: Promise<DataModelFile[]>;
   onSelect: (selection: Selection) => void;
+  onEditBaseIri: () => void;
 };
 
-function GraphPicker({ folder, modelsPromise, onSelect }: GraphPickerProps) {
+function GraphPicker({ folder, modelsPromise, onSelect, onEditBaseIri }: GraphPickerProps) {
   const models = use(modelsPromise);
+  const newModel = useRef<HTMLDialogElement>(null);
 
   return (
-    <div className="app-start app-start--wide">
-      <h2>
-        <Localized id="choose-model" />
-      </h2>
-      {models.length === 0 ? (
-        <p>
-          <Localized id="no-ttl-files" />
+    <div className="app-start app-start--wide app-folder">
+      {/* The folder's base IRI, which names its files: only here, where the files are listed. */}
+      <section>
+        <h2>
+          <Localized id="base-iri" />
+        </h2>
+        <p className="app-folder__base-iri">
+          <code>{folder.store.getBaseUri().toString()}</code>
+          <Localized id="base-iri-edit" attrs={{ title: true, "aria-label": true }}>
+            <button type="button" className="app-folder__edit" onClick={onEditBaseIri}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+                <path d="M13.5 6.5l4 4" />
+              </svg>
+            </button>
+          </Localized>
         </p>
-      ) : (
-        <FileBrowser folder={folder} models={models} onOpen={(file) => onSelect({ file })} />
-      )}
-      <details className="app-new-model-toggle" open={models.length === 0}>
-        <summary>
-          <Localized id="new-model" />
-        </summary>
+      </section>
+      <section>
+        <header className="app-folder__header">
+          <h2>
+            <Localized id="data-models" />
+          </h2>
+          <button
+            type="button"
+            className="st-button st-button-small"
+            onClick={() => newModel.current?.showModal()}
+          >
+            <Localized id="new-model" />
+          </button>
+        </header>
+        {models.length === 0 ? (
+          <p>
+            <Localized id="no-ttl-files" />
+          </p>
+        ) : (
+          <FileBrowser folder={folder} models={models} onOpen={(file) => onSelect({ file })} />
+        )}
+      </section>
+      <dialog ref={newModel} className="app-dialog">
         <form
-          className="app-new-model"
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             onSelect({ file: fileGraph(folder, data.get("name") as string) });
           }}
         >
+          <h2>
+            <Localized id="new-model" />
+          </h2>
           <Localized
             id="new-model-hint"
             vars={{ iri: fileGraph(folder, "model.ttl").value }}
@@ -503,22 +548,27 @@ function GraphPicker({ folder, modelsPromise, onSelect }: GraphPickerProps) {
           >
             <p className="app-hint" />
           </Localized>
-          <label htmlFor="new-model">
+          <label>
             <Localized id="new-model-file" />
+            <input
+              name="name"
+              className="st-input"
+              required
+              autoFocus
+              pattern="[\w.\/\-]+"
+              placeholder="model.ttl"
+            />
           </label>
-          <input
-            id="new-model"
-            name="name"
-            className="st-input"
-            required
-            pattern="[\w.\/\-]+"
-            placeholder="model.ttl"
-          />
-          <button type="submit" className="st-button st-button--primary">
-            <Localized id="create" />
-          </button>
+          <div className="app-dialog__actions">
+            <button type="button" className="st-button" onClick={() => newModel.current?.close()}>
+              <Localized id="cancel" />
+            </button>
+            <button type="submit" className="st-button st-button--primary">
+              <Localized id="create" />
+            </button>
+          </div>
         </form>
-      </details>
+      </dialog>
     </div>
   );
 }

@@ -2,7 +2,8 @@ PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX st: <http://shapething.com/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-st:NumberRangeFacet rdfs:label "Number Range"@en, "Getalbereik"@nl .
+st:NumberRangeFacet rdfs:label "Number Range"@en, "Getalbereik"@nl ;
+    rdfs:comment "Filter by numbers between a minimum and a maximum."@en, "Filter op getallen tussen een minimum en een maximum."@nl .
 
 st:numberRangeFacetScore10
     a shui:WidgetScore ;

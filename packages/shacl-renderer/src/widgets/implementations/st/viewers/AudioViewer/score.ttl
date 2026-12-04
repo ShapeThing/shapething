@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:AudioViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Audio"@en, "Audio"@nl .
+    rdfs:label "Audio"@en, "Audio"@nl ;
+    rdfs:comment "A player for the sound file."@en, "Een speler voor het geluidsbestand."@nl .
 
 # Same score as shui:ImageViewer's file extension rule: a value ending in an audio file extension
 # beats the generic IRI/literal viewers.

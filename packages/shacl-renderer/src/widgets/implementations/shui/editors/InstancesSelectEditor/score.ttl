@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:InstancesSelectEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Instance Picker"@en, "Instantiekiezer"@nl .
+    rdfs:label "Instance Picker"@en, "Instantiekiezer"@nl ;
+    rdfs:comment "A dropdown of every existing instance of the property's class."@en, "Een keuzelijst met alle bestaande instanties van de klasse van de eigenschap."@nl .
 
 shui:instancesSelectEditorScore40
     a shui:WidgetScore ;

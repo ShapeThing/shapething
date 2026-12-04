@@ -3,6 +3,7 @@ import { editRoute, newRoute } from "../app/edit/routes.ts";
 import { MetaPage } from "../app/MetaView.tsx";
 import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
+import { VocabularyOverview } from "../app/VocabularyOverview.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
@@ -95,7 +96,7 @@ export const shaclRoutes: RouteObject = {
   path: "shapes",
   element: <VocabularyRoute vocabulary="shacl" />,
   children: [
-    { index: true, element: <Navigate to="managed" replace /> },
+    { index: true, element: <VocabularyOverview perspective="shapes" /> },
     originRoute("managed", "origin-managed"),
     originRoute("imported", "origin-imported"),
   ],

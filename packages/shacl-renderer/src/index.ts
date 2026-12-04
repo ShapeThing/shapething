@@ -41,6 +41,10 @@ export { dereferenceUrl, resolveRdfSource };
 export { select, type QueryRow } from "@/helpers/queryEngine.ts";
 export { prefixedIri } from "@/helpers/prefixedIri.tsx";
 export { owl, rdf, rdfs, sh, shui, xsd } from "@/helpers/namespaces.ts";
+// Common vocabularies by their usual alias, for naming IRIs a document declares no prefix for.
+export { prefixes as wellKnownPrefixes } from "@/helpers/namespaces.ts";
+// The renderer's tooltip, for tools around it to look the same.
+export { default as Tooltip } from "@/outputs/render/components/Tooltip/index.tsx";
 // Which property shapes the renderer combines into one property: every property shape reachable
 // from the applicable shapes (through sh:node and sh:and), grouped by canonical path.
 export { groupShapesByPath, walkShapeComposition } from "@/structure/shapeComposition.ts";

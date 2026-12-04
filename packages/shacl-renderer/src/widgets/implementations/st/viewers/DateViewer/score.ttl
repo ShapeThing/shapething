@@ -8,7 +8,8 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 st:DateViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Date"@en, "Datum"@nl .
+    rdfs:label "Date"@en, "Datum"@nl ;
+    rdfs:comment "A date, written out in the reader's language."@en, "Een datum, uitgeschreven in de taal van de lezer."@nl .
 
 # A value literal typed as one of the date datatypes - beats LiteralViewer's generic isLiteral rule
 # (score.ttl of that widget), which would otherwise show the lexical form ("1855-11-11T00:00:00Z").

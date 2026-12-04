@@ -44,6 +44,7 @@ meta:shape
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
     ] ;
 
     sh:property [
@@ -77,7 +78,9 @@ meta:shape
         sh:name "Node kind"@en, "Knoopsoort"@nl ;
         sh:path sh:nodeKind ;
         sh:group meta:valueType ;
+        sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
+        sh:in ( sh:IRI sh:BlankNode sh:Literal sh:BlankNodeOrIRI sh:BlankNodeOrLiteral sh:IRIOrLiteral ) ;
     ] ;
 
     sh:property [
@@ -96,6 +99,8 @@ meta:shape
         sh:path sh:minCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     sh:property [
@@ -104,6 +109,8 @@ meta:shape
         sh:path sh:maxCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     sh:property [
@@ -120,6 +127,8 @@ meta:shape
         sh:path sh:qualifiedMinCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     sh:property [
@@ -128,6 +137,8 @@ meta:shape
         sh:path sh:qualifiedMaxCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     # Values: allowed and required values (7.8)
@@ -138,6 +149,13 @@ meta:shape
         sh:path sh:in ;
         sh:group meta:values ;
         sh:maxCount 1 ;
+        sh:memberShape [
+            st:logicalBranchSwitching true ;
+            sh:or (
+                [ sh:name "Text"@en, "Tekst"@nl ; sh:datatype xsd:string ]
+                [ sh:name "IRI"@en, "IRI"@nl ; sh:nodeKind sh:IRI ]
+            ) ;
+        ] ;
     ] ;
 
     sh:property [
@@ -145,6 +163,11 @@ meta:shape
         sh:name "Has value"@en, "Heeft waarde"@nl ;
         sh:path sh:hasValue ;
         sh:group meta:values ;
+        st:logicalBranchSwitching true ;
+        sh:or (
+            [ sh:name "Text"@en, "Tekst"@nl ; sh:datatype xsd:string ]
+            [ sh:name "IRI"@en, "IRI"@nl ; sh:nodeKind sh:IRI ]
+        ) ;
     ] ;
 
     # Range (7.3)
@@ -189,6 +212,8 @@ meta:shape
         sh:path sh:minLength ;
         sh:group meta:text ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     sh:property [
@@ -197,6 +222,8 @@ meta:shape
         sh:path sh:maxLength ;
         sh:group meta:text ;
         sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
     ] ;
 
     sh:property [
@@ -205,6 +232,7 @@ meta:shape
         sh:path sh:pattern ;
         sh:group meta:text ;
         sh:datatype xsd:string ;
+        sh:maxCount 1 ;
     ] ;
 
     sh:property [
@@ -222,6 +250,13 @@ meta:shape
         sh:path sh:languageIn ;
         sh:group meta:text ;
         sh:maxCount 1 ;
+        sh:description "Language tags, one per field, such as nl, en or en-GB."@en,
+            "Taalcodes, één per veld, zoals nl, en of en-GB."@nl ;
+        # A list of language tags (BCP 47), each its own field.
+        sh:memberShape [
+            sh:datatype xsd:string ;
+            sh:pattern "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$" ;
+        ] ;
     ] ;
 
     sh:property [
@@ -314,16 +349,8 @@ meta:shape
 
     # Presentation (SHACL UI), and the non-validating characteristics forms use (Core 5.6)
 
-    # Its sh:in, every editor the renderer ships, is added in shacl/metaShapes.ts.
-    sh:property meta:editor ;
-
-    sh:property [
-        sh:order 1 ;
-        sh:name "Viewer"@en, "Viewer"@nl ;
-        sh:path shui:viewer ;
-        sh:group meta:presentation ;
-        sh:nodeKind sh:IRI ;
-    ] ;
+    # Their sh:in, every editor and viewer the renderer ships, is added in shacl/metaShapes.ts.
+    sh:property meta:editor, meta:viewer ;
 
     sh:property [
         sh:order 2 ;
@@ -340,6 +367,9 @@ meta:shape
         sh:path sh:group ;
         sh:group meta:presentation ;
         sh:maxCount 1 ;
+        # A dropdown of every property group the data model and its imports declare.
+        sh:class sh:PropertyGroup ;
+        shui:editor shui:InstancesSelectEditor ;
     ] ;
 
     sh:property [
@@ -348,6 +378,7 @@ meta:shape
         sh:path sh:order ;
         sh:group meta:presentation ;
         sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
     ] ;
 
     sh:property [
@@ -438,4 +469,26 @@ meta:editor
     sh:name "Editor"@en, "Editor"@nl ;
     sh:path shui:editor ;
     sh:group meta:presentation ;
-    sh:nodeKind sh:IRI .
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
+
+meta:viewer
+    sh:order 1 ;
+    sh:name "Viewer"@en, "Viewer"@nl ;
+    sh:path shui:viewer ;
+    sh:group meta:presentation ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
+
+sh:IRI rdfs:label "IRI"@en, "IRI"@nl ;
+    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde bron, geïdentificeerd door een IRI."@nl .
+sh:BlankNode rdfs:label "Blank node"@en, "Blanco knoop"@nl ;
+    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme bron zonder IRI."@nl .
+sh:Literal rdfs:label "Literal"@en, "Literal"@nl ;
+    rdfs:comment "A value such as text, a number or a date."@en, "Een waarde zoals tekst, een getal of een datum."@nl .
+sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blanco knoop of IRI"@nl ;
+    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke bron, benoemd of anoniem, maar geen literal."@nl .
+sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blanco knoop of literal"@nl ;
+    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde bron."@nl .
+sh:IRIOrLiteral rdfs:label "IRI or literal"@en, "IRI of literal"@nl ;
+    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde bron of een waarde, maar geen blanco knoop."@nl .

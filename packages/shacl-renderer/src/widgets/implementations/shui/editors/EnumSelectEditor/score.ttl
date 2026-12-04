@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:EnumSelectEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Dropdown"@en, "Keuzelijst"@nl .
+    rdfs:label "Dropdown"@en, "Keuzelijst"@nl ;
+    rdfs:comment "A dropdown of the fixed options listed in sh:in."@en, "Een keuzelijst met de vaste opties uit sh:in."@nl .
 
 shui:enumSelectEditorScore30
     a shui:WidgetScore ;

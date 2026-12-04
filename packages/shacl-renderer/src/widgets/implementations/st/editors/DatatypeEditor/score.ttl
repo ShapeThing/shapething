@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:DatatypeEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Datatype Picker"@en, "Datatype kiezer"@nl .
+    rdfs:label "Datatype Picker"@en, "Datatype kiezer"@nl ;
+    rdfs:comment "A list of common datatypes, or any other datatype IRI."@en, "Een lijst met veelgebruikte datatypes, of een ander datatype-IRI."@nl .
 
 # Only true when the property shape being edited is itself describing a datatype constraint - i.e.
 # its own sh:path is literally sh:datatype. That only happens for a "meta shape" that edits SHACL

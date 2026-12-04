@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:HyperlinkViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Link"@en, "Link"@nl .
+    rdfs:label "Link"@en, "Link"@nl ;
+    rdfs:comment "A clickable link to the web address."@en, "Een klikbare link naar het webadres."@nl .
 
 shui:hyperlinkViewerScore20
     a shui:WidgetScore ;

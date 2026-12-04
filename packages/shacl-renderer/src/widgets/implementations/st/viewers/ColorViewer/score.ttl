@@ -9,4 +9,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:ColorViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Color"@en, "Kleur"@nl .
+    rdfs:label "Color"@en, "Kleur"@nl ;
+    rdfs:comment "A swatch of the color."@en, "Een staal van de kleur."@nl .

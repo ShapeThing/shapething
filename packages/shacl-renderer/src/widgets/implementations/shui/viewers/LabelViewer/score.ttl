@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:LabelViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Label"@en, "Label"@nl .
+    rdfs:label "Label"@en, "Label"@nl ;
+    rdfs:comment "The resource's label, linking to the resource."@en, "Het label van de resource, met een link ernaartoe."@nl .
 
 shui:labelViewerScore10
     a shui:WidgetScore ;

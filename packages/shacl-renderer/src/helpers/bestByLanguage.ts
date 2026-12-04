@@ -27,8 +27,11 @@ function matchesRange(tag: string, range: string): boolean {
 // walked strictly in order, so an earlier-ranked preference with no match at all still loses to
 // nothing rather than falling through to a later-ranked preference's match on a different value.
 //
-// `options.strict` suppresses only the very last resort (`values[0]`, an arbitrary value in whatever
-// language happens to come first) - a language-less value still matches even when strict, since it
+// After the ranked list come, in order: the same languages in another region (primary subtag),
+// a language-less value, English, and last of all the first value.
+//
+// `options.strict` suppresses the last two resorts (English and `values[0]`, a value in a language
+// nobody asked for) - a language-less value still matches even when strict, since it
 // carries no competing language of its own to be wrong about. Used by propertyLabel (resolution/
 // label.ts) to stop a property shape's own sh:name from masking a better-matching ontology rdfs:label
 // just because *some* language of sh:name happens to exist.
@@ -52,6 +55,26 @@ export function bestByLanguage(
     if (match) return match;
   }
 
+  // The same languages in another region: "nl-NL" takes "nl-BE" before anything else.
+  for (const preference of languages) {
+    if (preference === "") continue;
+    const match = values.find(
+      (term): term is Literal =>
+        term.termType === "Literal" &&
+        term.language !== "" &&
+        primarySubtag(term.language) === primarySubtag(preference),
+    );
+    if (match) return match;
+  }
+
   const languageless = values.find(isLanguageless);
-  return languageless ?? (options?.strict ? undefined : values[0]);
+  if (languageless) return languageless;
+  if (options?.strict) return undefined;
+
+  // English, which most vocabularies are written in, before whichever language comes first:
+  // otherwise a Dutch reader of DCAT gets its Spanish title.
+  return (
+    values.find((term) => term.termType === "Literal" && matchesRange(term.language, "en")) ??
+    values[0]
+  );
 }

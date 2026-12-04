@@ -45,8 +45,8 @@
   min-height: 0;
 }
 
-/* A third column only on pages that render the aside. */
-.st-manager:has(> .st-manager__aside) {
+/* A third column only on pages whose aside has related shapes to show; without, it is left out. */
+.st-manager:has(> .st-manager__aside .st-related) {
   grid-template-columns:
     var(--st-manager-sidebar-width) minmax(0, 1fr)
     clamp(12rem, var(--st-aside-width, 17rem), 40rem);
@@ -233,6 +233,25 @@ button.st-manager__icon-button {
   color: var(--st-manager-text-muted);
 }
 
+/* A label that turns all of its row's chips on or off. */
+.st-manager__filter-label--button {
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--st-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: 2px;
+  }
+}
+
 /* Knowledge and Shapes, Managed and Imported: toggles, each on or off on its own. */
 .st-manager__filter-chips {
   display: flex;
@@ -265,6 +284,85 @@ button.st-manager__icon-button {
   background-color: color-mix(in srgb, var(--color) 8%, white);
 }
 
+/* Imports and prefixes can be many: one row that scrolls sideways, which the button at its end
+   wraps onto more rows. The button shows only when the row scrolls, and while it is wrapped. */
+.st-manager__filter-chips--one-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  container-type: scroll-state;
+
+  &.is-expanded {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.st-manager__chips-more {
+  display: none;
+  position: sticky;
+  inset-inline-end: 0;
+  margin-inline-start: auto;
+  /* A long fade before the button, so the chips under it read as cut off. */
+  padding-inline-start: var(--size-9);
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--st-manager-surface) calc(var(--size-9) - var(--size-2))
+  );
+  /* The fade lets clicks through to the chips under it; only the button takes them. */
+  pointer-events: none;
+
+  .is-expanded > & {
+    display: flex;
+    position: static;
+    padding-inline-start: 0;
+    background: none;
+  }
+
+  & button {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    color: var(--st-manager-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-round);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--st-color-text);
+      background-color: var(--st-color-border);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--st-primary-color);
+    }
+  }
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .is-expanded > & svg {
+    rotate: 180deg;
+  }
+}
+
+@container scroll-state(scrollable: inline) {
+  .st-manager__chips-more {
+    display: flex;
+  }
+}
+
 .vocabulary-owl {
   --color: var(--st-color-owl);
 }
@@ -292,6 +390,13 @@ button.st-manager__icon-button {
 
 .st-manager__data-model-label {
   font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -469,6 +574,10 @@ a.active > .st-manager__tab-count {
   font-size: var(--st-font-size-smallest);
   font-weight: normal;
   font-variant-numeric: tabular-nums;
+  /* Room for two digits, so the badges before it line up. */
+  box-sizing: content-box;
+  min-width: 2ch;
+  text-align: end;
 }
 
 .st-tree summary {
@@ -771,11 +880,70 @@ a.active > .st-manager__tab-count {
   font-size: var(--font-size-3);
 }
 
-/* Edit, Delete, Disable or Enable, at the end of the heading's first line. */
+/* Edit or Disable/Enable, and the ⋮ menu, at the end of the heading's first line. */
 .st-heading__actions {
   display: flex;
+  align-items: center;
   gap: var(--size-2);
   margin-inline-start: auto;
+}
+
+/* The ⋮ menu: under its button, right edges lined up; above it when there is no room below. */
+.st-actions-menu {
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: var(--size-1) 0;
+  min-inline-size: 10rem;
+  padding: var(--size-1);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Out of sight behind a dialog opened from it: hidden by hand, it would take the dialog along. */
+  &:has(dialog[open]) {
+    visibility: hidden;
+
+    & dialog[open] {
+      visibility: visible;
+    }
+  }
+
+  /* The actions' buttons as menu rows. */
+  & > .st-button {
+    justify-content: flex-start;
+    padding: var(--size-1) var(--size-2);
+    border: 0;
+    border-radius: var(--radius-1);
+    background: none;
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: var(--st-manager-row-hover);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  /* Delete last, under a line. */
+  & > .st-button.st-button--delete {
+    order: 1;
+    margin-block-start: var(--size-1);
+    border-block-start: 1px solid var(--st-color-border);
+    border-radius: 0 0 var(--radius-1) var(--radius-1);
+  }
 }
 
 .st-heading--deactivated h2 {
@@ -997,6 +1165,10 @@ a.st-button {
 
 /* Aside */
 
+.st-manager__aside:not(:has(.st-related)) {
+  display: none;
+}
+
 .st-manager__aside {
   position: relative;
   display: flex;
@@ -1102,7 +1274,12 @@ a.st-button {
 
 /* Every modal in the manager, the renderer's own included, stays a readable width. */
 .st-manager-root .st-modal {
-  max-width: min(90vw, 800px);
+  max-width: min(90vw, 1040px);
+}
+
+/* A scrollbar only when the content is taller than the modal (the renderer's is always shown). */
+.st-manager-root .st-modal__content {
+  overflow-y: auto;
 }
 
 /* The form's Create/Update bar sticks to the dialog's bottom edge over a solid background, so
@@ -1248,8 +1425,15 @@ a.st-button {
   flex: none;
   vertical-align: middle;
   margin-inline-start: var(--size-1);
-  color: var(--st-severity-warning);
+  /* The warning colour's darker end: the light yellow is hard to see on the grey sidebar. */
+  color: var(--yellow-9);
   cursor: help;
+}
+
+/* The tree's rows line up on the baseline, which would put the shield's bottom on it; centred on
+   the label instead. */
+.st-tree .st-problem {
+  align-self: center;
 }
 
 .st-problem svg {
@@ -1258,6 +1442,17 @@ a.st-button {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The icon inside the tooltip's wrapper: as tall as the icon, not a line of text. */
+.st-problem > [role="img"] {
+  display: flex;
+}
+
+/* Its tooltip sits inside the heading and would take the heading's size and line height. */
+.st-problem .tooltip {
+  font-size: var(--st-font-size-small);
+  line-height: 1.5;
 }
 
 .st-heading h2 .st-problem svg {
@@ -1299,4 +1494,31 @@ a.st-button {
 
 .st-turtle-token--punctuation {
   color: #6e7781;
+}
+
+/* A dialog's close button: an icon, not the ✕ character, which no font centers in its box. */
+.st-modal__header .st-icon-button {
+  padding: 0;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* A link the manager's resolveLink left alone leaves the app (e.g. a vocabulary term's IRI, in a new
+   tab): an external-link icon after its text, in its color. Not on a link around an image. */
+.st-link--unresolved:not(:has(img))::after {
+  content: "";
+  display: inline-block;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  margin-inline-start: 0.2em;
+  vertical-align: -0.05em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6'/%3E%3Cpath d='M11 13l9 -9'/%3E%3Cpath d='M15 4h5v5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }

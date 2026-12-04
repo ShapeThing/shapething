@@ -48,6 +48,7 @@ meta:shape
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
     ] ;
 
     sh:property [
@@ -99,6 +100,8 @@ meta:shape
         sh:name "Target node"@en, "Doelknoop"@nl ;
         sh:path sh:targetNode ;
         sh:group meta:targets ;
+        # SHACL allows a literal too, but a target node is a resource nearly always.
+        sh:nodeKind sh:IRI ;
     ] ;
 
     sh:property [
@@ -122,6 +125,8 @@ meta:shape
         sh:name "Target where"@en, "Doel waar"@nl ;
         sh:path sh:targetWhere ;
         sh:group meta:targets ;
+        # A node shape: picked by its IRI in the IRI field, or written in place as a blank node.
+        sh:nodeKind sh:BlankNodeOrIRI ;
     ] ;
 
     # Node constraints. sh:datatype, sh:in and sh:class have no field here: a node shape's focus
@@ -191,7 +196,9 @@ meta:shape
         sh:name "Node kind"@en, "Knoopsoort"@nl ;
         sh:path sh:nodeKind ;
         sh:group meta:constraints ;
+        sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
+        sh:in ( sh:IRI sh:BlankNode sh:Literal sh:BlankNodeOrIRI sh:BlankNodeOrLiteral sh:IRIOrLiteral ) ;
     ] ;
 
     .
@@ -221,3 +228,16 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
     sh:order 4 .
+
+sh:IRI rdfs:label "IRI"@en, "IRI"@nl ;
+    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde bron, geïdentificeerd door een IRI."@nl .
+sh:BlankNode rdfs:label "Blank node"@en, "Blanco knoop"@nl ;
+    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme bron zonder IRI."@nl .
+sh:Literal rdfs:label "Literal"@en, "Literal"@nl ;
+    rdfs:comment "A value such as text, a number or a date."@en, "Een waarde zoals tekst, een getal of een datum."@nl .
+sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blanco knoop of IRI"@nl ;
+    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke bron, benoemd of anoniem, maar geen literal."@nl .
+sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blanco knoop of literal"@nl ;
+    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde bron."@nl .
+sh:IRIOrLiteral rdfs:label "IRI or literal"@en, "IRI of literal"@nl ;
+    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde bron of een waarde, maar geen blanco knoop."@nl .

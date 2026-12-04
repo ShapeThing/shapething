@@ -67,3 +67,20 @@ function prefixedIriParts(
   const localName = term.value.slice(base.length);
   return localName ? { alias, localName } : undefined;
 }
+
+/**
+ * The full IRI of a typed `prefix:localName`, by `sourcePrefixes` first and then this codebase's
+ * own vocabulary list; anything else (a full IRI, a prefix neither knows, text without a colon) is
+ * returned as it is.
+ */
+export function expandPrefixed(value: string, sourcePrefixes?: Record<string, string>): string {
+  const match = /^([A-Za-z][\w.-]*)?:(.*)$/.exec(value);
+  if (!match || match[2].startsWith("/")) return value;
+  const [, alias = "", localName] = match;
+  const base = Object.hasOwn(sourcePrefixes ?? {}, alias)
+    ? sourcePrefixes![alias]
+    : Object.hasOwn(prefixes, alias)
+      ? prefixes[alias]
+      : undefined;
+  return base === undefined ? value : `${base}${localName}`;
+}

@@ -7,7 +7,6 @@ import type { Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
 import type { ShapeSource } from "../rendererProps.ts";
 import { useTermLabel } from "../termLabel.ts";
-import { DeleteButton } from "./DeleteButton.tsx";
 import { EditDialog } from "./EditDialog.tsx";
 import { EDIT } from "./routes.ts";
 import { safeDecode, useRouteDialog } from "./useRouteDialog.ts";
@@ -19,18 +18,9 @@ type EditButtonProps = ShapeSource & {
   small?: boolean;
   // Triples the node gets when the form is submitted, e.g. the type of a node that has none yet.
   startingQuads?: Quad[];
-  // The form gets a Delete for the node, next to its submit button.
-  deletable?: boolean;
 };
 
-export function EditButton({
-  term,
-  at = ".",
-  small,
-  startingQuads,
-  deletable,
-  ...shape
-}: EditButtonProps) {
+export function EditButton({ term, at = ".", small, startingQuads, ...shape }: EditButtonProps) {
   // Opened from a list, the page before may be another item's: closing goes to the edited one.
   const dialog = useRouteDialog(`${at}/${EDIT}`, at, true);
   const dataModel = useDataModel();
@@ -62,7 +52,6 @@ export function EditButton({
         term={term}
         startingQuads={startingQuads}
         onSubmit={onSubmit}
-        formActions={deletable && <DeleteButton term={term} />}
       />
     </>
   );

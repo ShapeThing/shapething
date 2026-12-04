@@ -1,4 +1,4 @@
-import { Localized, LocalizationProvider, useLocalization } from "@fluent/react";
+import { Localized } from "@fluent/react";
 import type { Quad } from "@rdfjs/types";
 import { ShaclRenderer } from "@shapething/shacl-renderer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,8 +16,6 @@ type EditFormProps = ShapeSource & {
   // A new node gets an identifier field, so the minted IRI can be replaced.
   isNew?: boolean;
   onSubmit: (next: DataModel, term: Resource) => void;
-  // Buttons in the form's footer, before the submit button, e.g. a Delete.
-  formActions?: ReactNode;
 };
 
 type EditDialogProps = EditFormProps & {
@@ -65,7 +63,10 @@ export function EditDialog({ title, open, onClose, onSubmit, ...form }: EditDial
           <h2 className="st-modal__title">{title}</h2>
           <Localized id="close" attrs={{ "aria-label": true }}>
             <button type="button" className="st-icon-button" onClick={onClose}>
-              ✕
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M18 6l-12 12" />
+                <path d="M6 6l12 12" />
+              </svg>
             </button>
           </Localized>
         </header>
@@ -83,17 +84,22 @@ export function EditDialog({ title, open, onClose, onSubmit, ...form }: EditDial
   );
 }
 
-function EditForm({ term, startingQuads, isNew, onSubmit, formActions, ...shape }: EditFormProps) {
+function EditForm({ term, startingQuads, isNew, fixedType, onSubmit, ...shape }: EditFormProps) {
   const dataModel = useDataModel();
   const rendererProps = useRendererProps(shape);
   const [dataGraph] = useState(() => editDataGraph(dataModel, startingQuads));
-  // A new node's type is what it is being created as: shown, not removable.
+  // A new node's type is what it is being created as, and a kind with a fixed type keeps it:
+  // shown, not removable.
   const [readOnlyGraph] = useState(() =>
-    importedQuads(dataModel, isNew ? typeQuads(term, startingQuads) : []),
+    importedQuads(
+      dataModel,
+      isNew
+        ? typeQuads(term, startingQuads)
+        : fixedType
+          ? dataModel.store.getQuads(term, rdf("type"), null, dataModel.dataModelIRI)
+          : [],
+    ),
   );
-  // The renderer shows its form actions inside its own LocalizationProvider, which has the
-  // renderer's messages, not the manager's.
-  const { l10n } = useLocalization();
 
   return (
     <ShaclRenderer
@@ -103,9 +109,6 @@ function EditForm({ term, startingQuads, isNew, onSubmit, formActions, ...shape 
       readOnlyGraph={readOnlyGraph}
       focusNode={term}
       enableFocusNodeEditor={isNew}
-      formActions={
-        formActions && <LocalizationProvider l10n={l10n}>{formActions}</LocalizationProvider>
-      }
       onSubmit={(result) =>
         onSubmit(commitEdit(dataModel, result.dataGraph), result.focusNode ?? term)
       }

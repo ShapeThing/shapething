@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.tsx";
 import { factory } from "@/helpers/factory.ts";
 
 test("prefixedIri - shrinks a known-namespace IRI to prefix:localName", () => {
@@ -47,4 +47,19 @@ test("prefixedIri - a sourcePrefixes entry reusing a built-in alias for a differ
   expect(prefixedIri(factory.namedNode("http://example.org/thing"), sourcePrefixes)).toEqual(
     "ex:thing",
   );
+});
+
+test("expandPrefixed - a typed prefixed name becomes its full IRI, the embedder's prefix first", () => {
+  const sourcePrefixes = { abc: "https://example.org/abc/model#", "": "https://example.org/own#" };
+  expect(expandPrefixed("abc:Person", sourcePrefixes)).toEqual(
+    "https://example.org/abc/model#Person",
+  );
+  expect(expandPrefixed(":Thing", sourcePrefixes)).toEqual("https://example.org/own#Thing");
+  expect(expandPrefixed("skos:broader")).toEqual("http://www.w3.org/2004/02/skos/core#broader");
+});
+
+test("expandPrefixed - leaves full IRIs, unknown prefixes and plain text alone", () => {
+  expect(expandPrefixed("https://example.org/x")).toEqual("https://example.org/x");
+  expect(expandPrefixed("nope:Thing")).toEqual("nope:Thing");
+  expect(expandPrefixed("Thing")).toEqual("Thing");
 });

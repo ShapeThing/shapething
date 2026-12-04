@@ -1,10 +1,12 @@
 import { owl, rdf, rdfs, type ShaclRendererProps } from "@shapething/shacl-renderer";
+import type { NamedNode } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { useCallback } from "react";
 import { useHref, useNavigate } from "react-router";
 import { placementOf } from "../app/navigation/navigation.ts";
 import { classPath } from "../app/paths.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
 import { factory } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
 
@@ -21,8 +23,39 @@ function isClass(store: RdfStore, iri: string): boolean {
   );
 }
 
-// The renderer's resolveLink for the manager: a link to a class's IRI opens that class's page in
-// the Knowledge perspective, in the origin it is declared in, instead of the IRI in a new tab.
+// The class a property's page is under: its rdfs:domain, or else a super-property's, as
+// propertyIndex.ts lists a sub-property under its super-property's domain.
+function domainOf(store: RdfStore, iri: string): NamedNode | undefined {
+  const seen = new Set<string>();
+  const queue = [iri];
+  while (queue.length > 0) {
+    const property = queue.shift()!;
+    if (seen.has(property)) continue;
+    seen.add(property);
+    const term = factory.namedNode(property);
+    for (const { object } of store.getQuads(term, rdfs("domain"), null, null)) {
+      if (object.termType === "NamedNode" && isClass(store, object.value)) return object;
+    }
+    for (const { object } of store.getQuads(term, rdfs("subPropertyOf"), null, null)) {
+      if (object.termType === "NamedNode") queue.push(object.value);
+    }
+  }
+  return undefined;
+}
+
+// The page in the Knowledge perspective an IRI has: a class's own, or a property's under its
+// domain's Properties tab, each in the origin it is declared in.
+function knowledgePath(dataModel: DataModel, href: string): string | undefined {
+  const term = factory.namedNode(href);
+  const pathOf = (cls: NamedNode) =>
+    classPath(placementOf(dataModel, cls).origin ?? "imported", termToSegment(cls, dataModel));
+  if (isClass(dataModel.store, href)) return pathOf(term);
+  const domain = domainOf(dataModel.store, href);
+  return domain && `${pathOf(domain)}/properties/${termToSegment(term, dataModel)}`;
+}
+
+// The renderer's resolveLink for the manager: a link to a class's or property's IRI opens its page
+// in the Knowledge perspective instead of the IRI in a new tab.
 export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
   const dataModel = useDataModel();
   const navigate = useNavigate();
@@ -31,10 +64,8 @@ export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
 
   return useCallback(
     (href: string) => {
-      if (!isClass(dataModel.store, href)) return undefined;
-      const term = factory.namedNode(href);
-      const origin = placementOf(dataModel, term).origin ?? "imported";
-      const path = classPath(origin, termToSegment(term, dataModel));
+      const path = knowledgePath(dataModel, href);
+      if (!path) return undefined;
       return {
         href: `${root.replace(/\/$/, "")}${path}`,
         target: undefined,

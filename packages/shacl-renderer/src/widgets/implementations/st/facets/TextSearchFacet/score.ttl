@@ -3,7 +3,8 @@ PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX st: <http://shapething.com/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-st:TextSearchFacet rdfs:label "Text Search"@en, "Tekst zoeken"@nl .
+st:TextSearchFacet rdfs:label "Text Search"@en, "Tekst zoeken"@nl ;
+    rdfs:comment "Filter by text the value contains."@en, "Filter op tekst die in de waarde voorkomt."@nl .
 
 # shui:searchQuery is a strong "this property is meant to be searched" signal even though it's
 # edit mode's own federated-autocomplete predicate (see AutoCompleteEditor) - a facet author who

@@ -102,7 +102,6 @@ function DirectoryContents({ directory, depth, onOpen }: DirectoryContentsProps)
           onClick={() => onOpen(model.file)}
         >
           <span className="file-browser__name">
-            <span className="file-browser__spacer" />
             <FileIcon />
             {name}
           </span>

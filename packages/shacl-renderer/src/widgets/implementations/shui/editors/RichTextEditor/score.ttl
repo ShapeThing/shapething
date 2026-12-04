@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:RichTextEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Rich Text"@en, "Uitgebreide tekst"@nl .
+    rdfs:label "Rich Text"@en, "Uitgebreide tekst"@nl ;
+    rdfs:comment "Formatted text, such as bold, italics and links, stored as HTML."@en, "Opgemaakte tekst, zoals vet, cursief en links, opgeslagen als HTML."@nl .
 
 shui:richTextEditorScore20
     a shui:WidgetScore ;

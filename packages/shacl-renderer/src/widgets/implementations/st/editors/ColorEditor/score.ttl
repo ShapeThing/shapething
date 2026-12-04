@@ -10,4 +10,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:ColorEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Color Picker"@en, "Kleurkiezer"@nl .
+    rdfs:label "Color Picker"@en, "Kleurkiezer"@nl ;
+    rdfs:comment "A color picker for a color code."@en, "Een kleurkiezer voor een kleurcode."@nl .

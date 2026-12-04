@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:IRIViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "URI"@en, "URI"@nl .
+    rdfs:label "URI"@en, "URI"@nl ;
+    rdfs:comment "The web address (IRI) itself, as text."@en, "Het webadres (IRI) zelf, als tekst."@nl .
 
 shui:iriViewerScore1
     a shui:WidgetScore ;

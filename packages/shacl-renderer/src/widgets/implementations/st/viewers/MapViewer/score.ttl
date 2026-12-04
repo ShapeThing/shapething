@@ -8,7 +8,8 @@ PREFIX geosparql: <http://www.opengis.net/ont/geosparql#>
 st:MapViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Map"@en, "Kaart"@nl .
+    rdfs:label "Map"@en, "Kaart"@nl ;
+    rdfs:comment "The geometry on a map."@en, "De geometrie op een kaart."@nl .
 
 # sh:datatype geosparql:wktLiteral is an unambiguous signal (unlike e.g. AddressEditor/
 # AddressViewer's schema:PostalAddress-shaped blank node, which has nothing distinguishing it from

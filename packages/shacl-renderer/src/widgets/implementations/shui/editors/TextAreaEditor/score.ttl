@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:TextAreaEditor
     a shui:Editor ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Text Area"@en, "Tekstvak"@nl .
+    rdfs:label "Text Area"@en, "Tekstvak"@nl ;
+    rdfs:comment "A field for longer text over several lines."@en, "Een veld voor langere tekst over meerdere regels."@nl .
 
 shui:textAreaEditorScore30
     a shui:WidgetScore ;

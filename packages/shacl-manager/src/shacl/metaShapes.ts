@@ -12,20 +12,26 @@ import { managerWidgets } from "../app/widgets.ts";
 
 const base = "http://shapething.com/shacl-manager";
 
-// The property form's Editor field offers every editor the renderer ships (see meta:editor in
-// property.ttl), read from the widget registry so a new editor shows up without editing turtle.
-const editorIris = [
-  ...new Set(Object.values(managerWidgets.editors).map((e) => e.widget.value)),
-].sort();
-const editorChoices = `<${base}/property-meta#editor> <http://www.w3.org/ns/shacl#in> ( ${editorIris.map((iri) => `<${iri}>`).join(" ")} ) .`;
+// The property form's Editor and Viewer fields offer every editor and viewer the renderer ships
+// (see meta:editor and meta:viewer in property.ttl), read from the widget registry so a new widget
+// shows up without editing turtle.
+const choices = (field: string, widgets: Record<string, { widget: { value: string } }>) => {
+  const iris = [...new Set(Object.values(widgets).map((w) => w.widget.value))].sort();
+  return `<${base}/property-meta#${field}> <http://www.w3.org/ns/shacl#in> ( ${iris.map((iri) => `<${iri}>`).join(" ")} ) .`;
+};
+const widgetChoices = `${choices("editor", managerWidgets.editors)}\n${choices("viewer", managerWidgets.viewers)}`;
+
+// A shape, query or rule is the kind it is: its type shows in the form but doesn't change.
+const fixed = { fixedType: true };
 
 export const shaclMeta = {
-  shape: metaShapes(shape, shapeLayout, `${base}/meta#shape`),
+  shape: metaShapes(shape, shapeLayout, `${base}/meta#shape`, fixed),
   property: metaShapes(
-    `${property}\n${editorChoices}`,
+    `${property}\n${widgetChoices}`,
     propertyLayout,
     `${base}/property-meta#shape`,
+    fixed,
   ),
-  query: metaShapes(`${query}\n${prefixes}`, queryLayout, `${base}/query-meta#shape`),
-  rule: metaShapes(`${rule}\n${prefixes}`, ruleLayout, `${base}/rule-meta#shape`),
+  query: metaShapes(`${query}\n${prefixes}`, queryLayout, `${base}/query-meta#shape`, fixed),
+  rule: metaShapes(`${rule}\n${prefixes}`, ruleLayout, `${base}/rule-meta#shape`, fixed),
 };

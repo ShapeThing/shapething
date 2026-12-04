@@ -104,3 +104,26 @@ test("bestByLanguage - treats an empty preferred-languages list as no preference
   const plain = factory.literal("Plain");
   expect(bestByLanguage([fr, plain], [])).toEqual(plain);
 });
+
+test("bestByLanguage - without a match, the same language in another region comes first", () => {
+  const spanish = factory.literal("Catálogo", "es");
+  const flemish = factory.literal("Catalogus", "nl-BE");
+  expect(bestByLanguage([spanish, flemish], ["nl-NL"])).toEqual(flemish);
+});
+
+test("bestByLanguage - without a match, English comes before whichever language is first", () => {
+  const spanish = factory.literal("El vocabulario de catálogo de datos", "es");
+  const english = factory.literal("The data catalog vocabulary", "en");
+  expect(bestByLanguage([spanish, english], ["nl-NL"])).toEqual(english);
+});
+
+test("bestByLanguage - a language-less value still comes before English", () => {
+  const english = factory.literal("Catalog", "en");
+  const plain = factory.literal("Catalogue");
+  expect(bestByLanguage([english, plain], ["nl"])).toEqual(plain);
+});
+
+test("bestByLanguage - strict leaves English out too", () => {
+  const english = factory.literal("Catalog", "en");
+  expect(bestByLanguage([english], ["nl"], { strict: true })).toBeUndefined();
+});

@@ -8,7 +8,8 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 st:DurationEditor
     a shui:Editor ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Duration"@en, "Tijdsduur"@nl .
+    rdfs:label "Duration"@en, "Tijdsduur"@nl ;
+    rdfs:comment "A length of time in hours, minutes and seconds (xsd:duration)."@en, "Een tijdsduur in uren, minuten en seconden (xsd:duration)."@nl .
 
 # Same signal MapViewer/GeoEditor auto-score their own widget on: a value literal already typed as
 # the datatype this editor itself ever writes (see duration.ts's termFromMilliseconds).

@@ -4,4 +4,5 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:ValueTableViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Table"@en, "Tabel"@nl .
+    rdfs:label "Table"@en, "Tabel"@nl ;
+    rdfs:comment "All values of the property in one table, a column per field of their shape."@en, "Alle waarden van de eigenschap in één tabel, een kolom per veld van hun shape."@nl .

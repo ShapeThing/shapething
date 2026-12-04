@@ -1,6 +1,6 @@
 import { Localized } from "@fluent/react";
 import { owl, rdf, sh } from "@shapething/shacl-renderer";
-import { NavLink, type RouteObject } from "react-router";
+import { Link, NavLink, type RouteObject } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { factory } from "../data-model/rdf.ts";
 import { editRoute } from "./edit/routes.ts";
@@ -48,7 +48,8 @@ export const dataModelRoute: RouteObject = {
   children: [editRoute],
 };
 
-// At the top of the sidebar: the data model's name, and a cog leading to its page.
+// At the top of the sidebar: the data model's name, leading to its overview, and a pencil on a
+// document leading to its page.
 export function DataModelHeader() {
   const { dataModelIRI } = useDataModel();
   const termLabel = useTermLabel();
@@ -58,16 +59,17 @@ export function DataModelHeader() {
         <span className="st-manager__data-model-kind">
           <Localized id="data-model" />
         </span>
-        <span className="st-manager__data-model-label" title={dataModelIRI.value}>
+        <Link to="/" className="st-manager__data-model-label" title={dataModelIRI.value}>
           {termLabel(dataModelIRI)}
-        </span>
+        </Link>
       </div>
       <Search />
       <Localized id="data-model-settings" attrs={{ "aria-label": true, title: true }}>
         <NavLink to={DATA_MODEL_PATH} className="st-manager__icon-button">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
-            <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+            <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+            <path d="M10 21h-3a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v2.5" />
+            <path d="M18.42 15.61a2.1 2.1 0 0 1 2.97 2.97l-3.39 3.42h-3v-3l3.42 -3.39z" />
           </svg>
         </NavLink>
       </Localized>

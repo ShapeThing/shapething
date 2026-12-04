@@ -6,7 +6,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 st:IconifyViewer
     a shui:Viewer ;
     rdfs:isDefinedBy st: ;
-    rdfs:label "Icon"@en, "Icoon"@nl .
+    rdfs:label "Icon"@en, "Icoon"@nl ;
+    rdfs:comment "The icon itself."@en, "Het icoon zelf."@nl .
 
 # A property shape declaring sh:datatype <https://iconify.design> (see namespaces.ts's
 # iconifyDatatype) always means "this value is an Iconify icon name" - beats LiteralViewer's own

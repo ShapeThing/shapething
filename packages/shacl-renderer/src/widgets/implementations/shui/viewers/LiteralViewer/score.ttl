@@ -4,7 +4,8 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 shui:LiteralViewer
     a shui:Viewer ;
     rdfs:isDefinedBy shui: ;
-    rdfs:label "Value"@en, "Waarde"@nl .
+    rdfs:label "Value"@en, "Waarde"@nl ;
+    rdfs:comment "The value as it is, such as a text, number or date."@en, "De waarde zoals hij is, zoals een tekst, getal of datum."@nl .
 
 shui:literalViewerScore1
     a shui:WidgetScore ;

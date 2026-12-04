@@ -18,3 +18,14 @@ export const manyErrors: Story = {
   name: "Many errors",
   args: argsByTestFile("many-errors.ttl", import.meta.url),
 };
+
+// The same form with Environment.enableSaveWithViolations on: next to the submit button, a
+// "Save with validation failures" button submits the form despite its violations.
+export const saveWithViolations: Story = {
+  name: "Save with validation failures",
+  args: {
+    ...argsByTestFile("many-errors.ttl", import.meta.url),
+    enableSaveWithViolations: true,
+    onSubmit: (result) => console.info("submitted, conforms:", result.conforms),
+  },
+};

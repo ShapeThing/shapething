@@ -5,9 +5,17 @@ import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
 import { LanguagesContext } from "./termLabel.ts";
 import { managerWidgets } from "./widgets.ts";
 import { useClassLink } from "../owl/classLink.ts";
+import { useDataModel } from "../data-model/dataModelContext.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
+import { ownLabel } from "./navigation/navigation.ts";
 
 // A shapes graph (Turtle) and the root shape in it that a node is shown or edited through.
-export type ShapeSource = { shapesGraph: string; nodeShape: NamedNode };
+export type ShapeSource = {
+  shapesGraph: string;
+  nodeShape: NamedNode;
+  // A node edited through these shapes keeps its type: the form shows it, not editable.
+  fixedType?: boolean;
+};
 
 // What every renderer in the manager shares. The shape declares the well-known properties; every
 // other predicate is generated into its st:missingPropertiesGroup.
@@ -25,6 +33,7 @@ export function useRendererSettings() {
   const [language] = use(LanguagesContext);
   const interfaceLanguage = use(InterfaceLanguageContext);
   const resolveLink = useClassLink();
+  const sourcePrefixes = useSourcePrefixes();
   return {
     // The renderer's widgets with the manager's own scoring rules on top, see widgets.ts.
     widgets: managerWidgets,
@@ -40,8 +49,30 @@ export function useRendererSettings() {
     enableLogicalBranchSwitching: false,
     // The manager's own interface language, so a form reads in the same language as around it.
     interfaceLanguage,
-    // A class's IRI links to its page in the Knowledge perspective, see owl/classLink.ts.
+    // A class's or property's IRI links to its page in the Knowledge perspective, see
+    // owl/classLink.ts.
     resolveLink,
+    // The renderer reads prefixes from Turtle text, and gets parsed stores: these are the ones a
+    // typed "abc:Thing" expands with and an IRI is shown prefixed by.
+    sourcePrefixes,
     ...(language && { contentLanguage: language }),
   } satisfies Partial<ShaclRendererProps>;
+}
+
+// The data model's prefixes, and its preferred prefix for its own namespace (the one new nodes
+// are minted in) when the data model doesn't declare that alias itself.
+export function sourcePrefixes(dataModel: DataModel): Record<string, string> {
+  const own = ownLabel(dataModel);
+  const iri = dataModel.dataModelIRI.value;
+  const namespace = /[#/]$/.test(iri) ? iri : `${iri}#`;
+  return own && !Object.hasOwn(dataModel.prefixes, own)
+    ? { ...dataModel.prefixes, [own]: namespace }
+    : dataModel.prefixes;
+}
+
+// sourcePrefixes() kept the same object while its entries stay the same, so the form doesn't
+// rebuild on every render.
+function useSourcePrefixes(): Record<string, string> {
+  const key = JSON.stringify(sourcePrefixes(useDataModel()));
+  return useMemo(() => JSON.parse(key) as Record<string, string>, [key]);
 }
