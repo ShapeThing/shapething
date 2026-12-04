@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <ines-carvalho.svg> ;
+  schema:givenName "Ines" ;
+  schema:familyName "Carvalho" ;
+  schema:email "ines.carvalho@example.net" ;
+  schema:telephone "+351 21 123 4567" ;
+  schema:jobTitle "Editor" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Azulejo Press" ] ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Rua da Rosa 90" ; schema:postalCode "1200-385" ; schema:addressLocality "Lisbon" ; schema:addressCountry "Portugal" ] ;
+  schema:keywords "work", "book club" ;
+  schema:birthDate "1987-08-11"^^xsd:date .

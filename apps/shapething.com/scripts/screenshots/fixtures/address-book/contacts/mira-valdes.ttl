@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <mira-valdes.svg> ;
+  schema:givenName "Mira" ;
+  schema:familyName "Valdés" ;
+  schema:email "mira.valdes@example.org" ;
+  schema:telephone "+31 6 1234 5678" ;
+  schema:jobTitle "Designer" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Brightwater Studio" ] ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Lindengracht 12" ; schema:postalCode "1015 KH" ; schema:addressLocality "Amsterdam" ; schema:addressCountry "Netherlands" ] ;
+  schema:keywords "friends", "work" ;
+  schema:birthDate "1988-03-14"^^xsd:date .

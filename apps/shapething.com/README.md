@@ -8,8 +8,15 @@ On Cloudflare Pages, `functions/_middleware.ts` handles content negotiation. A r
 
 Run from the monorepo root:
 
-| Command                                     | Action                                    |
-| :------------------------------------------ | :---------------------------------------- |
-| `pnpm --filter @shapething/website dev`     | Starts the dev server at `localhost:8000` |
-| `pnpm --filter @shapething/website build`   | Builds the site to `./dist/`              |
-| `pnpm --filter @shapething/website preview` | Previews the build                        |
+| Command                                                 | Action                                    |
+| :------------------------------------------------------ | :---------------------------------------- |
+| `pnpm --filter @shapething/website dev`                 | Starts the dev server at `localhost:8000` |
+| `pnpm --filter @shapething/website build`               | Builds the site to `./dist/`              |
+| `pnpm --filter @shapething/website preview`             | Previews the build                        |
+| `pnpm --filter @shapething/website screenshots [name…]` | Takes the screenshots, see below          |
+
+## Screenshots
+
+The screenshots of apps on `/examples` are taken by `scripts/screenshots/screenshots.ts` with a headless Chromium (Playwright) and written to `src/assets/screenshots/{name}.png`, where pages import them so Astro resizes them. Each shot is an entry in `scripts/screenshots/shots.ts`: a URL, optional steps to click through, and something to wait for. Add an entry for a new page or doc, then run `pnpm screenshots {name}` in this folder; without a name every shot is taken again.
+
+Apps that work on a folder on your computer get one from `scripts/screenshots/fixtures/`: its files are copied into the browser's origin private file system and `showDirectoryPicker()` returns that copy, so "Open a folder" opens the demo data without a dialog. The demo data is made up.

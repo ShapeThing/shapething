@@ -1,4 +1,4 @@
-// The code behind each example on /examples, shown when the "Code" button in its heading is pressed.
+// The code behind each example on /playground, shown when the "Code" button in its heading is pressed.
 // The samples are in src/examples/code, they are not type checked: they leave out the setup of the store and shapes.
 import convertingAndGenerating from "../examples/code/converting-and-generating.sample.ts?raw";
 import fetchingADocument from "../examples/code/fetching-a-document.sample.ts?raw";
@@ -10,7 +10,7 @@ import viewingAndEditing from "../examples/code/viewing-and-editing.sample.tsx?r
 import chefShape from "../examples/chef-with-cuisine-label.ttl?raw";
 import recipesQuery from "../examples/recipes.rq?raw";
 import shapes from "../examples/shapes.ttl?raw";
-import type { examples } from "./examples";
+import type { examples } from "./playground";
 
 export type CodeSample = {
   file: string;

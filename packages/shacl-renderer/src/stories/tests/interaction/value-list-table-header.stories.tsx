@@ -53,13 +53,20 @@ export const valueListTableEmptyRowRemove: Story = {
         ".st-property-items--table > .st-property-object-wrapper > .st-property-object > button",
       );
 
+    // The row "-" renders (disabled) before the row's values are read in, so wait until it's
+    // enabled before clicking - a click on a still-disabled button is silently dropped.
+    const firstEnabledRemoveButton = async () => {
+      await waitFor(() => expect(rowRemoveButtons()[0]).toBeEnabled());
+      return rowRemoveButtons()[0]!;
+    };
+
     await waitFor(() => expect(rowRemoveButtons()).toHaveLength(2));
     // Only the two row-level buttons - none for the nested, minCount-blocked fields.
     expect(canvas.getAllByRole("button", { name: "Remove value" })).toHaveLength(2);
 
-    await userEvent.click(rowRemoveButtons()[0]!);
+    await userEvent.click(await firstEnabledRemoveButton());
     await waitFor(() => expect(canvas.queryByDisplayValue("ex")).toBeNull());
-    await userEvent.click(rowRemoveButtons()[0]!);
+    await userEvent.click(await firstEnabledRemoveButton());
     await waitFor(() => expect(canvas.queryByDisplayValue("schema")).toBeNull());
 
     await waitFor(() => expect(rowRemoveButtons()).toHaveLength(1));

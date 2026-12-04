@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <rafael-moura.svg> ;
+  schema:givenName "Rafael" ;
+  schema:familyName "Moura" ;
+  schema:email "rafael.moura@example.net" ;
+  schema:telephone "+55 11 91234 5678" ;
+  schema:jobTitle "Photographer" ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "São Paulo" ; schema:addressCountry "Brazil" ] ;
+  schema:keywords "friends" ;
+  schema:birthDate "1986-10-15"^^xsd:date .

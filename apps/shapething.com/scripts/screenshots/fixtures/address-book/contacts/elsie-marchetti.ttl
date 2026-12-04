@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <elsie-marchetti.svg> ;
+  schema:givenName "Elsie" ;
+  schema:familyName "Marchetti" ;
+  schema:email "elsie.m@example.org" ;
+  schema:telephone "+39 06 1234 5678" ;
+  schema:jobTitle "Violinist" ;
+  schema:address [ a schema:PostalAddress ; schema:streetAddress "Via dei Coronari 33" ; schema:postalCode "00186" ; schema:addressLocality "Rome" ; schema:addressCountry "Italy" ] ;
+  schema:keywords "book club" ;
+  schema:birthDate "1990-12-01"^^xsd:date .

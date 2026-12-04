@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <noor-haddad.svg> ;
+  schema:givenName "Noor" ;
+  schema:familyName "Haddad" ;
+  schema:email "noor.haddad@example.com" ;
+  schema:telephone "+31 6 8765 4321" ;
+  schema:jobTitle "Illustrator" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Brightwater Studio" ] ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Utrecht" ; schema:addressCountry "Netherlands" ] ;
+  schema:keywords "work" ;
+  schema:birthDate "1994-06-05"^^xsd:date .

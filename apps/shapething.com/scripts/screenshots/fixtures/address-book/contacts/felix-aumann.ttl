@@ -1,0 +1,13 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <felix-aumann.svg> ;
+  schema:givenName "Felix" ;
+  schema:familyName "Aumann" ;
+  schema:email "felix.aumann@example.org" ;
+  schema:telephone "+43 1 234 5678" ;
+  schema:jobTitle "Sound engineer" ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Vienna" ; schema:addressCountry "Austria" ] ;
+  schema:keywords "work" ;
+  schema:birthDate "1981-10-03"^^xsd:date .

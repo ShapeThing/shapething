@@ -1,0 +1,14 @@
+@prefix schema: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> a schema:Person ;
+  schema:image <jun-takeda.svg> ;
+  schema:givenName "Jun" ;
+  schema:familyName "Takeda" ;
+  schema:email "jun.takeda@example.com" ;
+  schema:telephone "+81 3 1234 5678" ;
+  schema:jobTitle "Potter" ;
+  schema:worksFor [ a schema:Organization ; schema:name "Kumo Ceramics" ] ;
+  schema:address [ a schema:PostalAddress ; schema:addressLocality "Kyoto" ; schema:addressCountry "Japan" ] ;
+  schema:keywords "friends" ;
+  schema:birthDate "--05-09"^^xsd:gMonthDay .
