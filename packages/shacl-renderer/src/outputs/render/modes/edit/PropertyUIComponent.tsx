@@ -21,6 +21,8 @@ import "./style.css";
 import { useId } from "react";
 import { Localized } from "@fluent/react";
 import { languageLabels } from "@/helpers/languageLabels.ts";
+import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { severityFromTerm } from "@/helpers/severityFromTerm.ts";
 
 type PropertyUIComponentProps = {
   propertyUIElement: PropertyUIElement;
@@ -79,6 +81,17 @@ export default function PropertyUIComponent({
   // property-wide ones (e.g. sh:minCount, no `value`): per-value ones (e.g. sh:pattern tied to one
   // specific value) are shown by PropertyUIComponentObject instead, to avoid reporting them twice.
   const propertyWideResults = usePropertyValidationResults(propertyUIElement, "property-wide");
+
+  // sh:maxCount 0 at its default/explicit sh:Violation severity closes a field off entirely (e.g.
+  // a deprecated property): with no values left there is nothing to show or edit, and nothing may
+  // be added (PropertyUIComponentAdd hides "+" for the same rule), so the whole field is hidden.
+  // Existing values keep it visible so they can still be seen and removed. Warning/Info severities
+  // keep the field, since adding past them is allowed.
+  const existingObjects = useDataGraphObjects(propertyUIElement);
+  const severity = severityFromTerm(propertyUIElement.get(sh("severity")));
+  const closedOff =
+    propertyUIElement.get(sh("maxCount")) === 0 && (severity === undefined || severity === "error");
+  if (closedOff && existingObjects.length === 0) return null;
 
   return (
     <FormElement
