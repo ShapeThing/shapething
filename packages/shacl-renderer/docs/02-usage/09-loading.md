@@ -1,0 +1,10 @@
+---
+title: Loading
+---
+
+| Prop                                     | Default | Description                                                                                                                                                                                                                                                                        |
+| ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enableOwlImports`                       | `true`  | Load and merge the `owl:imports` of the graphs.                                                                                                                                                                                                                                    |
+| `corsProxyUrl`                           | —       | A CORS proxy URL prefix, tried when a direct fetch fails, such as `"https://corsproxy.io/?url="`. <small><a href="https://storybook-shacl-renderer.shapething.com/?path=/story/environment-corsproxyurl--without-cors-proxy-url">Storybook</a></small>                             |
+| `enableMissingShapesGeneration`          | `false` | Make shapes for classes in the data that no shape targets. <small><a href="https://storybook-shacl-renderer.shapething.com/?path=/story/environment-enablemissingshapesgeneration--disabled">Storybook</a></small>                                                                 |
+| `enableMissingPropertyNameDereferencing` | `false` | Look up the `rdfs:label` of predicates that have no `sh:name`. This makes one request per predicate. <small><a href="https://storybook-shacl-renderer.shapething.com/?path=/story/environment-enablemissingpropertynamedereferencing--without-dereferencing">Storybook</a></small> |

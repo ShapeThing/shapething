@@ -1,6 +1,7 @@
 {
   "name": "@shapething/textstore",
   "version": "0.3.0",
+  "description": "Fuzzy search on top of any RDF/JS store.",
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
@@ -43,5 +44,10 @@
     "typescript": "~5.8.3",
     "vite": "^6.4.6",
     "vitest": "5.0.1"
+  },
+  "shapething": {
+    "order": 4,
+    "introduction": "Wraps an RDF/JS store, such as an N3 Store or a LocalStore, and adds in-memory fuzzy text search. You search with a special predicate, so it works with plain SPARQL.",
+    "example": "fuzzy-search"
   }
 }
