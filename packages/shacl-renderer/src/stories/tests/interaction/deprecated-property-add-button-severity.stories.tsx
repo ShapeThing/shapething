@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import ShaclRenderer, { type ShaclRendererProps } from "@/outputs/render/render.tsx";
 import { factory } from "@/helpers/factory.ts";
 
@@ -16,7 +16,7 @@ export default {
 // other still governs the legacy values already in the wild (sh:pattern), so old data keeps
 // validating on its own terms even though nothing new may be added through the UI. At the
 // maxCount-0 shape's default/explicit sh:Violation severity, the add button isn't rendered at all
-// (maxCount is a hard rule there). A Warning or Info severity instead renders it colored - still
+// (maxCount is a hard rule there), and once the field has no values left the whole field is hidden. A Warning or Info severity instead renders it colored - still
 // subject to the same disabled-while-an-empty-widget-is-open rule as any other field, since those
 // are advisory rather than a hard rule.
 function shapesAndData(severityTurtle: string, existingLegacyId?: string): string {
@@ -90,14 +90,16 @@ export const warningEmpty: Story = {
   },
 };
 
-// sh:Violation is a hard rule, so the add button isn't rendered at all - unlike Warning/Info,
-// there's nothing here to preview since it can never be clicked.
+// sh:Violation is a hard rule: with no values there is nothing to show and nothing may be added,
+// so the whole field is hidden (see PropertyUIComponent).
 export const violationEmpty: Story = {
-  name: "sh:Violation hides the empty-state add button entirely",
+  name: "sh:Violation with no values hides the whole field",
   args: args("sh:severity sh:Violation ;"),
   play: async ({ canvasElement }) => {
-    await findEmptyLegacyWidget(canvasElement);
-    expect(within(canvasElement).queryByRole("button", { name: "Add value" })).toBeNull();
+    // The form's own submit button is the settle point - the field itself never renders.
+    await within(canvasElement).findByRole("button", { name: "Create" }, { timeout: 5000 });
+    expect(within(canvasElement).queryByText("Legacy ID")).toBeNull();
+    expect(within(canvasElement).queryByRole("textbox")).toBeNull();
   },
 };
 
@@ -146,10 +148,14 @@ export const infoWithExistingLegacyValue: Story = {
 };
 
 export const violationWithExistingLegacyValue: Story = {
-  name: "sh:Violation with an existing legacy value: add button hidden entirely",
+  name: "sh:Violation with an existing legacy value: add button hidden, field hidden once removed",
   args: args("sh:severity sh:Violation ;", "LEG-1234"),
   play: async ({ canvasElement }) => {
     await findExistingLegacyValue(canvasElement);
     expect(within(canvasElement).queryByRole("button", { name: "Add value" })).toBeNull();
+
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Remove value" }));
+    await waitFor(() => expect(within(canvasElement).queryByText("Legacy ID")).toBeNull());
+    expect(within(canvasElement).queryByRole("textbox")).toBeNull();
   },
 };
