@@ -10,7 +10,7 @@ A data model is a graph typed `owl:Ontology` or `sh:ShapesGraph`. Older models u
 `owl:Ontology` for shapes graphs too; both are supported.
 
 Part of [ShapeThing](https://shapething.com). Everything is shown and edited through the
-[SHACL renderer](../shacl-renderer).
+[SHACL renderer](https://shapething.com/packages/shacl-renderer).
 
 ## Install
 

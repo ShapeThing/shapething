@@ -15,7 +15,7 @@ const repo = 'https://github.com/ShapeThing/shapething/tree/main/packages'
   <h1><code>{pkg.name}</code></h1>
   <p class="package-header__summary">{pkg.summary}</p>
   <p class="package-header__links">
-    {pkg.unpublished ? <span>Not on npm yet</span> : <a href={`https://www.npmjs.com/package/${pkg.name}`}>npm</a>}
+    <a href={`https://www.npmjs.com/package/${pkg.name}`}>npm</a>
     <a href={`${repo}/${pkg.directory}`}>Source on GitHub</a>
   </p>
 </header>

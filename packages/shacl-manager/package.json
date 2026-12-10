@@ -1,8 +1,16 @@
 {
   "name": "@shapething/shacl-manager",
+  "version": "0.0.0",
+  "description": "A React component to manage a data model of SHACL shapes and OWL classes.",
   "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShapeThing/shapething.git",
+    "directory": "packages/shacl-manager"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "type": "module",
   "exports": {
@@ -55,5 +63,9 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "shapething": {
+    "order": 6,
+    "introduction": "Give it the IRI of a data model and a way to load graphs. It follows the model's owl:imports, and lets you browse everything and edit the model's own graph. Everything is shown and edited through the SHACL renderer."
   }
 }
