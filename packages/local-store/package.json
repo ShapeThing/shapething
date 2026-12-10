@@ -1,6 +1,7 @@
 {
   "name": "@shapething/localstore",
   "version": "0.2.0",
+  "description": "A folder on your computer as a triplestore.",
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
@@ -52,5 +53,10 @@
     "typescript": "~5.8.3",
     "vite": "^6.4.6",
     "vitest": "5.0.1"
+  },
+  "shapething": {
+    "order": 5,
+    "introduction": "An RDF/JS store that reads Turtle files from a folder and writes changes back to them, so you can query and update them with a SPARQL engine such as Comunica. Runs in Chrome.",
+    "example": "data-storage"
   }
 }

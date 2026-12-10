@@ -1,6 +1,7 @@
 {
   "name": "@shapething/resource-fetcher",
   "version": "3.1.0",
+  "description": "Fetch one complete resource, blank nodes and all.",
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
@@ -53,5 +54,10 @@
     "typescript": "~5.8.3",
     "vite": "^6.4.6",
     "vitest": "5.0.1"
+  },
+  "shapething": {
+    "order": 3,
+    "introduction": "Retrieves all triples that belong to one IRI from a store or a SPARQL endpoint, including nested blank nodes. It builds on the Concise Bounded Description and can be guided by a SHACL shape.",
+    "example": "fetching-a-document"
   }
 }

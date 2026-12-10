@@ -18,6 +18,9 @@ const { title, pkg, doc } = Astro.props
 const docs = pkg ? await getDocs(pkg) : []
 const shortName = (pkg: Package) => pkg.name.replace('@shapething/', '')
 const isDoc = (slug?: string) => doc !== undefined && doc.slug === slug
+// A doc page with pages underneath shows them while it or one of them is the page.
+const isInside = (slug?: string) => slug !== undefined && doc?.slug?.startsWith(`${slug}/`) === true
+const childrenOf = (slug?: string) => docs.filter((child) => child.parent === slug)
 ---
 
 <Layout class={Astro.props.class} title={title}>
@@ -35,11 +38,22 @@ const isDoc = (slug?: string) => doc !== undefined && doc.slug === slug
                 </a>
                 {open && docs.length > 0 && (
                   <ul class="packages-nav__docs" aria-label={`Documentation of ${item.name}`}>
-                    {docs.map(({ slug, title }) => (
+                    {childrenOf(undefined).map(({ slug, title }) => (
                       <li>
-                        <a href={docsHref(item, slug)} aria-current={isDoc(slug) ? 'page' : undefined}>
+                        <a href={docsHref(item, slug)} aria-current={isDoc(slug) ? 'page' : isInside(slug) ? 'true' : undefined}>
                           {title}
                         </a>
+                        {(isDoc(slug) || isInside(slug)) && childrenOf(slug).length > 0 && (
+                          <ul class="packages-nav__docs">
+                            {childrenOf(slug).map((child) => (
+                              <li>
+                                <a href={docsHref(item, child.slug)} aria-current={isDoc(child.slug) ? 'page' : undefined}>
+                                  {child.title}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -133,6 +147,11 @@ const isDoc = (slug?: string) => doc !== undefined && doc.slug === slug
     padding-left: 0.4em;
     border-left: 1px solid var(--blue-lightest);
     font-size: 15px;
+  }
+
+  /* The doc page whose pages underneath are shown, while one of them is the page. */
+  .packages-nav__docs a[aria-current='true'] {
+    color: var(--blue-light);
   }
 
   .packages-nav__docs a {

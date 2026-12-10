@@ -10,8 +10,8 @@ user interface for them:
 - **facet** – faceted search/filtering over the instances in a graph.
 
 Validation runs live as you edit. The package implements the
-[SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/) specification and the proposed SHACL-UI
-(`shui:`, `http://www.w3.org/ns/shacl-ui/`) extension: widget selection through declarative
+[SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/) specification and SHACL-UI
+(`shui:`, `http://www.w3.org/ns/shacl-ui/`) widget selection through declarative
 scoring, value-node labels via property roles, language resolution, and federated search.
 
 Part of [ShapeThing](https://shapething.com).
