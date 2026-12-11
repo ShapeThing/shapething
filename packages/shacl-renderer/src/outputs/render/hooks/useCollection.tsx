@@ -3,7 +3,13 @@ import type { RdfStore } from "rdf-stores";
 import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { noRefetch } from "@/helpers/noRefetch.ts";
-import { constructStore, selectBindings, type QuerySource } from "@/helpers/queryEngine.ts";
+import {
+  constructStore,
+  dataEndpointKey,
+  dataEndpointSource,
+  selectBindings,
+  type QuerySource,
+} from "@/helpers/queryEngine.ts";
 import {
   collectionPageQuery,
   collectionPatterns,
@@ -23,8 +29,8 @@ export type Collection = {
   rows: Term[];
   // Every resource in the collection, not just this page - undefined until counted.
   total: number | undefined;
-  // Where the rows' own data is: the dataGraph, or for Environment.dataEndpoint the page's
-  // triples fetched from there (see pageDescriptionQuery).
+  // Where the rows' own data is: the dataGraph, Environment.dataEndpoint's store, or for a SPARQL
+  // endpoint the page's triples fetched from there (see pageDescriptionQuery).
   dataGraph: RdfStore;
   isLoading: boolean;
   error: unknown;
@@ -41,28 +47,29 @@ export type CollectionSource = {
 /**
  * Where a collection output (table or calendar mode) reads from - the dataGraph, or
  * Environment.dataEndpoint - and the targets of `rootShapes` narrowed by
- * Environment.filterShape, as patterns for the queries in collection/ and calendar/.
+ * Environment.filterGraph (and filterShape), as patterns for the queries in collection/ and calendar/.
  */
 export function useCollectionSource(rootShapes: Quad_Subject[]): CollectionSource {
-  const { dataGraph, shapesGraph, dataEndpoint, corsProxyUrl, filterShape } = useEnvironment();
-  return useMemo(
-    () => ({
-      source: dataEndpoint
-        ? { kind: "endpoint", url: dataEndpoint }
-        : { kind: "local", store: dataGraph },
-      sourceKey: dataEndpoint ?? "local",
+  const { dataGraph, shapesGraph, dataEndpoint, corsProxyUrl, filterGraph, filterShape } =
+    useEnvironment();
+  return useMemo(() => {
+    const source: QuerySource = dataEndpoint
+      ? dataEndpointSource(dataEndpoint)
+      : { kind: "local", store: dataGraph };
+    return {
+      source,
+      sourceKey: dataEndpointKey(dataEndpoint),
       patterns: collectionPatterns({
         rootShapes,
         shapesGraph,
-        filterShape: filterShape ? filterShapeFromStore(filterShape) : undefined,
+        filterShape: filterGraph ? filterShapeFromStore(filterGraph, filterShape) : undefined,
         compileOptions: {
-          classGraphs: dataEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
+          classGraphs: source.kind === "local" ? [shapesGraph, source.store] : [shapesGraph],
         },
       }),
       corsProxyUrl,
-    }),
-    [rootShapes, shapesGraph, filterShape, dataEndpoint, dataGraph, corsProxyUrl],
-  );
+    };
+  }, [rootShapes, shapesGraph, filterGraph, filterShape, dataEndpoint, dataGraph, corsProxyUrl]);
 }
 
 /**
@@ -80,9 +87,12 @@ export function useResourcesWithData(
     queryFn: async () => {
       const rows = parseInstances(await selectBindings(query!, source, { corsProxyUrl }));
       const descriptionQuery = source.kind === "endpoint" ? pageDescriptionQuery(rows) : undefined;
+      // A local source (the dataGraph, or a dataEndpoint loaded into a store) holds the rows' data.
       const rowsDataGraph = descriptionQuery
         ? await constructStore(descriptionQuery, source, { corsProxyUrl })
-        : undefined;
+        : source.kind === "local"
+          ? source.store
+          : undefined;
       return { rows, rowsDataGraph };
     },
     enabled: query !== undefined,
@@ -99,7 +109,7 @@ export function useResourcesWithData(
 
 /**
  * One page of table mode's collection: the targets of `rootShapes`, narrowed by
- * Environment.filterShape - see collection/collectionQuery.ts - with the total for a pager.
+ * Environment.filterGraph - see collection/collectionQuery.ts - with the total for a pager.
  */
 export function useCollection(rootShapes: Quad_Subject[], page: CollectionPage): Collection {
   const collectionSource = useCollectionSource(rootShapes);

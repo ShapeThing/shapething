@@ -69,6 +69,7 @@
     "@r2wc/react-to-web-component": "^2.1.1",
     "@rdfjs/namespace": "^2.0.1",
     "@rdfjs/types": "^2.0.1",
+    "@shapething/resource-fetcher": "workspace:*",
     "@tanstack/react-query": "^5.108.0",
     "@tiptap/pm": "^3.34.0",
     "@tiptap/react": "^3.34.0",
@@ -101,7 +102,6 @@
     "@chromatic-com/storybook": "^5.6.0",
     "@iconify/json": "^2.2.558",
     "@rolldown/plugin-babel": "^0.2.4",
-    "@shapething/resource-fetcher": "workspace:*",
     "@storybook/addon-a11y": "^10.6.7",
     "@storybook/addon-docs": "^10.6.7",
     "@storybook/addon-vitest": "^10.6.7",
@@ -149,7 +149,7 @@
   },
   "inlinedDependencies": {
     "@fullcalendar/react": "7.1.5",
-    "maplibre-gl": "6.19.0",
+    "maplibre-gl": "6.20.0",
     "photoswipe": "5.4.4"
   }
 }

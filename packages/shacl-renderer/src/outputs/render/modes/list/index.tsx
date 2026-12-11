@@ -64,7 +64,7 @@ function sortPaths(nodeShapes: Term[], shapesGraph: RdfStore) {
 }
 
 /**
- * List mode: every target of nodeShapes - narrowed by Environment.filterShape - as an item, shown
+ * List mode: every target of nodeShapes - narrowed by Environment.filterGraph - as an item, shown
  * the way view mode shows it with those same shapes: a shape made for the list (a teaser) decides
  * what an item shows, e.g. a photo and a name without labels (sh:name ""). Sorted by st:orderBy on
  * the node shape, then by what the items show, as a reader sorts: numbers as numbers, text in the

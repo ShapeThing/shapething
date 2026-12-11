@@ -14,6 +14,7 @@ title: Props
 ## Other props
 
 - [Graphs](/documentation/shacl-renderer/props/graphs)
+- [RdfSource](/documentation/shacl-renderer/props/rdf-source)
 - [Mode and widgets](/documentation/shacl-renderer/props/mode-and-widgets)
 - [Events](/documentation/shacl-renderer/props/events)
 - [Languages](/documentation/shacl-renderer/props/languages)

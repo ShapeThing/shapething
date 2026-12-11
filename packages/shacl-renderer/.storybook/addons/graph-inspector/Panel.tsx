@@ -92,6 +92,9 @@ export const GraphInspectorPanel = ({ active }: Props) => {
             <GraphSection title="Data graph" graph={payload.dataGraph} />
           </>
         )}
+        {payload?.dataEndpoint && (
+          <GraphSection title="Data endpoint" graph={payload.dataEndpoint} />
+        )}
       </div>
     </div>
   );

@@ -4,7 +4,12 @@ import type { RdfStore } from "rdf-stores";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColorBucket } from "@/helpers/colorBuckets.ts";
 import { noRefetch } from "@/helpers/noRefetch.ts";
-import type { QuerySource } from "@/helpers/queryEngine.ts";
+import {
+  dataEndpointKey,
+  dataEndpointSource,
+  type DataEndpoint,
+  type QuerySource,
+} from "@/helpers/queryEngine.ts";
 import { compileFilter, type CompileOptions } from "@/facets/compileFilter.ts";
 import {
   colorBucketCountsQuery,
@@ -74,7 +79,7 @@ export function useFacetSourceValue({
 }: {
   dataGraph: RdfStore;
   shapesGraph: RdfStore;
-  dataEndpoint?: string;
+  dataEndpoint?: DataEndpoint;
   corsProxyUrl?: string;
   filterShape: FilterShape;
   targets: string;
@@ -82,14 +87,14 @@ export function useFacetSourceValue({
 }): FacetSource {
   const base = useMemo(() => {
     const source: QuerySource = dataEndpoint
-      ? { kind: "endpoint", url: dataEndpoint }
+      ? dataEndpointSource(dataEndpoint)
       : { kind: "local", store: dataGraph };
     return {
       source,
-      sourceKey: dataEndpoint ?? "local",
+      sourceKey: dataEndpointKey(dataEndpoint),
       run: facetQueryRunner(source, { corsProxyUrl }),
       compileOptions: {
-        classGraphs: dataEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
+        classGraphs: source.kind === "local" ? [shapesGraph, source.store] : [shapesGraph],
       },
     };
   }, [dataGraph, shapesGraph, dataEndpoint, corsProxyUrl]);

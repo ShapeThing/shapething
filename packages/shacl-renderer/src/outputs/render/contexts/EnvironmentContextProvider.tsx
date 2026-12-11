@@ -22,8 +22,10 @@ import { environmentContext } from "@/outputs/render/contexts/environmentContext
 import ContentLanguageProvider from "@/outputs/render/contexts/ContentLanguageProvider.tsx";
 import { Localized } from "@fluent/react";
 import { noRefetch } from "@/helpers/noRefetch.ts";
-import type { LiveProps } from "@/outputs/render/environmentProps.ts";
+import { liveSignature, type LiveProps } from "@/outputs/render/environmentProps.ts";
 import { continueSession } from "@/outputs/render/rendererSession.ts";
+import { resolveRdfSource } from "@/preprocess/resolveRdfSources.ts";
+import type { RdfSource } from "@/types/RdfSource.ts";
 import "./style.css";
 
 type Props = Partial<RawEnvironment> & {
@@ -97,6 +99,7 @@ export default function EnvironmentContextProvider({
 // don't depend on it.
 const SHAPE_INDEPENDENT_QUERIES = new Set([
   "preprocess-environment",
+  "filter-graph",
   "l10n-bundles",
   "mode-component",
   "iconify-search",
@@ -265,15 +268,40 @@ function PreprocessedEnvironmentProvider({
     });
   }, [preprocessed, queryClient, id, shapesRevision]);
 
+  const filterGraph = useFilterGraph(liveProps?.filterGraph, preprocessed?.corsProxyUrl);
   const environment = useMemo(
-    () => (preprocessed && liveProps ? { ...preprocessed, ...liveProps } : preprocessed),
-    [preprocessed, liveProps],
+    () =>
+      preprocessed && liveProps ? { ...preprocessed, ...liveProps, filterGraph } : preprocessed,
+    [preprocessed, liveProps, filterGraph],
   );
 
-  if (!environment) return <EnvironmentLoading />;
+  // The first filter graph that has to load: rendering unfiltered meanwhile would flash every
+  // resource. A later one keeps the previous filter while it loads (see useFilterGraph).
+  if (!environment || (liveProps?.filterGraph !== undefined && !filterGraph)) {
+    return <EnvironmentLoading />;
+  }
   return (
     <environmentContext.Provider value={environment}>
       <ContentLanguageProvider>{children}</ContentLanguageProvider>
     </environmentContext.Provider>
   );
+}
+
+/**
+ * Environment.filterGraph from the live prop: a store as is (by identity, so a facet form's live
+ * filter narrows at once), any other RdfSource loaded into one - the previous filter staying in
+ * place while it loads.
+ */
+function useFilterGraph(source: RdfSource | undefined, corsProxyUrl: string | undefined) {
+  const store = source instanceof RdfStore ? source : undefined;
+  const { data } = useQuery({
+    queryKey: ["filter-graph", liveSignature({ filterGraph: source }), corsProxyUrl],
+    ...noRefetch,
+    placeholderData: keepPreviousData,
+    throwOnError: true,
+    enabled: source !== undefined && !store,
+    queryFn: () => resolveRdfSource(source!, new Map(), corsProxyUrl),
+  });
+  if (source === undefined) return undefined;
+  return store ?? data;
 }

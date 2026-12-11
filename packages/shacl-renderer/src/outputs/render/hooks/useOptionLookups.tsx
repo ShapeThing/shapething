@@ -1,3 +1,4 @@
+import { dataEndpointKey, type DataEndpoint } from "@/helpers/queryEngine.ts";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { NamedNode } from "@rdfjs/types";
@@ -25,7 +26,7 @@ import { extractServiceEndpoint, fetchOptions, type SearchResult } from "./query
 export function useOptionLookups(
   shape: PropertyUIElement,
   iris: NamedNode[],
-  endpointOverride?: string,
+  endpointOverride?: DataEndpoint,
 ): SearchResult[] {
   const { activeInterfaceLanguage } = useInterfaceLanguage();
   const { corsProxyUrl } = useEnvironment();
@@ -40,7 +41,7 @@ export function useOptionLookups(
       "option-lookups",
       shape.propertyShapes.map((s) => s.value),
       iris.map((iri) => iri.value),
-      endpoint,
+      endpoint && dataEndpointKey(endpoint),
       activeInterfaceLanguage,
     ],
     queryFn: () =>
