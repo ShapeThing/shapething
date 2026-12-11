@@ -1,0 +1,17 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix st: <http://shapething.com/> .
+@prefix ex: <http://example.org/> .
+
+# The shape knows a title and a publication date, nothing else. What else the data says about a book
+# goes in the group "Everything else", where a property no shape declares can be added too.
+ex:BookShape a sh:NodeShape ;
+  sh:targetClass schema:Book ;
+  sh:property [ sh:name "Title"@en ; sh:path schema:name ; sh:datatype xsd:string ; sh:order 0 ] ,
+    [ sh:name "Published"@en ; sh:path schema:datePublished ; sh:datatype xsd:date ; sh:order 1 ] ;
+  st:missingPropertiesGroup ex:EverythingElse .
+
+ex:EverythingElse a st:AddPropertyGroup ;
+  sh:name "Everything else"@en ;
+  sh:order 1 .

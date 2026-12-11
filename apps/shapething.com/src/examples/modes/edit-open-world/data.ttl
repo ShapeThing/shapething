@@ -1,0 +1,13 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:tidal-garden a schema:Book ;
+  schema:name "The Tidal Garden" ;
+  schema:datePublished "2019-05-14"^^xsd:date ;
+  schema:numberOfPages 312 ;
+  schema:inLanguage "en" ;
+  schema:author ex:mira-valdes .
+
+ex:mira-valdes a schema:Person ;
+  schema:name "Mira Valdes" .

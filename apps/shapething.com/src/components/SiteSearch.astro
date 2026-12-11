@@ -247,8 +247,8 @@
   }
 
   .site-search {
-    width: min(42em, calc(100vw - 2em));
-    max-height: min(36em, calc(100vh - 6em));
+    width: min(46em, calc(100vw - 2em));
+    max-height: min(40em, calc(100vh - 6em));
     margin-top: 8vh;
     padding: 0;
     border: none;
@@ -293,9 +293,15 @@
     display: flex;
     align-items: center;
     gap: 0.7em;
-    padding: 0.9em 1.1em;
+    padding: 0.8em 1em;
     border-bottom: 1px solid var(--blue-lightest);
     color: var(--blue-light);
+    font-size: 22px;
+  }
+
+  .site-search__form .site-search__icon {
+    width: 1.2em;
+    height: 1.2em;
   }
 
   .site-search__input {
@@ -306,7 +312,6 @@
     background: none;
     color: var(--ink);
     font: inherit;
-    font-size: 19px;
   }
 
   .site-search__input::-webkit-search-cancel-button {
@@ -328,7 +333,7 @@
     margin: 0;
     padding: 1.5em 1.1em;
     color: color-mix(in srgb, var(--ink) 65%, white);
-    font-size: 16px;
+    font-size: 18px;
     text-align: center;
   }
 
@@ -355,7 +360,7 @@
     padding: 0.7em 0.6em 0.3em;
     color: var(--blue-light);
     font-family: 'Alumni Sans Variable', sans-serif;
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -367,7 +372,7 @@
     border-radius: 8px;
     color: var(--ink);
     text-decoration: none;
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.45;
   }
 
@@ -419,7 +424,11 @@
     border-top: 1px solid var(--blue-lightest);
     background: color-mix(in srgb, var(--blue-lightest) 20%, white);
     color: color-mix(in srgb, var(--ink) 65%, white);
-    font-size: 13px;
+    font-size: 15px;
+  }
+
+  .site-search kbd {
+    font-size: 14px;
   }
 
   .site-search__footer kbd + kbd {
