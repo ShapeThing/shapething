@@ -21,11 +21,5 @@ export default {
 
 export const stMapFacet: Story = {
   name: "Four trips, two in Europe - draw a rectangle to narrow them down",
-  args: {
-    // This fixture's shape doesn't follow argsByTestFile's "#shape" naming convention (it declares
-    // ex:tripShape directly) - an empty nodeShapes lets facet mode auto-discover it (same reasoning
-    // as showcases/product-catalog-facets.ttl's own story).
-    ...argsByTestFile("st-map-facet.ttl", import.meta.url),
-    nodeShapes: [],
-  },
+  args: argsByTestFile("st-map-facet.ttl", import.meta.url),
 };

@@ -4,4 +4,6 @@
 
 # A group typed only st:HorizontalPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:HorizontalPropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Horizontal"@en, "Horizontaal"@nl ;
+    rdfs:comment "Shows its properties next to each other in a row instead of below each other."@en, "Toont de eigenschappen naast elkaar in een rij in plaats van onder elkaar."@nl .

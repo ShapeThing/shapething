@@ -1,9 +1,11 @@
 ---
-// The pages under /documentation: the overview of the packages, the page of each package and its docs, with a sidebar
-// of all packages. The current package is opened, with its page and its doc pages.
+// The pages under /documentation: the overview of the packages, the page of each package and its docs and the
+// ontology, with a sidebar of all of them. The current package is opened, with its page and its doc pages; the
+// ontology, when it is the page, with its sections.
 import Layout from './Layout.astro'
+import DocsNav from '../components/DocsNav.astro'
 import { getDocs } from '../data/docs'
-import { docsHref, packageHref, packages, type Package } from '../data/packages'
+import { packageHref, packages, type Package } from '../data/packages'
 
 type Props = {
   title: string
@@ -11,20 +13,20 @@ type Props = {
   // The package of the page, and the doc page when it is one. Neither for the overview.
   pkg?: Package
   doc?: { slug: string }
+  // The section above the results of the page in the search, when it isn't a package.
+  search?: string
+  // The sections of the ontology page, given by that page only.
+  ontologySections?: { title: string; id: string }[]
 }
 
-const { title, pkg, doc } = Astro.props
+const { title, pkg, doc, search, ontologySections } = Astro.props
 const docs = pkg ? await getDocs(pkg) : []
-const isDoc = (slug: string) => doc?.slug === slug
-// A doc page with pages underneath shows them while it or one of them is the page.
-const isInside = (slug: string) => doc?.slug.startsWith(`${slug}/`) === true
-const childrenOf = (slug?: string) => docs.filter((child) => child.parent === slug)
 ---
 
 <Layout class={Astro.props.class} title={title}>
   <div class="packages-layout">
     <nav class="packages-nav" aria-label="Documentation">
-      <a class="packages-nav__overview" href="/documentation" aria-current={!pkg ? 'page' : undefined}>All packages</a>
+      <a class="packages-nav__overview" href="/documentation" aria-current={!pkg && !ontologySections ? 'page' : undefined}>All packages</a>
       <ul>
         {
           packages.map((item) => {
@@ -34,36 +36,31 @@ const childrenOf = (slug?: string) => docs.filter((child) => child.parent === sl
                 <a href={packageHref(item)} aria-current={open && !doc ? 'page' : open ? 'true' : undefined}>
                   {item.title}
                 </a>
-                {open && docs.length > 0 && (
-                  <ul class="packages-nav__docs" aria-label={`Documentation of ${item.name}`}>
-                    {childrenOf(undefined).map(({ slug, title }) => (
-                      <li>
-                        <a href={docsHref(item, slug)} aria-current={isDoc(slug) ? 'page' : isInside(slug) ? 'true' : undefined}>
-                          {title}
-                        </a>
-                        {(isDoc(slug) || isInside(slug)) && childrenOf(slug).length > 0 && (
-                          <ul class="packages-nav__docs">
-                            {childrenOf(slug).map((child) => (
-                              <li>
-                                <a href={docsHref(item, child.slug)} aria-current={isDoc(child.slug) ? 'page' : undefined}>
-                                  {child.title}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {open && docs.length > 0 && <DocsNav pkg={item} docs={docs} current={doc?.slug} />}
               </li>
             )
           })
         }
       </ul>
+
+      <div class="packages-nav__reference">
+        <a href="/documentation/ontology" aria-current={ontologySections ? 'page' : undefined}>Ontology</a>
+        {
+          ontologySections && (
+            <ul class="packages-nav__sections">
+              {ontologySections.map(({ title, id }) => (
+                <li>
+                  <a href={`#${id}`}>{title}</a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
     </nav>
 
-    <div class="packages-layout__content">
+    <!-- Indexed for the search, see SiteSearch. -->
+    <div class="packages-layout__content" data-pagefind-body data-pagefind-meta={`section:${pkg?.title ?? search ?? 'Documentation'}`}>
       <slot />
     </div>
   </div>
@@ -139,20 +136,25 @@ const childrenOf = (slug?: string) => docs.filter((child) => child.parent === sl
     color: var(--blue-light);
   }
 
-  .packages-nav .packages-nav__docs {
-    margin-block: 0.1em 0.6em;
-    margin-left: 0.8em;
+  /* The ontology is no package: it comes after them, apart. */
+  .packages-nav__reference {
+    margin-top: 0.8em;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--blue-lightest);
+  }
+
+  .packages-nav__reference > a {
+    font-weight: 500;
+  }
+
+  .packages-nav .packages-nav__sections {
+    margin: 0.3em 0 0 0.8em;
     padding-left: 0.4em;
     border-left: 1px solid var(--blue-lightest);
     font-size: 15px;
   }
 
-  /* The doc page whose pages underneath are shown, while one of them is the page. */
-  .packages-nav__docs a[aria-current='true'] {
-    color: var(--blue-light);
-  }
-
-  .packages-nav__docs a {
+  .packages-nav__sections a {
     padding-block: 0.25em;
   }
 

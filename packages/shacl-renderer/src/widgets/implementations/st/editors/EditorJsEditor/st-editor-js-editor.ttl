@@ -11,13 +11,6 @@
     sh:targetClass schema:BlogPosting ;
 
     sh:property [
-        sh:name "Title"@en, "Titel"@nl ;
-        sh:path schema:headline ;
-        sh:datatype xsd:string ;
-        sh:maxCount 1 ;
-    ] ;
-
-    sh:property [
         sh:name "Body"@en, "Inhoud"@nl ;
         sh:path schema:articleBody ;
         sh:class ed:OutputData ;
@@ -30,7 +23,6 @@
 # couldn't hold.
 <#data>
     a schema:BlogPosting ;
-    schema:headline "Hello Editor.js" ;
     schema:articleBody [
         a ed:OutputData ;
         ed:time 1234 ;
@@ -64,5 +56,4 @@
 
 <#empty>
     a schema:BlogPosting ;
-    schema:headline "An empty post" ;
     .

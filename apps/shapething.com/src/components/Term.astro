@@ -20,4 +20,5 @@ const tooltipId = `term-${id}-${Math.random().toString(36).slice(2, 8)}`
 <span class="term"><a class="term__link" href={`/glossary#${id}`} aria-describedby={tooltipId}><slot /></a><span
     class="term__tooltip"
     role="tooltip"
+    data-pagefind-ignore
     id={tooltipId}><strong>{entry.term}</strong> {entry.description}</span></span>

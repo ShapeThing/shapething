@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.ts";
 import { factory } from "@/helpers/factory.ts";
 
 test("prefixedIri - shrinks a known-namespace IRI to prefix:localName", () => {

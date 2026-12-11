@@ -10,11 +10,6 @@
     sh:targetClass sh:SPARQLConstraint ;
 
     sh:property [
-        sh:name "Message"@en, "Melding"@nl ;
-        sh:path sh:message ;
-    ] ;
-
-    sh:property [
         sh:name "Query"@en, "Query"@nl ;
         sh:path sh:select ;
         shui:viewer st:SparqlViewer ;
@@ -32,7 +27,6 @@
 <#data>
     a sh:SPARQLConstraint ;
     sh:prefixes <#prefixes> ;
-    sh:message "A concept must not be broader than itself."@en ;
     sh:select """
         # Every concept that is its own (transitive) broader concept.
         SELECT $this ?value

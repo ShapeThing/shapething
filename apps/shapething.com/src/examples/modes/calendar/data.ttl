@@ -1,0 +1,9 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:sowing a schema:Event ; schema:name "Sowing day" ; schema:startDate "2026-04-04"^^xsd:date .
+ex:workshop a schema:Event ; schema:name "Composting workshop" ;
+  schema:startDate "2026-04-08T19:30:00"^^xsd:dateTime ; schema:endDate "2026-04-08T21:00:00"^^xsd:dateTime .
+ex:market a schema:Event ; schema:name "Seedling market" ;
+  schema:startDate "2026-04-17"^^xsd:date ; schema:endDate "2026-04-19"^^xsd:date .

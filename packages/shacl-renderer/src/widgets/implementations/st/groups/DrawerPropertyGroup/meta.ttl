@@ -4,4 +4,6 @@
 
 # A group typed only st:DrawerPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:DrawerPropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Drawer"@en, "Lade"@nl ;
+    rdfs:comment "Hides its optional properties that have no value yet behind a searchable list to add them from, so a long list of properties stays short."@en, "Verbergt de optionele eigenschappen die nog geen waarde hebben achter een doorzoekbare lijst om ze uit toe te voegen, zodat een lange lijst eigenschappen kort blijft."@nl .

@@ -15,13 +15,17 @@ import { choiceBranchShapes } from "@/structure/choiceBranches.ts";
 import { resolveNodeShapes } from "@/structure/logicalBranches.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
+import { resolveToolSources } from "@/outputs/resolveToolSources.ts";
+import type { RdfSource } from "@/types/RdfSource.ts";
 
 export interface JsToRdfOptions {
-  shapesGraph: RdfStore;
-  // Written into in place and also returned - pass an existing dataGraph to merge `data` into it
-  // (e.g. an edit), or omit it to start from an empty store.
-  dataGraph?: RdfStore;
-  scoresGraph?: RdfStore;
+  // Any RdfSource, as the renderer's graph props take: a URL, Turtle text, quads, a store, or a
+  // list of these - resolved the same way, owl:imports included.
+  shapesGraph: RdfSource;
+  // Existing data to merge `data` into (e.g. an edit); omit it to start from an empty store. Never
+  // written to: the returned store holds this data plus `data`.
+  dataGraph?: RdfSource;
+  scoresGraph?: RdfSource;
   focusNode: Quad_Subject;
   nodeShapes: Quad_Subject[];
   data: Record<string, unknown>;
@@ -38,7 +42,24 @@ export interface JsToRdfOptions {
  * PropertyUIElement.addObject/replaceObject to do the actual writing - so property paths
  * (sequence/inverse/etc, not just plain predicates) are created correctly for free.
  */
-export function jsToRdf(options: JsToRdfOptions): RdfStore {
+export async function jsToRdf(options: JsToRdfOptions): Promise<RdfStore> {
+  const graphs = await resolveToolSources({
+    shapesGraph: options.shapesGraph,
+    dataGraph: options.dataGraph,
+    scoresGraph: options.scoresGraph,
+  });
+  return jsToRdfFromStores({ ...options, ...graphs });
+}
+
+type JsToRdfStores = Omit<JsToRdfOptions, "shapesGraph" | "dataGraph" | "scoresGraph"> & {
+  shapesGraph: RdfStore;
+  dataGraph?: RdfStore;
+  scoresGraph?: RdfStore;
+};
+
+// jsToRdf on already-resolved graphs, writing into `dataGraph` in place - for callers inside this
+// package that hold them (generate.ts).
+export function jsToRdfFromStores(options: JsToRdfStores): RdfStore {
   const dataGraph = options.dataGraph ?? RdfStore.createDefault();
   const node = new NodeUIElement({
     widgetRegistry: NO_WIDGETS,
@@ -99,8 +120,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 //  - sh:datatype present -> a literal of that datatype (or the matching alternative, if sh:datatype
 //    is a SHACL 1.2 list of alternatives).
 //  - otherwise, a string value is a NamedNode (IRI reference) when the shape is resource-shaped
-//    (sh:class, sh:node or sh:rootClass present, or sh:nodeKind sh:IRI); anything else falls back
-//    to a plain xsd:string literal.
+//    (sh:class, sh:node or sh:rootClass present, or sh:nodeKind sh:IRI), or when it is the IRI of
+//    one of the property's sh:in values; anything else falls back to a plain xsd:string literal.
 function jsValueToPropertyTerm(
   property: PropertyUIElement,
   value: unknown,
@@ -146,7 +167,11 @@ function jsValueToPropertyTerm(
       (property.get(sh("class")) as Term[]).length > 0 ||
       (property.get(sh("node")) as Term[]).length > 0 ||
       (property.get(sh("rootClass")) as Term[]).length > 0 ||
-      (property.get(sh("nodeKind")) as Term[]).some((nodeKind) => nodeKind.equals(sh("IRI")));
+      (property.get(sh("nodeKind")) as Term[]).some((nodeKind) => nodeKind.equals(sh("IRI"))) ||
+      // rdfToJs reads an IRI as its string, generate picks one from sh:in the same way.
+      (property.get(sh("in")) as Term[]).some(
+        (allowed) => allowed.termType === "NamedNode" && allowed.value === value,
+      );
     if (isResourceValued) return factory.namedNode(value);
   }
 

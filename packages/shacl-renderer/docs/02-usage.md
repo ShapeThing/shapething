@@ -17,7 +17,7 @@ export function PersonForm() {
       dataGraph={new URL("https://example.org/people/alice.ttl")}
       focusNode={factory.namedNode("https://example.org/people/alice")}
       nodeShapes={[factory.namedNode("https://example.org/shapes#PersonShape")]}
-      mode="edit" // "edit" | "view" | "facet"
+      mode="edit" // "edit", "view", "report", "facet", "table", "calendar" or "list"
       onSubmit={(result: SubmitResult) => {
         // result.dataGraph is a snapshot of the edited data;
         // result.additions / result.deletions are the quads that changed.
@@ -27,5 +27,7 @@ export function PersonForm() {
   );
 }
 ```
+
+The `mode` prop decides what the renderer does with the shapes and the data: a form, a read-only view, a table and more. Each is described, with a live example, under [Modes](/documentation/shacl-renderer/modes).
 
 All props are described under [Props](/documentation/shacl-renderer/props).

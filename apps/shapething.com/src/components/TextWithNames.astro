@@ -1,0 +1,16 @@
+---
+// Plain text, such as the description of a widget, with each prefixed name in it of a known
+// namespace, such as st:icon, shown as a PrefixedName.
+import { expandPrefixedName } from '../data/namespaces'
+import PrefixedName from './PrefixedName.astro'
+
+type Props = {
+  text: string
+}
+
+const { text } = Astro.props
+// Split on candidates, kept in the parts: the odd parts are the candidates.
+const parts = text.split(/\b([A-Za-z][\w-]*:[A-Za-z][\w-]*)/)
+---
+
+{parts.map((part, index) => (index % 2 === 1 && expandPrefixedName(part) ? <PrefixedName name={part} /> : part))}

@@ -20,7 +20,7 @@ test("generates a type for a required scalar property", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   expect(types.has("Recipe")).toBe(true);
   const recipe = types.get("Recipe") as string;
@@ -48,7 +48,7 @@ test("marks a property with sh:minCount 0 as optional", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toContain("subtitle?: string;");
@@ -71,7 +71,7 @@ test("renders properties without maxCount 1 as arrays", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toContain("ingredient: string[];");
@@ -101,7 +101,7 @@ test("maps xsd:integer and xsd:boolean datatypes to number and boolean", async (
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toContain("servings: number;");
@@ -127,7 +127,7 @@ test("maps a sh:datatype SHACL list of xsd:string and rdf:langString to string",
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toContain("title: string;");
@@ -149,7 +149,7 @@ test("generates one type per node shape, keyed by local name", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   expect([...types.keys()].sort()).toEqual(["Ingredient", "Recipe"]);
 });
@@ -166,7 +166,7 @@ test("honors sh:codeIdentifier over the shape's local name", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   expect(types.has("ChickenSoupRecipe")).toBe(true);
   expect(types.has("Recipe")).toBe(false);
@@ -184,7 +184,7 @@ test("falls back to sh:name when sh:codeIdentifier is absent", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   expect(types.has("RecipeType")).toBe(true);
   expect(types.has("Recipe")).toBe(false);
@@ -201,7 +201,7 @@ test("falls back to the local name of a hash-delimited shape IRI", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   expect(types.has("Recipe")).toBe(true);
 });
@@ -222,7 +222,7 @@ test("renders sh:or as a union of the branches' object types", async () => {
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -249,7 +249,7 @@ test("groups multiple properties within a single sh:or branch into one object ty
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const person = types.get("Person") as string;
   expect(person).toBe(
@@ -274,7 +274,7 @@ test("intersects plain properties with a sh:or union on the same node shape", as
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -298,7 +298,7 @@ test("renders sh:xone as a mutually-exclusive union, unlike sh:or", async () => 
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -323,7 +323,7 @@ test("marks every sibling key as never for each branch of a three-way sh:xone", 
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -355,7 +355,7 @@ test("renders a sh:or branch declared via sh:node the same as one declared via s
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const person = types.get("Person") as string;
   expect(person).toBe(
@@ -385,7 +385,7 @@ test("intersects a branch's own properties with a further sh:or nested inside it
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -414,7 +414,7 @@ test("renders a sh:memberShape scalar list as an array of the member's datatype"
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const person = types.get("Person") as string;
   expect(person).toContain("scores?: number[];");
@@ -437,7 +437,7 @@ test("marks a sh:memberShape property required when sh:minListLength is above 0"
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph });
+  const types = await shaclToType({ shapesGraph });
 
   const person = types.get("Person") as string;
   expect(person).toContain("scores: number[];");
@@ -464,7 +464,7 @@ test("renders a sh:memberShape object list (via sh:node) as an array of its own 
     "text/turtle",
   );
 
-  const types = shaclToType({ shapesGraph, nodeShapes: undefined });
+  const types = await shaclToType({ shapesGraph, nodeShapes: undefined });
 
   const recipe = types.get("Recipe") as string;
   expect(recipe).toBe(
@@ -491,7 +491,7 @@ test("types a multi-translation rdf:langString property as a single string, like
     "text/turtle",
   );
 
-  const recipe = shaclToType({ shapesGraph }).get("Recipe") as string;
+  const recipe = (await shaclToType({ shapesGraph })).get("Recipe") as string;
   expect(recipe).toContain("title: string;");
   expect(recipe).not.toContain("string[]");
 });
@@ -510,6 +510,6 @@ test("PascalCases a node shape's sh:name fallback into a valid type name", async
     "text/turtle",
   );
 
-  const [type] = shaclToType({ shapesGraph }).values();
+  const [type] = (await shaclToType({ shapesGraph })).values();
   expect(type).toContain("export type OntologyProperty = ");
 });

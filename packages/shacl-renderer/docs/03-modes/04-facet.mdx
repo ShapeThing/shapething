@@ -1,0 +1,12 @@
+---
+title: Facet
+---
+
+import Example from "@website/components/Example.astro";
+import SearchBooks from "@website/examples/modes/facet/facet.tsx";
+
+A search form. The renderer turns each property of the targeted types into a filter widget, such as a list of options, a range or a text search. Every change calls `onSubmit` with a generated filter shape in `result.dataGraph`. The example below shows it as Turtle. Pass it as `filterGraph` to a table, calendar or list to show the matching resources, or use it to query your own data. See [Facets](/documentation/shacl-renderer/props/facets) for the facet props, such as applying filters only on submit.
+
+<Example name="modes/facet">
+  <SearchBooks client:only="react" />
+</Example>

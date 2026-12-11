@@ -1,0 +1,24 @@
+---
+// A prefixed name such as sh:datatype in code, as src/markdown/rehypeGlossary.ts makes one from
+// inline code in Markdown: hovering or focusing shows its IRI and the description of its namespace,
+// clicking goes to the namespace in the glossary. A name whose prefix isn't known is plain code.
+import { expandPrefixedName, namespaceId } from '../data/namespaces'
+import './term.css'
+
+type Props = {
+  name: string
+}
+
+const { name } = Astro.props
+const expanded = expandPrefixedName(name)
+
+// A name can be used several times on one page, each tooltip needs its own id.
+const tooltipId = `term-${name.replace(':', '-')}-${Math.random().toString(36).slice(2, 8)}`
+
+// The markup comes last: whitespace after it would end up as a space in the text around the name.
+---
+
+{expanded ? <span class="term"><a class="term__link" href={`/glossary#${namespaceId(expanded.namespace.prefix)}`} aria-describedby={tooltipId}><code>{name}</code></a><span
+    class="term__tooltip"
+    role="tooltip"
+    id={tooltipId}><strong class="term__iri">{expanded.iri}</strong><br />{expanded.namespace.name}: {expanded.namespace.description}</span></span> : <code>{name}</code>}

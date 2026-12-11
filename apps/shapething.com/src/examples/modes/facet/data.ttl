@@ -1,0 +1,10 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:novel a ex:Genre ; rdfs:label "Novel"@en .
+ex:poetry a ex:Genre ; rdfs:label "Poetry"@en .
+
+ex:tidal-garden a schema:Book ; schema:name "The Tidal Garden" ; schema:genre ex:novel ; schema:numberOfPages 312 .
+ex:salt-letters a schema:Book ; schema:name "Salt Letters" ; schema:genre ex:poetry ; schema:numberOfPages 88 .
+ex:night-ferry a schema:Book ; schema:name "The Night Ferry" ; schema:genre ex:novel ; schema:numberOfPages 540 .

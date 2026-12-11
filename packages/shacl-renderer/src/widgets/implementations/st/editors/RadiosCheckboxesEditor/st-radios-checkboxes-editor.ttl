@@ -10,10 +10,6 @@
     sh:targetClass ex:Pizza ;
     sh:closed true ;
     sh:ignoredProperties (rdf:type) ;
-    sh:property [
-        sh:path schema:name ;
-        sh:name "Name"@en, "Naam"@nl ;
-    ] ;
     sh:property ex:Pizza-topping ;
     sh:property ex:Pizza-crust ;
     .
@@ -75,7 +71,6 @@ ex:thinCrust a ex:Crust ; schema:name "Thin"@en, "Dun"@nl .
 ex:thickCrust a ex:Crust ; schema:name "Thick"@en, "Dik"@nl .
 
 <#data> a ex:Pizza ;
-    schema:name "Margherita"@en, "Margherita"@nl ;
     ex:topping ex:mushroom, ex:basil ;
     ex:crust ex:thinCrust ;
     .

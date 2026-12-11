@@ -12,10 +12,6 @@
     sh:targetClass schema:Person ;
     sh:closed true ;
     sh:property [
-        sh:path schema:name ;
-        sh:name "Name"@en, "Naam"@nl ;
-    ] ;
-    sh:property [
         sh:path schema:birthDate ;
         sh:name "Date of birth"@en, "Geboortedatum"@nl ;
         sh:datatype xsd:date ;
@@ -30,7 +26,6 @@
 
 <#data>
     a schema:Person ;
-    schema:name "Søren Kierkegaard" ;
     schema:birthDate "1813-05-05"^^xsd:date ;
     # A date stored as a dateTime at midnight, as Wikidata does: shown as a date.
     schema:deathDate "1855-11-11T00:00:00Z"^^xsd:dateTime ;

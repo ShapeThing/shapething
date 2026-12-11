@@ -2,4 +2,6 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 
 # The root every group type is (transitively) an rdfs:subClassOf - see structure/groupTypes.ts.
-sh:PropertyGroup a rdfs:Class .
+sh:PropertyGroup a rdfs:Class ;
+    rdfs:label "Property group"@en, "Eigenschapgroep"@nl ;
+    rdfs:comment "Properties that belong together, shown under the label of the group. The group every other group type builds on."@en, "Eigenschappen die bij elkaar horen, getoond onder het label van de groep. De groep waarop elk ander groepstype voortbouwt."@nl .

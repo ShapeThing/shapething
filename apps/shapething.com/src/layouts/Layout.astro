@@ -7,6 +7,8 @@ import SiteHeader from '../components/SiteHeader.astro'
 type Props = {
   class?: string
   title?: string
+  // Indexes the page for the search (see SiteSearch), with this as the section shown above its results.
+  search?: string
 }
 
 const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeThing: TypeScript tools for linked data'
@@ -26,7 +28,7 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
   </head>
   <body class={Astro.props.class}>
     <SiteHeader />
-    <main class="site-main">
+    <main class="site-main" data-pagefind-body={Astro.props.search ? '' : undefined} data-pagefind-meta={Astro.props.search && `section:${Astro.props.search}`}>
       <slot />
     </main>
     <SiteFooter />

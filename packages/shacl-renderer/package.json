@@ -22,6 +22,7 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./astro": "./dist/astro.mjs",
+    "./internal": "./dist/internal.mjs",
     "./tools": "./dist/tools.mjs",
     "./webcomponent": "./dist/webcomponent.mjs",
     "./package.json": "./package.json",

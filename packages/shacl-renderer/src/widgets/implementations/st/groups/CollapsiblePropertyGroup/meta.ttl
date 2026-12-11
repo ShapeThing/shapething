@@ -6,7 +6,9 @@
 
 # A group typed only st:CollapsiblePropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:CollapsiblePropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Collapsible"@en, "Inklapbaar"@nl ;
+    rdfs:comment "A group that opens and closes on its title. Open at the start, unless st:collapsed is true."@en, "Een groep die opent en sluit met de titel. Open bij het begin, tenzij st:collapsed true is."@nl .
 
 # st:collapsed true: the group starts closed (it is open by default).
 st:collapsed a rdf:Property ;

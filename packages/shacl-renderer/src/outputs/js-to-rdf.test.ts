@@ -17,7 +17,7 @@ test("jsToRdf - writes a required scalar string property", async () => {
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -45,7 +45,7 @@ test("jsToRdf - writes an array value as multiple triples", async () => {
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -70,7 +70,7 @@ test("jsToRdf - formats number and boolean values with the declared datatype", a
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -94,7 +94,7 @@ test("jsToRdf - writes an xsd:date value formatted from a JS Date", async () => 
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -118,7 +118,7 @@ test("jsToRdf - writes a string value as an IRI reference when the property is r
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -147,7 +147,7 @@ test("jsToRdf - embeds a plain object value as a fresh blank node via the proper
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -173,7 +173,7 @@ test("jsToRdf - writes an rdf:langString value tagged with the given contentLang
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -202,14 +202,14 @@ test("jsToRdf - throws when writing an rdf:langString property without a content
     "text/turtle",
   );
 
-  expect(() =>
+  await expect(
     jsToRdf({
       shapesGraph,
       focusNode: ex("recipe1"),
       nodeShapes: [ex("Recipe")],
       data: { title: "Chicken Soup" },
     }),
-  ).toThrow(/contentLanguage/);
+  ).rejects.toThrow(/contentLanguage/);
 });
 
 test("jsToRdf - writes a sh:memberShape scalar array as an rdf:List", async () => {
@@ -225,7 +225,7 @@ test("jsToRdf - writes a sh:memberShape scalar array as an rdf:List", async () =
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("person1"),
     nodeShapes: [ex("Person")],
@@ -258,7 +258,7 @@ test("jsToRdf - writes a sh:memberShape object array (via sh:node) as an rdf:Lis
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -293,7 +293,7 @@ test("jsToRdf - picks the sh:or branch whose keys best match the given data", as
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -328,7 +328,7 @@ test("jsToRdf - writes a plain-object value into the sh:node branch of a propert
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -358,7 +358,7 @@ test("jsToRdf - round-trips through rdfToJs for a nested-object shape", async ()
   );
 
   const data = { title: "Chicken Soup", address: { street: "Main St" } };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -389,7 +389,7 @@ test("jsToRdf - writes a string as an IRI for sh:nodeKind sh:IRI and sh:rootClas
     "text/turtle",
   );
 
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("chef1"),
     nodeShapes: [ex("Chef")],
@@ -400,4 +400,31 @@ test("jsToRdf - writes a string as an IRI for sh:nodeKind sh:IRI and sh:rootClas
   const [cuisine] = dataGraph.getQuads(ex("chef1"), ex("cuisine"));
   expect(image.object.termType).toEqual("NamedNode");
   expect(cuisine.object).toEqual(ex("French"));
+});
+
+test("jsToRdf - writes a string that is an IRI from sh:in as that IRI", async () => {
+  const shapesGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+
+        ex:Book a sh:NodeShape ;
+            sh:property [ sh:path ex:genre ; sh:in ( ex:novel ex:poetry "Other" ) ; sh:maxCount 1 ] .
+    `,
+    "text/turtle",
+  );
+
+  const write = async (genre: string) =>
+    (
+      await jsToRdf({
+        shapesGraph,
+        focusNode: ex("book1"),
+        nodeShapes: [ex("Book")],
+        data: { genre },
+      })
+    ).getQuads(ex("book1"), ex("genre"))[0].object;
+
+  expect(await write(ex("poetry").value)).toEqual(ex("poetry"));
+  // The literal in the same list stays a literal.
+  expect((await write("Other")).termType).toEqual("Literal");
 });

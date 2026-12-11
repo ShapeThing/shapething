@@ -1,0 +1,17 @@
+# faker:generator picks a Faker function for a property.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix faker: <https://fakerjs.dev/> .
+@prefix ex: <http://example.org/> .
+
+ex:BookShape a sh:NodeShape ;
+  sh:targetClass schema:Book ;
+  sh:property [ sh:path schema:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; faker:generator faker:book.title ] ,
+    [ sh:path schema:numberOfPages ; sh:datatype xsd:integer ; sh:minInclusive 40 ; sh:maxInclusive 900 ; sh:maxCount 1 ] ,
+    [ sh:path schema:genre ; sh:in ( ex:novel ex:poetry ex:essays ) ; sh:maxCount 1 ] ,
+    [ sh:path schema:author ; sh:node ex:AuthorShape ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+ex:AuthorShape a sh:NodeShape ;
+  sh:property [ sh:path schema:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; faker:generator faker:person.fullName ] ,
+    [ sh:path schema:birthDate ; sh:datatype xsd:date ; sh:maxCount 1 ] .

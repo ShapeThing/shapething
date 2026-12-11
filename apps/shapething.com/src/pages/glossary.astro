@@ -1,11 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro'
 import { glossary } from '../data/glossary'
+import { namespaceId, namespaces } from '../data/namespaces'
 
 const entries = Object.entries(glossary).sort(([, a], [, b]) => a.term.localeCompare(b.term))
 ---
 
-<Layout class="glossary" title="Glossary">
+<Layout class="glossary" title="Glossary" search="Glossary">
   <h1>Glossary</h1>
   <p class="glossary__intro">The linked data terms used on this site, explained in plain words.</p>
 
@@ -19,6 +20,35 @@ const entries = Object.entries(glossary).sort(([, a], [, b]) => a.term.localeCom
             {'link' in entry && entry.link && (
               <p class="glossary__more">
                 Read more: <a href={entry.link.href}>{entry.link.label}</a>
+              </p>
+            )}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <h2 id="namespaces">Namespaces</h2>
+  <p class="glossary__intro">
+    The docs write IRIs short, as a prefix and a name: <code>sh:datatype</code> stands for
+    <code>http://www.w3.org/ns/shacl#datatype</code>. These are the prefixes the renderer knows.
+  </p>
+
+  <dl class="glossary__list">
+    {
+      namespaces.toSorted((a, b) => a.prefix.localeCompare(b.prefix)).map((namespace) => (
+        <div class="glossary__entry" id={namespaceId(namespace.prefix)}>
+          <dt>
+            <code>{namespace.prefix}:</code> {namespace.name}
+          </dt>
+          <dd>
+            <p class="glossary__iri">
+              <code>{namespace.iri}</code>
+            </p>
+            <p>{namespace.description}</p>
+            {namespace.link && (
+              <p class="glossary__more">
+                Read more: <a href={namespace.link.href}>{namespace.link.label}</a>
               </p>
             )}
           </dd>
@@ -61,6 +91,10 @@ const entries = Object.entries(glossary).sort(([, a], [, b]) => a.term.localeCom
 
   .glossary__entry p {
     margin: 0.2em 0;
+  }
+
+  .glossary__iri code {
+    overflow-wrap: anywhere;
   }
 
   .glossary__more {

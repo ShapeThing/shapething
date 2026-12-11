@@ -6,7 +6,7 @@ import { Link, Loading } from "@/helpers/icons.tsx";
 import { sh, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
-import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.ts";
 import { applyBundle, suggestedIriOptions } from "@/helpers/suggestedValues.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
