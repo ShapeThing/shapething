@@ -1,0 +1,12 @@
+---
+title: Report
+---
+
+import Example from "@website/components/Example.astro";
+import BookReport from "@website/examples/modes/report/report.tsx";
+
+Shows a SHACL validation report, given as `validationReport`: each result appears under the property it is about. The report is all it needs; with the shapes, properties get their names and messages are built from the constraints, and with the data, the resources get their labels and the values that are fine are shown too.
+
+<Example name="modes/report">
+  <BookReport client:only="react" />
+</Example>

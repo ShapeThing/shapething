@@ -1,0 +1,9 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:tidal-garden a schema:Book ;
+  schema:name "The Tidal Garden" ;
+  schema:numberOfPages 312 ;
+  schema:genre ex:novel ;
+  schema:author [ schema:name "Maren Oakhurst" ; schema:birthDate "1971-09-03"^^xsd:date ] .

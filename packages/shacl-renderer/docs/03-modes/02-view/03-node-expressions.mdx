@@ -1,0 +1,34 @@
+---
+title: Node expressions
+---
+
+import Example from "@website/components/Example.astro";
+import ViewNodeExpressions from "@website/examples/modes/view-node-expressions/node-expressions.tsx";
+
+A property shape with `sh:values` gets its values from a [SHACL 1.2 node expression](https://w3c.github.io/data-shapes/shacl12-node-expr/) instead of from the data: the values are worked out from the data each time it is shown. View mode shows them next to any values the data states, and table mode shows them as a column. Edit mode doesn't show them and they are never written to the data.
+
+In the example the data has only the title, the date and the chapters. Every other property is derived: the names of the chapters, how many there are, their pages added up, a text made with SPARQL functions, and one text or another by whether the book has a translator.
+
+<Example name="modes/view-node-expressions">
+  <ViewNodeExpressions client:only="react" />
+</Example>
+
+## How it runs
+
+Each expression is turned into a SPARQL query and run against the `dataGraph`, so derived values follow unsaved edits. With a `dataEndpoint`, an expression that reads beyond the resource itself, such as `shnex:instancesOf`, is sent to the endpoint instead.
+
+## What is supported
+
+| Supported                | Expressions                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Yes                      | Constants, lists, `shnex:var "focusNode"` and `shnex:pathValues`, also from another node with `shnex:focusNode`                                                                                                                      |
+| Yes                      | `shnex:exists` and `shnex:if`                                                                                                                                                                                                        |
+| Yes                      | `shnex:distinct`, `shnex:intersection`, `shnex:concat` and `shnex:remove`                                                                                                                                                            |
+| Yes                      | `shnex:limit`, `shnex:offset`, `shnex:orderBy` and `shnex:flatMap`                                                                                                                                                                   |
+| Yes                      | `shnex:count`, `shnex:sum`, `shnex:min` and `shnex:max`                                                                                                                                                                              |
+| Yes                      | `shnex:instancesOf`                                                                                                                                                                                                                  |
+| Yes                      | The SPARQL built-in functions in the `sparql:` namespace, such as `sparql:concat`, `sparql:ucase` and `sparql:year`, and the operators `sparql:plus`, `sparql:divide`, `sparql:equals`, `sparql:logical-and` and `sparql:logical-or` |
+| If the endpoint knows it | A function by any other IRI                                                                                                                                                                                                          |
+| Not yet                  | `shnex:filterShape`, `shnex:findFirst`, `shnex:matchAll`, `shnex:nodesMatching` and `shnex:conformsToShape`: these need SHACL validation of the nodes instead of a query                                                             |
+
+An expression that can't be read or run shows no values, with a warning in the console.

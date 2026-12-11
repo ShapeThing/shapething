@@ -4,4 +4,6 @@
 
 # A group typed only st:VerticalTabbedPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:VerticalTabbedPropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Vertical tabs"@en, "Verticale tabbladen"@nl ;
+    rdfs:comment "Tabs in a column on the left, each with an optional st:icon and st:color, and the fields of the chosen tab on the right."@en, "Tabbladen in een kolom links, elk met een st:icon en st:color als je wilt, en de velden van het gekozen tabblad rechts."@nl .

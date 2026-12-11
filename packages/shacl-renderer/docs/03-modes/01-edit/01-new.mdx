@@ -1,0 +1,12 @@
+---
+title: New
+---
+
+import Example from "@website/components/Example.astro";
+import EditNewBook from "@website/examples/modes/edit-new/new.tsx";
+
+Without a `dataGraph` the form starts empty. The `focusNode` is the IRI the new resource gets. On submit, `additions` holds every triple of the new resource and `deletions` is empty.
+
+<Example name="modes/edit-new">
+  <EditNewBook client:only="react" />
+</Example>

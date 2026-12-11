@@ -1,0 +1,106 @@
+---
+// The page of one widget of shacl-renderer (see the widget pages in src/data/docs.ts): its name and
+// description, a live example made from the fixture of its first story, how a shape picks it, and
+// a link to that story.
+import { Code } from 'astro:components'
+import { expandPrefixedName } from '../data/namespaces'
+import type { Widget } from '../data/widgets'
+import Example from './Example.astro'
+import PrefixedName from './PrefixedName.astro'
+import TextWithNames from './TextWithNames.astro'
+import WidgetExample from './WidgetExample.tsx'
+
+interface Props {
+  widget: Widget
+}
+
+const { widget } = Astro.props
+const storybook = 'https://storybook-shacl-renderer.shapething.com/'
+const namespace = expandPrefixedName(`${widget.prefix}:`)!.namespace
+const mode = ({ editors: 'edit', viewers: 'view', facets: 'facet', groups: 'edit' } as const)[widget.kind]
+
+const code = `import { ShaclRenderer } from "@shapething/shacl-renderer";
+import "@shapething/shacl-renderer/style.css";
+import { DataFactory } from "n3";
+
+const { namedNode } = DataFactory;
+
+// The shapes and the data in one file: <#shape> and <#data>.
+const fixture = new URL("./${widget.fixture.file}", import.meta.url);
+
+export default function Example() {
+  return (
+    <ShaclRenderer
+      mode="${mode}"${widget.generatesMissingShapes ? '\n      enableMissingShapesGeneration' : ''}
+      shapesGraph={fixture}
+      dataGraph={fixture}
+      focusNode={namedNode(new URL("#data", fixture).href)}
+      nodeShapes={[namedNode(new URL("#shape", fixture).href)]}
+    />
+  );
+}`
+
+// How a shape picks the widget: a property shape names it, a group is typed with it.
+const usage = {
+  editors: { text: 'shui:editor', triple: `sh:property [\n  sh:path ex:property ;\n  shui:editor ${widget.name} ;\n] .` },
+  viewers: { text: 'shui:viewer', triple: `sh:property [\n  sh:path ex:property ;\n  shui:viewer ${widget.name} ;\n] .` },
+  facets: { text: 'st:facet', triple: `sh:property [\n  sh:path ex:property ;\n  st:facet ${widget.name} ;\n] .` },
+  groups: { text: undefined, triple: `ex:group a ${widget.name} .\n\nsh:property [\n  sh:path ex:property ;\n  sh:group ex:group ;\n] .` },
+}[widget.kind]
+const used = new Set(`${usage.triple}`.match(/\b[a-z]+(?=:)/g))
+const prefixes = ['sh', 'shui', 'st', 'ex']
+  .filter((prefix) => used.has(prefix))
+  .map((prefix) => `@prefix ${prefix}: <${expandPrefixedName(`${prefix}:`)!.iri}> .`)
+---
+
+<p class="widget-page__name">
+  <PrefixedName name={widget.name} />
+  <span>{namespace.name}</span>
+  <a href={`${storybook}?path=/story/${widget.story}`} target="_blank" rel="noopener">Open in Storybook</a>
+</p>
+
+{widget.description && <p><TextWithNames text={widget.description} /></p>}
+
+<div class="widget-page__example">
+<Example
+  name={`widget-${widget.name}`}
+  tabs={[
+    { label: 'Code', code, lang: 'tsx' },
+    { label: 'Shapes and data', code: widget.fixture.turtle.trimEnd(), lang: 'turtle' },
+  ]}
+>
+  <WidgetExample client:only="react" fixture={widget.fixture.url} mode={mode} generatesMissingShapes={widget.generatesMissingShapes} />
+</Example>
+</div>
+
+<h2>Use it</h2>
+<p>
+  {
+    usage.text ? (
+      <>
+        {widget.scored ? 'The renderer picks this widget when it fits a property best. A property shape picks it itself' : 'The renderer only uses this widget when a property shape picks it'} with <PrefixedName name={usage.text} />:
+      </>
+    ) : (
+      <>A group gets this widget by its type:</>
+    )
+  }
+</p>
+<Code code={`${prefixes.join('\n')}\n\n${usage.triple}`} lang="turtle" />
+
+<style>
+  /* Only the widget: the submit button and error navigator of edit mode aren't part of it. */
+  .widget-page__example :global(.st-edit-mode--actions) {
+    display: none;
+  }
+
+  .widget-page__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 1em;
+  }
+
+  .widget-page__name span {
+    color: var(--blue-light);
+  }
+</style>

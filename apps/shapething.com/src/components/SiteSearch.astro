@@ -1,0 +1,435 @@
+---
+// The search of the site, in the header: a button that opens a dialog, also with Ctrl+K, ⌘K or /.
+// The index is made by Pagefind after the build, see the search integration in astro.config.mjs:
+// the docs and the other pages of the site are indexed, each result with the sections of its page that match.
+---
+
+<button class="site-search__open" type="button" aria-haspopup="dialog">
+  <svg class="site-search__icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"></circle>
+    <path d="m20 20-4-4"></path>
+  </svg>
+  <span>Search</span>
+  <kbd class="site-search__shortcut">Ctrl K</kbd>
+</button>
+
+<dialog class="site-search" aria-label="Search the documentation">
+  <div class="site-search__panel">
+    <form class="site-search__form" method="dialog" role="search">
+      <svg class="site-search__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+      </svg>
+      <input
+        class="site-search__input"
+        type="search"
+        placeholder="Search the documentation"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="site-search-results"
+        aria-autocomplete="list"
+      />
+      <button class="site-search__close" type="button" aria-label="Close search"><kbd>Esc</kbd></button>
+    </form>
+    <p class="site-search__status" aria-live="polite"></p>
+    <ul class="site-search__results" id="site-search-results" role="listbox"></ul>
+    <footer class="site-search__footer">
+      <span><kbd>↑</kbd><kbd>↓</kbd> to choose</span>
+      <span><kbd>↵</kbd> to open</span>
+      <span><kbd>Esc</kbd> to close</span>
+    </footer>
+  </div>
+</dialog>
+
+<script>
+  type SubResult = { title: string; url: string; excerpt: string }
+  type ResultData = { url: string; excerpt: string; meta: { title?: string; section?: string }; sub_results: SubResult[] }
+  type Pagefind = {
+    options: (options: Record<string, unknown>) => Promise<void>
+    debouncedSearch: (
+      term: string,
+      options?: Record<string, unknown>,
+      ms?: number,
+    ) => Promise<{ results: { data: () => Promise<ResultData> }[] } | null>
+  }
+
+  const open = document.querySelector<HTMLButtonElement>('.site-search__open')!
+  const dialog = document.querySelector<HTMLDialogElement>('.site-search')!
+  const input = dialog.querySelector<HTMLInputElement>('.site-search__input')!
+  const status = dialog.querySelector<HTMLElement>('.site-search__status')!
+  const list = dialog.querySelector<HTMLUListElement>('.site-search__results')!
+  const shortcut = document.querySelector<HTMLElement>('.site-search__shortcut')!
+
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
+  shortcut.textContent = isMac ? '⌘ K' : 'Ctrl K'
+
+  // Loaded on the first search, from /pagefind: a path for the browser, not for Vite to bundle.
+  let pagefind: Promise<Pagefind> | undefined
+  const loadPagefind = () =>
+    (pagefind ??= import(/* @vite-ignore */ `${location.origin}/pagefind/pagefind.js`).then(async (module: Pagefind) => {
+      await module.options({ excerptLength: 24 })
+      return module
+    }))
+
+  const options = () => [...list.querySelectorAll<HTMLAnchorElement>('[role="option"]')]
+  let active = -1
+
+  const setActive = (index: number) => {
+    const all = options()
+    all[active]?.removeAttribute('aria-selected')
+    active = all.length ? (index + all.length) % all.length : -1
+    const option = all[active]
+    if (!option) return input.removeAttribute('aria-activedescendant')
+    option.setAttribute('aria-selected', 'true')
+    input.setAttribute('aria-activedescendant', option.id)
+    option.scrollIntoView({ block: 'nearest' })
+  }
+
+  // Pagefind gives excerpts as escaped text with <mark> around the matches.
+  const option = (id: string, url: string, title: string, excerpt: string, kind: 'page' | 'section') => {
+    const link = document.createElement('a')
+    link.id = id
+    link.href = url
+    link.className = `site-search__option site-search__option--${kind}`
+    link.setAttribute('role', 'option')
+    const heading = document.createElement('span')
+    heading.className = 'site-search__title'
+    heading.textContent = title
+    const text = document.createElement('span')
+    text.className = 'site-search__excerpt'
+    text.innerHTML = excerpt
+    link.append(heading, text)
+    return link
+  }
+
+  const render = (results: ResultData[], term: string) => {
+    list.replaceChildren()
+    active = -1
+    input.removeAttribute('aria-activedescendant')
+    input.setAttribute('aria-expanded', String(results.length > 0))
+    status.textContent = results.length ? '' : `Nothing found for “${term}”.`
+    results.forEach((result, index) => {
+      const item = document.createElement('li')
+      item.className = 'site-search__result'
+      const section = document.createElement('span')
+      section.className = 'site-search__section'
+      section.textContent = result.meta.section ?? ''
+      // The sections of the page that match, at their heading; the page itself when none does. An entry
+      // that is a part of a page already, such as a term of the ontology, has no sections.
+      const sections = result.sub_results.filter((sub) => sub.url.includes('#') && sub.url !== result.url).slice(0, 3)
+      item.append(
+        // The section once, above the first of the results after each other in it.
+        ...(result.meta.section !== results[index - 1]?.meta.section ? [section] : []),
+        option(`site-search-${index}`, result.url, result.meta.title ?? result.url, sections.length ? '' : result.excerpt, 'page'),
+        ...sections.map((sub, subIndex) =>
+          option(`site-search-${index}-${subIndex}`, sub.url, sub.title, sub.excerpt, 'section'),
+        ),
+      )
+      list.append(item)
+    })
+    if (results.length) setActive(0)
+  }
+
+  const search = async () => {
+    const term = input.value.trim()
+    if (!term) {
+      list.replaceChildren()
+      status.textContent = ''
+      input.setAttribute('aria-expanded', 'false')
+      return
+    }
+    try {
+      const response = await (await loadPagefind()).debouncedSearch(term, {}, 150)
+      // Null when a later search replaced this one.
+      if (!response || input.value.trim() !== term) return
+      render(await Promise.all(response.results.slice(0, 8).map((result) => result.data())), term)
+    } catch {
+      pagefind = undefined
+      list.replaceChildren()
+      status.textContent = 'The search index is missing: it is made by building the site.'
+    }
+  }
+
+  const show = () => {
+    if (dialog.open) return
+    dialog.showModal()
+    input.select()
+    loadPagefind().catch(() => {})
+  }
+
+  open.addEventListener('click', show)
+  dialog.querySelector('.site-search__close')!.addEventListener('click', () => dialog.close())
+  // A click on the backdrop, outside the panel, closes it.
+  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
+  input.addEventListener('input', search)
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive(active + (event.key === 'ArrowDown' ? 1 : -1))
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      options()[active]?.click()
+    } else if (event.key === 'Escape') {
+      // A search field empties itself on Escape before the dialog would close: close at once.
+      event.preventDefault()
+      dialog.close()
+    }
+  })
+
+  // A result on the page already open only moves to its heading: the dialog has to close for that.
+  list.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) dialog.close()
+  })
+
+  document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement
+    const typing = target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+    if ((event.key === 'k' && (isMac ? event.metaKey : event.ctrlKey)) || (event.key === '/' && !typing)) {
+      event.preventDefault()
+      show()
+    }
+  })
+</script>
+
+<style>
+  .site-search__open {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.4em 0.5em 0.4em 0.6em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 0.5em;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .site-search__open:hover,
+  .site-search__open:focus-visible {
+    border-color: var(--blue-light);
+    color: var(--purple);
+  }
+
+  .site-search__open:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 2px;
+  }
+
+  .site-search__open > span {
+    color: color-mix(in srgb, var(--ink) 65%, white);
+  }
+
+  .site-search__icon {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  kbd {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--blue-lightest);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--blue-lightest) 25%, white);
+    color: var(--blue-dark);
+    font-family: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .site-search {
+    width: min(42em, calc(100vw - 2em));
+    max-height: min(36em, calc(100vh - 6em));
+    margin-top: 8vh;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    background: white;
+    color: var(--ink);
+    box-shadow:
+      0 24px 64px rgb(11 61 140 / 0.25),
+      0 0 0 1px rgb(11 61 140 / 0.08);
+    overflow: hidden;
+  }
+
+  .site-search[open] {
+    animation: site-search-in 140ms ease-out;
+  }
+
+  .site-search::backdrop {
+    background: rgb(30 42 60 / 0.35);
+    backdrop-filter: blur(3px);
+  }
+
+  @keyframes site-search-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-search[open] {
+      animation: none;
+    }
+  }
+
+  .site-search__panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+
+  .site-search__form {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.9em 1.1em;
+    border-bottom: 1px solid var(--blue-lightest);
+    color: var(--blue-light);
+  }
+
+  .site-search__input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 19px;
+  }
+
+  .site-search__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .site-search__close {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  .site-search__status:empty {
+    display: none;
+  }
+
+  .site-search__status {
+    margin: 0;
+    padding: 1.5em 1.1em;
+    color: color-mix(in srgb, var(--ink) 65%, white);
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .site-search__results {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0.4em 0.6em 0.8em;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  .site-search__results:empty {
+    display: none;
+  }
+
+  .site-search :global(.site-search__result + .site-search__result) {
+    margin-top: 0.4em;
+  }
+
+  .site-search :global(.site-search__section) {
+    display: block;
+    padding: 0.7em 0.6em 0.3em;
+    color: var(--blue-light);
+    font-family: 'Alumni Sans Variable', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .site-search :global(.site-search__option) {
+    display: block;
+    padding: 0.55em 0.7em;
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .site-search :global(.site-search__option--section) {
+    margin-left: 0.9em;
+    border-left: 2px solid var(--blue-lightest);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .site-search :global(.site-search__option[aria-selected='true']) {
+    background: color-mix(in srgb, var(--blue-lightest) 45%, white);
+  }
+
+  .site-search :global(.site-search__option--section[aria-selected='true']) {
+    border-left-color: var(--purple);
+  }
+
+  .site-search :global(.site-search__title) {
+    display: block;
+    color: var(--blue-dark);
+    font-weight: 500;
+  }
+
+  .site-search :global(.site-search__option[aria-selected='true'] .site-search__title) {
+    color: var(--purple);
+  }
+
+  .site-search :global(.site-search__excerpt) {
+    display: block;
+    /* Long IRIs and code in an excerpt wrap instead of widening the dialog. */
+    overflow-wrap: anywhere;
+    color: color-mix(in srgb, var(--ink) 75%, white);
+  }
+
+  .site-search :global(.site-search__excerpt:empty) {
+    display: none;
+  }
+
+  .site-search :global(mark) {
+    background: none;
+    color: var(--purple);
+    font-weight: 600;
+  }
+
+  .site-search__footer {
+    display: flex;
+    gap: 1.2em;
+    padding: 0.6em 1.1em;
+    border-top: 1px solid var(--blue-lightest);
+    background: color-mix(in srgb, var(--blue-lightest) 20%, white);
+    color: color-mix(in srgb, var(--ink) 65%, white);
+    font-size: 13px;
+  }
+
+  .site-search__footer kbd + kbd {
+    margin-left: 0.2em;
+  }
+
+  @media (max-width: 600px) {
+    .site-search__footer,
+    .site-search__shortcut {
+      display: none;
+    }
+  }
+</style>

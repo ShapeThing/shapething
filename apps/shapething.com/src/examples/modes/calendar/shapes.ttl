@@ -1,0 +1,12 @@
+# st:StartDateRole and st:EndDateRole say which properties place an event in the calendar.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix st: <http://shapething.com/> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:EventShape a sh:NodeShape ;
+  sh:targetClass schema:Event ;
+  sh:property [ sh:name "Name"@en ; sh:path schema:name ; shui:propertyRole shui:LabelRole ] ,
+    [ sh:name "Start"@en ; sh:path schema:startDate ; shui:propertyRole st:StartDateRole ] ,
+    [ sh:name "End"@en ; sh:path schema:endDate ; shui:propertyRole st:EndDateRole ] .

@@ -1,0 +1,31 @@
+---
+title: JavaScript to RDF
+---
+
+import Example from "@website/components/Example.astro";
+import { ToolOutput } from "@website/components/ToolOutput.tsx";
+
+Writes a plain JavaScript object into a data graph as RDF, guided by its shape. It takes the same
+object [RDF to JavaScript](/documentation/shacl-renderer/tools/rdf-to-js) returns, of the type
+[SHACL to TypeScript](/documentation/shacl-renderer/tools/shacl-to-type) generates.
+
+<Example name="tools/js-to-rdf">
+  <ToolOutput client:only="react" name="js-to-rdf" language="turtle" />
+</Example>
+
+It returns a new data graph, an `RdfStore`: the given `dataGraph` with the object written into it.
+
+| Option            | Default        | Description                                                                                                                                           |
+| ----------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shapesGraph`     | **Required**   | The SHACL shapes graph, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source).                                                             |
+| `focusNode`       | **Required**   | The resource to write.                                                                                                                                |
+| `nodeShapes`      | **Required**   | The node shapes of the resource.                                                                                                                      |
+| `data`            | **Required**   | The object to write.                                                                                                                                  |
+| `dataGraph`       | An empty graph | Existing data, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source). Give it to update a resource in it; a store you pass is not changed. |
+| `contentLanguage` | —              | The language of the strings in `data`. Needed when `data` has a value for an `rdf:langString` property.                                               |
+| `scoresGraph`     | —              | Your own widget scoring rules, as for the renderer, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source).                                 |
+
+The shape decides what each value becomes: a literal of its `sh:datatype`, an
+[IRI](https://shapething.com/glossary#iri), or a [blank node](https://shapething.com/glossary#blank-node)
+for a nested object. Property paths other than a plain predicate, such as sequence and inverse
+paths, are written as well.

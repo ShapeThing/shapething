@@ -6,7 +6,7 @@ import SelectListbox from "@/outputs/render/components/SelectListbox/index.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { propertyLabel } from "@/resolution/label.ts";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { prefixedIri } from "@/helpers/prefixedIri.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 
 type Props = {

@@ -1,0 +1,14 @@
+---
+title: List
+---
+
+import Example from "@website/components/Example.astro";
+import BookList from "@website/examples/modes/list/list.tsx";
+
+Every resource the node shapes target as an item, shown as view mode shows it. With `renderOpenListItem` an item opens to show more, and with `listSelection` each item gets a checkbox.
+
+<Example name="modes/list">
+  <BookList client:only="react" />
+</Example>
+
+Its props are under [Table, calendar and list](/documentation/shacl-renderer/props/table-calendar-and-list).

@@ -1,0 +1,12 @@
+---
+title: Without shapes
+---
+
+import Example from "@website/components/Example.astro";
+import ViewWithoutShapes from "@website/examples/modes/view-without-shapes/without-shapes.tsx";
+
+Without a `shapesGraph`, `enableMissingShapesGeneration` makes a shape from the data: a viewer for each predicate the resource has, named after the predicate. The shape gets the IRI of the class, so `nodeShapes` is the class of the resource, here `schema:Book`.
+
+<Example name="modes/view-without-shapes">
+  <ViewWithoutShapes client:only="react" />
+</Example>

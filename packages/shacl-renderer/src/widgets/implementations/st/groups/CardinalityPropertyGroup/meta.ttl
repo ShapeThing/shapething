@@ -4,4 +4,6 @@
 
 # A group typed only st:CardinalityPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:CardinalityPropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Cardinality"@en, "Kardinaliteit"@nl ;
+    rdfs:comment "Shows the sh:minCount and sh:maxCount of a shape as two checkboxes, \"Required\" and \"Multiple\", with the counts themselves in an \"Advanced\" section below."@en, "Toont de sh:minCount en sh:maxCount van een shape als twee vinkjes, \"Verplicht\" en \"Meerdere\", met de aantallen zelf in een sectie \"Geavanceerd\" eronder."@nl .

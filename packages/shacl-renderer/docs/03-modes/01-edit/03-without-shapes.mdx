@@ -1,0 +1,12 @@
+---
+title: Without shapes
+---
+
+import Example from "@website/components/Example.astro";
+import EditWithoutShapes from "@website/examples/modes/edit-without-shapes/without-shapes.tsx";
+
+Without a `shapesGraph`, `enableMissingShapesGeneration` makes a shape from the data: a field for each predicate the resource has, named after the predicate. The shape gets the IRI of the class, so `nodeShapes` is the class of the resource, here `schema:Book`. The fields know nothing the data doesn't say: no required fields, no limits, no labels of your own.
+
+<Example name="modes/edit-without-shapes">
+  <EditWithoutShapes client:only="react" />
+</Example>

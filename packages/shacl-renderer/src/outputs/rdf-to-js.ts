@@ -13,11 +13,15 @@ import { choiceBranchShapes, detectActiveChoiceBranch } from "@/structure/choice
 import { resolveNodeShapes } from "@/structure/logicalBranches.ts";
 import type { LanguageRange } from "@/types/BCP47.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
+import { resolveToolSources } from "@/outputs/resolveToolSources.ts";
+import type { RdfSource } from "@/types/RdfSource.ts";
 
 export interface RdfToJsOptions {
-  shapesGraph: RdfStore;
-  dataGraph: RdfStore;
-  scoresGraph?: RdfStore;
+  // Any RdfSource, as the renderer's graph props take: a URL, Turtle text, quads, a store, or a
+  // list of these - resolved the same way, owl:imports included.
+  shapesGraph: RdfSource;
+  dataGraph: RdfSource;
+  scoresGraph?: RdfSource;
   focusNode: Quad_Subject;
   nodeShapes: Quad_Subject[];
   // Ranked language preference used to collapse a multi-translation rdf:langString property down
@@ -35,6 +39,23 @@ export interface RdfToJsOptions {
  * produces is assignable to that generated type without adapting it by hand.
  */
 export async function rdfToJs(options: RdfToJsOptions): Promise<Record<string, unknown>> {
+  const graphs = await resolveToolSources({
+    shapesGraph: options.shapesGraph,
+    dataGraph: options.dataGraph,
+    scoresGraph: options.scoresGraph,
+  });
+  return rdfToJsFromStores({ ...options, ...graphs });
+}
+
+type RdfToJsStores = Omit<RdfToJsOptions, "shapesGraph" | "dataGraph" | "scoresGraph"> & {
+  shapesGraph: RdfStore;
+  dataGraph: RdfStore;
+  scoresGraph?: RdfStore;
+};
+
+// rdfToJs on already-resolved graphs - for callers inside this package that hold them
+// (astro-loader.ts), so they are not copied and resolved again.
+export async function rdfToJsFromStores(options: RdfToJsStores): Promise<Record<string, unknown>> {
   const node = new NodeUIElement({ ...options, widgetRegistry: NO_WIDGETS });
   return childrenToJs(node.children(), options.languages ?? []);
 }

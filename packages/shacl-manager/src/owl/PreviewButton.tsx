@@ -1,7 +1,7 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { rdf, sh, ShaclRenderer } from "@shapething/shacl-renderer";
-import { RdfStore } from "rdf-stores";
+import type { RdfStore } from "rdf-stores";
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { useVocabularies } from "../data-model/vocabularies.ts";
@@ -194,11 +194,9 @@ function useGenerated(nodeShapes: Quad_Subject[], type?: Resource) {
       // Loaded on demand: generating brings in faker.
       const { generate } = await import("@shapething/shacl-renderer/tools");
       const focusNode = factory.namedNode(`urn:shapething:preview:${crypto.randomUUID()}`);
-      const dataGraph = RdfStore.createDefault();
-      for (const quad of store.getQuads()) dataGraph.addQuad(quad);
-      await generate({
+      const dataGraph = await generate({
         shapesGraph: store,
-        dataGraph,
+        dataGraph: store,
         focusNode,
         nodeShapes,
         ...(language && { contentLanguage: language }),

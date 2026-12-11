@@ -45,14 +45,15 @@ import './term.css'
     color: var(--blue-light);
   }
 
-  .doc-content :global(table) {
+  /* Only the tables of the markdown itself: a table the renderer draws in an example keeps its own style. */
+  .doc-content > :global(table) {
     width: 100%;
     border-collapse: collapse;
     font-size: 15px;
   }
 
-  .doc-content :global(th),
-  .doc-content :global(td) {
+  .doc-content > :global(table) :global(th),
+  .doc-content > :global(table) :global(td) {
     padding: 0.4em 0.8em;
     border: 1px solid var(--blue-lightest);
     text-align: left;
@@ -60,8 +61,16 @@ import './term.css'
   }
 
   /* In a table of props (a name in code first), the prop and its default or type stay on one line. */
-  .doc-content :global(table:has(td:first-child > code) :is(td, th):nth-child(-n + 2)) {
+  .doc-content > :global(table:has(td:first-child > code) :is(td, th):nth-child(-n + 2)) {
     width: 1%;
     white-space: nowrap;
+  }
+
+  /* A form of the renderer in edit mode is as wide as a form usually is: its fields don't stretch
+     across the whole column of the docs. A width, not only a maximum: in an example, which is as
+     wide as its content, the fields would otherwise shrink to their smallest. */
+  .doc-content :global(.st-edit-mode) {
+    width: 600px;
+    max-width: 100%;
   }
 </style>

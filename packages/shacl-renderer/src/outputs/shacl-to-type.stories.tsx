@@ -10,10 +10,9 @@ import estreePlugin from "prettier/plugins/estree";
 SyntaxHighlighter.registerLanguage("typescript", typescript);
 // shaclToType is a pure Node-oriented codegen helper - it's never exercised through
 // ShaclRenderer's own preprocessing pipeline (which already carries these polyfills), so this
-// story loads them itself before calling the same rdf-parse-based parseRdf() the unit tests use.
+// story loads them itself before shaclToType parses the story's Turtle.
 import "@/polyfills/ensureProcess.ts";
 import "@/polyfills/ensureBuffer.ts";
-import { parseRdf } from "@/helpers/rdf.ts";
 import { shaclToType } from "@/outputs/shacl-to-type.ts";
 
 type ShaclToTypeDemoProps = {
@@ -30,9 +29,8 @@ function ShaclToTypeDemo({ shapesGraph }: ShaclToTypeDemoProps) {
 
   useEffect(() => {
     let cancelled = false;
-    parseRdf(shapesGraph, "text/turtle")
-      .then((store) => {
-        const types = shaclToType({ shapesGraph: store });
+    shaclToType({ shapesGraph })
+      .then((types) => {
         return format([...types.values()].join("\n"), {
           parser: "typescript",
           plugins: [typescriptPlugin, estreePlugin],

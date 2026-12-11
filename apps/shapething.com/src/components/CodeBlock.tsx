@@ -14,7 +14,7 @@ const languages = {
 };
 
 /**
- * A read-only, highlighted piece of code with a label above it.
+ * A read-only, highlighted piece of code, with a label above it when given one.
  */
 export function CodeBlock({
   code,
@@ -23,7 +23,7 @@ export function CodeBlock({
 }: {
   code: string;
   language: keyof typeof languages;
-  label: string;
+  label?: string;
 }) {
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
@@ -54,7 +54,7 @@ export function CodeBlock({
 
   return (
     <div className="code-block">
-      <span className="code-block__label">{label}</span>
+      {label && <span className="code-block__label">{label}</span>}
       <div ref={parent} />
     </div>
   );

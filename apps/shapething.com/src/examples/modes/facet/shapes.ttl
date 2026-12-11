@@ -1,0 +1,10 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:BookShape a sh:NodeShape ;
+  sh:targetClass schema:Book ;
+  sh:property [ sh:name "Title"@en ; sh:path schema:name ; sh:datatype xsd:string ; sh:order 0 ] ,
+    [ sh:name "Genre"@en ; sh:path schema:genre ; sh:class ex:Genre ; sh:order 1 ] ,
+    [ sh:name "Pages"@en ; sh:path schema:numberOfPages ; sh:datatype xsd:integer ; sh:order 2 ] .

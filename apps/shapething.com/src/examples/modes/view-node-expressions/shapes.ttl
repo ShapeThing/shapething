@@ -1,0 +1,32 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+@prefix sparql: <http://www.w3.org/ns/sparql#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:BookShape a sh:NodeShape ;
+  sh:targetClass schema:Book ;
+  sh:property [ sh:name "Title"@en ; sh:path schema:name ; sh:order 1 ] ,
+    # The names of the chapters: a path through the data.
+    [ sh:name "Chapters"@en ; sh:path ex:chapterNames ; sh:order 2 ;
+      sh:values [ shnex:pathValues ( schema:hasPart schema:name ) ] ] ,
+    # How many chapters there are.
+    [ sh:name "Number of chapters"@en ; sh:path ex:chapterCount ; sh:order 3 ;
+      sh:values [ shnex:count [ shnex:pathValues schema:hasPart ] ] ] ,
+    # The pages of all chapters added up.
+    [ sh:name "Pages"@en ; sh:path ex:pageCount ; sh:order 4 ;
+      sh:values [ shnex:sum [ shnex:pathValues ( schema:hasPart schema:numberOfPages ) ] ] ] ,
+    # A SPARQL function on the title and the year.
+    [ sh:name "Spine"@en ; sh:path ex:spine ; sh:order 5 ;
+      sh:values [ sparql:concat (
+        [ sparql:ucase [ shnex:pathValues schema:name ] ]
+        " · "
+        [ sparql:str [ sparql:year [ shnex:pathValues schema:datePublished ] ] ]
+      ) ] ] ,
+    # One text or the other, by whether the data has a translator.
+    [ sh:name "Language"@en ; sh:path ex:translation ; sh:order 6 ;
+      sh:values [
+        shnex:if [ shnex:exists [ shnex:pathValues schema:translator ] ] ;
+        shnex:then "Translated" ;
+        shnex:else "Original language"
+      ] ] .

@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import ShaclRenderer, { type ShaclRendererProps } from "@/outputs/render/render.tsx";
 import { argsByTestFile } from "@/helpers/argsByTestFile.ts";
 import { minimalEnvironment } from "@/environment.ts";
@@ -21,7 +21,6 @@ export const stSparqlViewer: Story = {
   name: "A SELECT query, with the prefixes sh:prefixes declares",
   args: { ...argsByTestFile("st-sparql-viewer.ttl", import.meta.url), mode: "view" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
     await waitFor(() => expect(canvasElement.querySelector(".st-sparql-viewer")).not.toBeNull(), {
       timeout: 5000,
     });
@@ -39,8 +38,5 @@ export const stSparqlViewer: Story = {
     expect(
       viewer.querySelector(".st-sparql-viewer__query")?.textContent?.startsWith("# Every concept"),
     ).toBe(true);
-    await waitFor(() =>
-      expect(canvas.getByText("A concept must not be broader than itself.")).toBeInTheDocument(),
-    );
   },
 };

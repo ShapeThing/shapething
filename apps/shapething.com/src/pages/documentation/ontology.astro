@@ -1,0 +1,218 @@
+---
+// The ShapeThing ontology (http://shapething.com/), from public/index.ttl through the terms collection.
+// A browser asking for a term IRI is sent to its entry here, see functions/_middleware.ts.
+import PackagesLayout from '../../layouts/PackagesLayout.astro'
+import { widgetSlug } from '../../data/docs'
+import { compact, getOntology, localName, prefixes, type Term } from '../../data/ontology'
+import { docsHref, packages } from '../../data/packages'
+import { widgets } from '../../data/widgets'
+
+const { terms, sections: grouped } = await getOntology()
+
+// The widget page of an editor, viewer, facet or group of the renderer.
+const renderer = packages.find((pkg) => pkg.directory === 'shacl-renderer')!
+const widgetHref = (iri: string) => {
+  const widget = widgets.find((widget) => widget.name === compact(iri))
+  return widget && docsHref(renderer, widgetSlug(widget))
+}
+
+// A term of this ontology links to its entry, others are only shown short.
+const termLink = (iri: string) => (iri.startsWith(prefixes.st) && terms.some((term) => term.id === iri) ? `#${localName(iri)}` : undefined)
+const details = (term: Term) =>
+  [
+    { label: 'Subclass of', values: term.data.subClassOf },
+    { label: 'Domain', values: term.data.domain },
+    { label: 'Range', values: term.data.range },
+  ].filter(({ values }) => values?.length)
+---
+
+<PackagesLayout class="ontology" title="Ontology" search="Ontology" ontologySections={grouped}>
+  <h1>Ontology</h1>
+  <p class="ontology__intro">
+    The terms of ShapeThing, in the namespace <code>http://shapething.com/</code> (prefix <code>st</code>). They are
+    the widgets of the renderer, and the classes and properties shapes use to pick and set them up. Every term IRI opens its
+    entry on this page, and gives RDF clients the ontology as <a href="/index.ttl">Turtle</a>.
+  </p>
+
+  {/* The terms are left out of this page in the search: each is an entry of its own, see src/pages/search-records.json.ts. */}
+  {
+    grouped.map((section) => (
+      <section class="ontology__section" data-pagefind-ignore>
+        <h2 id={section.id}>
+          {section.title} <span class="ontology__count">{section.terms.length}</span>
+        </h2>
+        <ul class="ontology__terms">
+          {section.terms.map((term) => {
+            const name = localName(term.id)
+            const widget = widgetHref(term.id)
+            return (
+              <li class="ontology__term" id={name}>
+                <div class="ontology__head">
+                  <h3>
+                    <a href={`#${name}`}>{term.data.label ?? name}</a>
+                  </h3>
+                  <code>{compact(term.id)}</code>
+                </div>
+                {term.data.comment && <p>{term.data.comment}</p>}
+                {details(term).length > 0 && (
+                  <dl class="ontology__details">
+                    {details(term).map(({ label, values }) => (
+                      <div>
+                        <dt>{label}</dt>
+                        <dd>
+                          {values!.map((iri) => {
+                            const href = termLink(iri)
+                            return href ? (
+                              <a href={href}>
+                                <code>{compact(iri)}</code>
+                              </a>
+                            ) : (
+                              <code>{compact(iri)}</code>
+                            )
+                          })}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {widget && (
+                  <a class="ontology__widget" href={widget}>
+                    Widget page with a live example →
+                  </a>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</PackagesLayout>
+
+<style>
+  .ontology__intro {
+    max-width: 52em;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .ontology__intro code,
+  .ontology__term code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--blue-lightest) 35%, white);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  .ontology__section {
+    margin-top: 2.5em;
+  }
+
+  .ontology__section h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    margin-bottom: 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--blue-lightest);
+    scroll-margin-top: 1em;
+  }
+
+  .ontology__count {
+    color: color-mix(in srgb, var(--ink) 50%, white);
+    font-size: 0.6em;
+    font-weight: 500;
+  }
+
+  .ontology__terms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22em, 1fr));
+    gap: 0.8em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ontology__term {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    padding: 0.9em 1.1em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    scroll-margin-top: 1em;
+  }
+
+  .ontology__term:target {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 1px var(--purple);
+  }
+
+  .ontology__term p {
+    margin: 0;
+  }
+
+  .ontology__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2em 0.8em;
+  }
+
+  .ontology__head h3 {
+    margin: 0;
+    font-size: 1.45em;
+    line-height: 1.1;
+  }
+
+  .ontology__head h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .ontology__head h3 a:hover {
+    color: var(--purple);
+  }
+
+  .ontology__details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25em 0.8em;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .ontology__details > div {
+    display: contents;
+  }
+
+  .ontology__details dt {
+    color: color-mix(in srgb, var(--ink) 60%, white);
+  }
+
+  .ontology__details dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em;
+    margin: 0;
+  }
+
+  .ontology__details a {
+    text-decoration: none;
+  }
+
+  .ontology__widget {
+    margin-top: auto;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .ontology__widget:hover {
+    color: var(--purple);
+  }
+</style>

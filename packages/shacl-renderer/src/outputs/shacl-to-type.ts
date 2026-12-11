@@ -8,28 +8,44 @@ import { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import { castDataTypeTermToJs } from "@/helpers/castDataTypeTermToJs.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
+import { resolveToolSources } from "@/outputs/resolveToolSources.ts";
+import type { RdfSource } from "@/types/RdfSource.ts";
 
 export interface TypeOptions {
-  shapesGraph: RdfStore;
+  // Any RdfSource, as the renderer's shapesGraph prop takes: a URL, Turtle text, quads, a store,
+  // or a list of these - resolved the same way, owl:imports included.
+  shapesGraph: RdfSource;
+  // Defaults to every sh:NodeShape in the shapes graph.
   nodeShapes?: NamedNode[];
 }
 
-export function shaclToType(options: TypeOptions): Map<string, string> {
+/** A TypeScript type per node shape, keyed by the shape's code identifier. */
+export async function shaclToType(options: TypeOptions): Promise<Map<string, string>> {
+  const { shapesGraph } = await resolveToolSources({ shapesGraph: options.shapesGraph });
+  return shaclToTypeFromStore({ ...options, shapesGraph });
+}
+
+// shaclToType on an already-resolved shapes graph - for callers inside this package that hold one
+// (astro-loader.ts), so it is not copied and resolved again.
+export function shaclToTypeFromStore(options: {
+  shapesGraph: RdfStore;
+  nodeShapes?: NamedNode[];
+}): Map<string, string> {
   const types = new Map<string, string>();
   const { shapesGraph } = options;
 
-  if (!options.nodeShapes) {
-    options.nodeShapes = shapesGraph
+  const nodeShapes =
+    options.nodeShapes ??
+    shapesGraph
       .getQuads(null, rdf("type"), sh("NodeShape"))
       .map((quad) => quad.subject as NamedNode);
-  }
 
-  for (const nodeShape of options.nodeShapes) {
+  for (const nodeShape of nodeShapes) {
     const codeIdentifier = getCodeIdentifier(shapesGraph, nodeShape);
 
     const node = new NodeUIElement({
       widgetRegistry: NO_WIDGETS,
-      shapesGraph: options.shapesGraph,
+      shapesGraph,
       dataGraph: RdfStore.createDefault(),
       focusNode: nodeShape,
       nodeShapes: [nodeShape],

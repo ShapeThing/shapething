@@ -1,0 +1,14 @@
+---
+title: Table
+---
+
+import Example from "@website/components/Example.astro";
+import BookTable from "@website/examples/modes/table/table.tsx";
+
+Every resource the node shapes target as a row, and every property as a column, read-only. `pageSize` splits it into pages.
+
+<Example name="modes/table">
+  <BookTable client:only="react" />
+</Example>
+
+Its props are under [Table, calendar and list](/documentation/shacl-renderer/props/table-calendar-and-list).

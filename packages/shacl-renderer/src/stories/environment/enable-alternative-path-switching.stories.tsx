@@ -106,7 +106,7 @@ export const pickingTheOtherBranchMovesTheValue: Story = {
       return el;
     });
     expect(trigger.dataset.value).toBe(dc("title").value);
-    // The prefixed IRI shows after the label, e.g. "title (dc:title)" - see helpers/prefixedIri.tsx.
+    // The prefixed IRI shows after the label, e.g. "title (dc:title)" - see helpers/prefixedIri.ts.
     expect(trigger.textContent).toContain("(dc:title)");
 
     await userEvent.click(trigger);

@@ -1,32 +1,26 @@
 ---
-title: rdfToJs
+title: RDF to JavaScript
 ---
+
+import Example from "@website/components/Example.astro";
+import { ToolOutput } from "@website/components/ToolOutput.tsx";
 
 Reads one [resource](https://shapething.com/glossary#resource) from a data graph into a plain
 JavaScript object, guided by its shape. The object fits the type
-[shaclToType](/documentation/shacl-renderer/tools/shacl-to-type) generates for that shape.
+[SHACL to TypeScript](/documentation/shacl-renderer/tools/shacl-to-type) generates for that shape.
 
-```ts
-import { rdfToJs } from "@shapething/shacl-renderer/tools";
-
-const recipe = await rdfToJs({
-  shapesGraph,
-  dataGraph,
-  focusNode: namedNode("https://example.org/recipes/beef-wellington"),
-  nodeShapes: [RecipeShape],
-  languages: ["en"],
-});
-// { name: "Beef Wellington", ingredients: [{ name: "Beef", amount: 1 }], ... }
-```
+<Example name="tools/rdf-to-js">
+  <ToolOutput client:only="react" name="rdf-to-js" language="json" />
+</Example>
 
 | Option        | Default      | Description                                                                                                                                                                                  |
 | ------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shapesGraph` | **Required** | The SHACL shapes graph, an `RdfStore`.                                                                                                                                                       |
-| `dataGraph`   | **Required** | The data graph to read from, an `RdfStore`.                                                                                                                                                  |
+| `shapesGraph` | **Required** | The SHACL shapes graph, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source).                                                                                                    |
+| `dataGraph`   | **Required** | The data graph to read from, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source).                                                                                               |
 | `focusNode`   | **Required** | The resource to read.                                                                                                                                                                        |
 | `nodeShapes`  | **Required** | The node shapes of the resource.                                                                                                                                                             |
 | `languages`   | —            | Your languages, most wanted first, such as `["nl", "en"]`. An `rdf:langString` property gets the value in the best one. Without it, the value without a language is used, or else the first. |
-| `scoresGraph` | —            | Your own widget scoring rules, as for the renderer.                                                                                                                                          |
+| `scoresGraph` | —            | Your own widget scoring rules, as for the renderer, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source).                                                                        |
 
 ## Values
 

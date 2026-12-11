@@ -1,0 +1,163 @@
+---
+// A live example in the docs, in tabs: Output, the example itself (the slot); Code, the source it
+// runs; and a tab for each Turtle file next to it, such as Shapes and Data. An example is a folder
+// in src/examples/modes or src/examples/tools with one .tsx or .ts file, which loads the .ttl
+// files with new URL(). In .mdx:
+//
+//   import EditExistingBook from '@website/examples/modes/edit-existing/existing.tsx'
+//   <Example name="modes/edit-existing"><EditExistingBook client:only="react" /></Example>
+import { Code } from 'astro:components'
+
+type Tab = { label: string; code: string; lang: 'tsx' | 'ts' | 'turtle' }
+
+interface Props {
+  name: string
+  // Tabs of its own instead of the files of src/examples/{name}, such as on a widget page.
+  tabs?: Tab[]
+}
+
+const sources = import.meta.glob<string>('../examples/{modes,tools}/*/*.{ts,tsx,ttl}', { query: '?raw', import: 'default', eager: true })
+
+const { name, tabs: ownTabs } = Astro.props
+const inFolder = Object.entries(sources)
+  .filter(([path]) => path.startsWith(`../examples/${name}/`))
+  .map(([path, code]) => ({ file: path.split('/').at(-1)!, code: code.trimEnd() }))
+if (!ownTabs && !inFolder.length) throw new Error(`No example in src/examples/${name}`)
+
+// Code first, then the Turtle files in the order the code reads them.
+const order = ['shapes.ttl', 'data.ttl', 'report.ttl']
+const tabs: Tab[] = ownTabs ?? [
+  ...inFolder
+    .filter(({ file }) => /\.tsx?$/.test(file))
+    .map(({ file, code }) => ({ label: 'Code', code, lang: file.endsWith('.tsx') ? ('tsx' as const) : ('ts' as const) })),
+  ...inFolder
+    .filter(({ file }) => file.endsWith('.ttl'))
+    .sort((a, b) => order.indexOf(a.file) - order.indexOf(b.file))
+    .map(({ file, code }) => ({ label: file.replace(/\.ttl$/, '').replace(/^./, (c) => c.toUpperCase()), code, lang: 'turtle' as const })),
+]
+const id = `example-${name.replaceAll(/[^\w-]/g, '-')}`
+---
+
+<div class="example">
+  <div role="tablist" aria-label="Example">
+    <button type="button" role="tab" id={`${id}-tab-output`} aria-controls={`${id}-output`} aria-selected="true">Output</button>
+    {tabs.map(({ label }, index) => (
+      <button type="button" role="tab" id={`${id}-tab-${index}`} aria-controls={`${id}-${index}`} aria-selected="false" tabindex="-1">{label}</button>
+    ))}
+  </div>
+  <div id={`${id}-output`} class="example__output" role="tabpanel" aria-labelledby={`${id}-tab-output`}>
+    <slot />
+  </div>
+  {tabs.map(({ code, lang }, index) => (
+    <div id={`${id}-${index}`} class="example__code" role="tabpanel" aria-labelledby={`${id}-tab-${index}`} hidden>
+      <Code code={code} lang={lang} />
+    </div>
+  ))}
+</div>
+
+<script>
+  // The same tabs as the sub-tabs of the examples on the home page.
+  for (const tablist of document.querySelectorAll<HTMLElement>('.example > [role="tablist"]')) {
+    const tabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')]
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')!)!)
+
+    const select = (index: number, focus = false) => {
+      tabs.forEach((tab, tabIndex) => {
+        const selected = tabIndex === index
+        tab.setAttribute('aria-selected', String(selected))
+        tab.tabIndex = selected ? 0 : -1
+        panels[tabIndex].hidden = !selected
+      })
+      if (focus) tabs[index].focus()
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(index))
+      tab.addEventListener('keydown', (event) => {
+        const next = ({ ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[event.key]
+        if (next === undefined) return
+        event.preventDefault()
+        select((next + tabs.length) % tabs.length, true)
+      })
+    })
+  }
+</script>
+
+<style>
+  /* As wide as what the open tab shows, up to the width of the column. Content without a width of
+     its own, such as a map, gets the minimum width instead of shrinking to nothing. */
+  .example {
+    width: fit-content;
+    min-width: min(100%, 600px);
+    max-width: 100%;
+    margin-block: 1em 2em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 6px;
+  }
+
+  /* A calendar fills its width with its days: it gets the whole column, where its events have room. */
+  :global(.example:has(.st-calendar-mode)) {
+    width: auto;
+  }
+
+  [role='tablist'] {
+    display: flex;
+    gap: 0.2em;
+    padding-inline: 0.4em;
+    border-bottom: 1px solid var(--blue-lightest);
+  }
+
+  /* The same transparent border on top as the underline at the bottom keeps the label centred, and
+     the underline lies on the border of the tab list instead of just above it. */
+  [role='tab'] {
+    margin-bottom: -1px;
+    padding: 0.6em 0.9em;
+    border: none;
+    border-block: 3px solid transparent;
+    background: none;
+    color: var(--blue-light);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  [role='tab']:hover {
+    color: var(--blue-dark);
+  }
+
+  [role='tab'][aria-selected='true'] {
+    color: var(--blue-dark);
+    border-bottom-color: var(--purple);
+  }
+
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: -2px;
+  }
+
+  /* The renderer takes the page's text size, which is large for reading; it gets the size of a form. */
+  .example__output {
+    padding: 1.2em;
+    font-size: 16px;
+  }
+
+  /* What a tool returns can be long, such as the whole ontology: it scrolls instead. */
+  .example__output :global(.code-block .cm-editor) {
+    max-height: 40em;
+    font-size: 14px;
+  }
+
+  .example__output :global(.code-block .cm-scroller) {
+    overflow: auto;
+  }
+
+  .example__code :global(pre) {
+    margin: 0;
+    border-radius: 0 0 6px 6px;
+  }
+
+  [role='tabpanel'][hidden] {
+    display: none;
+  }
+</style>

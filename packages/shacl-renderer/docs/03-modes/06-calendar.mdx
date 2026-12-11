@@ -1,0 +1,14 @@
+---
+title: Calendar
+---
+
+import Example from "@website/components/Example.astro";
+import GardenCalendar from "@website/examples/modes/calendar/calendar.tsx";
+
+Every resource the node shapes target as an event. The property with the `st:StartDateRole` places it in the calendar, and one with `st:EndDateRole` makes it span more than a day. `calendarDate` and `calendarView` set where it opens.
+
+<Example name="modes/calendar">
+  <GardenCalendar client:only="react" />
+</Example>
+
+Its props are under [Table, calendar and list](/documentation/shacl-renderer/props/table-calendar-and-list).

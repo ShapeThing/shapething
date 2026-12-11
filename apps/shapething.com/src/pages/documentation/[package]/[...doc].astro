@@ -1,8 +1,10 @@
 ---
 // A doc page of a package, from packages/{directory}/docs: 01-install.md at
-// /documentation/{directory}/install. docs/index.md is the package page itself.
+// /documentation/{directory}/install. docs/index.md is the package page itself. The page of a widget
+// of shacl-renderer is made from src/data/widgets.ts instead, see WidgetPage.
 import { render } from 'astro:content'
 import DocContent from '../../../components/DocContent.astro'
+import WidgetPage from '../../../components/WidgetPage.astro'
 import PackagesLayout from '../../../layouts/PackagesLayout.astro'
 import { getDocs, type Doc } from '../../../data/docs'
 import { packages, type Package } from '../../../data/packages'
@@ -18,12 +20,12 @@ export async function getStaticPaths() {
 }
 
 const { pkg, doc } = Astro.props as { pkg: Package; doc: Doc }
-const { Content } = await render(doc.entry)
+const Content = doc.entry && (await render(doc.entry)).Content
 ---
 
 <PackagesLayout class="docs" title={`${doc.title} | ${pkg.name}`} pkg={pkg} doc={doc}>
   <DocContent>
     <h1>{doc.title}</h1>
-    <Content />
+    {Content ? <Content /> : <WidgetPage widget={doc.widget!} />}
   </DocContent>
 </PackagesLayout>

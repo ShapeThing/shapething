@@ -1,0 +1,50 @@
+---
+// The widgets of one namespace and kind on a widget page of the shacl-renderer docs: each with its
+// name and description, linking to the page of the widget, which shows it live. In .mdx:
+//
+//   import WidgetList from '@website/components/WidgetList.astro'
+//   <WidgetList prefix="shui" kind="editors" />
+import { widgetSlug } from '../data/docs'
+import PrefixedName from './PrefixedName.astro'
+import TextWithNames from './TextWithNames.astro'
+import { widgets, type WidgetKind } from '../data/widgets'
+
+interface Props {
+  prefix: string
+  kind: WidgetKind
+}
+
+const { prefix, kind } = Astro.props
+const shown = widgets.filter((widget) => widget.prefix === prefix && widget.kind === kind)
+if (!shown.length) throw new Error(`No ${kind} in ${prefix}:`)
+---
+
+<ul class="widget-list">
+  {
+    shown.map((widget) => (
+      <li>
+        <a href={`/documentation/shacl-renderer/${widgetSlug(widget)}`}>{widget.label ?? widget.name}</a>{' '}
+        <PrefixedName name={widget.name} />
+        {widget.description && <p><TextWithNames text={widget.description} /></p>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .widget-list {
+    padding-left: 1.2em;
+  }
+
+  .widget-list li + li {
+    margin-top: 0.8em;
+  }
+
+  .widget-list a {
+    font-weight: 600;
+  }
+
+  .widget-list p {
+    margin: 0.2em 0 0;
+  }
+</style>

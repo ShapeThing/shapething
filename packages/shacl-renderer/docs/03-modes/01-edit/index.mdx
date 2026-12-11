@@ -1,0 +1,11 @@
+---
+title: Edit
+---
+
+The default. A form for the focus node, built from its node shapes: each property gets an editor widget, and the form can't be submitted while the data violates the shapes. On submit, `onSubmit` receives a copy of the data graph plus the `additions` and `deletions` since the form opened, so you can save just the change.
+
+The same form makes a new resource or changes one that exists, and works without shapes too:
+
+- [New](/documentation/shacl-renderer/modes/edit/new): no `dataGraph`, the form starts empty.
+- [Existing](/documentation/shacl-renderer/modes/edit/existing): a `dataGraph` with the resource, the form starts with its values.
+- [Without shapes](/documentation/shacl-renderer/modes/edit/without-shapes): no `shapesGraph`, a field for each predicate in the data.

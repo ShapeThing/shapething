@@ -4,21 +4,14 @@
 @prefix schema: <http://schema.org/>.
 @prefix geosparql: <http://www.opengis.net/ont/geosparql#>.
 
-ex:tripShape
+<#shape>
     a sh:NodeShape ;
     sh:targetClass ex:Trip ;
-    sh:property [
-        sh:path schema:name ;
-        sh:name "Destination"@en ;
-        sh:maxCount 1 ;
-        sh:order 0 ;
-    ] ;
     sh:property [
         sh:path ex:location ;
         sh:name "Location"@en ;
         sh:datatype geosparql:wktLiteral ;
         st:facet st:MapFacet ;
-        sh:order 1 ;
     ] ;
     .
 

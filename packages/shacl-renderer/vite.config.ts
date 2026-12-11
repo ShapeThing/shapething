@@ -3,12 +3,10 @@ import { build, defineConfig } from "vite-plus";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { serveAbsoluteStoryFixtures } from "./.storybook/serveAbsoluteStoryFixtures.ts";
-const dirname =
-  typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const dirname = import.meta.dirname;
 import Icons from "unplugin-icons/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
@@ -128,7 +126,13 @@ export default defineConfig({
     exclude: ["maplibre-gl"],
   },
   pack: {
-    entry: ["src/index.ts", "src/tools.ts", "src/astro.ts", "src/webcomponent.tsx"],
+    entry: [
+      "src/index.ts",
+      "src/tools.ts",
+      "src/astro.ts",
+      "src/internal.ts",
+      "src/webcomponent.tsx",
+    ],
     dts: {
       generator: "tsgo",
     },

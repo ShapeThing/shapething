@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { NamedNode } from "@rdfjs/types";
 import { localName } from "@/helpers/localName.ts";
 import { noRefetch } from "@/helpers/noRefetch.ts";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { prefixedIri } from "@/helpers/prefixedIri.ts";
 import {
   isLovSearchable,
   type LovTerm,

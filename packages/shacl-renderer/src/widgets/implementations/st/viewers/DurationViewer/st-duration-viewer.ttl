@@ -9,10 +9,6 @@
     a sh:NodeShape ;
     sh:targetClass schema:Product ;
     sh:closed true ;
-    sh:property [
-        sh:path schema:name ;
-        sh:name "Name"@en, "Naam"@nl ;
-    ] ;
     sh:property ex:Product-warranty ;
     .
 
@@ -33,6 +29,5 @@ ex:Product-warranty
 
 <#data>
     a schema:Product ;
-    schema:name "Espresso Machine"@en, "Espressomachine"@nl ;
     schema:warranty "P2Y6M"^^xsd:duration ;
     .

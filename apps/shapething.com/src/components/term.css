@@ -52,3 +52,10 @@
     display: none;
   }
 }
+
+/* The full IRI of a prefixed name: long, without spaces to break at. */
+.term__iri {
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

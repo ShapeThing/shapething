@@ -1,6 +1,6 @@
 import type { NamedNode, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { prefixedIri } from "@/helpers/prefixedIri.ts";
 import { sh } from "@/helpers/namespaces.ts";
 import { Code } from "@/helpers/icons.tsx";
 import Tooltip from "@/outputs/render/components/Tooltip/index.tsx";

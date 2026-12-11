@@ -11,8 +11,8 @@ import stringToStream from "string-to-stream";
 import { generate } from "ts-to-zod";
 import { resolveFocusNodeAndNodeShapePairs } from "@/resolution/focusNodeAndNodeShapeResolution.ts";
 import type { LanguageRange } from "@/types/BCP47.ts";
-import { rdfToJs } from "@/outputs/rdf-to-js.ts";
-import { shaclToType } from "@/outputs/shacl-to-type.ts";
+import { rdfToJsFromStores } from "@/outputs/rdf-to-js.ts";
+import { shaclToTypeFromStore } from "@/outputs/shacl-to-type.ts";
 
 export interface AstroLoaderOptions {
   // A path or glob (relative to the Astro project root) to the shapes file(s).
@@ -67,7 +67,7 @@ export function astroLoader(options: AstroLoaderOptions): {
 
       store.clear();
       for (const { focusNode, nodeShape } of pairs) {
-        const data = await rdfToJs({
+        const data = await rdfToJsFromStores({
           shapesGraph,
           dataGraph,
           focusNode,
@@ -79,7 +79,7 @@ export function astroLoader(options: AstroLoaderOptions): {
 
       if (options.schemaFile) {
         const schemaFile = path.resolve(root, options.schemaFile);
-        const types = shaclToType({
+        const types = shaclToTypeFromStore({
           shapesGraph,
           nodeShapes: nodeShapes ?? uniqueNamedShapes(pairs.map((pair) => pair.nodeShape)),
         });

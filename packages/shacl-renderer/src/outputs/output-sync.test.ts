@@ -33,7 +33,7 @@ async function assertReadWriteReadFixedPoint(options: {
   const { shapesGraph, dataGraph, focusNode, nodeShapes, languages, contentLanguage } = options;
 
   const data = await rdfToJs({ shapesGraph, dataGraph, focusNode, nodeShapes, languages });
-  const rewritten = jsToRdf({ shapesGraph, focusNode, nodeShapes, data, contentLanguage });
+  const rewritten = await jsToRdf({ shapesGraph, focusNode, nodeShapes, data, contentLanguage });
   const dataAgain = await rdfToJs({
     shapesGraph,
     dataGraph: rewritten,
@@ -73,7 +73,7 @@ test("jsToRdf <-> rdfToJs - a property-level sh:or's sh:node branch survives a w
   );
 
   const data = { address: { street: "Main St" } };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -115,7 +115,7 @@ test("jsToRdf <-> rdfToJs - a property-level sh:or's plain-datatype branch round
   );
 
   const data = { address: "123 Main St" };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -150,7 +150,7 @@ test("jsToRdf <-> rdfToJs - a node-level sh:or's chosen branch round-trips", asy
   );
 
   const data = { title: "Beef Stew", meatType: "Beef" };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -181,7 +181,7 @@ test("jsToRdf <-> rdfToJs - a sh:memberShape scalar array round-trips through th
   );
 
   const data = { scores: [10, 20, 30] };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("person1"),
     nodeShapes: [ex("Person")],
@@ -215,7 +215,7 @@ test("jsToRdf <-> rdfToJs - a sh:memberShape object array (via sh:node) round-tr
   );
 
   const data = { steps: [{ instruction: "Boil water" }, { instruction: "Add pasta" }] };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -246,7 +246,7 @@ test("jsToRdf <-> rdfToJs - a rdf:langString value round-trips under the same la
   );
 
   const data = { title: "Chicken Soup" };
-  const dataGraph = jsToRdf({
+  const dataGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe1"),
     nodeShapes: [ex("Recipe")],
@@ -465,7 +465,7 @@ test("shaclToType <-> generate/rdfToJs - a plain sh:node property is typed as a 
     "text/turtle",
   );
 
-  const recipeType = shaclToType({ shapesGraph }).get("Recipe") as string;
+  const recipeType = (await shaclToType({ shapesGraph })).get("Recipe") as string;
   expect(recipeType).toContain("street: string;");
   expect(recipeType).not.toContain("address: string;");
 
@@ -498,7 +498,7 @@ test("shaclToType <-> generate - a required scalar property's non-optional type 
     "text/turtle",
   );
 
-  const recipeType = shaclToType({ shapesGraph }).get("Recipe") as string;
+  const recipeType = (await shaclToType({ shapesGraph })).get("Recipe") as string;
   expect(recipeType).toContain("title: string;");
   expect(recipeType).not.toContain("title?:");
 
@@ -531,7 +531,7 @@ test("shaclToType <-> generate - a property without sh:maxCount 1 is typed as an
     "text/turtle",
   );
 
-  const recipeType = shaclToType({ shapesGraph }).get("Recipe") as string;
+  const recipeType = (await shaclToType({ shapesGraph })).get("Recipe") as string;
   expect(recipeType).toContain("ingredient: string[];");
 
   const dataGraph = await generate({
@@ -602,7 +602,7 @@ test("one comprehensive shape round-trips end-to-end through generate -> rdfToJs
   // shaclToType's own declared shape for the fixture above - every assertion below checks the
   // actual generate()/rdfToJs()/jsToRdf() data against what this type promises, so a future change
   // that lets any one of the four modules drift from the others shows up here.
-  const recipeType = shaclToType({ shapesGraph }).get("Recipe") as string;
+  const recipeType = (await shaclToType({ shapesGraph })).get("Recipe") as string;
   expect(recipeType).toContain("title: string;");
   expect(recipeType).toContain("subtitle?: string;");
   expect(recipeType).toContain("tags: string[];");
@@ -649,7 +649,7 @@ test("one comprehensive shape round-trips end-to-end through generate -> rdfToJs
   // rdf -> js -> rdf -> js -> rdf: writing `data` back out on a fresh focus node and reading it
   // again must reproduce the exact same object - generate()'s fake data is only trustworthy as a
   // fixture if jsToRdf/rdfToJs treat it as a stable fixed point, not just a one-way read.
-  const rewrittenGraph = jsToRdf({
+  const rewrittenGraph = await jsToRdf({
     shapesGraph,
     focusNode: ex("recipe2"),
     nodeShapes: [ex("Recipe")],

@@ -2,7 +2,7 @@ import { write } from "@jeswr/pretty-turtle";
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { generate, rdfToJs, shaclToType } from "@shapething/shacl-renderer/tools";
 import { DataFactory } from "n3";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { baseUri, getExampleStore, saveDocument } from "../examples/exampleStore";
 import { ex, fetchDocument } from "../examples/fetchDocument";
 import {
@@ -10,7 +10,6 @@ import {
   fetchChefs,
   listResources,
   shapesWithVocabulary,
-  toStore,
   turtlePrefixes,
   useStoreVersion,
   vocabulary,
@@ -18,7 +17,7 @@ import {
 } from "../examples/recipesAndChefs";
 import { CodeBlock } from "./CodeBlock";
 
-const shapesGraph = toStore(shapesWithVocabulary);
+const shapesGraph = shapesWithVocabulary;
 const shapes = {
   Chef: { nodeShape: ex("ChefShape"), type: "http://example.org/Chef", folder: "chefs" },
   Recipe: { nodeShape: ex("RecipeShape"), type: "http://schema.org/Recipe", folder: "recipes" },
@@ -44,8 +43,12 @@ export function GenerateExample() {
       new URL(`${folder}/generated-${Date.now().toString(36)}`, baseUri).toString(),
     );
     // Existing chefs, so that a generated recipe gets one of them as its chef.
-    const dataGraph = toStore([...(shape === "Recipe" ? await fetchChefs() : []), ...vocabulary]);
-    await generate({ shapesGraph, dataGraph, focusNode: resource, nodeShapes: [nodeShape] });
+    const dataGraph = await generate({
+      shapesGraph,
+      dataGraph: [...(shape === "Recipe" ? await fetchChefs() : []), ...vocabulary],
+      focusNode: resource,
+      nodeShapes: [nodeShape],
+    });
     const quads = conciseBoundedDescription(dataGraph, resource);
     const turtle = await write(quads, { prefixes: turtlePrefixes, baseIri: baseUri.toString() });
     setGenerated({ resource, quads, turtle });
@@ -101,14 +104,14 @@ export function TypesExample() {
   const [selected, setSelected] = useState(new URL("recipes/beef-wellington", baseUri).toString());
   const [object, setObject] = useState("");
 
-  const types = useMemo(
-    () =>
-      shaclToType({
-        shapesGraph,
-        nodeShapes: Object.values(shapes).map(({ nodeShape }) => nodeShape),
-      }),
-    [],
-  );
+  const [types, setTypes] = useState<Map<string, string>>();
+
+  useEffect(() => {
+    shaclToType({
+      shapesGraph,
+      nodeShapes: Object.values(shapes).map(({ nodeShape }) => nodeShape),
+    }).then(setTypes);
+  }, []);
   const shape = options.find(({ iri }) => iri === selected)?.shape ?? "Recipe";
 
   useEffect(() => {
@@ -127,7 +130,7 @@ export function TypesExample() {
       .then(({ quads }) =>
         rdfToJs({
           shapesGraph,
-          dataGraph: toStore([...quads, ...vocabulary]),
+          dataGraph: [...quads, ...vocabulary],
           focusNode,
           nodeShapes: [nodeShape],
           languages: ["en"],
@@ -160,7 +163,7 @@ export function TypesExample() {
         <CodeBlock
           language="typescript"
           label={`shaclToType(): ${shape}Shape`}
-          code={types.get(`${shape}Shape`) ?? ""}
+          code={types?.get(`${shape}Shape`) ?? "// Generating…"}
         />
         <CodeBlock
           language="json"

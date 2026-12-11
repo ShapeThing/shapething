@@ -23,29 +23,9 @@ export function prefixedIri(
   return parts ? `${parts.alias}:${parts.localName}` : undefined;
 }
 
-/**
- * prefixedIri() rendered as markup, with the prefix and local name in separately styleable spans
- * (see theme/index.css) - for display only; string contexts (SPARQL, text labels) must use
- * prefixedIri() itself.
- */
-export function PrefixedIri({
-  term,
-  sourcePrefixes,
-}: {
-  term: NamedNode;
-  sourcePrefixes?: Record<string, string>;
-}) {
-  const parts = prefixedIriParts(term, sourcePrefixes);
-  if (!parts) return null;
-  return (
-    <span className="st-prefixed-iri">
-      <span className="st-prefixed-iri__prefix">{parts.alias}</span>
-      <span className="st-prefixed-iri__local">{parts.localName}</span>
-    </span>
-  );
-}
-
-function prefixedIriParts(
+// The alias and local name prefixedIri() joins - also used by the PrefixedIri component
+// (outputs/render/components/PrefixedIri), which styles them separately.
+export function prefixedIriParts(
   term: NamedNode,
   sourcePrefixes?: Record<string, string>,
 ): { alias: string; localName: string } | undefined {

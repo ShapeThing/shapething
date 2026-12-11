@@ -20,7 +20,8 @@ import {
 } from "@/structure/paths/parsePropertyPath.ts";
 import { clearPropertyPath, writePropertyPath } from "@/structure/paths/writePropertyPath.ts";
 import { transact } from "@/helpers/reactiveRdfStore.ts";
-import { PrefixedIri, prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { prefixedIri } from "@/helpers/prefixedIri.ts";
+import { PrefixedIri } from "@/outputs/render/components/PrefixedIri/index.tsx";
 import { localName } from "@/helpers/localName.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { factory } from "@/helpers/factory.ts";

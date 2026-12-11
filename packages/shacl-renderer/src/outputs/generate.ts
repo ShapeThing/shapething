@@ -8,7 +8,9 @@ import { getCodeIdentifier } from "@/helpers/getCodeIdentifier.ts";
 import { faker, rdf, sh, shui, xsd } from "@/helpers/namespaces.ts";
 import { suggestedSingleValues } from "@/helpers/suggestedValues.ts";
 import { termToJsValue } from "@/helpers/termToJsValue.ts";
-import { jsToRdf } from "@/outputs/js-to-rdf.ts";
+import { jsToRdfFromStores } from "@/outputs/js-to-rdf.ts";
+import { resolveToolSources } from "@/outputs/resolveToolSources.ts";
+import type { RdfSource } from "@/types/RdfSource.ts";
 import { runFederatedQuery, substituteSearchParameters } from "@/outputs/render/hooks/query.ts";
 import { shaclInstancesOfClass } from "@/resolution/targets.ts";
 import { ChoiceElement } from "@/structure/ChoiceElement.ts";
@@ -22,10 +24,13 @@ import type { BCP47 } from "@/types/BCP47.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
 
 export interface GenerateOptions {
-  shapesGraph: RdfStore;
-  // Written into in place and also returned, same as jsToRdf's own dataGraph - pass an existing
-  // one to merge generated data into it, or omit it to start from an empty store.
-  dataGraph?: RdfStore;
+  // Any RdfSource, as the renderer's graph props take: a URL, Turtle text, quads, a store, or a
+  // list of these - resolved the same way, owl:imports included.
+  shapesGraph: RdfSource;
+  // Existing data, same as jsToRdf's own dataGraph: generated data is merged with it, and a
+  // resource-reference property may point at one of its instances. Never written to: the returned
+  // store holds this data plus the generated resource. Omit it to start from an empty store.
+  dataGraph?: RdfSource;
   focusNode: Quad_Subject;
   nodeShapes: Quad_Subject[];
   // Only consulted if the shape actually has an rdf:langString property - defaults to "en" so a
@@ -58,6 +63,19 @@ export interface GenerateOptions {
  * calls.
  */
 export async function generate(options: GenerateOptions): Promise<RdfStore> {
+  const { shapesGraph, dataGraph = RdfStore.createDefault() } = await resolveToolSources({
+    shapesGraph: options.shapesGraph,
+    dataGraph: options.dataGraph,
+  });
+  return generateIntoStores({ ...options, shapesGraph, dataGraph });
+}
+
+async function generateIntoStores(
+  options: Omit<GenerateOptions, "shapesGraph" | "dataGraph"> & {
+    shapesGraph: RdfStore;
+    dataGraph: RdfStore;
+  },
+): Promise<RdfStore> {
   if (options.seed !== undefined) fakerLibrary.seed(options.seed);
 
   // date.anytime()-style generators pick a duration relative to "now" by default, which would
@@ -69,9 +87,9 @@ export async function generate(options: GenerateOptions): Promise<RdfStore> {
 
   // The same store jsToRdf below merges the generated data into - reused as the search space for
   // generateMatchingResource, so a resource-reference property can be pointed at a real instance
-  // already present in a caller-supplied dataGraph (an empty freshly-created one otherwise, same
-  // as jsToRdf's own default, so there's simply nothing to match yet).
-  const existingDataGraph = options.dataGraph ?? RdfStore.createDefault();
+  // already present in a caller-supplied dataGraph (an empty one otherwise, so there's simply
+  // nothing to match yet).
+  const existingDataGraph = options.dataGraph;
 
   const node = new NodeUIElement({
     widgetRegistry: NO_WIDGETS,
@@ -88,7 +106,7 @@ export async function generate(options: GenerateOptions): Promise<RdfStore> {
     contentLanguage,
   });
 
-  const dataGraph = jsToRdf({
+  const dataGraph = jsToRdfFromStores({
     shapesGraph: options.shapesGraph,
     dataGraph: existingDataGraph,
     focusNode: options.focusNode,
