@@ -1,0 +1,32 @@
+---
+layout: ../../layouts/WhyLayout.astro
+title: Rendering any RDF
+---
+
+import Example from "@website/components/Example.astro";
+import EditOpenWorld from "@website/examples/modes/edit-open-world/open-world.tsx";
+import ViewWithoutShapes from "@website/examples/modes/view-without-shapes/without-shapes.tsx";
+
+RDF is made for the open world. Anyone can say anything about anything, and what isn't said isn't false: it just isn't known here. A book in one dataset has a title and an author; another dataset adds its translations; a third, its reviews. No single model holds all of it, and none has to.
+
+A database works the other way around, with a closed world: the schema lists every column, and whatever isn't in it can't be stored. Most form builders inherit that. A form shows the fields it was built for, and what the data says beyond them is hidden, or worse, lost when the form is saved.
+
+## A shape is what you expect, not all there is
+
+SHACL fits the open world. A shape describes what you expect of a resource, such as a title that is required, and leaves alone what it doesn't mention. Only a shape marked `sh:closed` says that nothing else is allowed.
+
+ShapeThing's renderer follows that. With `enableMissingShapesGeneration`, a predicate in the data that no shape declares still gets a field, made from the values it has. Here the shape knows a title and a publication date; the data also has the number of pages, a language and an author. Those show in the group the shape names as its `st:missingPropertiesGroup`, where a property no shape declares can be added as well.
+
+<Example name="modes/edit-open-world">
+  <EditOpenWorld client:only="react" />
+</Example>
+
+Saving the form changes only what was edited: triples it didn't know about stay as they were.
+
+## Without any shapes
+
+The same goes when there are no shapes at all: then every field is made from the data. That makes any RDF browsable and editable at once, and a shape can be added later, for the parts that need labels, order or rules.
+
+<Example name="modes/view-without-shapes">
+  <ViewWithoutShapes client:only="react" />
+</Example>

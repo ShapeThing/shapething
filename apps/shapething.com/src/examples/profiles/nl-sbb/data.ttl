@@ -1,0 +1,45 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix ex: <http://example.org/natuur/> .
+
+ex:boom
+  a skos:Concept ;
+  skos:inScheme ex:natuur ;
+  skos:topConceptOf ex:natuur ;
+  skos:prefLabel "boom"@nl, "tree"@en ;
+  skos:altLabel "houtgewas"@nl ;
+  skos:definition
+    "Een houtachtige meerjarige plant met doorgaans één stam die hoger uitgroeit dan de omringende vegetatie."@nl ,
+    "A perennial woody plant, typically with a single stem, that grows taller than the surrounding vegetation."@en ;
+  skos:example "De treurwilg langs de gracht is een boom."@nl ;
+  skos:scopeNote "Struiken worden in dit begrippenkader niet als boom aangemerkt."@nl ;
+  skos:notation "1.2.3" ;
+  skos:narrower ex:eik , ex:beuk ;
+  skos:related ex:plant .
+
+ex:eik
+  a skos:Concept ;
+  skos:inScheme ex:natuur ;
+  skos:prefLabel "eik"@nl, "oak"@en ;
+  skos:definition "Een loofboom met gelobde bladeren en eikels als vrucht."@nl ;
+  skos:broader ex:boom .
+
+ex:beuk
+  a skos:Concept ;
+  skos:inScheme ex:natuur ;
+  skos:prefLabel "beuk"@nl, "beech"@en ;
+  skos:definition "Een loofboom met een gladde grijze stam en een dichte kroon."@nl ;
+  skos:broader ex:boom .
+
+ex:plant
+  a skos:Concept ;
+  skos:inScheme ex:natuur ;
+  skos:prefLabel "plant"@nl, "plant"@en ;
+  skos:definition "Een meercellig organisme dat door fotosynthese in zijn eigen voedsel voorziet."@nl .
+
+ex:natuur
+  a skos:ConceptScheme ;
+  dct:title "Begrippenkader natuur en landschap"@nl, "Nature and landscape concept scheme"@en ;
+  rdfs:comment "Begrippen over natuur, landschapstypen en de organismen die daarin voorkomen."@nl ;
+  skos:hasTopConcept ex:boom .

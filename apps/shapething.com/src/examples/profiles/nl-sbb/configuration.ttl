@@ -1,0 +1,17 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix skosapnl: <http://nlbegrip.nl/def/skosapnl#> .
+@prefix st: <http://shapething.com/> .
+
+# Not part of the profile: how this website renders it. Labels from rdfs:label first, and the groups
+# below the first one can be folded.
+skosapnl:configuration a shui:Configuration ;
+    shui:labelPreference ( rdfs:label sh:name dct:title ) .
+
+skosapnl:DefinitionPropertyGroup a st:CollapsiblePropertyGroup .
+skosapnl:SemanticRelationPropertyGroup a st:CollapsiblePropertyGroup .
+skosapnl:NotesPropertyGroup a st:CollapsiblePropertyGroup .
+skosapnl:MatchingRelationshipsPropertyGroup a st:CollapsiblePropertyGroup .
+skosapnl:Iso-thesRelationships a st:CollapsiblePropertyGroup .
