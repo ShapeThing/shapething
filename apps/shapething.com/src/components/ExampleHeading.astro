@@ -64,7 +64,7 @@ const panelId = `${id}-code`
      On small screens it sits under the sticky row of tabs. */
   .example-heading {
     position: sticky;
-    top: 46px;
+    top: calc(var(--site-header-height) + 46px);
     z-index: 5;
     display: flex;
     align-items: center;

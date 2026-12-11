@@ -59,26 +59,39 @@
 }
 
 /* The renderer's own toolbar, with its own buttons (.st-button) - FullCalendar's is turned off. */
-/* Navigation, title, views: the title centered whether or not there are views to switch. */
+/* Navigation, title, views: the title centered whether or not there are views to switch, the
+   navigation and the views taking an equal share of the rest. Where they don't fit on one line,
+   as on a phone, they wrap instead of running out of the calendar. */
 .st-calendar__toolbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--size-2);
-}
-
-.st-calendar__views {
-  justify-self: end;
 }
 
 .st-calendar__navigation,
 .st-calendar__views {
   display: flex;
+  flex: 1 1 0;
+  min-width: max-content;
   gap: var(--size-1);
 }
 
+.st-calendar__views {
+  justify-content: flex-end;
+}
+
+/* Without views to switch, an empty share on the right keeps the title in the middle. */
+.st-calendar__toolbar:not(:has(.st-calendar__views))::after {
+  content: "";
+  flex: 1 1 0;
+}
+
+/* Auto margins: in the middle of its own line too, where the toolbar wraps. On one line the
+   navigation and the views take all the room first, so they change nothing there. */
 .st-calendar__title {
-  margin: 0;
+  margin: 0 auto;
+  text-align: center;
   font-size: var(--st-font-size-big);
   font-weight: var(--font-weight-6);
 }

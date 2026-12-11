@@ -2,7 +2,7 @@
 title: Storybook
 ---
 
-The <a href="https://storybook-shacl-renderer.shapething.com" target="_blank" rel="noopener">Storybook of the SHACL renderer</a> shows the renderer at work, one small example at a time. Each story renders a [shape](https://shapething.com/glossary#shape) and some data live.
+The <a href="https://storybook-shacl-renderer.shapething.com" target="_blank" rel="noopener">Storybook of the SHACL renderer</a> shows the renderer at work, one small example at a time. Each story renders a [shape](https://shapething.com/documentation/glossary#shape) and some data live.
 
 **There is much more to see there than in these docs.** The docs explain the main ideas with a few examples; the Storybook has more than 600 stories, for every prop, every widget and every part of the specifications the renderer supports. When you want to know how the renderer handles something, the Storybook most likely has a story for it. The props in these docs link to their stories.
 
