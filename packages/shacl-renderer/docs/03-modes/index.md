@@ -2,7 +2,7 @@
 title: Modes
 ---
 
-The `mode` prop decides what the renderer does with the shapes and the data. Edit, view and report mode show one [resource](https://shapething.com/glossary#resource), the focus node. Facet, table, calendar and list mode have no focus node: they show every resource the node shapes target.
+The `mode` prop decides what the renderer does with the shapes and the data. Edit, view and report mode show one [resource](https://shapething.com/documentation/glossary#resource), the focus node. Facet, table, calendar and list mode have no focus node: they show every resource the node shapes target.
 
 | Mode                                                         | Shows                                                             |
 | ------------------------------------------------------------ | ----------------------------------------------------------------- |

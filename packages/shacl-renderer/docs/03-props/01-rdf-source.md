@@ -2,7 +2,7 @@
 title: RdfSource
 ---
 
-Every graph prop takes an `RdfSource`: `shapesGraph`, `dataGraph`, `scoresGraph`, `readOnlyGraph`, `additionsGraph`, `deletionsGraph`, `validationReport`, `dataEndpoint` and `filterGraph`. It says where [RDF](https://shapething.com/glossary#rdf) comes from, and the renderer loads it from there.
+Every graph prop takes an `RdfSource`: `shapesGraph`, `dataGraph`, `scoresGraph`, `readOnlyGraph`, `additionsGraph`, `deletionsGraph`, `validationReport`, `dataEndpoint` and `filterGraph`. It says where [RDF](https://shapething.com/documentation/glossary#rdf) comes from, and the renderer loads it from there.
 
 ```ts
 type SparqlEndpointUrl = URL & { readonly [sparqlEndpointBrand]: true };
@@ -38,7 +38,7 @@ A graph's `owl:imports` are loaded and merged too, unless `enableOwlImports` is 
 
 ## SPARQL endpoints
 
-A [SPARQL](https://shapething.com/glossary#sparql) endpoint is a `SparqlEndpointUrl`: a `URL` whose path ends in `/sparql`. Make one with `sparqlEndpoint()`, which throws when the path does not end in `/sparql`:
+A [SPARQL](https://shapething.com/documentation/glossary#sparql) endpoint is a `SparqlEndpointUrl`: a `URL` whose path ends in `/sparql`. Make one with `sparqlEndpoint()`, which throws when the path does not end in `/sparql`:
 
 ```ts
 import { sparqlEndpoint } from "@shapething/shacl-renderer";
@@ -48,11 +48,11 @@ const endpoint = sparqlEndpoint("https://example.org/datasets/bakery/sparql");
 
 The type guarantees the path where a `SparqlEndpointUrl` is asked for. As an `RdfSource`, a plain `URL` is accepted too, so at runtime any `URL` whose path ends in `/sparql` is read as an endpoint, and never fetched as a file. An endpoint at another path can't be used. An endpoint is never loaded whole: what the renderer asks it for depends on the prop.
 
-| Given as                                | Endpoint with `?default-graph-uri=` | Endpoint without a graph                                                                                                                                                               |
-| --------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataGraph`                             | That graph is loaded whole.         | The description of `focusNode` is loaded: its own triples, its [blank nodes](https://shapething.com/glossary#blank-node), and what the paths of its shapes reach. Needs a `focusNode`. |
-| `shapesGraph` and the other graph props | That graph is loaded whole.         | Not possible: that would be the whole dataset. The renderer reports an error.                                                                                                          |
-| `dataEndpoint`                          | Queried, only that graph.           | Queried.                                                                                                                                                                               |
+| Given as                                | Endpoint with `?default-graph-uri=` | Endpoint without a graph                                                                                                                                                                             |
+| --------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataGraph`                             | That graph is loaded whole.         | The description of `focusNode` is loaded: its own triples, its [blank nodes](https://shapething.com/documentation/glossary#blank-node), and what the paths of its shapes reach. Needs a `focusNode`. |
+| `shapesGraph` and the other graph props | That graph is loaded whole.         | Not possible: that would be the whole dataset. The renderer reports an error.                                                                                                                        |
+| `dataEndpoint`                          | Queried, only that graph.           | Queried.                                                                                                                                                                                             |
 
 ### A named graph
 

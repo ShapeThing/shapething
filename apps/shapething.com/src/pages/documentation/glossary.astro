@@ -1,12 +1,12 @@
 ---
-import Layout from '../layouts/Layout.astro'
-import { glossary } from '../data/glossary'
-import { namespaceId, namespaces } from '../data/namespaces'
+import PackagesLayout from '../../layouts/PackagesLayout.astro'
+import { glossary } from '../../data/glossary'
+import { namespaceId, namespaces } from '../../data/namespaces'
 
 const entries = Object.entries(glossary).sort(([, a], [, b]) => a.term.localeCompare(b.term))
 ---
 
-<Layout class="glossary" title="Glossary" search="Glossary">
+<PackagesLayout class="glossary" title="Glossary" search="Glossary" reference="glossary">
   <h1>Glossary</h1>
   <p class="glossary__intro">The linked data terms used on this site, explained in plain words.</p>
 
@@ -56,11 +56,16 @@ const entries = Object.entries(glossary).sort(([, a], [, b]) => a.term.localeCom
       ))
     }
   </dl>
-</Layout>
+</PackagesLayout>
 
 <style>
   .glossary__intro {
     font-size: 16px;
+  }
+
+  /* A long IRI breaks over lines on a narrow screen instead of running off it. */
+  .glossary__intro code {
+    overflow-wrap: anywhere;
   }
 
   .glossary__list {

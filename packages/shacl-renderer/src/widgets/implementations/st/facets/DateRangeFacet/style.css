@@ -1,7 +1,14 @@
+/* The end goes below the start where both don't fit next to each other, as on a phone. */
 .st-date-range-facet {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--size-2);
+}
+
+.st-date-range-facet > .st-input {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .st-date-range-facet__separator {

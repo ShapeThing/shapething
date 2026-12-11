@@ -4,6 +4,7 @@ import { sh } from "@/helpers/namespaces.ts";
 import ResourceTable, { tableColumns } from "@/outputs/render/components/ResourceTable/index.tsx";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import type { WidgetProps } from "@/widgets/types.ts";
+import "./style.css";
 
 /**
  * A property-wide viewer (see meta.ts's singleUnifiedWidget) rendering every value of the property
@@ -32,12 +33,15 @@ export default function ValueTableViewer({ shape }: WidgetProps) {
 
   if (columns.length === 0) return null;
 
+  // A table wider than the page scrolls on its own, as in table mode.
   return (
-    <ResourceTable
-      className="st-value-table-viewer"
-      columns={columns}
-      rows={rows}
-      graphs={graphs}
-    />
+    <div className="st-value-table-viewer__scroller">
+      <ResourceTable
+        className="st-value-table-viewer"
+        columns={columns}
+        rows={rows}
+        graphs={graphs}
+      />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-// The interactive examples on /playground, also listed on the homepage. The id is the hash of its tab.
+// The interactive examples on /playground. The id is the hash of its tab.
 export const examples = [
   {
     id: "data-storage",

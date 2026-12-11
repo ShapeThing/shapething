@@ -1,8 +1,175 @@
 ---
+import HomeApps from '../components/HomeApps.astro'
+import HomeCallToAction from '../components/HomeCallToAction.astro'
+import HomeFunding from '../components/HomeFunding.astro'
 import HomeIntro from '../components/HomeIntro.astro'
+import HomePackages from '../components/HomePackages.astro'
+import HomeProblems from '../components/HomeProblems.astro'
 import Layout from '../layouts/Layout.astro'
 ---
 
 <Layout class="homepage" search="ShapeThing">
+  <div class="home">
     <HomeIntro />
+    <HomePackages />
+    <HomeProblems />
+    <HomeApps />
+    <HomeCallToAction />
+    <HomeFunding />
+  </div>
 </Layout>
+
+<style is:global>
+  /* The homepage is narrower than the rest of the site; the dark package blocks still run the
+     full width of the window (see HomePackages). */
+  .home {
+    --home-width: 1180px;
+    --night: #0c1a30;
+    max-width: var(--home-width);
+    margin-inline: auto;
+  }
+
+  /* The calls to action of the homepage. On hover they lift and fill in, and sink back when pressed. */
+  .home .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.7em 1.5em;
+    border: 2px solid var(--blue-light);
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--blue-light);
+    text-decoration: none;
+    box-shadow: 0 0 0 rgb(11 61 140 / 0%);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      translate 0.2s ease;
+  }
+
+  .home .button:hover {
+    translate: 0 -2px;
+    border-color: var(--blue-dark);
+    background: #eaf1fc;
+    color: var(--blue-dark);
+    box-shadow: 0 8px 20px rgb(11 61 140 / 14%);
+  }
+
+  .home .button:active {
+    translate: 0 0;
+    box-shadow: 0 2px 6px rgb(11 61 140 / 14%);
+    transition-duration: 0.05s;
+  }
+
+  .home .button:focus-visible {
+    outline: 3px solid var(--purple);
+    outline-offset: 3px;
+  }
+
+  .home .button--primary {
+    background: var(--blue-light);
+    color: white;
+    box-shadow: 0 4px 14px rgb(35 96 196 / 30%);
+  }
+
+  .home .button--primary:hover {
+    border-color: var(--blue-dark);
+    background: var(--blue-dark);
+    color: white;
+    box-shadow: 0 10px 26px rgb(11 61 140 / 40%);
+  }
+
+  .home .button--primary:active {
+    box-shadow: 0 2px 8px rgb(11 61 140 / 40%);
+  }
+
+  .home .button--large {
+    padding: 0.85em 1.9em;
+    font-size: 20px;
+  }
+
+  .home .button--arrow::after {
+    content: '→';
+    transition: translate 0.2s ease;
+  }
+
+  .home .button--arrow:hover::after {
+    translate: 4px 0;
+  }
+
+  /* On a dark background. */
+  .home .button--light {
+    border-color: rgb(255 255 255 / 55%);
+    background: transparent;
+    color: white;
+    box-shadow: none;
+  }
+
+  .home .button--light:hover {
+    border-color: white;
+    background: rgb(255 255 255 / 12%);
+    color: white;
+    box-shadow: 0 10px 26px rgb(0 0 0 / 35%);
+  }
+
+  .home .button--light:focus-visible {
+    outline-color: #f08ad9;
+  }
+
+  .home .button--light.button--primary {
+    border-color: white;
+    background: white;
+    color: var(--night);
+  }
+
+  .home .button--light.button--primary:hover {
+    border-color: #eaf1fc;
+    background: #eaf1fc;
+    color: var(--night);
+    box-shadow: 0 10px 30px rgb(150 185 255 / 30%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home .button,
+    .home .button--arrow::after {
+      transition: none;
+    }
+
+    .home .button:hover,
+    .home .button--arrow:hover::after {
+      translate: none;
+    }
+  }
+
+  .home .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8em;
+  }
+
+  /* Phones: the buttons share the row, or each fill one, and keep their label on one line. */
+  @media (max-width: 600px) {
+    .home .buttons > .button {
+      flex: 1 1 auto;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    /* Smaller, so the longest label fits a phone on one line. */
+    .home .button--large {
+      padding: 0.8em 1.2em;
+      font-size: 18px;
+    }
+  }
+
+  /* The narrowest phones. */
+  @media (max-width: 360px) {
+    .home .button--large {
+      padding-inline: 0.9em;
+      font-size: 17px;
+    }
+  }
+</style>

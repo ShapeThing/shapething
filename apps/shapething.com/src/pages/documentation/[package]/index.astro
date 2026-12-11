@@ -65,6 +65,9 @@ const { Content } = await render(await getPackageIndex(pkg))
 
   .package__install {
     display: inline-block;
+    /* On a phone the command scrolls sideways instead of running off the page. */
+    max-width: 100%;
+    overflow-x: auto;
     margin: 0;
     padding: 0.6em 1em;
     border: 1px solid var(--blue-lightest);

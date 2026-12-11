@@ -13,9 +13,10 @@ import './term.css'
     line-height: 1.6;
   }
 
-  /* Text stays at a readable width; tables take all the width there is. */
+  /* Text stays at a readable width; tables take all the width there is. Never wider than the column:
+     an example, which is as wide as what it shows, would otherwise run off a phone's screen. */
   .doc-content > :global(:not(table)) {
-    max-width: 52em;
+    max-width: min(52em, 100%);
   }
 
   .doc-content > :global(:first-child) {
@@ -37,7 +38,9 @@ import './term.css'
     overflow-wrap: anywhere;
   }
 
-  .doc-content :global(h2) {
+  /* The headings of the page itself: an h2 inside an example, such as a calendar's title, keeps
+     its own spacing. */
+  .doc-content > :global(h2) {
     margin-block: 1.4em 0.4em;
   }
 
@@ -60,10 +63,17 @@ import './term.css'
     vertical-align: top;
   }
 
-  /* In a table of props (a name in code first), the prop and its default or type stay on one line. */
+  /* In a table of props (a name in code first), the prop and its default or type stay on one line,
+     where there is room for that: next to the sidebar on narrower screens a long type would push
+     the table off the page. */
   .doc-content > :global(table:has(td:first-child > code) :is(td, th):nth-child(-n + 2)) {
     width: 1%;
-    white-space: nowrap;
+  }
+
+  @media (min-width: 1200px) {
+    .doc-content > :global(table:has(td:first-child > code) :is(td, th):nth-child(-n + 2)) {
+      white-space: nowrap;
+    }
   }
 
   /* A form of the renderer in edit mode is as wide as a form usually is: its fields don't stretch
@@ -72,5 +82,41 @@ import './term.css'
   .doc-content :global(.st-edit-mode) {
     width: 600px;
     max-width: 100%;
+  }
+
+  /* On small screens a table wider than the column scrolls sideways, instead of running off the page. */
+  @media (max-width: 900px) {
+    /* Separate borders, each cell its right and bottom one: a cell that stays in view (below)
+       then covers what scrolls under it completely, its own borders included. */
+    .doc-content > :global(table) {
+      display: block;
+      overflow-x: auto;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-top: 1px solid var(--blue-lightest);
+      border-left: 1px solid var(--blue-lightest);
+    }
+
+    .doc-content > :global(table) :global(:is(th, td)) {
+      border-width: 0 1px 1px 0;
+    }
+
+    /* Columns keep a readable width, the table scrolls instead of squeezing them. The last
+       column holds the descriptions. */
+    .doc-content > :global(table) :global(:is(th, td)) {
+      min-width: 9em;
+    }
+
+    .doc-content > :global(table) :global(:is(th, td):last-child) {
+      min-width: 20em;
+    }
+
+    /* The first column, the prop or the name of the row, stays in view while the rest scrolls. */
+    .doc-content > :global(table) :global(:is(th, td):first-child) {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: white;
+    }
   }
 </style>

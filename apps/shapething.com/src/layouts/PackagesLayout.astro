@@ -1,7 +1,8 @@
 ---
-// The pages under /documentation: the overview of the packages, the page of each package and its docs and the
-// ontology, with a sidebar of all of them. The current package is opened, with its page and its doc pages; the
-// ontology, when it is the page, with its sections.
+// The pages under /documentation: the overview of the packages, the page of each package and its docs, the
+// ontology and the glossary, with a sidebar of all of them. The sidebar is the same on every page, with
+// every doc page in it, so it can be browsed without loading pages; the script after it marks the page
+// that is shown and opens the way to it. The ontology, when it is the page, gets its sections.
 import Layout from './Layout.astro'
 import DocsNav from '../components/DocsNav.astro'
 import { getDocs } from '../data/docs'
@@ -15,28 +16,44 @@ type Props = {
   doc?: { slug: string }
   // The section above the results of the page in the search, when it isn't a package.
   search?: string
+  // The reference page that is the page, when it is one.
+  reference?: 'ontology' | 'glossary'
   // The sections of the ontology page, given by that page only.
   ontologySections?: { title: string; id: string }[]
 }
 
-const { title, pkg, doc, search, ontologySections } = Astro.props
-const docs = pkg ? await getDocs(pkg) : []
+const { title, pkg, doc, search, reference, ontologySections } = Astro.props
+const docsOf = new Map(await Promise.all(packages.map(async (item) => [item, await getDocs(item)] as const)))
+const docs = pkg ? (docsOf.get(pkg) ?? []) : []
+// The page that is shown, in the bar that opens the menu on small screens.
+const docTitle = doc && docs.find(({ slug }) => slug === doc.slug)?.title
+const currentLabel = pkg ? (docTitle ? `${pkg.title} › ${docTitle}` : pkg.title) : reference ? title : 'All packages'
 ---
 
 <Layout class={Astro.props.class} title={title}>
   <div class="packages-layout">
     <nav class="packages-nav" aria-label="Documentation">
-      <a class="packages-nav__overview" href="/documentation" aria-current={!pkg && !ontologySections ? 'page' : undefined}>All packages</a>
+      <!-- On small screens the menu is folded away under its summary, above the page. On wide
+           screens it is always open, without the summary, see ::details-content below. -->
+      <details class="packages-nav__details">
+      <summary class="packages-nav__summary">
+        <span class="packages-nav__summary-label">Documentation</span>
+        <span class="packages-nav__summary-current">{currentLabel}</span>
+      </summary>
+      <a class="packages-nav__overview" href="/documentation">All packages</a>
       <ul>
         {
           packages.map((item) => {
-            const open = item === pkg
+            const itemDocs = docsOf.get(item) ?? []
             return (
-              <li class:list={['packages-nav__package', { 'packages-nav__package--open': open }]}>
-                <a href={packageHref(item)} aria-current={open && !doc ? 'page' : open ? 'true' : undefined}>
-                  {item.title}
-                </a>
-                {open && docs.length > 0 && <DocsNav pkg={item} docs={docs} current={doc?.slug} />}
+              <li class="packages-nav__package">
+                <a href={packageHref(item)}>{item.title}</a>
+                {itemDocs.length > 0 && (
+                  <details class="nav-toggle">
+                    <summary aria-label={`Pages of ${item.title}`} />
+                    <DocsNav pkg={item} docs={itemDocs} />
+                  </details>
+                )}
               </li>
             )
           })
@@ -44,7 +61,7 @@ const docs = pkg ? await getDocs(pkg) : []
       </ul>
 
       <div class="packages-nav__reference">
-        <a href="/documentation/ontology" aria-current={ontologySections ? 'page' : undefined}>Ontology</a>
+        <a href="/documentation/ontology">Ontology</a>
         {
           ontologySections && (
             <ul class="packages-nav__sections">
@@ -56,8 +73,35 @@ const docs = pkg ? await getDocs(pkg) : []
             </ul>
           )
         }
+        <a href="/documentation/glossary">Glossary</a>
       </div>
+      </details>
     </nav>
+    <!-- Inline, right after the sidebar: it runs before the page is first shown, so the sidebar
+         never shows closed first. -->
+    <script is:inline>
+      {
+        // The link of the page shown is the current one; every page above it is opened, its link
+        // marked as on the way, and the page's own pages underneath are shown too.
+        const nav = document.currentScript.previousElementSibling
+        const path = location.pathname.replace(/(.)\/$/, '$1')
+        const link = [...nav.querySelectorAll('a[href^="/"]')].find((a) => a.getAttribute('href') === path)
+        if (link) {
+          link.setAttribute('aria-current', 'page')
+          const own = link.parentElement.querySelector(':scope > .nav-toggle')
+          if (own) own.open = true
+          for (let toggle = link.closest('.nav-toggle'); toggle; toggle = toggle.parentElement.closest('.nav-toggle')) {
+            toggle.open = true
+            toggle.parentElement.querySelector(':scope > a').setAttribute('aria-current', 'true')
+          }
+          // A sidebar that scrolls (wide screens) scrolls to the page when it is out of view.
+          const top = link.offsetTop - nav.offsetTop
+          if (nav.scrollHeight > nav.clientHeight && (top < nav.scrollTop || top > nav.scrollTop + nav.clientHeight - link.offsetHeight)) {
+            nav.scrollTop = top - nav.clientHeight / 3
+          }
+        }
+      }
+    </script>
 
     <!-- Indexed for the search, see SiteSearch. -->
     <div class="packages-layout__content" data-pagefind-body data-pagefind-meta={`section:${pkg?.title ?? search ?? 'Documentation'}`}>
@@ -66,10 +110,83 @@ const docs = pkg ? await getDocs(pkg) : []
   </div>
 </Layout>
 
+<style is:global>
+  /* A link with pages underneath: the chevron beside it (the summary, over the end of the link's
+     row) shows or hides them, pointing right while they are hidden and down while shown. */
+  .packages-nav li:has(> .nav-toggle) {
+    position: relative;
+  }
+
+  .packages-nav li:has(> .nav-toggle) > a {
+    padding-right: 2.2em;
+  }
+
+  .nav-toggle > summary {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: content-box;
+    width: 1.4em;
+    height: 1lh;
+    padding: var(--nav-row-padding, 0.25em) 0.3em;
+    border-radius: 6px;
+    color: var(--blue-dark);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .nav-toggle > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nav-toggle > summary::after {
+    content: '';
+    width: 0.4em;
+    height: 0.4em;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    rotate: -45deg;
+    opacity: 0.6;
+    transition: rotate 0.15s ease;
+  }
+
+  .nav-toggle[open] > summary::after {
+    translate: 0 -0.15em;
+    rotate: 45deg;
+  }
+
+  .nav-toggle > summary:hover,
+  .nav-toggle > summary:focus-visible {
+    color: var(--purple);
+  }
+
+  .nav-toggle > summary:hover::after {
+    opacity: 1;
+  }
+
+  .nav-toggle > summary:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: -2px;
+  }
+
+  /* On the dark background of the page that is shown. */
+  li:has(> a[aria-current='page']) > .nav-toggle > summary {
+    color: white;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-toggle > summary::after {
+      transition: none;
+    }
+  }
+</style>
+
 <style>
   .packages-layout {
     display: grid;
-    grid-template-columns: 15em minmax(0, 1fr);
+    grid-template-columns: 18em minmax(0, 1fr);
     gap: 2em 4em;
     align-items: start;
     margin-block: 1.5em 3em;
@@ -83,8 +200,8 @@ const docs = pkg ? await getDocs(pkg) : []
 
   .packages-nav {
     position: sticky;
-    top: 1em;
-    max-height: calc(100vh - 2em);
+    top: calc(var(--site-header-height) + 1em);
+    max-height: calc(100vh - var(--site-header-height) - 2em);
     overflow-y: auto;
     font-size: 16px;
   }
@@ -93,8 +210,90 @@ const docs = pkg ? await getDocs(pkg) : []
     .packages-nav {
       position: static;
       max-height: none;
-      padding-bottom: 1.5em;
-      border-bottom: 1px solid var(--blue-lightest);
+      overflow: visible;
+    }
+  }
+
+  /* The summary: a bar with the page that is shown, that opens the menu. */
+  .packages-nav__summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.1em 0.8em;
+    padding: 0.7em 1em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 10px;
+    background: white;
+    color: var(--blue-dark);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .packages-nav__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .packages-nav__summary:hover,
+  .packages-nav__summary:focus-visible {
+    border-color: var(--blue-light);
+  }
+
+  .packages-nav__summary:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 2px;
+  }
+
+  .packages-nav__summary-label {
+    grid-column: 1;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 60%, white);
+  }
+
+  .packages-nav__summary-current {
+    grid-column: 1;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A chevron, pointing up while the menu is open. */
+  .packages-nav__summary::after {
+    content: '';
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 0.55em;
+    height: 0.55em;
+    margin: -0.2em 0.2em 0 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    rotate: 45deg;
+    transition: rotate 0.2s ease, margin 0.2s ease;
+  }
+
+  .packages-nav__details[open] > .packages-nav__summary::after {
+    rotate: 225deg;
+    margin-top: 0.3em;
+  }
+
+  .packages-nav__details[open] > .packages-nav__summary {
+    margin-bottom: 0.8em;
+  }
+
+  /* Wide screens: always open, without the summary. In browsers without ::details-content the
+     summary stays, and opens the menu as on small screens. */
+  @media (min-width: 901px) {
+    @supports selector(::details-content) {
+      .packages-nav__summary {
+        display: none;
+      }
+
+      .packages-nav__details::details-content {
+        content-visibility: visible;
+      }
     }
   }
 
@@ -131,12 +330,17 @@ const docs = pkg ? await getDocs(pkg) : []
     font-weight: 500;
   }
 
+  /* The chevron of a package as high as the row of its link. */
+  .packages-nav__package {
+    --nav-row-padding: 0.35em;
+  }
+
   /* The package of the page, while one of its doc pages is shown. */
   .packages-nav__package > a[aria-current='true'] {
     color: var(--blue-light);
   }
 
-  /* The ontology is no package: it comes after them, apart. */
+  /* The ontology and the glossary are no packages: they come after them, apart. */
   .packages-nav__reference {
     margin-top: 0.8em;
     padding-top: 0.8em;

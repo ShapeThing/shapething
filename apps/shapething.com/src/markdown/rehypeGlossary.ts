@@ -1,4 +1,4 @@
-// A link to the glossary in Markdown, [resource](https://shapething.com/glossary#resource), becomes
+// A link to the glossary in Markdown, [resource](https://shapething.com/documentation/glossary#resource), becomes
 // a term like <Term id="resource">: hovering or focusing shows its description, clicking goes to
 // the glossary. The full URL keeps the link working where the Markdown is read elsewhere, such as
 // on GitHub and npm.
@@ -18,7 +18,7 @@ type Node = {
   value?: string;
 };
 
-const glossaryLink = /^(?:https:\/\/shapething\.com)?\/glossary#(.+)$/;
+const glossaryLink = /^(?:https:\/\/shapething\.com)?\/documentation\/glossary#(.+)$/;
 
 const element = (tagName: string, properties: Record<string, unknown>, children: Node[]): Node => ({
   type: "element",
@@ -41,13 +41,24 @@ export default function rehypeGlossary() {
       return element("span", { className: ["term"] }, [
         element(
           "a",
-          { className: ["term__link"], href: `/glossary#${id}`, ariaDescribedBy: tooltipId },
+          {
+            className: ["term__link"],
+            href: `/documentation/glossary#${id}`,
+            ariaDescribedBy: tooltipId,
+            interestfor: tooltipId,
+          },
           children,
         ),
         // The tooltip is left out of the search index, the term itself is in it.
         element(
           "span",
-          { className: ["term__tooltip"], role: "tooltip", id: tooltipId, dataPagefindIgnore: "" },
+          {
+            className: ["term__tooltip"],
+            role: "tooltip",
+            popover: "hint",
+            id: tooltipId,
+            dataPagefindIgnore: "",
+          },
           tooltip,
         ),
       ]);

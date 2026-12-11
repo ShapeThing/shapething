@@ -1,9 +1,5 @@
 /* A glossary term with its tooltip: from <Term>, and from glossary links in the package docs
    (src/markdown/rehypeGlossary.ts). */
-.term {
-  position: relative;
-}
-
 .term__link {
   color: inherit;
   text-decoration: underline dotted;
@@ -17,14 +13,15 @@
   text-decoration-color: var(--purple);
 }
 
+/* The tooltip is a hint popover the term's link opens on hover or focus (interestfor), so it is
+   in the top layer: above the sticky header and everything else, and not clipped by a scrolling
+   parent such as the carousel. It sits under the term, or above it near the bottom of the window. */
 .term__tooltip {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 0.4em);
-  left: 0;
   width: max-content;
   max-width: min(22rem, 80vw);
+  margin: 0;
   padding: 0.6em 0.8em;
+  border: 0;
   border-radius: 6px;
   background: var(--blue-dark);
   color: white;
@@ -36,15 +33,53 @@
   line-height: 1.4;
   text-align: left;
   pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s;
 }
 
-.term:hover .term__tooltip,
-.term__link:focus-visible + .term__tooltip {
-  opacity: 1;
-  visibility: visible;
+.term__tooltip:popover-open {
+  position: fixed;
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  margin-block: 0.4em;
+  box-shadow: 0 8px 24px rgb(11 61 140 / 25%);
+}
+
+/* Browsers without interestfor show the tooltip with CSS instead, in the page: it can end up under
+   other things there. */
+@supports not selector(:interest-source) {
+  .term {
+    position: relative;
+  }
+
+  /* Hidden with display: a hidden tooltip near the right edge would otherwise still make the page
+     wider, and a phone zooms out to show all of it. */
+  /* inset and overflow: the browser's own style of a popover sets them, for one in the top layer. */
+  .term__tooltip {
+    position: absolute;
+    z-index: 20;
+    inset: calc(100% + 0.4em) auto auto 0;
+    overflow: visible;
+    display: none;
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      display 0.15s allow-discrete;
+  }
+
+  @media not (hover: none) {
+    .term:hover .term__tooltip,
+    .term__link:focus-visible + .term__tooltip {
+      display: block;
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
 }
 
 @media (hover: none) {

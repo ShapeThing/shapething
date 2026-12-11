@@ -18,7 +18,8 @@ const tooltipId = `term-${name.replace(':', '-')}-${Math.random().toString(36).s
 // The markup comes last: whitespace after it would end up as a space in the text around the name.
 ---
 
-{expanded ? <span class="term"><a class="term__link" href={`/glossary#${namespaceId(expanded.namespace.prefix)}`} aria-describedby={tooltipId}><code>{name}</code></a><span
+{expanded ? <span class="term"><a class="term__link" href={`/documentation/glossary#${namespaceId(expanded.namespace.prefix)}`} aria-describedby={tooltipId} interestfor={tooltipId}><code>{name}</code></a><span
     class="term__tooltip"
+    popover="hint"
     role="tooltip"
     id={tooltipId}><strong class="term__iri">{expanded.iri}</strong><br />{expanded.namespace.name}: {expanded.namespace.description}</span></span> : <code>{name}</code>}

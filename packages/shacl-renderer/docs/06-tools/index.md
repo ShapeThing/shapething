@@ -3,7 +3,7 @@ title: Tools
 ---
 
 The `./tools` entry point holds code generation and conversion tools that are guided by your
-[shapes](https://shapething.com/glossary#shape). They live in a separate entry so the renderer
+[shapes](https://shapething.com/documentation/glossary#shape). They live in a separate entry so the renderer
 bundle doesn't pull in their dependencies:
 
 ```ts

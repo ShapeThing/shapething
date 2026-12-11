@@ -1,0 +1,5 @@
+/* A table wider than the page scrolls on its own, the page itself doesn't (as in table mode). */
+.st-value-table-viewer__scroller {
+  max-width: 100%;
+  overflow-x: auto;
+}

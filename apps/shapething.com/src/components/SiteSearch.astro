@@ -432,4 +432,31 @@
       display: none;
     }
   }
+
+  /* In the header of smaller screens: as tall as the menu button beside it. */
+  @media (max-width: 1199.98px) {
+    .site-search__open {
+      height: 44px;
+      padding-inline: 0.8em;
+      border-radius: 10px;
+    }
+  }
+
+  /* On the narrowest phones only the icon, named for screen readers. */
+  @media (max-width: 400px) {
+    .site-search__open {
+      width: 44px;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .site-search__open > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 </style>

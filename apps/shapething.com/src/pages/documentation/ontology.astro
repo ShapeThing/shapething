@@ -26,7 +26,7 @@ const details = (term: Term) =>
   ].filter(({ values }) => values?.length)
 ---
 
-<PackagesLayout class="ontology" title="Ontology" search="Ontology" ontologySections={grouped}>
+<PackagesLayout class="ontology" title="Ontology" search="Ontology" reference="ontology" ontologySections={grouped}>
   <h1>Ontology</h1>
   <p class="ontology__intro">
     The terms of ShapeThing, in the namespace <code>http://shapething.com/</code> (prefix <code>st</code>). They are
@@ -127,7 +127,8 @@ const details = (term: Term) =>
 
   .ontology__terms {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(22em, 1fr));
+    /* Never wider than the column: one card a row on phones. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr));
     gap: 0.8em;
     margin: 0;
     padding: 0;

@@ -17,8 +17,9 @@ const tooltipId = `term-${id}-${Math.random().toString(36).slice(2, 8)}`
 // The markup comes last: whitespace after it would end up as a space in the text around the term.
 ---
 
-<span class="term"><a class="term__link" href={`/glossary#${id}`} aria-describedby={tooltipId}><slot /></a><span
+<span class="term"><a class="term__link" href={`/documentation/glossary#${id}`} aria-describedby={tooltipId} interestfor={tooltipId}><slot /></a><span
     class="term__tooltip"
     role="tooltip"
+    popover="hint"
     data-pagefind-ignore
     id={tooltipId}><strong>{entry.term}</strong> {entry.description}</span></span>

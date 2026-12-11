@@ -5,7 +5,7 @@ title: RDF to JavaScript
 import Example from "@website/components/Example.astro";
 import { ToolOutput } from "@website/components/ToolOutput.tsx";
 
-Reads one [resource](https://shapething.com/glossary#resource) from a data graph into a plain
+Reads one [resource](https://shapething.com/documentation/glossary#resource) from a data graph into a plain
 JavaScript object, guided by its shape. The object fits the type
 [SHACL to TypeScript](/documentation/shacl-renderer/tools/shacl-to-type) generates for that shape.
 
@@ -25,8 +25,8 @@ JavaScript object, guided by its shape. The object fits the type
 ## Values
 
 - Literals become a `string`, `number`, `boolean` or `Date`, by their datatype.
-- A link to another resource becomes a `string` with its [IRI](https://shapething.com/glossary#iri).
+- A link to another resource becomes a `string` with its [IRI](https://shapething.com/documentation/glossary#iri).
   It is never followed, so two resources that link to each other can't loop.
-- A [blank node](https://shapething.com/glossary#blank-node) becomes a nested object, read with
+- A [blank node](https://shapething.com/documentation/glossary#blank-node) becomes a nested object, read with
   the shape of its `sh:node`.
 - A property without values is left out of the object.
