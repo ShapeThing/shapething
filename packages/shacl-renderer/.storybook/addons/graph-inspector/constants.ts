@@ -27,6 +27,7 @@ export type GraphInspectorPayload = {
   storyId: string;
   shapesGraph?: GraphText;
   dataGraph?: GraphText;
+  dataEndpoint?: GraphText;
   // Whether a materialized shapes graph is available on request (see
   // GraphInspectorMaterializedPayload) - false if preprocessing failed, in which case the panel
   // falls back to source-only display.

@@ -1,23 +1,26 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import ShaclRenderer, { type ShaclRendererProps } from "@/outputs/render/render.tsx";
-import { parseRdf } from "@/helpers/rdf.ts";
-import { sparqlEndpointFetch } from "@/facets/testing/sparqlEndpointShim.ts";
 import { factory } from "@/helpers/factory.ts";
+import { fixtureUrl } from "@/helpers/argsByTestFile.ts";
 
 type Story = StoryObj<ShaclRendererProps>;
 
 // Environment.dataEndpoint: queried instead of the local dataGraph by facet mode (every value,
-// count and bound), by table mode (rows, order and cells) and for sh:values node expressions - here
-// the local dataGraph is deliberately empty, so everything shown must have come from the endpoint.
-// The "endpoint" is window.fetch patched to answer SPARQL protocol requests for ENDPOINT from
-// `data` below (facets/testing/sparqlEndpointShim.ts) - the same HTTP round trip a real one gets.
+// count and bound), by table mode (rows, order and cells) and for sh:values node expressions that
+// read beyond the loaded resource - here the local dataGraph is (nearly) empty, so everything
+// shown came through dataEndpoint. A node expression that reads only the loaded resource's own
+// data is evaluated locally first (nodeExpressionsFallBackToTheDataEndpoint).
+// dataEndpoint is an RdfSource: here a Turtle file, loaded once and queried locally. A URL ending
+// in /sparql is queried as a SPARQL endpoint instead, each query sent whole - see the
+// "RdfSource: SPARQL endpoints" stories, and the unit tests that check what an endpoint receives
+// (facets/facetQueries.test.ts, nodeExpressions/nodeExpressions.test.ts).
 export default {
   title: "Environment/dataEndpoint",
   component: ShaclRenderer,
 };
 
-const ENDPOINT = "https://data-endpoint.test/sparql";
+const DATA = fixtureUrl("data-endpoint.ttl", import.meta.url);
 
 const shapesGraph = `
   @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -31,40 +34,15 @@ const shapesGraph = `
       [ sh:name "Price"@en ; sh:path schema:price ; sh:datatype xsd:decimal ] .
 `;
 
-const data = `
-  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-  @prefix schema: <http://schema.org/> .
-  @prefix ex: <http://example.org/> .
-  ex:Electronics a ex:Category ; rdfs:label "Electronics"@en .
-  ex:Books a ex:Category ; rdfs:label "Books"@en .
-  ex:widget a schema:Product ; schema:category ex:Electronics ; schema:price 19.99 .
-  ex:gadget a schema:Product ; schema:category ex:Electronics ; schema:price 42.50 .
-  ex:novel a schema:Product ; schema:category ex:Books ; schema:price 12.00 .
-`;
-
-let endpointFetch: ReturnType<typeof sparqlEndpointFetch> | undefined;
-
-export const facetsFromAnEndpoint: Story = {
-  name: "Options, counts and bounds all come from the SPARQL endpoint",
+export const facetsFromDataEndpoint: Story = {
+  name: "Options, counts and bounds all come from dataEndpoint",
   args: {
     shapesGraph,
-    // Empty on purpose - everything the facets show comes from ENDPOINT.
+    // Empty on purpose - everything the facets show comes from DATA.
     dataGraph: "@prefix ex: <http://example.org/> .",
     mode: "facet",
-    dataEndpoint: ENDPOINT,
+    dataEndpoint: DATA,
     enableFacetOptionCounts: true,
-  },
-  beforeEach: async () => {
-    endpointFetch = sparqlEndpointFetch(await parseRdf(data, "text/turtle"));
-    const shim = endpointFetch;
-    const originalFetch = window.fetch;
-    window.fetch = (input, init) => {
-      const url = input instanceof Request ? input.url : input.toString();
-      return url.startsWith(ENDPOINT) ? shim(input, init) : originalFetch(input, init);
-    };
-    return () => {
-      window.fetch = originalFetch;
-    };
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -80,30 +58,23 @@ export const facetsFromAnEndpoint: Story = {
     const [minPrice] = within(priceContainer).getAllByRole("spinbutton") as HTMLInputElement[];
     await waitFor(() => expect(minPrice).toHaveAttribute("placeholder", "12"));
 
-    // Picking a category narrows the price facet's own match count - computed by the endpoint.
+    // Picking a category narrows the price facet's own match count - computed on dataEndpoint.
     await userEvent.click(canvas.getByLabelText("Electronics 2"));
     await userEvent.type(minPrice, "15");
     await within(priceContainer).findByText("2");
-
-    // Every facet query went out as one aggregate query, not triple-pattern fragments.
-    expect(endpointFetch!.requests.some((query) => /COUNT\(DISTINCT \?this\)/.test(query))).toBe(
-      true,
-    );
-    expect(endpointFetch!.requests.some((query) => /MIN\(\?value\)/.test(query))).toBe(true);
   },
 };
 
-export const tableFromAnEndpoint: Story = {
-  name: "Table mode: the rows, their order and their cells all come from the SPARQL endpoint",
+export const tableFromDataEndpoint: Story = {
+  name: "Table mode: the rows, their order and their cells all come from dataEndpoint",
   args: {
     shapesGraph,
-    // Empty on purpose - every row and cell comes from ENDPOINT.
+    // Empty on purpose - every row and cell comes from DATA.
     dataGraph: "@prefix ex: <http://example.org/> .",
     nodeShapes: [factory.namedNode("http://example.org/shape")],
     mode: "table",
-    dataEndpoint: ENDPOINT,
+    dataEndpoint: DATA,
   },
-  beforeEach: facetsFromAnEndpoint.beforeEach,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const table = await canvas.findByRole("table", {}, { timeout: 5000 });
@@ -121,8 +92,6 @@ export const tableFromAnEndpoint: Story = {
           .map((row) => within(row).getAllByRole("cell")[0].textContent),
       ).toEqual(["Books", "Electronics", "Electronics"]),
     );
-    expect(endpointFetch!.requests.some((query) => /ORDER BY/.test(query))).toBe(true);
-    expect(endpointFetch!.requests.some((query) => /CONSTRUCT/.test(query))).toBe(true);
   },
 };
 
@@ -144,25 +113,21 @@ const categoryShapesGraph = `
     ] .
 `;
 
-export const nodeExpressionsFromAnEndpoint: Story = {
-  name: "View mode: sh:values node expressions are evaluated on the SPARQL endpoint",
+export const nodeExpressionsOnDataEndpoint: Story = {
+  name: "View mode: sh:values node expressions are evaluated on dataEndpoint",
   args: {
     shapesGraph: categoryShapesGraph,
-    // Empty on purpose - the derived values can only come from ENDPOINT.
+    // Empty on purpose - the derived values can only come from DATA.
     dataGraph: "@prefix ex: <http://example.org/> .",
     nodeShapes: [factory.namedNode("http://example.org/categoryShape")],
     focusNode: factory.namedNode("http://example.org/Electronics"),
     mode: "view",
-    dataEndpoint: ENDPOINT,
+    dataEndpoint: DATA,
   },
-  beforeEach: facetsFromAnEndpoint.beforeEach,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.findByText("2", undefined, { timeout: 5000 })).resolves.toBeVisible();
     await expect(canvas.findByText("19.99")).resolves.toBeVisible();
-    // Each expression went out as one query, its aggregate included.
-    expect(endpointFetch!.requests.some((query) => /COUNT\(/.test(query))).toBe(true);
-    expect(endpointFetch!.requests.some((query) => /MIN\(/.test(query))).toBe(true);
   },
 };
 
@@ -183,17 +148,16 @@ const productTableShapesGraph = `
       ] .
 `;
 
-export const derivedTableColumnFromAnEndpoint: Story = {
+export const derivedTableColumnFromDataEndpoint: Story = {
   name: "Table mode: a sh:values column is one query for the whole page",
   args: {
     shapesGraph: productTableShapesGraph,
-    // Empty on purpose - every row and cell comes from ENDPOINT.
+    // Empty on purpose - every row and cell comes from DATA.
     dataGraph: "@prefix ex: <http://example.org/> .",
     nodeShapes: [factory.namedNode("http://example.org/productTableShape")],
     mode: "table",
-    dataEndpoint: ENDPOINT,
+    dataEndpoint: DATA,
   },
-  beforeEach: facetsFromAnEndpoint.beforeEach,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const table = await canvas.findByRole("table", {}, { timeout: 5000 });
@@ -207,9 +171,48 @@ export const derivedTableColumnFromAnEndpoint: Story = {
           .sort(),
       ).toEqual(["1", "2", "2"]),
     );
-    // Every row's value came from one query, its focus nodes in one VALUES block.
-    expect(
-      endpointFetch!.requests.filter((query) => /VALUES \?focusNode/.test(query)),
-    ).toHaveLength(1);
+  },
+};
+
+const categoryWithAliasesShapesGraph = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+  @prefix schema: <http://schema.org/> .
+  @prefix ex: <http://example.org/> .
+  ex:categoryShape a sh:NodeShape ;
+    sh:targetClass ex:Category ;
+    sh:property [
+      sh:name "Aliases"@en ;
+      sh:path ex:aliasCount ;
+      sh:values [ shnex:count [ shnex:pathValues ex:alias ] ] ;
+    ] , [
+      sh:name "Products"@en ;
+      sh:path ex:productCount ;
+      sh:values [ shnex:count [ shnex:pathValues [ sh:inversePath schema:category ] ] ] ;
+    ] .
+`;
+
+export const nodeExpressionsFallBackToTheDataEndpoint: Story = {
+  name: "View mode: sh:values reads the loaded resource first, dataEndpoint only for the rest",
+  args: {
+    shapesGraph: categoryWithAliasesShapesGraph,
+    // The loaded resource, with aliases DATA doesn't have (yet): counting them needs only
+    // the resource's own triples, so they are counted here. Counting its products needs triples of
+    // other resources, so that falls back to DATA.
+    dataGraph: `
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      @prefix ex: <http://example.org/> .
+      ex:Electronics a ex:Category ; rdfs:label "Electronics"@en ;
+        ex:alias "Gadgets"@en, "Devices"@en, "Tech"@en .
+    `,
+    nodeShapes: [factory.namedNode("http://example.org/categoryShape")],
+    focusNode: factory.namedNode("http://example.org/Electronics"),
+    mode: "view",
+    dataEndpoint: DATA,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.findByText("3", undefined, { timeout: 5000 })).resolves.toBeVisible();
+    await expect(canvas.findByText("2", undefined, { timeout: 5000 })).resolves.toBeVisible();
   },
 };

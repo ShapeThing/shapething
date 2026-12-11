@@ -1,3 +1,4 @@
+import { dataEndpointKey } from "@/helpers/queryEngine.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Term } from "@rdfjs/types";
 import { useQuery } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ export default function TextSearchFacet({ shape, setConstraint, labelledBy }: Fa
       searchQuery,
       debounced,
       activeInterfaceLanguage,
-      dataEndpoint,
+      dataEndpoint && dataEndpointKey(dataEndpoint),
     ],
     queryFn: async ({ signal }): Promise<Term[]> =>
       dedupeTerms(

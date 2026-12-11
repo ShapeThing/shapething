@@ -4,6 +4,7 @@ import { RdfStore } from "rdf-stores";
 import { ex, queryPrefixes, rdf, rdfs, sh } from "@/helpers/namespaces.ts";
 import { constructStore } from "@/helpers/queryEngine.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
+import { factory } from "@/helpers/factory.ts";
 import type { QuerySource } from "@/helpers/queryEngine.ts";
 import {
   facetQueryRunner,
@@ -164,10 +165,32 @@ describe.each(sources)("collection queries (%s)", (kind, makeSource) => {
   });
 });
 
-test("filterShapeFromStore finds the root, not a nested node shape", () => {
+test("filterShapeFromStore finds the one top-level shape, not a nested node shape", () => {
   const filterShape = createFilterShape();
   expect(filterShapeFromStore(filterShape.store)?.rootNode.equals(filterShape.rootNode)).toBe(true);
   expect(filterShapeFromStore(RdfStore.createDefault())).toBeUndefined();
+});
+
+test("filterShapeFromStore needs filterShape when the store holds more than one top-level shape", async () => {
+  const store = await parseRdf(
+    `${queryPrefixes}
+    <urn:a> a sh:NodeShape ; sh:in ( ex:desk ) .
+    <urn:b> a sh:NodeShape ; sh:in ( ex:novel ) .`,
+    "text/turtle",
+  );
+  expect(() => filterShapeFromStore(store)).toThrow(/set filterShape/);
+  const named = factory.namedNode("urn:b");
+  expect(filterShapeFromStore(store, named)?.rootNode).toBe(named);
+});
+
+test("filterShapeFromStore refuses a graph without a named top-level shape", async () => {
+  const blank = await parseRdf(
+    `${queryPrefixes} [] a sh:NodeShape ; sh:in ( ex:desk ) .`,
+    "text/turtle",
+  );
+  expect(() => filterShapeFromStore(blank)).toThrow(/blank node/);
+  const none = await parseRdf(`${queryPrefixes} ex:desk a ex:Thing .`, "text/turtle");
+  expect(() => filterShapeFromStore(none)).toThrow(/no top-level/);
 });
 
 test("pageDescriptionQuery fetches a page's triples and the labels one hop further", async () => {

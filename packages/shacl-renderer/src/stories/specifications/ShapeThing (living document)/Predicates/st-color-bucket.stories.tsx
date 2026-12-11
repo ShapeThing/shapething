@@ -34,7 +34,7 @@ export const stColorBucket: Story = {
     },
   ],
   render: (args, { loaded }) => (
-    <ShaclRenderer {...args} filterShape={loaded.filterShape as RdfStore} />
+    <ShaclRenderer {...args} filterGraph={loaded.filterShape as RdfStore} />
   ),
   play: async ({ canvasElement }) => {
     const table = await within(canvasElement).findByRole("table", {}, { timeout: 5000 });

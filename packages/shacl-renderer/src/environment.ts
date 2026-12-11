@@ -4,6 +4,7 @@ import type { CalendarOptions } from "@fullcalendar/react";
 import { ex } from "@/helpers/namespaces.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import type { RdfSource } from "@/types/RdfSource.ts";
+import type { DataEndpoint } from "@/helpers/queryEngine.ts";
 import type { LocaleLoaderOverrides } from "@/l10n/locales.ts";
 import type { Widgets } from "@/widgets/types.ts";
 import type { ResolvedReport } from "@/validation/report.ts";
@@ -335,19 +336,26 @@ export type Environment = {
   // same within one embedder. Defaults to a public OpenFreeMap style; override to point at a
   // self-hosted or branded style instead.
   mapStyleUrl?: string;
-  // A SPARQL endpoint URL queried instead of the local dataGraph, so the renderer works over a
-  // dataset far too large to load into the browser. Used by facet mode (option values, counts,
-  // range bounds and the matching instances, see facets/facetQueries.ts), by the collection outputs
-  // (table, calendar and list: which resources, sorted and paged, and the page's own triples, see
-  // useCollection.tsx) and for the values of sh:values node expressions (see useDerivedValues.ts).
-  // Each query is shipped whole, in one request, so the endpoint does the aggregation. Unset (the
-  // default) runs the exact same queries against the local dataGraph via Comunica. The shapes graph
-  // (targets, widgets, class taxonomies) is still read locally.
-  dataEndpoint?: string;
+  // The data queried instead of the local dataGraph, so the renderer works over a dataset far too
+  // large to load into the browser. Used by facet mode (option values, counts, range bounds and
+  // the matching instances, see facets/facetQueries.ts), by the collection outputs (table,
+  // calendar and list: which resources, sorted and paged, and the page's own triples, see
+  // useCollection.tsx) and for the values of sh:values node expressions that read beyond the
+  // loaded resource (see useDerivedValues.ts). Given as an RdfSource: a SPARQL endpoint (a URL
+  // whose path ends in /sparql), whose queries are each shipped whole, in one request, so the
+  // endpoint does the aggregation - or any other RdfSource (RDF text, a URL to a file, a store),
+  // loaded once and queried locally through Comunica. Unset (the default) runs the exact same
+  // queries against the local dataGraph. The shapes graph (targets, widgets, class taxonomies) is
+  // still read locally. Resolved by preprocessing to the endpoint's URL or the loaded store.
+  dataEndpoint?: DataEndpoint;
   // Collection outputs (table, calendar and list) only. Narrows the collection - the targets of
   // nodeShapes - to the resources a facet filter shape matches: what facet mode hands to onSubmit
-  // as its SubmitResult.dataGraph, passed on as is. See collection/collectionQuery.ts.
-  filterShape?: RdfStore;
+  // as its SubmitResult.dataGraph, or any RdfSource holding a filter shape. Resolved by
+  // EnvironmentContextProvider (it is a live prop). See collection/collectionQuery.ts.
+  filterGraph?: RdfStore;
+  // The filter shape in filterGraph to narrow by. Unset: its one sh:NodeShape that no other node
+  // refers to, as facet mode writes it.
+  filterShape?: NamedNode;
   // Table mode only. How many resources one page shows; list mode shows every one.
   pageSize?: number;
   // Calendar mode and st:CalendarViewer: the view the calendar opens in - a month grid (the
@@ -380,6 +388,8 @@ export type RawEnvironment = Omit<
   | "additionsGraph"
   | "deletionsGraph"
   | "validationReport"
+  | "dataEndpoint"
+  | "filterGraph"
 > & {
   shapesGraph: RdfSource;
   // Any other source (a store too) is copied: the caller never sees the renderer's edits, and new
@@ -394,6 +404,10 @@ export type RawEnvironment = Omit<
   additionsGraph?: RdfSource;
   deletionsGraph?: RdfSource;
   validationReport?: RdfSource;
+  dataEndpoint?: RdfSource;
+  // A store is used as is, by identity, so a facet form's live filter narrows at once. Any other
+  // source is loaded first, the previous filter staying in place meanwhile.
+  filterGraph?: RdfSource;
 };
 
 export const defaultEnvironment: Environment = {

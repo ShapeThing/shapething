@@ -1,3 +1,4 @@
+import { RdfStore } from "rdf-stores";
 import type { Bindings, Literal, NamedNode, Term } from "@rdfjs/types";
 import { queryPrefixes, rdfs, sh } from "@/helpers/namespaces.ts";
 import { factory } from "@/helpers/factory.ts";
@@ -5,10 +6,13 @@ import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import { descriptionText } from "@/helpers/descriptionText.ts";
 import { escapeSparqlLiteral } from "@/helpers/sparqlLiteral.ts";
 import {
+  comunicaContext,
+  dataEndpointKey,
   fetchWithCorsProxyFallback,
   fetchWithSignal,
   getGeosparqlExtensionFunctions,
   getQueryEngine,
+  type QueryEndpoint,
 } from "@/helpers/queryEngine.ts";
 import {
   classificationRolePropertyPaths,
@@ -324,14 +328,14 @@ function withIconFallback(result: ResolvedTerm, propertyShape: PropertyUIElement
 }
 
 // `endpoint`, when given (facet mode's Environment.dataEndpoint), runs the query against that
-// SPARQL endpoint instead of the local dataGraph - e.g. a TextSearchFacet's shui:searchQuery body,
+// SPARQL endpoint (or that store) instead of the local dataGraph - e.g. a TextSearchFacet's shui:searchQuery body,
 // which searches the same data the facets themselves are querying. Without one, a query that is
 // just a single SERVICE block runs against that SERVICE's endpoint directly (see unwrapSoleService).
 export async function runQuery(
   rawQuery: string,
   propertyShape: PropertyUIElement,
   corsProxyUrl?: string,
-  explicitEndpoint?: string,
+  explicitEndpoint?: QueryEndpoint,
   // From react-query's queryFn context: aborts once the query is superseded or unmounted.
   signal?: AbortSignal,
 ): Promise<ResolvedTerm[]> {
@@ -341,13 +345,14 @@ export async function runQuery(
   const endpoint = explicitEndpoint ?? unwrapped?.endpoint;
   const engine = await getQueryEngine();
   const result = await engine.query(query, {
-    sources: endpoint ? [{ type: "sparql", value: endpoint }] : [propertyShape.dataGraph],
+    ...comunicaContext(endpoint ?? propertyShape.dataGraph, queryFetch(corsProxyUrl, signal).fetch),
     // Always registered for the local dataGraph, not just for a query that's known to use one - a
     // shape-authored sh:select/shui:searchQuery body is arbitrary text this module never inspects
     // up front, so there's no cheaper way to know a geof: function is needed before the engine
     // itself hits it. An endpoint evaluates geof: itself.
-    ...(endpoint ? {} : { extensionFunctions: await getGeosparqlExtensionFunctions() }),
-    ...queryFetch(corsProxyUrl, signal),
+    ...(endpoint && !(endpoint instanceof RdfStore)
+      ? {}
+      : { extensionFunctions: await getGeosparqlExtensionFunctions() }),
   } as never);
   if (result.resultType !== "bindings") return [];
 
@@ -516,7 +521,7 @@ function buildRoleLookupQuery(
   `;
 }
 
-type RoleLookupOptions = { uiLanguage?: string; endpoint?: string; corsProxyUrl?: string };
+type RoleLookupOptions = { uiLanguage?: string; endpoint?: QueryEndpoint; corsProxyUrl?: string };
 
 // A value's LabelRole path(s), falling back to plain rdfs:label (or a configured
 // shui:labelPreference) when its node shape has no explicit shui:LabelRole annotation - mirrors
@@ -637,7 +642,7 @@ function roleLookupBatchKey(paths: RolePaths, options: RoleLookupOptions): strin
     paths.iconPaths,
     paths.descriptionPaths,
     options.uiLanguage,
-    options.endpoint,
+    options.endpoint && dataEndpointKey(options.endpoint),
     options.corsProxyUrl,
   ]);
 }

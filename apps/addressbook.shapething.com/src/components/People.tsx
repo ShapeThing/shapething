@@ -161,7 +161,7 @@ export function People({
           // Every person a row, as the teaser shape shows them.
           nodeShapes={shapes.teaserShapes}
           dataGraph={everyone!.dataGraph}
-          filterShape={filterShape}
+          filterGraph={filterShape}
           enableLogicalBranchSwitching={false}
           enableWidgetSwitching={false}
           enableInterfaceLanguageSwitcher={false}

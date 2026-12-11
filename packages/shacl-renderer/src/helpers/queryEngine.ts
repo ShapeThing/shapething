@@ -68,6 +68,67 @@ export function fetchWithSignal(fetchFn: typeof fetch, signal: AbortSignal): typ
 
 export type QuerySource = { kind: "local"; store: RdfStore } | { kind: "endpoint"; url: string };
 
+/**
+ * Environment.dataEndpoint once resolved: a SPARQL endpoint (types/RdfSource.ts's
+ * SparqlEndpointUrl), or any other RdfSource loaded into a store of its own (see
+ * preprocess/resolveRdfSources.ts). Both are RdfSources again, so a re-preprocess keeps them.
+ */
+export type DataEndpoint = URL | RdfStore;
+
+/** Where a query goes: a DataEndpoint, or a SPARQL endpoint's URL as a string (a SERVICE one). */
+export type QueryEndpoint = DataEndpoint | string;
+
+export function dataEndpointSource(dataEndpoint: DataEndpoint): QuerySource {
+  return dataEndpoint instanceof URL
+    ? { kind: "endpoint", url: dataEndpoint.href }
+    : { kind: "local", store: dataEndpoint };
+}
+
+/**
+ * Comunica's `sources` and `fetch` for querying `endpoint`: an explicit `sparql` source for a URL,
+ * else the store itself. Comunica's SPARQL client appends "?query=..." to the endpoint URL as it
+ * is, which breaks one that already has a query string (default-graph-uri, an API key): it is
+ * given the bare URL instead, and every request to it gets the URL's own parameters back.
+ */
+export function comunicaContext(endpoint: QueryEndpoint, fetchFn?: typeof fetch) {
+  const withFetch = (sources: unknown[], fetchOverride?: typeof fetch) => ({
+    sources,
+    ...(fetchOverride ? { fetch: fetchOverride } : {}),
+  });
+  if (endpoint instanceof RdfStore) return withFetch([endpoint], fetchFn);
+  const url = new URL(endpoint);
+  if (!url.search) return withFetch([{ type: "sparql", value: url.href }], fetchFn);
+
+  const base = `${url.origin}${url.pathname}`;
+  const inner = fetchFn ?? ((input, init) => fetch(input, init));
+  return withFetch([{ type: "sparql", value: base }], (input, init) => {
+    const request = new URL(input instanceof Request ? input.url : input.toString());
+    if (`${request.origin}${request.pathname}` === base) {
+      for (const [name, value] of url.searchParams) {
+        if (!request.searchParams.has(name)) request.searchParams.append(name, value);
+      }
+    }
+    return inner(input instanceof Request ? new Request(request, input) : request, init);
+  });
+}
+
+// A store has no value-based identity to put in a query cache key: each gets a number of its own.
+const storeKeys = new WeakMap<RdfStore, string>();
+let nextStoreKey = 0;
+
+/** Identifies a DataEndpoint (or a QuerySource) in query cache keys; undefined is the dataGraph. */
+export function dataEndpointKey(endpoint: QueryEndpoint | QuerySource | undefined): string {
+  if (endpoint === undefined) return "local";
+  if (typeof endpoint === "string") return endpoint;
+  if (endpoint instanceof URL) return endpoint.href;
+  if ("kind" in endpoint) {
+    return endpoint.kind === "endpoint" ? endpoint.url : dataEndpointKey(endpoint.store);
+  }
+  let key = storeKeys.get(endpoint);
+  if (!key) storeKeys.set(endpoint, (key = `store:${nextStoreKey++}`));
+  return key;
+}
+
 export type QueryOptions = {
   corsProxyUrl?: string;
   // Test/embedding hook: replaces the global fetch for every HTTP request Comunica makes.
@@ -94,11 +155,10 @@ export async function selectBindings(
     options.fetch ??
     (options.corsProxyUrl ? fetchWithCorsProxyFallback(options.corsProxyUrl) : undefined);
   const stream = await engine.queryBindings(query, {
-    sources: [source.kind === "local" ? source.store : { type: "sparql", value: source.url }],
+    ...comunicaContext(source.kind === "local" ? source.store : source.url, fetchOverride),
     ...(source.kind === "local"
       ? { extensionFunctions: await getGeosparqlExtensionFunctions() }
       : {}),
-    ...(fetchOverride ? { fetch: fetchOverride } : {}),
   } as never);
   return stream.toArray();
 }
@@ -114,8 +174,7 @@ export async function constructStore(
     options.fetch ??
     (options.corsProxyUrl ? fetchWithCorsProxyFallback(options.corsProxyUrl) : undefined);
   const stream = await engine.queryQuads(query, {
-    sources: [source.kind === "local" ? source.store : { type: "sparql", value: source.url }],
-    ...(fetchOverride ? { fetch: fetchOverride } : {}),
+    ...comunicaContext(source.kind === "local" ? source.store : source.url, fetchOverride),
   } as never);
   const store = RdfStore.createDefault();
   for (const quad of await stream.toArray()) store.addQuad(quad);

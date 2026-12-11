@@ -63,7 +63,8 @@ export {
   minimalEnvironment,
 } from "@/environment.ts";
 export { type Preprocessor, defaultPreprocessors } from "@/preprocess/index.ts";
-export type { RdfSource } from "@/types/RdfSource.ts";
+export type { RdfSource, SparqlEndpointUrl } from "@/types/RdfSource.ts";
+export { sparqlEndpoint } from "@/types/RdfSource.ts";
 export type { BCP47, LanguageRange } from "@/types/BCP47.ts";
 export type { Severity } from "@/types/severity.ts";
 export { DEFAULT_LOCALE, type LocaleLoader, type LocaleLoaderOverrides } from "@/l10n/locales.ts";

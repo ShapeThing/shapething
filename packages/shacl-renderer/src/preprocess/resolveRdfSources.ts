@@ -2,9 +2,11 @@ import type { Quad, Quad_Subject } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { parseRdfText as parseText } from "@/helpers/parseRdfText.ts";
 import { KEPT_DATA_GRAPH, markOwned } from "@/preprocess/ownedStores.ts";
+import type { DataEndpoint } from "@/helpers/queryEngine.ts";
 import { defaultEnvironment, type Environment, type RawEnvironment } from "@/environment.ts";
 import { shapesTargetingNode } from "@/resolution/targets.ts";
-import type { RdfSource } from "@/types/RdfSource.ts";
+import { sparqlEndpointUrl, type RdfSource } from "@/types/RdfSource.ts";
+import { fetchResourceDescription, sparqlGraphUrl } from "@/preprocess/sparqlGraphs.ts";
 import { owl, rdf, sh } from "@/helpers/namespaces.ts";
 import { withCorsProxy } from "@/helpers/corsProxy.ts";
 import { isKnownNotFound, rememberNotFound } from "@/helpers/notFoundCache.ts";
@@ -82,8 +84,14 @@ const fetchText = async (url: URL, corsProxyUrl: string | undefined): Promise<Fe
   const proxyOnly = corsProxyUrl !== undefined && isCrossOrigin(url);
   const fetchUrl = proxyOnly ? withCorsProxy(url.href, corsProxyUrl) : url;
 
+  // A SPARQL endpoint answers a CONSTRUCT in whatever format it defaults to, which may be HTML -
+  // asked for RDF instead, Turtle first, so its prefixes are kept (see extractSourcePrefixes).
+  const init: RequestInit | undefined = sparqlEndpointUrl(url)
+    ? { headers: { accept: "text/turtle, application/n-triples;q=0.9, application/rdf+xml;q=0.5" } }
+    : undefined;
+
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(fetchUrl).catch((error: Error) => error);
+    const response = await fetch(fetchUrl, init).catch((error: Error) => error);
     if (response instanceof Response && response.ok) return toFetchedText(response);
 
     if (attempt >= RETRY_DELAYS_MS.length) {
@@ -92,7 +100,7 @@ const fetchText = async (url: URL, corsProxyUrl: string | undefined): Promise<Fe
       // (Already routed through the proxy from the start above when proxyOnly, so there's no
       // separate fallback attempt left to make here.)
       if (corsProxyUrl && !proxyOnly) {
-        const proxied = await fetch(withCorsProxy(url.href, corsProxyUrl)).catch(
+        const proxied = await fetch(withCorsProxy(url.href, corsProxyUrl), init).catch(
           (error: Error) => error,
         );
         if (proxied instanceof Response) {
@@ -430,6 +438,20 @@ export const resolveRdfSource = async (
     return merged;
   }
 
+  // A SPARQL endpoint loads the graph its default-graph-uri names; without one it would be the
+  // whole dataset (a bare endpoint as dataGraph is resolveRdfSources' own case, see
+  // fetchResourceDescription).
+  const endpoint = sparqlEndpointUrl(source);
+  if (endpoint) {
+    const graphUrl = sparqlGraphUrl(endpoint);
+    if (!graphUrl) {
+      throw new Error(
+        `${endpoint} is a SPARQL endpoint without a graph: add ?default-graph-uri=<graph> to load that graph`,
+      );
+    }
+    source = graphUrl;
+  }
+
   const store =
     source instanceof RdfStore
       ? copyStore(source)
@@ -459,6 +481,24 @@ const keptDataGraph = (raw: RawEnvironment): Promise<RdfStore> | undefined => {
   return kept !== undefined && kept === raw.dataGraph ? Promise.resolve(kept) : undefined;
 };
 
+// The endpoint of a dataGraph given as a bare SPARQL endpoint - one without a default-graph-uri,
+// which is loaded whole like any other graph instead.
+const resourceEndpoint = (source: RdfSource): string | undefined => {
+  const endpoint = sparqlEndpointUrl(source);
+  return endpoint && !sparqlGraphUrl(endpoint) ? endpoint : undefined;
+};
+
+// A SPARQL endpoint stays its URL; any other source is loaded into a store, which is only ever
+// read, so a store passed in (a re-preprocess hands back the one resolved before) is used as is.
+const resolveDataEndpoint = async (
+  source: RdfSource | undefined,
+  resolve: (source: RdfSource) => Promise<RdfStore>,
+): Promise<DataEndpoint | undefined> => {
+  if (source === undefined) return undefined;
+  if (source instanceof RdfStore) return source;
+  return sparqlEndpointUrl(source) ? (source as URL) : resolve(source);
+};
+
 export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environment> => {
   const quadCache = new Map<string, Promise<Quad[]>>();
   // Shared by both graphs (rather than one Map each) so a source URL dereferenced once for, say,
@@ -476,25 +516,56 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
     resolveRdfSource(source, quadCache, corsProxyUrl, prefixSink, importedSink, followOwlImports);
   const optional = (source: RdfSource | undefined) =>
     source !== undefined ? resolve(source) : undefined;
+  // A bare SPARQL endpoint as dataGraph: the focus node's description is fetched from it, guided by
+  // the shapes graph - so once that is resolved, below.
+  const kept = keptDataGraph(raw);
+  const dataGraphEndpoint = kept ? undefined : resourceEndpoint(raw.dataGraph);
   const [
     resolvedShapesGraph,
-    dataGraph,
+    resolvedDataGraph,
     scoresGraph,
     readOnlyGraph,
     additionsGraph,
     deletionsGraph,
     validationReport,
+    dataEndpoint,
   ] = await Promise.all([
     resolve(raw.shapesGraph, sourcePrefixes),
     // The live dataGraph of a re-preprocess is taken as it is - see ownedStores.ts's KEPT_DATA_GRAPH.
-    keptDataGraph(raw) ?? resolve(raw.dataGraph, sourcePrefixes, importedDataGraph),
+    kept ??
+      (dataGraphEndpoint ? undefined : resolve(raw.dataGraph, sourcePrefixes, importedDataGraph)),
     resolve(raw.scoresGraph),
     optional(raw.readOnlyGraph),
     optional(raw.additionsGraph),
     optional(raw.deletionsGraph),
     // Its own prefixes count too: a report's sh:resultPath is rendered prefixed.
     raw.validationReport !== undefined ? resolve(raw.validationReport, sourcePrefixes) : undefined,
+    resolveDataEndpoint(raw.dataEndpoint, resolve),
   ]);
+
+  const hasFocusNode =
+    raw.mode !== "facet" && raw.focusNode && !raw.focusNode.equals(defaultEnvironment.focusNode);
+  let dataGraph = resolvedDataGraph;
+  if (dataGraphEndpoint) {
+    const focusNode = raw.focusNode;
+    if (!hasFocusNode || focusNode.termType !== "NamedNode") {
+      throw new Error(
+        `dataGraph ${dataGraphEndpoint} is a SPARQL endpoint: it loads the focus node's description, so it needs a focusNode IRI. To query an endpoint in facet, table, calendar or list mode, use dataEndpoint.`,
+      );
+    }
+    const description = await fetchResourceDescription({
+      endpoint: dataGraphEndpoint,
+      focusNode,
+      shapesGraph: resolvedShapesGraph,
+      nodeShapes: raw.nodeShapes ?? [],
+      targetingShapes: (typesGraph) =>
+        shapesTargetingNode(focusNode, resolvedShapesGraph, typesGraph),
+      corsProxyUrl,
+    });
+    // As any other store: its owl:imports followed, the copy the renderer's own.
+    dataGraph = await resolve(description, sourcePrefixes, importedDataGraph);
+  }
+  if (!dataGraph) throw new Error("dataGraph could not be resolved");
 
   // A report renders fine without shapes (see preprocess/validationReport.ts), so report mode never
   // goes looking for them through the data's own rdf:type/sh:shapesGraph.
@@ -515,8 +586,6 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
   // in the shapes graph is used instead.
   let nodeShapes: Quad_Subject[] = [];
   if (!raw.nodeShapes?.length) {
-    const hasFocusNode =
-      raw.mode !== "facet" && raw.focusNode && !raw.focusNode.equals(defaultEnvironment.focusNode);
     if (hasFocusNode) nodeShapes = shapesTargetingNode(raw.focusNode, shapesGraph, dataGraph);
     if (nodeShapes.length === 0) {
       nodeShapes = shapesGraph
@@ -535,6 +604,9 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
     additionsGraph,
     deletionsGraph,
     validationReport,
+    dataEndpoint,
+    // A live prop: EnvironmentContextProvider resolves it (and replaces this) - see useFilterGraph.
+    filterGraph: raw.filterGraph instanceof RdfStore ? raw.filterGraph : undefined,
     importedDataGraph,
     nodeShapes: raw.nodeShapes?.length ? raw.nodeShapes : nodeShapes,
     // The embedder's own prefixes (such as an app that parsed its sources itself) win over the

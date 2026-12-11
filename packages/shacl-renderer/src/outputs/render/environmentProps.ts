@@ -51,6 +51,7 @@ export const LIVE_PROPS = [
   "enableImageLightbox",
   "enableDefaultValuesInViewMode",
   "mapStyleUrl",
+  "filterGraph",
   "filterShape",
   "pageSize",
   "calendarView",

@@ -7,12 +7,12 @@ import { factory } from "@/helpers/factory.ts";
 
 type Story = StoryObj<ShaclRendererProps>;
 
-// Environment.filterShape: table mode only. Narrows the table to the resources a facet filter
-// shape matches. Facet mode hands that shape to onSubmit (its SubmitResult.dataGraph); passed on
-// as is, a facet renderer and a table renderer make a faceted search with its results - the app
-// itself only moves the shape from one to the other.
+// Environment.filterGraph: table, calendar and list mode. Narrows the collection to the resources
+// a filter shape matches. Facet mode hands its filter shape to onSubmit (its
+// SubmitResult.dataGraph); passed on as is, a facet renderer and a table renderer make a faceted
+// search with its results - the app itself only moves the graph from one to the other.
 export default {
-  title: "Environment/filterShape",
+  title: "Environment/filterGraph",
   component: ShaclRenderer,
 };
 
@@ -44,7 +44,7 @@ const dataGraph = `
 const nodeShapes = [factory.namedNode("http://example.org/shape")];
 
 function FacetsWithTable() {
-  const [filterShape, setFilterShape] = useState<RdfStore>();
+  const [filterGraph, setFilterGraph] = useState<RdfStore>();
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(12rem, 1fr) 3fr", gap: "2rem" }}>
       <ShaclRenderer
@@ -52,14 +52,14 @@ function FacetsWithTable() {
         dataGraph={dataGraph}
         nodeShapes={nodeShapes}
         mode="facet"
-        onSubmit={(result) => setFilterShape(result.dataGraph)}
+        onSubmit={(result) => setFilterGraph(result.dataGraph)}
       />
       <ShaclRenderer
         shapesGraph={shapesGraph}
         dataGraph={dataGraph}
         nodeShapes={nodeShapes}
         mode="table"
-        filterShape={filterShape}
+        filterGraph={filterGraph}
       />
     </div>
   );
@@ -77,5 +77,54 @@ export const facetsNarrowATable: Story = {
     await within(table).findByText("Gadget");
     await waitFor(() => expect(within(table).queryByText("Novel")).toBeNull());
     expect(within(table).getByText("Widget")).toBeVisible();
+  },
+};
+
+// filterGraph is an RdfSource like the graph props. This one is Turtle with two filter shapes, so
+// filterShape says which one to use. Each is written the way facet mode writes one (see
+// facets/filterShape.ts): a value constraint sits in an sh:qualifiedValueShape.
+const filterGraph = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix schema: <http://schema.org/> .
+  @prefix ex: <http://example.org/> .
+  ex:booksOnly a sh:NodeShape ;
+    sh:property [
+      sh:path schema:category ;
+      sh:qualifiedValueShape [ sh:in ( ex:Books ) ] ;
+      sh:qualifiedMinCount 1
+    ] .
+  ex:electronicsOnly a sh:NodeShape ;
+    sh:property [
+      sh:path schema:category ;
+      sh:qualifiedValueShape [ sh:in ( ex:Electronics ) ] ;
+      sh:qualifiedMinCount 1
+    ] .
+`;
+
+export const filterShapeInAFilterGraph: Story = {
+  name: "filterShape picks a shape from a Turtle filterGraph",
+  args: {
+    shapesGraph,
+    dataGraph,
+    nodeShapes,
+    mode: "table",
+    filterGraph,
+    filterShape: factory.namedNode("http://example.org/booksOnly"),
+  },
+  play: async ({ canvasElement }) => {
+    const table = await within(canvasElement).findByRole("table", {}, { timeout: 5000 });
+    await within(table).findByText("Novel");
+    expect(within(table).queryByText("Widget")).toBeNull();
+    expect(within(table).queryByText("Gadget")).toBeNull();
+  },
+};
+
+// Without filterShape, a filterGraph with two top-level shapes is an error rather than a guess.
+export const twoShapesWithoutFilterShape: Story = {
+  name: "Two shapes and no filterShape is an error",
+  args: { shapesGraph, dataGraph, nodeShapes, mode: "table", filterGraph },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText(/set filterShape/, {}, { timeout: 5000 });
+    expect(within(canvasElement).queryByRole("table")).toBeNull();
   },
 };
