@@ -1,6 +1,7 @@
 import { defaultEnvironment } from "@/environment.ts";
 import { argsByTestFile } from "@/helpers/argsByTestFile.ts";
 import { factory } from "@/helpers/factory.ts";
+import ContentLanguageProvider from "@/outputs/render/contexts/ContentLanguageProvider.tsx";
 import InterfaceLanguageProvider from "@/outputs/render/contexts/InterfaceLanguageProvider.tsx";
 import L10nProvider from "@/outputs/render/contexts/L10nProvider.tsx";
 import { runPreprocessors } from "@/preprocess/index.ts";
@@ -47,14 +48,16 @@ export function Buttons() {
     <QueryClientProvider client={new QueryClient()}>
       <InterfaceLanguageProvider interfaceLanguage="en">
         <L10nProvider interfaceLocales={{}}>
-          <AutoCompleteEditor
-            shape={shape}
-            term={term}
-            setTerm={setTerm}
-            labelledBy={labelledBy}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- forwards the story's autoFocus arg to the widget
-            autoFocus={autoFocus}
-          />
+          <ContentLanguageProvider>
+            <AutoCompleteEditor
+              shape={shape}
+              term={term}
+              setTerm={setTerm}
+              labelledBy={labelledBy}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- forwards the story's autoFocus arg to the widget
+              autoFocus={autoFocus}
+            />
+          </ContentLanguageProvider>
         </L10nProvider>
       </InterfaceLanguageProvider>
     </QueryClientProvider>

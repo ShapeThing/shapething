@@ -1,8 +1,8 @@
 diff --git a/dist/development/index-react-server.js b/dist/development/index-react-server.js
-index 8ac95cbbe86b8554727b594e28f86d209796f484..bc64ea457a98f36f2b1121c21e284ee012bb1a28 100644
+index 39265cc0f100589381de7635a8bd142390d1b721..c8476c4cae35c6d17e3b279f907913ecf01b89a7 100644
 --- a/dist/development/index-react-server.js
 +++ b/dist/development/index-react-server.js
-@@ -1533,7 +1533,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
+@@ -1583,7 +1583,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
  		contextualMatches = matches;
  		activeRouteMatch = matches[matches.length - 1];
  	}
@@ -12,7 +12,7 @@ index 8ac95cbbe86b8554727b594e28f86d209796f484..bc64ea457a98f36f2b1121c21e284ee0
  		path.search = location.search;
  		path.hash = location.hash;
 diff --git a/dist/development/lib/hooks.js b/dist/development/lib/hooks.js
-index 287e312465268212891d06d692b75762204450ba..8b8e41429cf8e0d0775eee508bee0aba8c4afc4d 100644
+index 3253ee0f2d21f3b0a62dfd1ab85cb13abfac4843..a00005a474fa6a763bf5e964d27ea0d6ff0995c5 100644
 --- a/dist/development/lib/hooks.js
 +++ b/dist/development/lib/hooks.js
 @@ -607,8 +607,8 @@ function useRoutesImpl(routes, locationArg, dataRouterOpts) {
@@ -27,10 +27,10 @@ index 287e312465268212891d06d692b75762204450ba..8b8e41429cf8e0d0775eee508bee0aba
  	if (locationArg && renderedMatches) return /* @__PURE__ */ React$1.createElement(LocationContext.Provider, { value: {
  		location: {
 diff --git a/dist/development/lib/router/router.js b/dist/development/lib/router/router.js
-index f9f3df2dd8fbc4c1fbb6d2fbb2fa52409d663188..58a3224b3bafff6140fd2e837ad683866ee15e3c 100644
+index d8956c216360ec6b6ab4fa2e3f36d823a72fff2f..c0e3afdf3ab2cd235076e3275e00e23e0772fb24 100644
 --- a/dist/development/lib/router/router.js
 +++ b/dist/development/lib/router/router.js
-@@ -1949,7 +1949,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
+@@ -1965,7 +1965,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
  		contextualMatches = matches;
  		activeRouteMatch = matches[matches.length - 1];
  	}
@@ -40,10 +40,10 @@ index f9f3df2dd8fbc4c1fbb6d2fbb2fa52409d663188..58a3224b3bafff6140fd2e837ad68386
  		path.search = location.search;
  		path.hash = location.hash;
 diff --git a/dist/production/index-react-server.js b/dist/production/index-react-server.js
-index ee3414874658327f8b7c9af0a4ab5deb5c69bc3a..77a5c3e679ea080fc06f3b639b2f30532676e4f8 100644
+index 578ce3eca649bf2b83a3b284f5d94c56cc508f9c..504af7236bc816528ec4160e4386af40e80446b1 100644
 --- a/dist/production/index-react-server.js
 +++ b/dist/production/index-react-server.js
-@@ -1524,7 +1524,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
+@@ -1574,7 +1574,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
  		contextualMatches = matches;
  		activeRouteMatch = matches[matches.length - 1];
  	}
@@ -53,7 +53,7 @@ index ee3414874658327f8b7c9af0a4ab5deb5c69bc3a..77a5c3e679ea080fc06f3b639b2f3053
  		path.search = location.search;
  		path.hash = location.hash;
 diff --git a/dist/production/lib/hooks.js b/dist/production/lib/hooks.js
-index b5e7bf3057c42a27e534db24e280ff9738954b7b..36beeadd35a911b08c511f9e1c5930ff6abc6252 100644
+index fdacfd6ee5f907a9ae3f7356478e3104e573e5df..98d2d54564c20a85ef6134456e831350ee4c3c73 100644
 --- a/dist/production/lib/hooks.js
 +++ b/dist/production/lib/hooks.js
 @@ -601,8 +601,8 @@ function useRoutesImpl(routes, locationArg, dataRouterOpts) {
@@ -68,10 +68,10 @@ index b5e7bf3057c42a27e534db24e280ff9738954b7b..36beeadd35a911b08c511f9e1c5930ff
  	if (locationArg && renderedMatches) return /* @__PURE__ */ React$1.createElement(LocationContext.Provider, { value: {
  		location: {
 diff --git a/dist/production/lib/router/router.js b/dist/production/lib/router/router.js
-index f9f3df2dd8fbc4c1fbb6d2fbb2fa52409d663188..58a3224b3bafff6140fd2e837ad683866ee15e3c 100644
+index d8956c216360ec6b6ab4fa2e3f36d823a72fff2f..c0e3afdf3ab2cd235076e3275e00e23e0772fb24 100644
 --- a/dist/production/lib/router/router.js
 +++ b/dist/production/lib/router/router.js
-@@ -1949,7 +1949,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
+@@ -1965,7 +1965,7 @@ function normalizeTo(location, matches, basename, to, fromRouteId, relative) {
  		contextualMatches = matches;
  		activeRouteMatch = matches[matches.length - 1];
  	}
