@@ -2,11 +2,11 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 
 # The SHACL rules of the rules tab, per shape in execution order (sh:order, default 0).
-# Inputs: ?subject, ?kind ("shape" or "class"), ?dataModel, ?origin.
+# Inputs: ?subject, ?kind ("shape" or "class"), ?dataModel, ?origin, and ?shape for a shape.
 SELECT ?shape ?rule ?order ?label ?deactivated WHERE {
   {
+    # ?shape is pre-bound to the subject: a BIND would lose a blank node (Comunica 5.5).
     FILTER(?kind = "shape")
-    BIND(?subject AS ?shape)
   } UNION {
     FILTER(?kind = "class")
     GRAPH ?graph { ?shape sh:targetClass ?subject }

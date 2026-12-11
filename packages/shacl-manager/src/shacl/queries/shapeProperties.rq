@@ -1,11 +1,11 @@
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 
 # The property shapes of the properties tab, per shape in sh:order (unordered last), then by path.
-# Inputs: ?subject, ?kind ("shape", "class" or "group"), ?dataModel, ?origin.
+# Inputs: ?subject, ?kind ("shape", "class" or "group"), ?dataModel, ?origin, and ?shape for a shape.
 SELECT ?shape ?propertyShape ?path ?order ?name WHERE {
   {
+    # ?shape is pre-bound to the subject: a BIND would lose a blank node (Comunica 5.5).
     FILTER(?kind = "shape")
-    BIND(?subject AS ?shape)
   } UNION {
     FILTER(?kind = "class")
     GRAPH ?graph { ?shape sh:targetClass ?subject }

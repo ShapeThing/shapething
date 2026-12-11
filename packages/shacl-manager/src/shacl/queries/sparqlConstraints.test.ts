@@ -40,6 +40,7 @@ const rows = async (kind: "class" | "shape", subject: NamedNode | BlankNode, ori
     await select(sparqlConstraints, store, {
       subject,
       kind: factory.literal(kind),
+      ...(kind === "shape" ? { shape: subject } : {}),
       dataModel: managed,
       origin: factory.literal(origin),
     })

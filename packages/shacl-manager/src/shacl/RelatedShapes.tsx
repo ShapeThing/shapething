@@ -23,9 +23,9 @@ function loadRelatedShapes(dataModel: DataModel, subject: Subject, origin: Origi
       subjectBindings(subject, origin, dataModel),
     );
     const byShape = new Map<string, RelatedShape>();
-    for (const { shape, shapeOrigin } of rows) {
-      if (!byShape.has(termKey(shape))) {
-        byShape.set(termKey(shape), { shape, origin: shapeOrigin.value as Origin });
+    for (const { related, relatedOrigin } of rows) {
+      if (!byShape.has(termKey(related))) {
+        byShape.set(termKey(related), { shape: related, origin: relatedOrigin.value as Origin });
       }
     }
     return [...byShape.values()];

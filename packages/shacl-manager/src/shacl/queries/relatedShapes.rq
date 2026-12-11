@@ -4,35 +4,35 @@ PREFIX sh: <http://www.w3.org/ns/shacl#>
 
 # The shapes that also apply to the subject's focus nodes, through sh:targetSubjectsOf,
 # sh:targetObjectsOf or sh:targetNode, and the origin each is declared in.
-# Inputs: ?subject, ?kind ("shape" or "class"), ?dataModel, ?origin.
-SELECT DISTINCT ?shape ?shapeOrigin ?mechanism ?via WHERE {
+# Inputs: ?subject, ?kind ("shape" or "class"), ?dataModel, ?origin, and ?shape for a shape.
+SELECT DISTINCT ?related ?relatedOrigin ?mechanism ?via WHERE {
   {
+    # ?shape is pre-bound to the subject: a BIND would lose a blank node (Comunica 5.5).
     FILTER(?kind = "shape")
-    BIND(?subject AS ?own)
   } UNION {
     FILTER(?kind = "class")
-    GRAPH ?ownGraph { ?own sh:targetClass ?subject }
-    FILTER(IF(?ownGraph = ?dataModel, "managed", "imported") = ?origin)
+    GRAPH ?shapeGraph { ?shape sh:targetClass ?subject }
+    FILTER(IF(?shapeGraph = ?dataModel, "managed", "imported") = ?origin)
   }
 
   {
-    { ?own sh:property/sh:path ?via } UNION { ?own sh:targetSubjectsOf ?via }
+    { ?shape sh:property/sh:path ?via } UNION { ?shape sh:targetSubjectsOf ?via }
     FILTER(isIRI(?via))
-    GRAPH ?graph { ?shape sh:targetSubjectsOf ?via }
+    GRAPH ?graph { ?related sh:targetSubjectsOf ?via }
     BIND("targetSubjectsOf" AS ?mechanism)
   } UNION {
-    { ?own sh:property/sh:path/sh:inversePath ?via } UNION { ?own sh:targetObjectsOf ?via }
+    { ?shape sh:property/sh:path/sh:inversePath ?via } UNION { ?shape sh:targetObjectsOf ?via }
     FILTER(isIRI(?via))
-    GRAPH ?graph { ?shape sh:targetObjectsOf ?via }
+    GRAPH ?graph { ?related sh:targetObjectsOf ?via }
     BIND("targetObjectsOf" AS ?mechanism)
   } UNION {
-    { ?own sh:targetClass ?class . ?via rdf:type/rdfs:subClassOf* ?class }
-    UNION { ?own sh:targetNode ?via }
-    GRAPH ?graph { ?shape sh:targetNode ?via }
+    { ?shape sh:targetClass ?class . ?via rdf:type/rdfs:subClassOf* ?class }
+    UNION { ?shape sh:targetNode ?via }
+    GRAPH ?graph { ?related sh:targetNode ?via }
     BIND("targetNode" AS ?mechanism)
   }
 
-  FILTER(?shape != ?own)
-  BIND(IF(?graph = ?dataModel, "managed", "imported") AS ?shapeOrigin)
+  FILTER(?related != ?shape)
+  BIND(IF(?graph = ?dataModel, "managed", "imported") AS ?relatedOrigin)
 }
-ORDER BY ?shape ?mechanism ?via
+ORDER BY ?related ?mechanism ?via
