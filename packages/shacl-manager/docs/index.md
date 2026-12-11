@@ -1,5 +1,6 @@
 ---
-title: Overview
+title: SHACL manager
+order: 6
 ---
 
 A React component for managing a data model: the SHACL shapes and the OWL/RDFS ontology it
@@ -10,4 +11,4 @@ A data model is a graph typed `owl:Ontology` or `sh:ShapesGraph`. Older models u
 `owl:Ontology` for shapes graphs too; both are supported.
 
 Part of [ShapeThing](https://shapething.com). Everything is shown and edited through the
-[SHACL renderer](/packages/shacl-renderer).
+[SHACL renderer](/documentation/shacl-renderer).

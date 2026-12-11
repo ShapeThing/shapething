@@ -1,0 +1,39 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# st:collapsed true makes a group that can collapse (st:CollapsiblePropertyGroup) start closed; the
+# viewer can still open it. The address starts closed, the name group, without st:collapsed, open.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Given name"@en ;
+        sh:path schema:givenName ;
+        sh:group <#name> ;
+    ] ;
+    sh:property [
+        sh:name "Street address"@en ;
+        sh:path schema:streetAddress ;
+        sh:group <#address> ;
+    ] ;
+    .
+
+<#name>
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Name"@en ;
+    sh:order 0 ;
+    .
+
+<#address>
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Address"@en ;
+    sh:order 1 ;
+    st:collapsed true ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Femke" ;
+    schema:streetAddress "Wilgenlaan 4" ;
+    .

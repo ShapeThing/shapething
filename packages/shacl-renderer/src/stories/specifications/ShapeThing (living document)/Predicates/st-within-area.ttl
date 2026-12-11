@@ -1,0 +1,25 @@
+@prefix ex: <http://example.org/>.
+@prefix geosparql: <http://www.opengis.net/ont/geosparql#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# Made-up holiday cottages with a location, a WKT point. The filter shape in
+# st-within-area-filter.ttl keeps the ones within a rectangle roughly over western Europe: the
+# cottages in the Alps and in Brittany, not the one in Patagonia.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Cottage ;
+    sh:property [
+        sh:name "Name"@en ;
+        sh:path schema:name ;
+        sh:order 0 ;
+    ] ;
+    .
+
+<#alpine> a ex:Cottage ; schema:name "Edelweiss Hut" ;
+    ex:location "POINT (7.75 46.02)"^^geosparql:wktLiteral .
+<#coast> a ex:Cottage ; schema:name "Gull's Rest" ;
+    ex:location "POINT (-3.1 47.6)"^^geosparql:wktLiteral .
+<#south> a ex:Cottage ; schema:name "Estancia Viento" ;
+    ex:location "POINT (-71.3 -41.1)"^^geosparql:wktLiteral .

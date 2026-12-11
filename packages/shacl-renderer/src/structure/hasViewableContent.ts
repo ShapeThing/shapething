@@ -27,6 +27,8 @@ export function hasViewableContent(
       // PropertyUIComponent), which is language-less.
       if (element.mergesAlternatives())
         return element.composedObject([activeLanguage]) !== undefined;
+      // sh:values: its derived values are only known once evaluated, so it counts as content.
+      if (element.valuesExpression()) return true;
       const objects = element.getObjects();
       return languageMode === "individual"
         ? objects.length > 0

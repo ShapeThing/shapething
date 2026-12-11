@@ -5,7 +5,8 @@ import { castDataTypeTermToJs } from "@/helpers/castDataTypeTermToJs.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { factory } from "@/helpers/factory.ts";
 import { getCodeIdentifier } from "@/helpers/getCodeIdentifier.ts";
-import { faker, rdf, sh, shui, st, xsd } from "@/helpers/namespaces.ts";
+import { faker, rdf, sh, shui, xsd } from "@/helpers/namespaces.ts";
+import { suggestedSingleValues } from "@/helpers/suggestedValues.ts";
 import { termToJsValue } from "@/helpers/termToJsValue.ts";
 import { jsToRdf } from "@/outputs/js-to-rdf.ts";
 import { runFederatedQuery, substituteSearchParameters } from "@/outputs/render/hooks/query.ts";
@@ -257,7 +258,7 @@ async function generateValue(
   // st:suggestedValues is no constraint, unlike sh:in, but the values a real user would most often
   // pick: drawn from, a shape's generated data repeats the same few (shared tags, say) rather than
   // inventing a fresh value every time. An explicit faker:generator still wins.
-  const suggestedValues = property.get(st("suggestedValues")) as Term[];
+  const suggestedValues = suggestedSingleValues(property);
   if (suggestedValues.length > 0) return termToPlainValue(pickRandom(suggestedValues));
 
   const subClass = generateSubClass(property);

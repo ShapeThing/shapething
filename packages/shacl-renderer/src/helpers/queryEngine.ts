@@ -49,7 +49,7 @@ export function fetchWithCorsProxyFallback(corsProxyUrl: string): typeof fetch {
 
 /**
  * Where a query's triples come from: the already-loaded local store, or a remote SPARQL endpoint
- * (Environment.facetsEndpoint). With a single endpoint source Comunica ships the whole query text to
+ * (Environment.dataEndpoint). With a single endpoint source Comunica ships the whole query text to
  * the endpoint in one request (aggregates, EXISTS and all) instead of decomposing it into triple
  * patterns - which is what makes facet queries viable against a huge endpoint at all.
  */

@@ -10,6 +10,7 @@ import {
   type LovTermType,
   searchLovTerms,
 } from "@/helpers/lovTermSearch.ts";
+import type { SuggestedBundle } from "@/helpers/suggestedValues.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 
 const LOV_SEARCH_DEBOUNCE_MS = 200;
@@ -18,6 +19,7 @@ const LOV_SEARCH_DEBOUNCE_MS = 200;
 const MAX_LOCAL_SUGGESTIONS = 20;
 
 export type Suggestion =
+  | { kind: "bundle"; bundle: SuggestedBundle }
   | { kind: "suggested" | "local"; iri: NamedNode }
   | {
       kind: "lov";
@@ -45,16 +47,23 @@ export type Suggestion =
 //
 // `suggested` (IRIEditor's st:suggestedValues) comes before both: the shape author's own picks,
 // all of them offered on a bare focus (like AutoCompleteEditor's st:suggestedValues list), then
-// narrowed by the same prefix match as the local half once something is typed.
+// narrowed by the same prefix match as the local half once something is typed. `bundles` (the
+// st:suggestedValues items that add several values at once, see helpers/suggestedValues.ts) come
+// first of all, narrowed by a match on their label.
 export function useLovSuggestions(
   candidates: NamedNode[],
   query: string,
-  options?: { lovTypes?: LovTermType[]; enabled?: boolean; suggested?: NamedNode[] },
+  options?: {
+    lovTypes?: LovTermType[];
+    enabled?: boolean;
+    suggested?: NamedNode[];
+    bundles?: SuggestedBundle[];
+  },
 ): {
   suggestions: Suggestion[];
   isSearchingLov: boolean;
 } {
-  const { lovTypes, enabled = true, suggested = [] } = options ?? {};
+  const { lovTypes, enabled = true, suggested = [], bundles = [] } = options ?? {};
   const { sourcePrefixes } = useEnvironment();
   const [debounced, setDebounced] = useState<string>();
 
@@ -99,6 +108,9 @@ export function useLovSuggestions(
     return prefixed !== undefined && prefixed.toLowerCase().startsWith(lowerQuery);
   };
 
+  const bundleMatches = query
+    ? bundles.filter((bundle) => bundle.label?.toLowerCase().includes(query.toLowerCase()))
+    : bundles;
   const suggestedMatches = query ? suggested.filter(matchesQuery) : suggested;
   const suggestedUris = new Set(suggestedMatches.map((iri) => iri.value));
 
@@ -118,6 +130,7 @@ export function useLovSuggestions(
   const lovMatches = (lovResults ?? []).filter((term) => !shownUris.has(term.uri.value));
 
   const suggestions: Suggestion[] = [
+    ...bundleMatches.map((bundle): Suggestion => ({ kind: "bundle", bundle })),
     ...suggestedMatches.map((iri): Suggestion => ({ kind: "suggested", iri })),
     ...localMatches.map((iri): Suggestion => ({ kind: "local", iri })),
     ...lovMatches.map((term): Suggestion => ({ kind: "lov", term })),

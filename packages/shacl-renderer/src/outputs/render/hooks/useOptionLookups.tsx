@@ -19,7 +19,7 @@ import { extractServiceEndpoint, fetchOptions, type SearchResult } from "./query
  * endpoint instead of the local dataGraph - otherwise
  * a value whose roles only exist remotely (e.g. either editor's currently applied value,
  * re-hydrated on mount) would resolve to nothing every time. `endpointOverride` resolves against a
- * given endpoint regardless (facet mode's Environment.facetsEndpoint, whose data never reaches the
+ * given endpoint regardless (facet mode's Environment.dataEndpoint, whose data never reaches the
  * local dataGraph).
  */
 export function useOptionLookups(

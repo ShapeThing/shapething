@@ -46,7 +46,7 @@ const BUCKET_LABEL_FALLBACKS: Record<ColorBucket, string> = {
  * bucket's own canonical swatch rather than any one member's exact shade. Which buckets are
  * non-empty, and per-bucket counts, are classified by the facet source itself
  * (useFacetColorBuckets - the same sparqlFilterForBucket text picking a bucket filters by), so this
- * works the same against Environment.facetsEndpoint as against the local dataGraph.
+ * works the same against Environment.dataEndpoint as against the local dataGraph.
  *
  * Clicking a bucket writes a single st:colorBucket value (the bucket's own name, e.g. "blue") - a
  * sibling sh:sparql SPARQLConstraint, built from helpers/colorBuckets.ts's sparqlFilterForBucket,

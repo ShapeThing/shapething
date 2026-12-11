@@ -323,7 +323,7 @@ function withIconFallback(result: ResolvedTerm, propertyShape: PropertyUIElement
   return icon ? { ...result, icon } : result;
 }
 
-// `endpoint`, when given (facet mode's Environment.facetsEndpoint), runs the query against that
+// `endpoint`, when given (facet mode's Environment.dataEndpoint), runs the query against that
 // SPARQL endpoint instead of the local dataGraph - e.g. a TextSearchFacet's shui:searchQuery body,
 // which searches the same data the facets themselves are querying. Without one, a query that is
 // just a single SERVICE block runs against that SERVICE's endpoint directly (see unwrapSoleService).

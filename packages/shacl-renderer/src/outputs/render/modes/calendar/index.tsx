@@ -23,7 +23,7 @@ import "./style.css";
  * Calendar mode: every target of nodeShapes - narrowed by Environment.filterShape - as events, by
  * the st:StartDateRole/st:EndDateRole properties of those shapes, every year again for one with
  * st:recurrence st:Yearly (birthday mode). Only the resources with an event in the days shown are
- * queried, from the dataGraph or Environment.facetsEndpoint - see calendar/events.ts.
+ * queried, from the dataGraph or Environment.dataEndpoint - see calendar/events.ts.
  */
 export default function CalendarModeWrapper({ className }: ModeProps) {
   const { nodeShapes, shapesGraph, calendarView, calendarDate } = useEnvironment();

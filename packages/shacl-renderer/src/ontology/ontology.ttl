@@ -36,26 +36,26 @@ st:facet
 st:suggestedValues
     a rdf:Property ;
     rdfs:label "suggested values"@en ;
-    rdfs:comment "Values offered first as suggestions, as a dropdown or as the list shown before the user types. Unlike sh:in this is not a constraint."@en ;
+    rdfs:comment "Values offered first as suggestions, as a dropdown or as the list shown before the user types. Unlike sh:in this is not a constraint. An item of the list may be a bundle: a node with an rdf:value list and an rdfs:label. Picking a bundle adds all of its values at once, skipping those the property already has. Bundles are offered by shui:IRIEditor and shui:AutoCompleteEditor, and only for a property that can hold more than one value."@en ;
     rdfs:domain sh:PropertyShape ;
     rdfs:range rdf:List .
 
 st:orderBy
     a rdf:Property ;
     rdfs:label "order by"@en ;
-    rdfs:comment "A property path, in the same syntax as sh:path. On a property shape, the property's values are sorted by the number this path reaches from each value. In edit mode, drag reordering writes the new order back through the path when the path is simple enough to write through. On a node shape, list mode sorts the shape's targets by the value this path reaches from each: numbers as numbers, text alphabetically in the content language, then by their label. Targets the path reaches nothing for come last."@en ;
+    rdfs:comment "A property path, in the same syntax as sh:path. On a property shape, the property's values are sorted by the number or the xsd date this path reaches from each value: a date by its moment, so two dates in one year are in order too, and an xsd:gMonthDay within the year, as birthdays are. In edit mode, drag reordering writes the new order back through the path as the numbers 1 to n, when the path is simple enough to write through and no value is in the order of a date. On a node shape, list mode sorts the shape's targets by the value this path reaches from each: numbers as numbers, text alphabetically in the content language, then by their label. Targets the path reaches nothing for come last."@en ;
     rdfs:domain sh:Shape .
 
 st:missingPropertiesGroup
     a rdf:Property ;
     rdfs:label "missing properties group"@en ;
-    rdfs:comment "On a node shape rendered with enableMissingShapesGeneration: the property group the generated properties of the focus node go in, on this shape itself (for example a section with everything the shape does not show otherwise). Without it the generated properties have no group, and go to the first shape that targets the focus node's class."@en ;
+    rdfs:comment "On a node shape rendered with enableMissingShapesGeneration: the property group the generated properties of the focus node go in, on this shape itself (for example a section with everything the shape does not show otherwise). Without it the generated properties have no group, and go to the first shape that targets the focus node's class. The group is shown in edit mode even while it is empty, so an st:AddPropertyGroup can offer to add a property there. A generated property is there only while the focus node has a value for it: removing its last value removes the property too."@en ;
     rdfs:domain sh:NodeShape .
 
 st:orderDirection
     a rdf:Property ;
     rdfs:label "order direction"@en ;
-    rdfs:comment "On a property shape with st:orderBy: st:Descending lists the values in view mode from the highest number to the lowest, for example the most cited first. Values the path reaches no number for stay last. Without it the order is ascending. Edit mode ignores it. On a node shape with st:orderBy, list mode lists its targets from the highest value to the lowest the same way."@en ;
+    rdfs:comment "On a property shape with st:orderBy: st:Descending lists the values in view mode from the highest number to the lowest, for example the most cited first, or from the latest date to the earliest. Values the path reaches no number for stay last. Without it the order is ascending. Edit mode ignores it. On a node shape with st:orderBy, list mode lists its targets from the highest value to the lowest the same way."@en ;
     rdfs:domain sh:PropertyShape .
 
 st:Descending
@@ -190,6 +190,13 @@ st:color
     rdfs:comment "The color of a property group, as a node with st:hue, st:saturation and st:lightness."@en ;
     rdfs:domain sh:PropertyGroup .
 
+st:collapsed
+    a rdf:Property ;
+    rdfs:label "collapsed"@en ;
+    rdfs:comment "When true, a property group starts collapsed. Only a group widget that can collapse reads it (st:CollapsiblePropertyGroup); the viewer can still open the group."@en ;
+    rdfs:domain sh:PropertyGroup ;
+    rdfs:range xsd:boolean .
+
 # HSL colors, as written by st:ColorEditor and read by st:color
 
 st:hue
@@ -256,7 +263,7 @@ st:Yearly
 st:classIn
     a rdf:Property ;
     rdfs:label "class in"@en ;
-    rdfs:comment "Filters on values that are an instance of one of the given classes or of any of their rdfs:subClassOf descendants. Written by st:SubClassFacet."@en .
+    rdfs:comment "Filters on values that are one of the given classes or any of their rdfs:subClassOf descendants - the classes themselves, for a property whose values are classes (for example a category taxonomy), not instances of them. Written by st:SubClassFacet."@en .
 
 st:colorBucket
     a rdf:Property ;

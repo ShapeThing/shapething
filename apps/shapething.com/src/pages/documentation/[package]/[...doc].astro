@@ -1,0 +1,29 @@
+---
+// A doc page of a package, from packages/{directory}/docs: 01-install.md at
+// /documentation/{directory}/install. docs/index.md is the package page itself.
+import { render } from 'astro:content'
+import DocContent from '../../../components/DocContent.astro'
+import PackagesLayout from '../../../layouts/PackagesLayout.astro'
+import { getDocs, type Doc } from '../../../data/docs'
+import { packages, type Package } from '../../../data/packages'
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(
+    packages.map(async (pkg) => {
+      const docs = await getDocs(pkg)
+      return docs.map((doc) => ({ params: { package: pkg.directory, doc: doc.slug }, props: { pkg, doc } }))
+    }),
+  )
+  return paths.flat()
+}
+
+const { pkg, doc } = Astro.props as { pkg: Package; doc: Doc }
+const { Content } = await render(doc.entry)
+---
+
+<PackagesLayout class="docs" title={`${doc.title} | ${pkg.name}`} pkg={pkg} doc={doc}>
+  <DocContent>
+    <h1>{doc.title}</h1>
+    <Content />
+  </DocContent>
+</PackagesLayout>

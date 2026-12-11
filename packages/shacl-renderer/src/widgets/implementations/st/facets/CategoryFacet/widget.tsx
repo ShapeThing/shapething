@@ -24,7 +24,7 @@ import "./style.css";
  * structure/selectQuery.ts) resolves its options - and their LabelRole/ClassificationRole/DepictionRole
  * labels, see useSelectOptions - via Comunica instead; otherwise this falls back to every value
  * actually found in the data (useFacetValues - the most common values, queried from the facet
- * source: the local dataGraph or Environment.facetsEndpoint).
+ * source: the local dataGraph or Environment.dataEndpoint).
  *
  * A federated option's count needs no special handling: counts are queried from the facet source
  * keyed by termKey - an option no instance currently holds simply falls back to this component's
@@ -49,7 +49,7 @@ export default function CategoryFacet({
   labelledBy,
 }: FacetWidgetProps) {
   const { activeLanguage } = useContentLanguage();
-  const { facetsEndpoint } = useEnvironment();
+  const { dataEndpoint } = useEnvironment();
   const { values } = useFacetValues();
   const valueCounts = useFacetValueCounts();
   const declared = shape.get(sh("in"));
@@ -73,12 +73,12 @@ export default function CategoryFacet({
     shape,
     useMemo(
       () =>
-        facetsEndpoint && !selectQuery
+        dataEndpoint && !selectQuery
           ? options.filter((option): option is NamedNode => option.termType === "NamedNode")
           : [],
-      [facetsEndpoint, selectQuery, options],
+      [dataEndpoint, selectQuery, options],
     ),
-    facetsEndpoint,
+    dataEndpoint,
   );
 
   const selected = getConstraint(sh("in"));

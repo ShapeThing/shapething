@@ -1,0 +1,54 @@
+/* A glossary term with its tooltip: from <Term>, and from glossary links in the package docs
+   (src/markdown/rehypeGlossary.ts). */
+.term {
+  position: relative;
+}
+
+.term__link {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+.term__link:hover,
+.term__link:focus-visible {
+  text-decoration-color: var(--purple);
+}
+
+.term__tooltip {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.4em);
+  left: 0;
+  width: max-content;
+  max-width: min(22rem, 80vw);
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+  background: var(--blue-dark);
+  color: white;
+  font-family: "Roboto Variable", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+}
+
+.term:hover .term__tooltip,
+.term__link:focus-visible + .term__tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: none) {
+  .term__tooltip {
+    display: none;
+  }
+}

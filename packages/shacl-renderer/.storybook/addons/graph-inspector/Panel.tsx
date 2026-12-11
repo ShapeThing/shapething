@@ -102,6 +102,7 @@ export const GraphInspectorPanel = ({ active }: Props) => {
 const SPEC_COLORS: Record<SpecId, string> = {
   "shacl-core-1": "#6366f1",
   "shacl-core-1-2": "#22c55e",
+  "shacl-node-expr-1-2": "#14b8a6",
   "shacl-ui-1-2": "#f59e0b",
   dash: "#ec4899",
   shapething: "#0ea5e9",

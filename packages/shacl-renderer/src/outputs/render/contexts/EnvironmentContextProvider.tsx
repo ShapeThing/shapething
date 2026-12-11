@@ -1,4 +1,5 @@
 import React, { Suspense, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import type { Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { Loading } from "@/helpers/icons.tsx";
 import { LoadingFallback } from "@/outputs/render/contexts/loadingIndicatorContext.tsx";
@@ -81,7 +82,7 @@ export default function EnvironmentContextProvider({
         run={run}
         shapesGraph={initialEnvironment.shapesGraph}
         // Missing shapes are generated from the data: a predicate it gains later needs them again.
-        dataGraph={initialEnvironment.enableMissingShapesGeneration ? liveDataGraph : undefined}
+        watchDataGraph={initialEnvironment.enableMissingShapesGeneration}
         liveProps={liveProps}
         previousClient={previousClient}
       >
@@ -118,8 +119,17 @@ function EnvironmentLoading() {
   );
 }
 
-const predicatesOf = (store: RdfStore) =>
-  new Set(store.getQuads().map((quad) => quad.predicate.value));
+// What addMissingShapes generates properties from: the predicates the data uses, and those of the
+// focus node itself (st:missingPropertiesGroup and untargeted root shapes go by the focus node
+// alone) - a predicate that also occurs on another resource is still gone from the focus node.
+const missingShapesSignature = (store: RdfStore, focusNode: Term | undefined) => {
+  const predicates = new Set(store.getQuads().map((quad) => quad.predicate.value));
+  const focusPredicates =
+    focusNode?.termType === "NamedNode" || focusNode?.termType === "BlankNode"
+      ? new Set(store.getQuads(focusNode).map((quad) => quad.predicate.value))
+      : new Set<string>();
+  return [...[...predicates].sort(), "|", ...[...focusPredicates].sort()].join(" ");
+};
 
 /**
  * Preprocesses the Environment once per mount - and, when shapesGraph is a reactive store, again
@@ -137,18 +147,22 @@ const predicatesOf = (store: RdfStore) =>
  * fallback appeared, so on a first load that preprocesses sooner the form would wait for nothing.
  * A plain loading state commits as soon as the Environment is in.
  *
- * With enableMissingShapesGeneration and a reactive dataGraph (`dataGraph`), the shapes depend on
- * the data too: once a burst of data writes has settled and the data uses a predicate it did not
- * before (data that arrives later, a value of a new property), the Environment is preprocessed
- * again the same way, so that predicate gets its generated property. Writes to predicates already
- * there change no shape and re-run nothing.
+ * With enableMissingShapesGeneration (`watchDataGraph`) the shapes depend on the data too - the
+ * caller's reactive dataGraph, or else the renderer's own copy of a plain one, which is what its
+ * widgets write to (st:AddPropertyGroup adding a property no shape has, for one). Once a burst of
+ * data writes has settled and the data - or the focus node itself - gains a predicate (data that
+ * arrives later, a value of a new property) or loses its last value of one, the Environment is
+ * preprocessed again the same way: a new predicate gets its generated property, and a generated
+ * property whose predicate is gone is not generated again, so its field goes too. Every run starts
+ * from the caller's own shapesGraph, so a property shape someone wrote always stays. Writes to
+ * predicates already there change no shape and re-run nothing.
  */
 function PreprocessedEnvironmentProvider({
   id,
   children,
   run,
   shapesGraph,
-  dataGraph,
+  watchDataGraph,
   liveProps,
   previousClient,
 }: {
@@ -156,34 +170,13 @@ function PreprocessedEnvironmentProvider({
   children: React.ReactNode;
   run: (keepDataGraph?: RdfStore) => Promise<Environment>;
   shapesGraph: RawEnvironment["shapesGraph"];
-  dataGraph?: RdfStore;
+  watchDataGraph?: boolean;
   liveProps?: LiveProps;
   previousClient?: QueryClient;
 }) {
   const queryClient = useQueryClient();
   const [shapesRevision, setShapesRevision] = useState(0);
   const currentRef = useRef<Environment>(undefined);
-
-  useEffect(() => {
-    const reactivity = dataGraph ? getReactivity(dataGraph) : undefined;
-    if (!dataGraph || !reactivity) return;
-    let known = predicatesOf(dataGraph);
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const wildcard = { subject: null, predicate: null, object: null, graph: null };
-    const unsubscribe = reactivity.subscribe([wildcard], () => {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => {
-        const current = predicatesOf(dataGraph);
-        const isNew = [...current].some((predicate) => !known.has(predicate));
-        known = current;
-        if (isNew) startTransition(() => setShapesRevision((revision) => revision + 1));
-      }, SHAPES_WRITE_DEBOUNCE_MS);
-    });
-    return () => {
-      clearTimeout(timeout);
-      unsubscribe();
-    };
-  }, [dataGraph]);
 
   useEffect(() => {
     const reactivity = shapesGraph instanceof RdfStore ? getReactivity(shapesGraph) : undefined;
@@ -221,6 +214,31 @@ function PreprocessedEnvironmentProvider({
       }
     },
   });
+
+  // The renderer's own dataGraph: the caller's when it is reactive, else the reactive copy
+  // preprocessing made - carried over by every re-run, so this subscription outlives them.
+  const dataGraph = watchDataGraph ? preprocessed?.dataGraph : undefined;
+  const focusNode = preprocessed?.focusNode;
+  useEffect(() => {
+    const reactivity = dataGraph ? getReactivity(dataGraph) : undefined;
+    if (!dataGraph || !reactivity) return;
+    let known = missingShapesSignature(dataGraph, focusNode);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const wildcard = { subject: null, predicate: null, object: null, graph: null };
+    const unsubscribe = reactivity.subscribe([wildcard], () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        const current = missingShapesSignature(dataGraph, focusNode);
+        const changed = current !== known;
+        known = current;
+        if (changed) startTransition(() => setShapesRevision((revision) => revision + 1));
+      }, SHAPES_WRITE_DEBOUNCE_MS);
+    });
+    return () => {
+      clearTimeout(timeout);
+      unsubscribe();
+    };
+  }, [dataGraph, focusNode]);
 
   // Once the tree has rendered with the new Environment (children's effects - and with them their
   // queries' latest options - run before this one), refresh everything derived from the previous

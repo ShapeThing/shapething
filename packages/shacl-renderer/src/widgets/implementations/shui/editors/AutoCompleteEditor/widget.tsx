@@ -2,7 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { Loading, Search } from "@/helpers/icons.tsx";
-import { sh, st } from "@/helpers/namespaces.ts";
+import { sh } from "@/helpers/namespaces.ts";
+import {
+  applyBundle,
+  suggestedIriOptions,
+  type SuggestedBundle,
+} from "@/helpers/suggestedValues.ts";
+import { termKey } from "@/helpers/termKey.ts";
 import AutoCompleteOption from "@/outputs/render/components/AutoCompleteOption/index.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import CreateOptionLabel from "@/outputs/render/components/CreateOptionLabel/index.tsx";
@@ -10,6 +16,7 @@ import DraftFocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/Dr
 import { useConformingCandidates } from "@/outputs/render/hooks/useConformingCandidates.ts";
 import { useCreateInPlace } from "@/outputs/render/hooks/useCreateInPlace.ts";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInstanceSearch } from "@/outputs/render/hooks/useInstanceSearch.tsx";
 import { useOptionLookups } from "@/outputs/render/hooks/useOptionLookups.tsx";
@@ -34,6 +41,7 @@ export default function AutoCompleteEditor({
 }: WidgetProps) {
   const existingObjects = useDataGraphObjects(shape);
   const { enableEditInPlace, enableFacetSearchForAutocomplete } = useEnvironment();
+  const { activeLanguage } = useContentLanguage();
   const shClasses = useMemo(() => shape.get(sh("class")), [shape]);
   // "Create new…" (rendered as the last row of the results dropdown, see below) - staged in a
   // scratch copy and only written for real on Done, shared with InstancesSelectEditor (see
@@ -136,16 +144,17 @@ export default function AutoCompleteEditor({
 
   // st:suggestedValues (only when there's no sh:in): offered in place of search results while
   // nothing has been typed yet. Only NamedNodes, since this widget only ever applies IRI values.
-  const suggestedValues = useMemo(
-    () =>
-      shape.get(sh("in")).length > 0
-        ? []
-        : shape
-            .get(st("suggestedValues"))
-            .filter((value): value is NamedNode => value.termType === "NamedNode"),
-    [shape],
+  // Its bundles (several values at once, see helpers/suggestedValues.ts) come first, each left out
+  // once every one of its values is already there.
+  const { values: suggestedValues, bundles: allBundles } = useMemo(
+    () => suggestedIriOptions(shape, [activeLanguage]),
+    [shape, activeLanguage],
   );
-  const showSuggestions = search.trim() === "" && suggestedValues.length > 0;
+  const bundles = allBundles.filter((bundle) =>
+    bundle.values.some((value) => !existingObjects.some((object) => object.equals(value))),
+  );
+  const showSuggestions =
+    search.trim() === "" && (suggestedValues.length > 0 || bundles.length > 0);
   // Labels/depictions are only looked up once the dropdown is actually showing them, so a form
   // with several of these editors doesn't fan every lookup out on page load.
   const suggestionIris = useMemo(
@@ -172,6 +181,13 @@ export default function AutoCompleteEditor({
     // Not closeEditor(): its term.value check would still see the pre-selection term, since
     // setTerm's write hasn't round-tripped back into this prop yet - a result was just chosen, so
     // the value display is always correct here regardless of what `term` currently reads.
+    reset();
+    setMode("view");
+  };
+
+  const applyBundleRow = (bundle: SuggestedBundle) => {
+    applyBundle(shape, term, setTerm, bundle.values);
+    setSelected(undefined);
     reset();
     setMode("view");
   };
@@ -203,9 +219,11 @@ export default function AutoCompleteEditor({
     (result) =>
       !existingObjects.some((obj) => obj.value === result.iri.value && obj.value !== term.value),
   );
-  // The create row (when offered) is appended after every search result as one more navigable
-  // row of the same listbox - see the dropdown markup below.
-  const rowCount = options.length + createChoices.length;
+  // Bundle rows (only with the suggestions) come before them, and the create row (when offered) is
+  // appended after every search result, each one more navigable row of the same listbox - see the
+  // dropdown markup below.
+  const bundleRows = showSuggestions ? bundles : [];
+  const rowCount = bundleRows.length + options.length + createChoices.length;
   const dropdownOpen = focused && (results !== undefined || showSuggestions || canCreate);
 
   // Rendered from both modes below - creating stays in "edit" mode until the modal is submitted
@@ -336,10 +354,13 @@ export default function AutoCompleteEditor({
               event.preventDefault();
               setActiveIndex(rowCount - 1);
             } else if (event.key === "Enter") {
-              if (activeIndex >= options.length && canCreate) {
-                createChoices[activeIndex - options.length]?.start();
+              const optionIndex = activeIndex - bundleRows.length;
+              if (activeIndex >= 0 && activeIndex < bundleRows.length) {
+                applyBundleRow(bundleRows[activeIndex]);
+              } else if (optionIndex >= options.length && canCreate) {
+                createChoices[optionIndex - options.length]?.start();
               } else {
-                const target = options[activeIndex] ?? options[0];
+                const target = options[optionIndex] ?? options[0];
                 if (target) apply(target);
               }
             }
@@ -355,6 +376,32 @@ export default function AutoCompleteEditor({
           // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom-styled ARIA listbox; a native <select> can't render rich options
           role="listbox"
         >
+          {bundleRows.map((bundle, index) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- ARIA option: keyboard is handled on the input via aria-activedescendant
+            <div
+              key={`bundle-${termKey(bundle.node)}`}
+              id={`${listboxId}-option-${index}`}
+              ref={(el) => {
+                optionRefs.current[index] = el;
+              }}
+              className={`st-autocomplete__result st-autocomplete__result--bundle st-combo-result ${index === activeIndex ? "st-autocomplete__result--active st-combo-result--active" : ""}`}
+              // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- native <option> only works inside <select>
+              role="option"
+              aria-selected={false}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => applyBundleRow(bundle)}
+            >
+              {bundle.label && (
+                <span className="st-autocomplete__bundle-label">{bundle.label}</span>
+              )}
+              <span className="st-autocomplete__bundle-count">
+                <Localized id="suggested-bundle-count" vars={{ count: bundle.values.length }}>
+                  {`${bundle.values.length} values`}
+                </Localized>
+              </span>
+            </div>
+          ))}
           {error && !showSuggestions ? (
             <div className="st-autocomplete__empty st-combo-empty" role="alert">
               <Localized id="autocomplete-search-error">Search failed</Localized>
@@ -365,41 +412,44 @@ export default function AutoCompleteEditor({
               <Localized id="loading">Loading</Localized>
             </div>
           ) : options.length > 0 ? (
-            options.map((result, index) => (
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- ARIA option: keyboard is handled on the input via aria-activedescendant
-              <div
-                key={result.iri.value}
-                id={`${listboxId}-option-${index}`}
-                ref={(el) => {
-                  optionRefs.current[index] = el;
-                }}
-                className={`st-autocomplete__result st-combo-result ${index === activeIndex ? "st-autocomplete__result--active st-combo-result--active" : ""}`}
-                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- native <option> only works inside <select>
-                role="option"
-                aria-selected={result.iri.value === term.value}
-                // Keeps focus on the input during the click so onBlur above never fires for it -
-                // onClick still runs normally afterwards.
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => apply(result)}
-              >
-                <AutoCompleteOption
-                  term={result.iri}
-                  label={result.label}
-                  classifications={result.classifications}
-                  depiction={result.depiction}
-                  icon={result.icon}
-                  highlight={search}
-                />
-              </div>
-            ))
+            options.map((result, optionIndex) => {
+              const index = bundleRows.length + optionIndex;
+              return (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- ARIA option: keyboard is handled on the input via aria-activedescendant
+                <div
+                  key={result.iri.value}
+                  id={`${listboxId}-option-${index}`}
+                  ref={(el) => {
+                    optionRefs.current[index] = el;
+                  }}
+                  className={`st-autocomplete__result st-combo-result ${index === activeIndex ? "st-autocomplete__result--active st-combo-result--active" : ""}`}
+                  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- native <option> only works inside <select>
+                  role="option"
+                  aria-selected={result.iri.value === term.value}
+                  // Keeps focus on the input during the click so onBlur above never fires for it -
+                  // onClick still runs normally afterwards.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => apply(result)}
+                >
+                  <AutoCompleteOption
+                    term={result.iri}
+                    label={result.label}
+                    classifications={result.classifications}
+                    depiction={result.depiction}
+                    icon={result.icon}
+                    highlight={search}
+                  />
+                </div>
+              );
+            })
           ) : results !== undefined && !showSuggestions ? (
             <div className="st-autocomplete__empty st-combo-empty">
               <Localized id="autocomplete-no-results">No results found</Localized>
             </div>
           ) : null}
           {createChoices.map((choice, choiceIndex) => {
-            const index = options.length + choiceIndex;
+            const index = bundleRows.length + options.length + choiceIndex;
             return (
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- ARIA option: keyboard is handled on the input via aria-activedescendant
               <div

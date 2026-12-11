@@ -1,0 +1,34 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# st:iconifyCollections limits st:IconifyEditor's icon search to the given Iconify icon sets. Search
+# for "cat" in both fields: "Mascot icon" only offers icons of the "mdi" set, "Any icon" offers
+# icons of every set.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:SportsTeam ;
+    sh:property [
+        sh:name "Mascot icon"@en ;
+        sh:path ex:mascotIcon ;
+        sh:order 0 ;
+        sh:datatype <https://iconify.design> ;
+        sh:maxCount 1 ;
+        st:iconifyCollections "mdi" ;
+    ] ;
+    sh:property [
+        sh:name "Any icon"@en ;
+        sh:path ex:icon ;
+        sh:order 1 ;
+        sh:datatype <https://iconify.design> ;
+        sh:maxCount 1 ;
+    ] ;
+    .
+
+<#data>
+    a schema:SportsTeam ;
+    schema:name "Riverside Wildcats" ;
+    ex:mascotIcon "mdi:paw"^^<https://iconify.design> ;
+    ex:icon "mdi:paw"^^<https://iconify.design> ;
+    .

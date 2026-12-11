@@ -12,12 +12,13 @@ export default {
 };
 
 // Table mode over an address book: every cell is rendered by the viewer its property shape scores
-// for - the contact itself as a label linking to it (sh:values sh:this), a date, e-mail links, the
-// organisation as its label - so the table shows the same values view mode would, a row per
-// contact. Click a header to sort.
+// for - the contact itself as a label linking to it (sh:values [ shnex:var "focusNode" ]), a
+// date, e-mail links, the organisation as its label - so the table shows the same values view
+// mode would, a row per contact. Click a header to sort.
 const shapesGraph = `
   @prefix sh: <http://www.w3.org/ns/shacl#> .
   @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+  @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
   @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
   @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
   @prefix schema: <http://schema.org/> .
@@ -27,7 +28,7 @@ const shapesGraph = `
     sh:targetClass schema:Person ;
     sh:property ex:contact, ex:birthDate, ex:email, ex:worksFor .
 
-  ex:contact sh:name "Contact"@en, "Contact"@nl ; sh:path ex:self ; sh:values sh:this ;
+  ex:contact sh:name "Contact"@en, "Contact"@nl ; sh:path ex:self ; sh:values [ shnex:var "focusNode" ] ;
     sh:class schema:Person ; sh:order 0 .
   ex:birthDate sh:name "Birthday"@en, "Verjaardag"@nl ; sh:path schema:birthDate ;
     sh:datatype xsd:date ; sh:order 1 .
@@ -81,7 +82,8 @@ export const contactsTable: Story = {
       expect(contacts()).toEqual(["Clara de Vries", "Dewi Visser", "Bram Jansen", "Cor Bakker"]),
     );
 
-    // The contact column itself (sh:values sh:this) sorts by the contacts' own labels.
+    // The contact column itself (sh:values [ shnex:var "focusNode" ]) sorts by the contacts' own
+    // labels.
     await userEvent.click(within(table).getByRole("button", { name: "Contact" }));
     await userEvent.click(within(table).getByRole("button", { name: "Contact" }));
     await waitFor(() =>

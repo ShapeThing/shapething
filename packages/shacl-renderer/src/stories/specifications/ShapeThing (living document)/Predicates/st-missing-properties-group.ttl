@@ -1,0 +1,30 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# st:missingPropertiesGroup, with enableMissingShapesGeneration on: the shape only declares a name,
+# but the data also has an email address and a phone number. Those generated properties go in the
+# group "Everything else" on this shape itself, below the name.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en ;
+        sh:order 0 ;
+    ] ;
+    st:missingPropertiesGroup <#rest> ;
+    .
+
+<#rest>
+    a sh:PropertyGroup ;
+    sh:name "Everything else"@en ;
+    sh:order 1 ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:name "Wilma Brouwershaven" ;
+    schema:email "wilma@example.org" ;
+    schema:telephone "+31 20 555 0134" ;
+    .

@@ -1,5 +1,5 @@
 ---
-// The pages under /packages: the overview, the page of each package and its docs, with a sidebar
+// The pages under /documentation: the overview of the packages, the page of each package and its docs, with a sidebar
 // of all packages. The current package is opened, with its page and its doc pages.
 import Layout from './Layout.astro'
 import { getDocs } from '../data/docs'
@@ -8,25 +8,23 @@ import { docsHref, packageHref, packages, type Package } from '../data/packages'
 type Props = {
   title: string
   class?: string
-  // The package of the page, and the doc page (by its slug, undefined for the docs index) when it is
-  // one. Neither for the overview.
+  // The package of the page, and the doc page when it is one. Neither for the overview.
   pkg?: Package
-  doc?: { slug?: string }
+  doc?: { slug: string }
 }
 
 const { title, pkg, doc } = Astro.props
 const docs = pkg ? await getDocs(pkg) : []
-const shortName = (pkg: Package) => pkg.name.replace('@shapething/', '')
-const isDoc = (slug?: string) => doc !== undefined && doc.slug === slug
+const isDoc = (slug: string) => doc?.slug === slug
 // A doc page with pages underneath shows them while it or one of them is the page.
-const isInside = (slug?: string) => slug !== undefined && doc?.slug?.startsWith(`${slug}/`) === true
+const isInside = (slug: string) => doc?.slug.startsWith(`${slug}/`) === true
 const childrenOf = (slug?: string) => docs.filter((child) => child.parent === slug)
 ---
 
 <Layout class={Astro.props.class} title={title}>
   <div class="packages-layout">
-    <nav class="packages-nav" aria-label="Packages">
-      <a class="packages-nav__overview" href="/packages" aria-current={!pkg ? 'page' : undefined}>All packages</a>
+    <nav class="packages-nav" aria-label="Documentation">
+      <a class="packages-nav__overview" href="/documentation" aria-current={!pkg ? 'page' : undefined}>All packages</a>
       <ul>
         {
           packages.map((item) => {
@@ -34,7 +32,7 @@ const childrenOf = (slug?: string) => docs.filter((child) => child.parent === sl
             return (
               <li class:list={['packages-nav__package', { 'packages-nav__package--open': open }]}>
                 <a href={packageHref(item)} aria-current={open && !doc ? 'page' : open ? 'true' : undefined}>
-                  {shortName(item)}
+                  {item.title}
                 </a>
                 {open && docs.length > 0 && (
                   <ul class="packages-nav__docs" aria-label={`Documentation of ${item.name}`}>

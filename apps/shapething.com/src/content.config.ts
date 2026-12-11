@@ -22,7 +22,9 @@ const pages = defineCollection({
 });
 
 // The documentation of each package, in packages/{directory}/docs. The id is the path without
-// .md: shacl-renderer/docs/01-install.
+// .md: shacl-renderer/docs/01-install. docs/index.md is the package page: its title is the name of
+// the package for people, with the order of the package and its tab in the playground, read by
+// src/data/packages.ts.
 const docs = defineCollection({
   loader: glob({
     pattern: "*/docs/**/*.md",
@@ -31,6 +33,8 @@ const docs = defineCollection({
   }),
   schema: z.object({
     title: z.string(),
+    order: z.number().optional(),
+    example: z.string().optional(),
   }),
 });
 

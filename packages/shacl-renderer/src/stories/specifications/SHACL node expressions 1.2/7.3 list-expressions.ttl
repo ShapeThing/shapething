@@ -1,0 +1,38 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>.
+@prefix sparql: <http://www.w3.org/ns/sparql#>.
+@prefix ex: <http://example.org/>.
+
+# A list of constants: its members.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Bakery ;
+    sh:property [
+        sh:name "Opening days"@en ;
+        sh:path ex:openingDay ;
+        sh:values ( "Tuesday" "Saturday" ) ;
+    ] ;
+    .
+
+<#data>
+    a ex:Bakery ;
+    rdfs:label "Crumb & Co" ;
+    ex:founded "2011-04-02"^^xsd:date ;
+    ex:owner <#ada> ;
+    ex:employee <#mira>, <#tobi>, <#lune> ;
+    .
+
+<#ada> rdfs:label "Ada" .
+<#mira> a ex:Baker ; rdfs:label "Mira" ; ex:age 34 ; ex:speciality "Sourdough" .
+<#tobi> a ex:Apprentice ; rdfs:label "Tobi" ; ex:age 19 ; ex:speciality "Croissants" .
+<#lune> a ex:Baker ; rdfs:label "Lune" ; ex:age 41 ; ex:speciality "Sourdough" .
+# A baker at another bakery.
+<#pim> a ex:Baker ; rdfs:label "Pim" ; ex:age 52 .
+
+ex:Baker rdfs:subClassOf ex:Staff .
+ex:Apprentice rdfs:subClassOf ex:Staff .
+
+<#order1> ex:bakery <#data> ; ex:loaves 12 .
+<#order2> ex:bakery <#data> ; ex:loaves 30 .

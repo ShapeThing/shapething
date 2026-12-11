@@ -1,0 +1,16 @@
+@prefix ex: <http://example.org/>.
+@prefix geosparql: <http://www.opengis.net/ont/geosparql#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# A facet filter shape, as facet mode hands it to onSubmit: st:withinArea keeps the resources with
+# a location within the area, a GeoSPARQL WKT MultiPolygon. (st:MapFacet also writes an equivalent
+# sh:sparql constraint next to it, for SHACL engines that don't know st:withinArea; the renderer
+# itself only reads st:withinArea.)
+<#filter>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path ex:location ;
+        st:withinArea "MULTIPOLYGON (((-10 35, 20 35, 20 60, -10 60, -10 35)))"^^geosparql:wktLiteral ;
+    ] ;
+    .
