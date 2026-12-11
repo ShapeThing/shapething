@@ -1,0 +1,81 @@
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix st: <http://shapething.com/> .
+@prefix dcatapnl-sh: <http://modellen.geostandaarden.nl/dcat-ap-nl/id/shape/> .
+@prefix ex: <http://example.org/dcat-ap-nl/> .
+
+# Not part of the profile: how this website orders a dataset's properties. The profile lists them
+# without an order or groups; here what describes a dataset comes first, then who is responsible for
+# it, then when, and the rest is folded away in a drawer. Set on the property shapes of
+# dcat-ap-nl-LBL.ttl, the ones that name each property.
+
+ex:DescriptionGroup a sh:PropertyGroup ;
+  sh:order 0 ;
+  sh:name "Beschrijving"@nl, "Description"@en .
+
+dcatapnl-sh:DatasetShape_title sh:group ex:DescriptionGroup ; sh:order 0 .
+dcatapnl-sh:DatasetShape_description sh:group ex:DescriptionGroup ; sh:order 1 .
+dcatapnl-sh:DatasetShape_identifier sh:group ex:DescriptionGroup ; sh:order 2 .
+dcatapnl-sh:DatasetShape_keyword sh:group ex:DescriptionGroup ; sh:order 3 .
+dcatapnl-sh:DatasetShape_theme sh:group ex:DescriptionGroup ; sh:order 4 .
+dcatapnl-sh:DatasetShape_language sh:group ex:DescriptionGroup ; sh:order 5 .
+
+ex:OrganisationGroup a sh:PropertyGroup ;
+  sh:order 1 ;
+  sh:name "Organisatie en toegang"@nl, "Organisation and access"@en .
+
+dcatapnl-sh:DatasetShape_publisher sh:group ex:OrganisationGroup ; sh:order 0 .
+dcatapnl-sh:DatasetShape_creator sh:group ex:OrganisationGroup ; sh:order 1 .
+dcatapnl-sh:DatasetShape_contactPoint sh:group ex:OrganisationGroup ; sh:order 2 .
+dcatapnl-sh:DatasetShape_accessRights sh:group ex:OrganisationGroup ; sh:order 3 .
+
+ex:TimeGroup a sh:PropertyGroup ;
+  sh:order 2 ;
+  sh:name "Tijd"@nl, "Time"@en .
+
+dcatapnl-sh:DatasetShape_issued sh:group ex:TimeGroup ; sh:order 0 .
+dcatapnl-sh:DatasetShape_modified sh:group ex:TimeGroup ; sh:order 1 .
+dcatapnl-sh:DatasetShape_temporal sh:group ex:TimeGroup ; sh:order 2 .
+dcatapnl-sh:DatasetShape_accrualPeriodicity sh:group ex:TimeGroup ; sh:order 3 .
+
+ex:OtherGroup a sh:PropertyGroup, st:DrawerPropertyGroup ;
+  sh:order 1000 ;
+  sh:name "Overige eigenschappen"@nl, "Other properties"@en .
+
+dcatapnl-sh:DatasetShape_distribution sh:group ex:OtherGroup ; sh:order 0 .
+dcatapnl-sh:DatasetShape_spatial sh:group ex:OtherGroup ; sh:order 1 .
+dcatapnl-sh:DatasetShape_landingPage sh:group ex:OtherGroup ; sh:order 2 .
+dcatapnl-sh:DatasetShape_documentation sh:group ex:OtherGroup ; sh:order 3 .
+dcatapnl-sh:DatasetShape_conformsTo sh:group ex:OtherGroup ; sh:order 4 .
+dcatapnl-sh:DatasetShape_applicableLegislation sh:group ex:OtherGroup ; sh:order 5 .
+dcatapnl-sh:DatasetShape_hvdCategory sh:group ex:OtherGroup ; sh:order 6 .
+dcatapnl-sh:DatasetShape_status sh:group ex:OtherGroup ; sh:order 7 .
+dcatapnl-sh:DatasetShape_version sh:group ex:OtherGroup ; sh:order 8 .
+dcatapnl-sh:DatasetShape_versionNotes sh:group ex:OtherGroup ; sh:order 9 .
+dcatapnl-sh:DatasetShape_hasVersion sh:group ex:OtherGroup ; sh:order 10 .
+dcatapnl-sh:DatasetShape_inSeries sh:group ex:OtherGroup ; sh:order 11 .
+dcatapnl-sh:DatasetShape_isReferencedBy sh:group ex:OtherGroup ; sh:order 12 .
+dcatapnl-sh:DatasetShape_provenance sh:group ex:OtherGroup ; sh:order 13 .
+dcatapnl-sh:DatasetShape_qualifiedAttribution sh:group ex:OtherGroup ; sh:order 14 .
+dcatapnl-sh:DatasetShape_qualifiedRelation sh:group ex:OtherGroup ; sh:order 15 .
+dcatapnl-sh:DatasetShape_relation sh:group ex:OtherGroup ; sh:order 16 .
+dcatapnl-sh:DatasetShape_sample sh:group ex:OtherGroup ; sh:order 17 .
+dcatapnl-sh:DatasetShape_source sh:group ex:OtherGroup ; sh:order 18 .
+dcatapnl-sh:DatasetShape_spatialResolutionInMeters sh:group ex:OtherGroup ; sh:order 19 .
+dcatapnl-sh:DatasetShape_temporalResolution sh:group ex:OtherGroup ; sh:order 20 .
+dcatapnl-sh:DatasetShape_type sh:group ex:OtherGroup ; sh:order 21 .
+dcatapnl-sh:DatasetShape_wasGeneratedBy sh:group ex:OtherGroup ; sh:order 22 .
+dcatapnl-sh:DatasetShape_other_identifier sh:group ex:OtherGroup ; sh:order 23 .
+
+# The European shapes describe dct:hasVersion with a blank node, which has no IRI to put in a group:
+# a property shape of our own for the same path, on the Dutch Dataset shape, gives it one. The
+# renderer takes the property shapes of a path together, so the field is still the European one.
+ex:DatasetShape_hasVersionDct a sh:PropertyShape ;
+  sh:path dct:hasVersion ;
+  # Named apart from "heeft versie", Geonovum's dcat:hasVersion, the property DCAT 3 has for it.
+  rdfs:label "heeft versie (Dublin Core)"@nl, "has version (Dublin Core)"@en ;
+  sh:group ex:OtherGroup ;
+  sh:order 24 .
+
+dcatapnl-sh:DatasetShape sh:property ex:DatasetShape_hasVersionDct .

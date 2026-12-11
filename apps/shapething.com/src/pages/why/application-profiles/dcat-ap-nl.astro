@@ -1,0 +1,64 @@
+---
+// The showcase of DCAT-AP-NL 3.0, the Dutch profile for describing datasets: Geonovum's shapes and
+// labels, and the European DCAT-AP shapes they add to, read live from where they are published. The
+// data and how this site shows it are in src/examples/profiles/dcat-ap-nl.
+import ProfileShowcase from '../../../layouts/ProfileShowcase.astro'
+import configuration from '../../../examples/profiles/dcat-ap-nl/configuration.ttl?url'
+import descriptions from '../../../examples/profiles/dcat-ap-nl/descriptions.ttl?url'
+import groups from '../../../examples/profiles/dcat-ap-nl/groups.ttl?url'
+import data from '../../../examples/profiles/dcat-ap-nl/data.ttl?url'
+
+const geonovum = (file: string) => ({
+  url: `https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/main/shapes/${file}`,
+  page: `https://github.com/Geonovum/DCAT-AP-NL30/blob/main/shapes/${file}`,
+  name: file,
+})
+---
+
+<ProfileShowcase
+  title="DCAT-AP-NL, rendered from its profile"
+  profile={{
+    files: [
+      geonovum('dcat-ap-nl-SHACL.ttl'),
+      geonovum('dcat-ap-nl-LBL.ttl'),
+      {
+        url: 'https://semiceu.github.io/DCAT-AP/releases/3.0.0/html/shacl/shapes.ttl',
+        page: 'https://semiceu.github.io/DCAT-AP/releases/3.0.0/',
+        name: 'DCAT-AP 3.0',
+      },
+    ],
+    publisher: 'Geonovum and the EU',
+  }}
+  configuration={[configuration, descriptions, groups]}
+  demo={{
+    data,
+    focusNode: 'http://example.org/dcat-ap-nl/bomenregister',
+    // The Dutch shapes only add to the European ones, without pointing at them: the form needs both.
+    nodeShapes: [
+      'http://modellen.geostandaarden.nl/dcat-ap-nl/id/shape/DatasetShape',
+      'https://semiceu.github.io/DCAT-AP/releases/3.0.0/html/shacl/shapes.ttl#Dataset_Shape',
+    ],
+    interfaceLanguage: 'nl-NL',
+    contentLanguage: 'nl-NL',
+    contentLanguages: ['nl-NL', 'en-GB'],
+    prefixes: {
+      dcat: 'http://www.w3.org/ns/dcat#',
+      dct: 'http://purl.org/dc/terms/',
+      foaf: 'http://xmlns.com/foaf/0.1/',
+      skos: 'http://www.w3.org/2004/02/skos/core#',
+      vcard: 'http://www.w3.org/2006/vcard/ns#',
+      xsd: 'http://www.w3.org/2001/XMLSchema#',
+      ex: 'http://example.org/dcat-ap-nl/',
+    },
+  }}
+>
+  <Fragment slot="lede">
+    Nobody built the form below. It is read from DCAT-AP-NL 3.0, the Dutch profile for describing datasets that Geonovum
+    publishes on top of the European DCAT-AP: every field, Dutch label and rule of both. Change either profile and the
+    form changes with it.
+  </Fragment>
+  <Fragment slot="try">
+    Edit the dataset <i>Bomenregister Noordermeer</i>. Clear its title, add a keyword, or remove the theme, and see what
+    the profile says and which triples change.
+  </Fragment>
+</ProfileShowcase>

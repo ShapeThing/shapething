@@ -1,0 +1,14 @@
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix ex: <http://example.org/dcat-ap-nl/> .
+
+# Not part of the profile: how this website renders it. dcat-ap-nl-LBL.ttl gives each property its
+# Dutch and English rdfs:label, so that comes before the English-only sh:name of the shapes. The
+# resources in the data, such as an organisation or a contact point, are named with the names their
+# vocabularies give them.
+ex:configuration a shui:Configuration ;
+    shui:labelPreference ( rdfs:label sh:name skos:prefLabel foaf:name vcard:fn ) .

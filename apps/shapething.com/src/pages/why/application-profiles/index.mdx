@@ -1,0 +1,21 @@
+---
+layout: ../../../layouts/WhyLayout.astro
+title: Application profiles
+---
+
+An application profile is the data model of a community, made from vocabularies that already exist. It doesn't invent new terms: it picks the classes and properties from vocabularies such as SKOS, Dublin Core and DCAT, and says how they are used together. Which properties a resource must have, how many values, in which language, and which values are allowed.
+
+More and more of these profiles are published as SHACL shapes: DCAT-AP for datasets in Europe, and its national versions; SKOS-AP-NL, the profile of NL-SBB, for concepts in the Netherlands. The shapes are the specification itself, written so that software can read it.
+
+## A profile is enough to build on
+
+A SHACL profile already holds what a form needs: the properties and their names, the order and groups they come in, which values are required, and which datatypes and classes they take. ShapeThing's renderer reads the profile and makes the form from it, with the validation of the profile on every change. Nothing about the profile is written again in code.
+
+So an app follows the profile. When a new version of the profile adds a property or tightens a rule, the form shows it at once. And data entered in that form is valid against the profile, the same profile other parties use to check it.
+
+What only matters to your app stays out of the profile. How the groups fold, which labels to prefer, which widget to use: those are a few triples of your own next to the profile, not changes in it.
+
+## Examples
+
+- [NL-SBB](/why/application-profiles/nl-sbb) is the Dutch standard for describing concepts. Its profile, SKOS-AP-NL, is published as SHACL; that page renders it as it is, in Dutch, with a concept to edit.
+- [DCAT-AP-NL](/why/application-profiles/dcat-ap-nl) is the Dutch profile for describing datasets, on top of the European DCAT-AP. That page renders both together, with a dataset to edit.

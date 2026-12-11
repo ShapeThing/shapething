@@ -1,0 +1,511 @@
+---
+// A page that shows off one application profile: a form read live from the profile as its publisher
+// publishes it, beside the RDF it writes, then all the code it takes. A page per profile gives the
+// profile and a resource in it, and its own words in the slots: lede (what the profile is) and try
+// (what to do in the form). See src/pages/why/application-profiles/nl-sbb.astro.
+import { Code } from 'astro:components'
+import Layout from './Layout.astro'
+import ProfileDemo, { type ProfileDemoProps } from '../components/profile-showcase/ProfileDemo.tsx'
+import ProfileFacts, { type ProfileFile } from '../components/profile-showcase/ProfileFacts.tsx'
+
+type Props = {
+  title: string
+  profile: {
+    // The Turtle files of the profile, as its publisher publishes them, and who that is.
+    files: ProfileFile[]
+    publisher: string
+  }
+  // The files of this site with how the profile is shown, such as its groups folding.
+  configuration?: string[]
+  demo: Omit<ProfileDemoProps, 'shapes'>
+}
+
+const { title, profile, configuration = [], demo } = Astro.props
+const urls = profile.files.map(({ url }) => url)
+const shapes = [...urls, ...configuration]
+
+// The code of the demo, from the same settings: what it takes to show this form in an app.
+const quoted = (values: string[], indent: string) =>
+  values.length === 1 ? `"${values[0]}"` : `[\n${values.map((value) => `${indent}  "${value}",`).join('\n')}\n${indent}]`
+const languageProps = [
+  demo.interfaceLanguage && `      interfaceLanguage="${demo.interfaceLanguage}"`,
+  demo.contentLanguage && `      contentLanguage="${demo.contentLanguage}"`,
+].filter(Boolean)
+const code = `import { ShaclRenderer } from "@shapething/shacl-renderer";
+import "@shapething/shacl-renderer/style.css";
+import { DataFactory } from "n3";
+
+const { namedNode } = DataFactory;
+
+const profile = ${urls.length === 1 ? `new URL(\n  "${urls[0]}",\n)` : `${quoted(urls, '')}.map((url) => new URL(url))`};
+
+export default function Form() {
+  return (
+    <ShaclRenderer
+      shapesGraph={profile}
+      dataGraph={new URL("/data.ttl", location.href)}
+      focusNode={namedNode("${demo.focusNode}")}
+      nodeShapes={${demo.nodeShapes.length === 1 ? `[namedNode("${demo.nodeShapes[0]}")]` : `${quoted(demo.nodeShapes, '      ')}.map((iri) => namedNode(iri))`}}
+${[...languageProps, '      enableOwlImports={false}'].join('\n')}
+      onSubmit={({ additions, deletions }) => {
+        // The triples added and removed: write them to your triple store.
+      }}
+    />
+  );
+}`
+// One file fits the shapes attribute; several go through the element's environment property.
+const languageAttributes = [
+  demo.interfaceLanguage && `  interface-language="${demo.interfaceLanguage}"`,
+  demo.contentLanguage && `  content-language="${demo.contentLanguage}"`,
+].filter(Boolean)
+const webComponent = [
+  `<shacl-renderer${urls.length === 1 ? '' : ' id="form"'}`,
+  ...(urls.length === 1 ? [`  shapes="${urls[0]}"`] : []),
+  `  data="/data.ttl"`,
+  `  focus-node="${demo.focusNode}"`,
+  `  node-shapes="${demo.nodeShapes.join(' ')}"`,
+  ...languageAttributes,
+  `></shacl-renderer>`,
+  ...(urls.length === 1
+    ? []
+    : [
+        ``,
+        `<script type="module">`,
+        `  document.getElementById("form").environment = {`,
+        `    shapesGraph: ${quoted(urls, '    ')}.map((url) => new URL(url)),`,
+        `    enableOwlImports: false,`,
+        `  };`,
+        `</script>`,
+      ]),
+].join('\n')
+---
+
+<Layout class="showcase" title={title} search="Why">
+  <nav class="showcase__crumbs" aria-label="Breadcrumb">
+    <a href="/why">Why</a>
+    <span aria-hidden="true">/</span>
+    <a href="/why/application-profiles">Application profiles</a>
+  </nav>
+
+  <header class="showcase__hero">
+    <div class="showcase__intro">
+      <h1>{title}</h1>
+      <p class="showcase__lede"><slot name="lede" /></p>
+    </div>
+    <ProfileFacts client:only="react" files={profile.files} publisher={profile.publisher} />
+  </header>
+
+  <section class="showcase__stage" aria-label="Try the form">
+    <div class="showcase__stage-inner">
+      <p class="showcase__try"><slot name="try" /></p>
+      <ProfileDemo client:only="react" shapes={shapes} {...demo} />
+    </div>
+  </section>
+
+  <section class="showcase__code" aria-labelledby="showcase-code">
+    <div class="showcase__code-text">
+      <h2 id="showcase-code">This is all the code</h2>
+      <p>One component, pointed at the profile and at your data. The rest of what you see comes from the profile itself.</p>
+      <dl class="showcase__points">
+        <dt>It follows the standard</dt>
+        <dd>When {profile.publisher} publishes a new version of the profile, the form shows it on the next load. There is no form of your own to keep in step.</dd>
+        <dt>It checks what the standard checks</dt>
+        <dd>The profile’s own constraints, its SPARQL rules included, run in the browser on every change. Data saved from the form passes the validation other parties run on it.</dd>
+        <dt>It writes plain RDF</dt>
+        <dd>Saving gives you the triples added and removed, ready for any triple store or SPARQL endpoint. No database schema, no mapping layer.</dd>
+        <dt>It fits any stack</dt>
+        <dd>Not on React? The same form is a <a href="/documentation/shacl-renderer/web-component">web component</a>, one element in any page.</dd>
+      </dl>
+    </div>
+    <div class="showcase__code-samples">
+      <Code code={code} lang="tsx" theme="github-light" />
+      <p class="showcase__code-caption">Or, as a web component:</p>
+      <Code code={webComponent} lang="html" theme="github-light" />
+    </div>
+  </section>
+
+  <footer class="showcase__next">
+    <p>
+      This is one profile. Another, or one of your own, renders the same way: read
+      <a href="/why/application-profiles">why application profiles</a> are enough to build on, or
+      <a href="/documentation/shacl-renderer">start with the renderer</a>.
+    </p>
+  </footer>
+</Layout>
+
+<style>
+  .showcase__crumbs {
+    display: flex;
+    gap: 0.5em;
+    margin-top: 1.2em;
+    font-size: 16px;
+    color: color-mix(in srgb, var(--ink) 50%, white);
+  }
+
+  .showcase__crumbs a {
+    text-decoration: none;
+  }
+
+  /* The hero: the claim on the left, the profile counted on the right. */
+  .showcase__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 2em 5em;
+    align-items: end;
+    margin-block: 1.2em 2.4em;
+  }
+
+  .showcase__hero h1 {
+    margin: 0;
+    color: var(--blue-dark);
+    font-family: 'Alumni Sans Variable', sans-serif;
+    font-size: clamp(56px, 7.5vw, 112px);
+    font-weight: 700;
+    line-height: 0.88;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .showcase__lede {
+    max-width: 34em;
+    margin: 0.9em 0 0;
+    font-size: 21px;
+    line-height: 1.5;
+  }
+
+  .showcase__hero :global(.profile-facts) {
+    padding-bottom: 0.4em;
+  }
+
+  .showcase__hero :global(.profile-facts__source) {
+    margin: 0 0 0.8em;
+    font-size: 15px;
+    color: color-mix(in srgb, var(--ink) 65%, white);
+  }
+
+  .showcase__hero :global(.profile-facts dl) {
+    margin: 0;
+  }
+
+  /* Each count a row: the number large, what it counts beside it. */
+  .showcase__hero :global(.profile-facts dl > div) {
+    display: grid;
+    grid-template-columns: 4.2em 1fr;
+    align-items: baseline;
+    gap: 0.6em;
+    padding-block: 0.15em;
+    border-top: 1px solid var(--blue-lightest);
+  }
+
+  .showcase__hero :global(.profile-facts dd) {
+    order: -1;
+    margin: 0;
+    color: var(--blue-dark);
+    font-family: 'Alumni Sans Variable', sans-serif;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: right;
+  }
+
+  .showcase__hero :global(.profile-facts dt) {
+    font-size: 17px;
+  }
+
+  /* The count the others lead up to. */
+  .showcase__hero :global(.profile-facts__zero) {
+    border-top: 2px solid var(--purple) !important;
+  }
+
+  .showcase__hero :global(.profile-facts__zero dd) {
+    color: var(--purple);
+  }
+
+  .showcase__hero :global(.profile-facts__zero dt) {
+    font-weight: 600;
+  }
+
+  /* The demo breaks out of the column: the whole width of the window, on a band of its own. */
+  .showcase__stage {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-block: 2.2em 3em;
+    background: color-mix(in srgb, var(--blue-lightest) 45%, white);
+    border-block: 1px solid var(--blue-lightest);
+  }
+
+  /* As wide as the column of the page, so the demo lines up with the hero above it. */
+  .showcase__stage-inner {
+    width: min(var(--max-width), 100vw - 2em);
+    margin-inline: auto;
+  }
+
+  .showcase__try {
+    max-width: 46em;
+    margin: 0 0 1.2em;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+
+  .showcase__stage :global(.profile-demo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.5em;
+    align-items: start;
+  }
+
+  .showcase__stage :global(.profile-demo__form) {
+    min-width: 0;
+    padding: 1.2em 1.6em 1.6em;
+    border-radius: 14px;
+    background: white;
+    box-shadow:
+      0 1px 2px rgb(11 61 140 / 0.08),
+      0 12px 32px rgb(11 61 140 / 0.1);
+  }
+
+  .showcase__stage :global(.profile-demo__bar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    margin-bottom: 0.6em;
+  }
+
+  .showcase__stage :global(.profile-demo__modes) {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blue-lightest) 60%, white);
+  }
+
+  .showcase__stage :global(.profile-demo__modes button) {
+    padding: 0.4em 1.1em;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--blue-dark);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .showcase__stage :global(.profile-demo__modes button[aria-pressed='true']) {
+    background: var(--blue-dark);
+    color: white;
+  }
+
+  .showcase__stage :global(button:focus-visible) {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 2px;
+  }
+
+  .showcase__stage :global(.profile-demo__loading) {
+    margin: 3em 0;
+    color: color-mix(in srgb, var(--ink) 60%, white);
+    text-align: center;
+  }
+
+  /* The RDF beside the form, in view while the form scrolls past. */
+  .showcase__stage :global(.profile-demo__rdf) {
+    position: sticky;
+    top: calc(var(--site-header-height) + 1em);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--site-header-height) - 2em);
+    border-radius: 14px;
+    background: #0d2350;
+    color: #dbe6f7;
+    overflow: hidden;
+  }
+
+  .showcase__stage :global(.profile-demo__rdf header) {
+    padding: 1em 1.3em 0.8em;
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  }
+
+  .showcase__stage :global(.profile-demo__rdf h2) {
+    margin: 0;
+    color: white;
+    font-family: 'Alumni Sans Variable', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  .showcase__stage :global(.profile-demo__rdf header p) {
+    margin: 0.2em 0 0;
+    font-size: 15px;
+    color: #9fb4d6;
+  }
+
+  .showcase__stage :global(.profile-demo__rdf pre) {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0.9em 0;
+    overflow: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .showcase__stage :global(.profile-demo__rdf .line) {
+    display: block;
+    padding-inline: 1.3em;
+    border-left: 3px solid transparent;
+    /* A long literal wraps, its next lines indented under the start of the value. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-left: calc(1.3em + 4ch);
+    text-indent: -4ch;
+  }
+
+  /* A changed line: marked, and lit up for a moment when it appears. */
+  .showcase__stage :global(.profile-demo__rdf .is-added) {
+    border-left-color: #f06fd2;
+    background: rgb(240 111 210 / 0.14);
+    color: white;
+    animation: profile-demo-added 1.2s ease-out;
+  }
+
+  /* Turtle, highlighted: names in the light blue of the page, their prefixes quieter, literals warm. */
+  .showcase__stage :global(.tt-prefix) {
+    color: #7d9bd0;
+  }
+
+  .showcase__stage :global(.tt-name) {
+    color: #9cc3ff;
+  }
+
+  .showcase__stage :global(.tt-keyword) {
+    color: #f59ade;
+  }
+
+  .showcase__stage :global(.tt-string) {
+    color: #ffd58f;
+  }
+
+  .showcase__stage :global(.tt-language),
+  .showcase__stage :global(.tt-number) {
+    color: #f0b373;
+  }
+
+  .showcase__stage :global(.tt-iri) {
+    color: #8fd6c6;
+  }
+
+  .showcase__stage :global(.tt-punctuation),
+  .showcase__stage :global(.tt-comment) {
+    color: #6f86ad;
+  }
+
+  .showcase__stage :global(.profile-demo__rdf .is-removed) {
+    border-left-color: rgb(255 255 255 / 0.25);
+    color: #7f93b5;
+    text-decoration: line-through;
+  }
+
+  @keyframes profile-demo-added {
+    from {
+      background: rgb(240 111 210 / 0.45);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase__stage :global(.profile-demo__rdf .is-added) {
+      animation: none;
+    }
+  }
+
+  /* All the code: what it takes on the left, the code itself on the right. */
+  .showcase__code {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    gap: 2em 4em;
+    margin-block: 4em 3em;
+  }
+
+  .showcase__code h2 {
+    margin: 0;
+    color: var(--blue-dark);
+    font-family: 'Alumni Sans Variable', sans-serif;
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .showcase__code-text > p {
+    max-width: 30em;
+    font-size: 19px;
+    line-height: 1.55;
+  }
+
+  .showcase__points {
+    margin: 1.6em 0 0;
+  }
+
+  .showcase__points dt {
+    margin-top: 1.1em;
+    color: var(--blue-dark);
+    font-weight: 600;
+  }
+
+  .showcase__points dd {
+    max-width: 30em;
+    margin: 0.25em 0 0;
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .showcase__code-samples {
+    min-width: 0;
+  }
+
+  .showcase__code-samples :global(pre) {
+    margin: 0;
+    padding: 1.2em 1.4em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+
+  .showcase__code-caption {
+    margin: 1.4em 0 0.5em;
+    font-size: 16px;
+    color: color-mix(in srgb, var(--ink) 65%, white);
+  }
+
+  .showcase__next {
+    margin-bottom: 4em;
+    padding-top: 1.6em;
+    border-top: 1px solid var(--blue-lightest);
+  }
+
+  .showcase__next p {
+    max-width: 44em;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 1000px) {
+    .showcase__hero,
+    .showcase__code,
+    .showcase__stage :global(.profile-demo) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .showcase__stage :global(.profile-demo__rdf) {
+      position: static;
+      max-height: 28em;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .showcase__stage :global(.profile-demo__form) {
+      padding: 1em;
+    }
+  }
+</style>

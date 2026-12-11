@@ -1,0 +1,13 @@
+---
+layout: ../../layouts/WhyLayout.astro
+title: Why ShapeThing
+---
+
+Linked data describes things with shared vocabularies, so that data from different places fits together. Building an app on it usually means writing every form, view and check by hand, for one data model, and doing it again when the model changes.
+
+ShapeThing starts from the description of the data instead. A SHACL shape says which properties a resource has and what their values look like; the renderer turns that into forms and views, and checks the data against it. Change the shape and the app follows.
+
+These pages explain two choices behind that:
+
+- [Application profiles](/why/application-profiles): communities already publish their data models as SHACL. ShapeThing renders those as they are, such as [NL-SBB](/why/application-profiles/nl-sbb), the Dutch standard for describing concepts.
+- [Rendering any RDF](/why/rendering-any-rdf): a shape says what you expect, not all there is. The renderer shows what the data says beyond its shapes too.

@@ -1,0 +1,129 @@
+---
+// The pages under /why: why ShapeThing works the way it does, each page an .mdx file in src/pages/why
+// with this as its layout. The sidebar lists them all; the link of the page shown is marked.
+import Layout from './Layout.astro'
+import DocContent from '../components/DocContent.astro'
+
+type Props = { frontmatter: { title: string } }
+
+const { title } = Astro.props.frontmatter
+
+const pages = [
+  { href: '/why', title: 'Why ShapeThing' },
+  {
+    href: '/why/application-profiles',
+    title: 'Application profiles',
+    pages: [
+      { href: '/why/application-profiles/nl-sbb', title: 'NL-SBB' },
+      { href: '/why/application-profiles/dcat-ap-nl', title: 'DCAT-AP-NL' },
+    ],
+  },
+  { href: '/why/rendering-any-rdf', title: 'Rendering any RDF' },
+]
+
+const currentPath = Astro.url.pathname.replace(/(.)\/$/, '$1')
+const current = (href: string) => (href === currentPath ? 'page' : currentPath.startsWith(`${href}/`) && href !== '/why' ? 'true' : undefined)
+---
+
+<Layout class="why" title={title} search="Why">
+  <div class="why-layout">
+    <nav class="why-nav" aria-label="Why">
+      <ul>
+        {
+          pages.map(({ href, title, pages: subPages }) => (
+            <li>
+              <a href={href} aria-current={current(href)}>{title}</a>
+              {subPages && (
+                <ul class="why-nav__sub">
+                  {subPages.map((sub) => (
+                    <li>
+                      <a href={sub.href} aria-current={current(sub.href)}>{sub.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <DocContent>
+      <h1>{title}</h1>
+      <slot />
+    </DocContent>
+  </div>
+</Layout>
+
+<style>
+  .why-layout {
+    display: grid;
+    grid-template-columns: 18em minmax(0, 1fr);
+    gap: 2em 4em;
+    align-items: start;
+    margin-block: 1.5em 3em;
+  }
+
+  .why-nav {
+    position: sticky;
+    top: calc(var(--site-header-height) + 1em);
+    font-size: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .why-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .why-nav {
+      position: static;
+    }
+  }
+
+  .why-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .why-nav > ul > li > a {
+    font-weight: 500;
+  }
+
+  .why-nav .why-nav__sub {
+    margin: 0.1em 0 0.4em 0.8em;
+    padding-left: 0.4em;
+    border-left: 1px solid var(--blue-lightest);
+    font-size: 15px;
+  }
+
+  .why-nav a {
+    display: block;
+    padding: 0.35em 0.8em;
+    border-radius: 6px;
+    color: var(--blue-dark);
+    text-decoration: none;
+  }
+
+  .why-nav__sub a {
+    padding-block: 0.25em;
+  }
+
+  .why-nav a:hover,
+  .why-nav a:focus-visible {
+    color: var(--purple);
+  }
+
+  .why-nav a:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 1px;
+  }
+
+  .why-nav a[aria-current='true'] {
+    color: var(--blue-light);
+  }
+
+  .why-nav a[aria-current='page'] {
+    background: var(--blue-dark);
+    color: white;
+  }
+</style>
