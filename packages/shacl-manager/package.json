@@ -1,6 +1,6 @@
 {
   "name": "@shapething/shacl-manager",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A React component to manage a data model of SHACL shapes and OWL classes.",
   "license": "GPL-3.0-only",
   "repository": {
