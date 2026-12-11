@@ -99,11 +99,14 @@ export type ListTabName = keyof typeof listTabs;
 export const findListTab = (name: string | undefined): ListTab | undefined =>
   name && Object.hasOwn(listTabs, name) ? listTabs[name as ListTabName] : undefined;
 
+// A shape page also binds ?shape: the queries cannot BIND(?subject AS ?shape), as Comunica 5.5's
+// index-nested-loop join then misses a blank-node shape.
 export const subjectBindings = (subject: Subject, origin: Origin, { dataModelIRI }: DataModel) => ({
   subject: subject.term,
   kind: factory.literal(subject.kind),
   dataModel: dataModelIRI,
   origin: factory.literal(origin),
+  ...(subject.kind === "shape" ? { shape: subject.term } : {}),
 });
 
 // The tab's nodes, once each, in query order.
