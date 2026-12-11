@@ -9,6 +9,8 @@ import { useRegisterContentLanguageSwitcherWidget } from "@/outputs/render/hooks
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useViewObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { useDerivedValues } from "@/outputs/render/hooks/useDerivedValues.ts";
+import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { useIsReport, useReportResults } from "@/outputs/render/hooks/useReportResults.tsx";
 import { Localized } from "@fluent/react";
@@ -59,7 +61,14 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
   const label = propertyUIElement.label([activeInterfaceLanguage]);
   const description = propertyUIElement.description([activeInterfaceLanguage]);
 
-  const dataGraphObjects = useViewObjects(propertyUIElement);
+  // sh:values: the values its node expression derives, next to the values the data states.
+  const statedObjects = useViewObjects(propertyUIElement);
+  const derivedObjects = useDerivedValues(propertyUIElement);
+  const dataGraphObjects = useMemo(
+    () =>
+      derivedObjects.length ? dedupeTerms([...statedObjects, ...derivedObjects]) : statedObjects,
+    [statedObjects, derivedObjects],
+  );
   // st:mergeAlternatives: one value composed from every branch of the sh:alternativePath, in place
   // of the values of those branches. A branch's values are joined as a list in the content
   // language, or in the interface language when that is a regional form of it - content in "en"

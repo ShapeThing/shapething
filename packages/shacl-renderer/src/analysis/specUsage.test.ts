@@ -67,3 +67,32 @@ test("analyzeSpecUsage() returns percentages that add up to 100", async () => {
 
   expect(totalPercentage).toBeCloseTo(100);
 });
+
+test("analyzeSpecUsage() attributes shnex: terms to SHACL Node Expressions 1.2, and sh:values to SHACL Core 1.2", async () => {
+  const shapesGraph = await parseShapes(`
+    @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+    ex:shape a sh:NodeShape ;
+      sh:property [
+        sh:path ex:count ;
+        sh:values [ shnex:count [ shnex:pathValues ex:employee ] ] ;
+      ] .
+  `);
+
+  const usage = analyzeSpecUsage(shapesGraph);
+  const bySpec = Object.fromEntries(usage.map((u) => [u.spec, u.count]));
+
+  expect(bySpec["shacl-node-expr-1-2"]).toBe(2); // shnex:count + shnex:pathValues
+  expect(bySpec["shacl-core-1-2"]).toBe(1); // sh:values
+});
+
+test("analyzeSpecUsage() attributes sparql: function terms to SHACL Node Expressions 1.2", async () => {
+  const shapesGraph = await parseShapes(`
+    @prefix sparql: <http://www.w3.org/ns/sparql#> .
+    ex:shape a sh:NodeShape ;
+      sh:property [ sh:path ex:label ; sh:values [ sparql:concat ( "a" "b" ) ] ] .
+  `);
+
+  const bySpec = Object.fromEntries(analyzeSpecUsage(shapesGraph).map((u) => [u.spec, u.count]));
+
+  expect(bySpec["shacl-node-expr-1-2"]).toBe(1); // sparql:concat
+});

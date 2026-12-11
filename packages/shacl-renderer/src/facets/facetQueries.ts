@@ -17,7 +17,7 @@ import type { FilterShape } from "@/facets/filterShape.ts";
  * range bounds, color buckets and the matching instances themselves. Each builder takes already
  * compiled pattern text (facets/compileFilter.ts's compileTargets/compileFilter) and returns plain
  * query text; runFacetQuery runs it against the facet source - the local dataGraph or
- * Environment.facetsEndpoint, the same query either way. Callers (see
+ * Environment.dataEndpoint, the same query either way. Callers (see
  * outputs/render/modes/facet/facetData.tsx) key their caches on the query text itself, so two
  * facets asking the identical question share one request.
  *

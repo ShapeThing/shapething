@@ -44,10 +44,5 @@
     "vite": "^8.3.8",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "5.0.1"
-  },
-  "shapething": {
-    "order": 2,
-    "introduction": "A Vite plugin and a command line tool that read the SPARQL queries in your code and generate TypeScript types for their results, so your editor knows which variables a query returns.",
-    "example": "fetching-a-list"
   }
 }

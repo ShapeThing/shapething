@@ -17,7 +17,7 @@ import type { FilterShape } from "@/facets/filterShape.ts";
 
 export type CollectionSort = {
   // toSparql() of the path to sort by, from each resource - "" sorts by the resource itself (a
-  // table column with `sh:values sh:this`), by its label.
+  // table column with `sh:values [ shnex:var "focusNode" ]`), by its label.
   pathSparql: string;
   // toSparql() of the paths to a value's label (its shui:LabelRole paths, else rdfs:label): an IRI
   // or blank node value sorts by its label, or by its IRI as text without one - a literal sorts as

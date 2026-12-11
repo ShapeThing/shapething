@@ -1,0 +1,23 @@
+/* Layers on top of PropertyGroup's own .st-property-group/__body rules, like DrawerPropertyGroup. */
+.st-add-property-group__add {
+  align-self: flex-start;
+}
+
+.st-add-property-modal {
+  display: flex;
+  flex-direction: column;
+  min-width: min(30rem, 80vw);
+}
+
+.st-add-property-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-2);
+  margin-top: var(--size-4);
+}
+
+/* FormElement lines its content up at the start; in the form, the value's own wrapper
+   (.st-property-object-wrapper) is what spans the full width - here the widget slot does. */
+.st-add-property-modal .st-property-object__widget {
+  align-self: stretch;
+}

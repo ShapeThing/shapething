@@ -1,0 +1,36 @@
+@prefix ex: <http://example.org/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:groupTemplate composes the text st:groupBy groups by, in the syntax of st:mergeTemplate. The
+# performances are grouped by their date, but "{0:year}" turns every date into its year: two
+# concerts on different days of 2024 share a group. Without the template the full dates would be
+# the headings, one group per day. st:orderBy puts them in the order of their dates, within the
+# year too: the spring concert before the harbour festival, though "H" comes before "S".
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:MusicGroup ;
+    sh:property [
+        sh:path [ sh:inversePath schema:performer ] ;
+        sh:name "Concerts"@en ;
+        shui:viewer shui:LabelViewer ;
+        st:orderBy schema:startDate ;
+        st:groupBy schema:startDate ;
+        st:groupTemplate "{0:year}" ;
+    ] ;
+    .
+
+<#data>
+    a schema:MusicGroup ;
+    schema:name "The Lantern Choir"@en .
+
+ex:spring rdfs:label "Spring concert"@en ; schema:performer <#data> ;
+    schema:startDate "2024-04-12"^^xsd:date .
+ex:harbour rdfs:label "Harbour festival"@en ; schema:performer <#data> ;
+    schema:startDate "2024-08-30"^^xsd:date .
+ex:winter rdfs:label "Winter gala"@en ; schema:performer <#data> ;
+    schema:startDate "2025-12-19"^^xsd:date .

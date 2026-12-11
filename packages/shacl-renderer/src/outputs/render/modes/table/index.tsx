@@ -18,7 +18,7 @@ const DEFAULT_PAGE_SIZE = 25;
 /**
  * Table mode: every target of nodeShapes - narrowed by Environment.filterShape, e.g. facet mode's
  * output - as a row, every sh:property of those shapes as a column (see ResourceTable). Sorting
- * and paging run as SPARQL on the source, the local dataGraph or Environment.facetsEndpoint, so a
+ * and paging run as SPARQL on the source, the local dataGraph or Environment.dataEndpoint, so a
  * table never holds more than the page it shows.
  */
 export default function TableModeWrapper({ className }: ModeProps) {

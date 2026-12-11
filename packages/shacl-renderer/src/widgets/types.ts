@@ -38,7 +38,7 @@ export type WidgetComponent = ComponentType<WidgetProps>;
  * setFilterConstraintsForProperty for why a widget that needs to write more than one predicate for
  * the same user action must use this instead of two separate setConstraint calls.
  *
- * Data derived from the facet source (the local dataGraph, or Environment.facetsEndpoint) is not
+ * Data derived from the facet source (the local dataGraph, or Environment.dataEndpoint) is not
  * passed as props: a widget pulls exactly what it needs through the facet data hooks
  * (outputs/render/modes/facet/facetData.tsx, re-exported from the widget SDK) - useFacetValues for
  * its option list, useFacetValueCounts for live per-option counts, useFacetValueBounds for a range,

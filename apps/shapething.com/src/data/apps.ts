@@ -1,4 +1,4 @@
-// The apps built with ShapeThing, shown on /examples and with each package on /packages. Their
+// The apps built with ShapeThing, shown on /examples and with each package on /documentation. Their
 // screenshots are taken by scripts/screenshots, see shots.ts there.
 
 import type { ImageMetadata } from "astro";

@@ -8,6 +8,9 @@ import { sh } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useViewObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { useNodeExpressionResults } from "@/outputs/render/hooks/useDerivedValues.ts";
+import type { NodeExpression } from "@/nodeExpressions/ast.ts";
+import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import Link, { insideLinkContext } from "@/outputs/render/components/Link/index.tsx";
 import { propertyHref } from "@/structure/href.ts";
@@ -16,6 +19,7 @@ import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguag
 import WidgetSlot from "@/outputs/render/modes/view/WidgetSlot.tsx";
 import { effectiveLabelPredicates, labelRolePropertyPaths } from "@/resolution/label.ts";
 import { parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
+import { valuesExpressionOf } from "@/nodeExpressions/parse.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { Widgets } from "@/widgets/types.ts";
@@ -23,12 +27,15 @@ import "./style.css";
 
 export type TableColumn = {
   propertyShape: Quad_Subject;
-  // `sh:values sh:this` instead of a path to walk: the column shows the row itself (e.g. its
-  // label), with no predicate on the row connecting it to itself.
+  // `sh:values [ shnex:var "focusNode" ]` instead of a path to walk: the column shows the row
+  // itself (e.g. its label), with no predicate on the row connecting it to itself.
   isSelf: boolean;
   // toSparql() of the column's path, to sort by - "" for a self column (sorts by the row's own
   // label), undefined for one without a usable path.
   pathSparql: string | undefined;
+  // The column's sh:values node expression, evaluated for every row at once (see ResourceTable).
+  // Undefined without one, and for a self column, which needs no query.
+  expression: NodeExpression | undefined;
 };
 
 export type TableGraphs = {
@@ -51,12 +58,15 @@ export function tableColumns(nodeShapes: Term[], shapesGraph: RdfStore): TableCo
     .map((quad) => quad.object as Quad_Subject)
     .sort((a, b) => columnOrder(a, shapesGraph) - columnOrder(b, shapesGraph))
     .map((propertyShape) => {
-      const isSelf = shapesGraph.getQuads(propertyShape, sh("values"), sh("this")).length > 0;
-      const path = isSelf ? null : parsePropertyPath(propertyShape, shapesGraph);
+      const expression = valuesExpressionOf([propertyShape], shapesGraph);
+      const isSelf = expression?.type === "var" && expression.name === "focusNode";
+      const path = expression ? null : parsePropertyPath(propertyShape, shapesGraph);
       return {
         propertyShape,
         isSelf,
+        // A column of other derived values has no path in the data to sort by.
         pathSparql: isSelf ? "" : path ? toSparql(path) : undefined,
+        expression: isSelf ? undefined : expression,
       };
     });
 }
@@ -105,6 +115,13 @@ export default function ResourceTable({
 }) {
   const { activeInterfaceLanguage } = useInterfaceLanguage();
   const baseId = useId();
+
+  // sh:values: each derived column evaluated for every row in one query, not one per cell.
+  const derived = useNodeExpressionResults(
+    columns.map((column) => column.expression),
+    rows,
+    graphs.dataGraph,
+  );
 
   const headers = useMemo(
     () =>
@@ -161,6 +178,7 @@ export default function ResourceTable({
                 column={column}
                 row={row}
                 graphs={graphs}
+                derivedObjects={derived[index]?.get(termKey(row)) ?? NO_TERMS}
                 labelledBy={`${baseId}-column-${index}`}
               />
             ))}
@@ -171,15 +189,20 @@ export default function ResourceTable({
   );
 }
 
+const NO_TERMS: Term[] = [];
+
 function TableCell({
   column,
   row,
   graphs,
+  derivedObjects,
   labelledBy,
 }: {
   column: TableColumn;
   row: Term;
   graphs: TableGraphs;
+  // The values the column's sh:values derives for this row, shown next to the stated ones.
+  derivedObjects: Term[];
   labelledBy: string;
 }) {
   const { languageMode } = useEnvironment();
@@ -193,7 +216,12 @@ function TableCell({
       }),
     [graphs, row, column.propertyShape],
   );
-  const objects = useViewObjects(element);
+  const statedObjects = useViewObjects(element);
+  const objects = useMemo(
+    () =>
+      derivedObjects.length ? dedupeTerms([...statedObjects, ...derivedObjects]) : statedObjects,
+    [statedObjects, derivedObjects],
+  );
   const shown = column.isSelf
     ? [row]
     : languageMode === "individual"

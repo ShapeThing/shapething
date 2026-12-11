@@ -32,7 +32,7 @@ const webComponentProps = {
   facetChangeMode: "string",
   corsProxyUrl: "string",
   mapStyleUrl: "string",
-  facetsEndpoint: "string",
+  dataEndpoint: "string",
   pageSize: "number",
   calendarView: "string",
   // Whitespace-separated, e.g. "month agenda".
@@ -136,7 +136,7 @@ function Wrapper(props: WrapperProps) {
     facetChangeMode: attributes.facetChangeMode as Environment["facetChangeMode"],
     corsProxyUrl: attributes.corsProxyUrl,
     mapStyleUrl: attributes.mapStyleUrl,
-    facetsEndpoint: attributes.facetsEndpoint,
+    dataEndpoint: attributes.dataEndpoint,
     pageSize: attributes.pageSize,
     calendarView: attributes.calendarView as Environment["calendarView"],
     calendarViews: splitList(attributes.calendarViews) as Environment["calendarViews"],

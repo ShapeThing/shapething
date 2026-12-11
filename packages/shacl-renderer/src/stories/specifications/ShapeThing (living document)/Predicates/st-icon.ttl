@@ -1,0 +1,41 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# st:icon gives a property group an icon: an Iconify icon name, typed <https://iconify.design>, or
+# an image URL. st:VerticalTabbedPropertyGroup shows it on the group's tab. The contact tab has
+# the Iconify icon "mdi:email", the hobbies tab an image (here a data URL of a small circle).
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Email"@en ;
+        sh:path schema:email ;
+        sh:group <#contact> ;
+    ] ;
+    sh:property [
+        sh:name "Hobby"@en ;
+        sh:path schema:knowsAbout ;
+        sh:group <#hobbies> ;
+    ] ;
+    .
+
+<#contact>
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Contact"@en ;
+    sh:order 0 ;
+    st:icon "mdi:email"^^<https://iconify.design> ;
+    .
+
+<#hobbies>
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Hobbies"@en ;
+    sh:order 1 ;
+    st:icon "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='tan'/%3E%3C/svg%3E" ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:email "noor@example.org" ;
+    schema:knowsAbout "Birdwatching" ;
+    .

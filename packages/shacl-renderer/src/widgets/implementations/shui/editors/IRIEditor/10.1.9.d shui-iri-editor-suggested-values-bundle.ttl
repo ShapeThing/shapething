@@ -1,0 +1,35 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix ex: <http://example.org/>.
+
+# A st:suggestedValues item with an rdf:value list is a bundle: picking it adds every value in it
+# at once, here all the vocabularies a (made-up) cataloguing specification builds on.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:DataModel ;
+
+    sh:property [
+        sh:name "Builds on"@en ;
+        sh:path ex:buildsOn ;
+        sh:nodeKind sh:IRI ;
+        st:suggestedValues (
+            ex:core-vocabulary
+            [
+                rdfs:label "Shelfmark cataloguing"@en, "Shelfmark-catalogisering"@nl ;
+                rdf:value (
+                    ex:shelfmark-works
+                    ex:shelfmark-agents
+                    ex:shelfmark-places
+                    ex:shelfmark-terms
+                ) ;
+            ]
+        ) ;
+    ] ;
+    .
+
+<#data>
+    a ex:DataModel ;
+    rdfs:label "Library data model"@en ;
+    .

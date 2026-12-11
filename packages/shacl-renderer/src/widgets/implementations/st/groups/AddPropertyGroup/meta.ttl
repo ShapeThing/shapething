@@ -1,0 +1,9 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix st: <http://shapething.com/> .
+
+# A group typed only st:AddPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
+st:AddPropertyGroup a rdfs:Class ;
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Add property group"@en ;
+    rdfs:comment "A property group with a button, in edit mode, to add a property no shape declares: a predicate typed by hand, a type, and a value filled in with a widget for that type. Meant as the st:missingPropertiesGroup of a node shape rendered with enableMissingShapesGeneration, so the added property is shown in this group. That group is shown in edit mode even while it is empty."@en .

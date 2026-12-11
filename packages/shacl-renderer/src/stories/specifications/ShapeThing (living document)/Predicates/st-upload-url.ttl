@@ -1,0 +1,32 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+
+# st:uploadUrl is the endpoint st:FileUploadEditor posts uploaded files to, as multipart form data
+# in the field "files". It answers with a JSON array of URLs, which become the property's values.
+# The logo has no st:uploadUrl, so there is nowhere to upload to.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Organization ;
+    sh:property [
+        sh:name "Photos"@en ;
+        sh:path schema:image ;
+        sh:order 0 ;
+        sh:nodeKind sh:IRI ;
+        shui:editor st:FileUploadEditor ;
+        st:uploadUrl "/api/uploads" ;
+    ] ;
+    sh:property [
+        sh:name "Logo"@en ;
+        sh:path schema:logo ;
+        sh:order 1 ;
+        sh:nodeKind sh:IRI ;
+        shui:editor st:FileUploadEditor ;
+    ] ;
+    .
+
+<#data>
+    a schema:Organization ;
+    schema:name "Kettle & Kiln Pottery" ;
+    .

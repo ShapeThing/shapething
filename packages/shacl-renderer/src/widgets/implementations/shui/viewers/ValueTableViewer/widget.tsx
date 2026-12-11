@@ -10,8 +10,8 @@ import type { WidgetProps } from "@/widgets/types.ts";
  * as one table - the property-level counterpart of table mode, on the same ResourceTable: rows are
  * the property's own values, columns come from all of its sh:node shapes' own sh:property lists
  * combined (ordered by sh:order), and each cell shows its values with their own viewers. A column
- * shape can declare `sh:values sh:this` instead of a real path to show the row's own value (e.g.
- * its label).
+ * shape can declare `sh:values [ shnex:var "focusNode" ]` instead of a real path to show the
+ * row's own value (e.g. its label).
  */
 export default function ValueTableViewer({ shape }: WidgetProps) {
   const rows = useDataGraphObjects(shape);

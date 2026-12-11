@@ -1,0 +1,67 @@
+---
+// Markdown from the docs of a package, on the package page and on its doc pages. Links to the
+// glossary in it are terms with a tooltip, see src/markdown/rehypeGlossary.ts.
+import './term.css'
+---
+
+<article class="doc-content">
+  <slot />
+</article>
+
+<style>
+  .doc-content {
+    line-height: 1.6;
+  }
+
+  /* Text stays at a readable width; tables take all the width there is. */
+  .doc-content > :global(:not(table)) {
+    max-width: 52em;
+  }
+
+  .doc-content > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .doc-content :global(pre) {
+    padding: 1em;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .doc-content :global(:not(pre) > code) {
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--blue-lightest) 35%, white);
+    overflow-wrap: anywhere;
+  }
+
+  .doc-content :global(h2) {
+    margin-block: 1.4em 0.4em;
+  }
+
+  .doc-content :global(a:not(.term__link)) {
+    color: var(--blue-light);
+  }
+
+  .doc-content :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .doc-content :global(th),
+  .doc-content :global(td) {
+    padding: 0.4em 0.8em;
+    border: 1px solid var(--blue-lightest);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* In a table of props (a name in code first), the prop and its default or type stay on one line. */
+  .doc-content :global(table:has(td:first-child > code) :is(td, th):nth-child(-n + 2)) {
+    width: 1%;
+    white-space: nowrap;
+  }
+</style>

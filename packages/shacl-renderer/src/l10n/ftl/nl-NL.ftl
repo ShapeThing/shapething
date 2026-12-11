@@ -44,6 +44,15 @@ logical-constraint-switcher-tooltip = Dit veld accepteert meerdere soorten waard
 alternative-path-switcher-label = Kies waar dit wordt opgeslagen
 alternative-path-switcher-tooltip = Dit veld kan zijn waarde onder meer dan één eigenschap opslaan. Kies welke je wilt gebruiken - de waarde zelf verandert niet, alleen waar die wordt opgeslagen.
 drawer-property-group-add-label = Eigenschap toevoegen
+add-property-group-add = Eigenschap toevoegen
+add-property-group-title = Eigenschap toevoegen
+add-property-group-predicate = Predicaat
+add-property-group-type = Type
+add-property-group-type-iri = Link (IRI)
+add-property-group-widget = Widget
+add-property-group-value = Waarde
+add-property-group-cancel = Annuleren
+add-property-group-save = Opslaan
 content-language-switcher-label = Inhoudstaal
 content-language-switcher-tooltip = Inhoudstaal bepaalt welke vertaling van een waarde (bijvoorbeeld een naam of omschrijving) wordt getoond en bewerkt. De labels en knoppen eromheen veranderen hierdoor niet.
 interface-language-switcher-label = Interfacetaal
@@ -350,6 +359,11 @@ iri-editor-suggestion-in-use = Al in gebruik
 iri-editor-suggestion-from-lov = Suggesties
 iri-editor-suggestion-type-class = klasse
 iri-editor-suggestion-type-property = property
+suggested-bundle-count =
+    { $count ->
+        [one] 1 waarde
+       *[other] { $count } waarden
+    }
 widget-render-error = Dit veld kon niet worden weergegeven.
 focus-node-editor =
     .label = Identificatie

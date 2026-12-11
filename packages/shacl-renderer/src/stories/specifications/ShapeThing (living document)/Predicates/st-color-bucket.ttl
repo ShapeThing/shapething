@@ -1,0 +1,33 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# Products with an HSL color, as st:ColorEditor writes it. The filter shape in
+# st-color-bucket-filter.ttl keeps the ones whose color falls in the "red" bucket: the two reds,
+# not the blue or the gray (a red hue without saturation is gray).
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Product ;
+    sh:property [
+        sh:name "Name"@en ;
+        sh:path schema:name ;
+        sh:order 0 ;
+    ] ;
+    sh:property [
+        sh:name "Color"@en ;
+        sh:path schema:color ;
+        sh:order 1 ;
+        shui:viewer st:ColorViewer ;
+    ] ;
+    .
+
+<#kettle> a schema:Product ; schema:name "Enamel kettle" ;
+    schema:color [ st:hue "2"^^xsd:decimal ; st:saturation "85"^^xsd:decimal ; st:lightness "48"^^xsd:decimal ] .
+<#scarf> a schema:Product ; schema:name "Wool scarf" ;
+    schema:color [ st:hue "356"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] .
+<#mug> a schema:Product ; schema:name "Glazed mug" ;
+    schema:color [ st:hue "220"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] .
+<#bucket> a schema:Product ; schema:name "Zinc bucket" ;
+    schema:color [ st:hue "0"^^xsd:decimal ; st:saturation "0"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] .

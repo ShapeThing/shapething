@@ -1,0 +1,45 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+
+# st:isoCountryCodes limits st:AddressEditor's address search to the given countries, as ISO
+# 3166-1 alpha-2 codes. The office address is only searched for in the Netherlands and Belgium;
+# the holiday address, without st:isoCountryCodes, is searched for worldwide.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Office address"@en ;
+        sh:path schema:workLocation ;
+        sh:order 0 ;
+        sh:maxCount 1 ;
+        shui:editor st:AddressEditor ;
+        st:isoCountryCodes "nl", "be" ;
+    ] ;
+    sh:property [
+        sh:name "Holiday address"@en ;
+        sh:path ex:holidayAddress ;
+        sh:order 1 ;
+        sh:maxCount 1 ;
+        shui:editor st:AddressEditor ;
+    ] ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:name "Joris Vermeulen" ;
+    schema:workLocation [
+        a schema:PostalAddress ;
+        schema:streetAddress "Lindengracht 12" ;
+        schema:addressLocality "Zonnedorp" ;
+        schema:addressCountry "Netherlands" ;
+    ] ;
+    ex:holidayAddress [
+        a schema:PostalAddress ;
+        schema:streetAddress "Rua das Gaivotas 3" ;
+        schema:addressLocality "Vila Serena" ;
+        schema:addressCountry "Portugal" ;
+    ] ;
+    .

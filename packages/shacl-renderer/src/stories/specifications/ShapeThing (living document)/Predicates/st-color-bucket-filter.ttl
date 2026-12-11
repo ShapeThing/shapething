@@ -1,0 +1,15 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# A facet filter shape, as facet mode hands it to onSubmit: st:colorBucket keeps the resources
+# with a color in the "red" bucket. (st:ColorFacet also writes an equivalent sh:sparql constraint
+# next to it, for SHACL engines that don't know st:colorBucket; the renderer itself only reads
+# st:colorBucket.)
+<#filter>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:color ;
+        st:colorBucket "red" ;
+    ] ;
+    .

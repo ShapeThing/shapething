@@ -1,6 +1,6 @@
 import type { Quad_Subject, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
-import { sh } from "@/helpers/namespaces.ts";
+import { sh, st } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import { GroupUIElement } from "@/structure/GroupUIElement.ts";
@@ -27,6 +27,12 @@ const memo = createIdentityMemo<Child[]>();
  * Shape graphs are assumed acyclic, same as the rest of this codebase (no cycle guard) - see
  * childrenForShape.ts.
  *
+ * A group is otherwise only found through a property in it, so one with no properties yet would
+ * never show. The st:missingPropertiesGroup of each of `nodeShapes` is the exception: the shape
+ * names that group itself, as the place for properties its data may gain, so it is part of the
+ * tree from the start - empty, until there are any (see st:AddPropertyGroup, which lets someone
+ * add them).
+ *
  * Memoized per `elements` array (by identity) - the bucketing reads only shape metadata, and
  * childrenForShape() already hands back the same array for the same inputs, so a render calling
  * groupChildren(node.children(), ...) every time gets the same GroupUIElement instances back too.
@@ -37,9 +43,11 @@ export function groupChildren(
   dataGraph: RdfStore,
   focusNode: Quad_Subject,
   widgets: Widgets,
+  nodeShapes: readonly Quad_Subject[] = [],
 ): Child[] {
-  return memo([elements, shapesGraph, dataGraph, widgets], termKey(focusNode), () =>
-    buildGroupTree(elements, shapesGraph, dataGraph, focusNode, widgets),
+  const key = [focusNode, ...nodeShapes].map(termKey).join(" ");
+  return memo([elements, shapesGraph, dataGraph, widgets], key, () =>
+    buildGroupTree(elements, shapesGraph, dataGraph, focusNode, widgets, nodeShapes),
   );
 }
 
@@ -49,6 +57,7 @@ function buildGroupTree(
   dataGraph: RdfStore,
   focusNode: Quad_Subject,
   widgets: Widgets,
+  nodeShapes: readonly Quad_Subject[],
 ): Child[] {
   // Discover every group node reachable from a grouped property's sh:group, walking each group's
   // own sh:group up its ancestor chain - so a nested group is found even when nothing is assigned
@@ -59,6 +68,11 @@ function buildGroupTree(
     if (element.kind !== "property") continue;
     const groupTerm = element.get(sh("group"));
     if (groupTerm) frontier.push(groupTerm);
+  }
+  for (const shape of nodeShapes) {
+    for (const quad of shapesGraph.getQuads(shape, st("missingPropertiesGroup"))) {
+      frontier.push(quad.object);
+    }
   }
   while (frontier.length) {
     const node = frontier.pop()!;

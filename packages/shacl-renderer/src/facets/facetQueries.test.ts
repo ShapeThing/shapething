@@ -64,7 +64,7 @@ async function fixture() {
 }
 
 // Every query runs both against the local store and through the SPARQL endpoint shim serving the
-// same store - Environment.facetsEndpoint's exact code path.
+// same store - Environment.dataEndpoint's exact code path.
 const sources = [
   [
     "local",

@@ -26,6 +26,8 @@ import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
 import { composedValue, propertyDescription, propertyLabel } from "@/resolution/label.ts";
 import { EMPTY_SCORES_GRAPH } from "@/structure/memo.ts";
 import { orderedValues } from "@/structure/orderedValues.ts";
+import type { NodeExpression } from "@/nodeExpressions/ast.ts";
+import { valuesExpressionOf } from "@/nodeExpressions/parse.ts";
 
 export type PropertyUIElementOptions = {
   shapesGraph: RdfStore;
@@ -91,6 +93,7 @@ export class PropertyUIElement {
   // Both derived from shapesGraph alone (read-only for an Environment's lifetime), so computed on
   // first use and kept for the instance's lifetime - see propertyPath() and widgetShapeSource().
   #path: PropertyPath | null | undefined;
+  #valuesExpression: NodeExpression | null | undefined;
   #widgetShapeSource: { shapeNode: Term; shapesGraph: RdfStore } | undefined;
 
   constructor(options: PropertyUIElementOptions) {
@@ -147,6 +150,18 @@ export class PropertyUIElement {
       this.#path = parsePropertyPath(this.propertyShapes[0], this.shapesGraph) ?? null;
     }
     return this.#path ?? undefined;
+  }
+
+  /**
+   * This property's sh:values node expression (SHACL 1.2 node expressions), parsed once: its
+   * values are derived from the data rather than stated in it, and never written. `undefined`
+   * without one, or when it doesn't parse (warned about once).
+   */
+  valuesExpression(): NodeExpression | undefined {
+    if (this.#valuesExpression === undefined) {
+      this.#valuesExpression = valuesExpressionOf(this.propertyShapes, this.shapesGraph) ?? null;
+    }
+    return this.#valuesExpression ?? undefined;
   }
 
   /**

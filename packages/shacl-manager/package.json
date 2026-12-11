@@ -63,9 +63,5 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
-  },
-  "shapething": {
-    "order": 6,
-    "introduction": "Give it the IRI of a data model and a way to load graphs. It follows the model's owl:imports, and lets you browse everything and edit the model's own graph. Everything is shown and edited through the SHACL renderer."
   }
 }

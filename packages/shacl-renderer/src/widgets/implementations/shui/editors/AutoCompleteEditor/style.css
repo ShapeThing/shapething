@@ -129,3 +129,18 @@
     padding-bottom: var(--size-8);
   }
 }
+
+/* A st:suggestedValues bundle (several values at once): its label over how many values it adds.
+   Has no AutoCompleteOption, so it takes the same inset as the create row. */
+.st-autocomplete__result--bundle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-block: var(--size-1);
+  padding-inline-start: var(--size-2);
+}
+
+.st-autocomplete__bundle-count {
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}

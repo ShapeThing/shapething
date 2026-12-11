@@ -1,0 +1,43 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix ex: <http://example.org/>.
+
+# st:iriType limits shui:IRIEditor's vocabulary suggestions to classes (rdfs:Class) or properties
+# (rdf:Property); without it both are suggested. Type a vocabulary prefix such as "foaf:" in each
+# field: "Class" only suggests the vocabulary's classes, "Predicate" only its properties, "Term"
+# both.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Mapping ;
+    sh:property [
+        sh:name "Class"@en ;
+        sh:path ex:class ;
+        sh:order 0 ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+        st:iriType rdfs:Class ;
+    ] ;
+    sh:property [
+        sh:name "Predicate"@en ;
+        sh:path ex:predicate ;
+        sh:order 1 ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+        st:iriType rdf:Property ;
+    ] ;
+    sh:property [
+        sh:name "Term"@en ;
+        sh:path ex:term ;
+        sh:order 2 ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+    ] ;
+    .
+
+<#data>
+    a ex:Mapping ;
+    .

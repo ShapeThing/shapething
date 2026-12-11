@@ -1,0 +1,34 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix ex: <http://example.org/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# A st:suggestedValues item may be a bundle instead of a single value: a node with an rdf:value
+# list and an rdfs:label. Picking it adds all of its values at once - for example every vocabulary
+# a specification builds on. Offered by shui:IRIEditor and shui:AutoCompleteEditor, and only for a
+# property that can hold more than one value. A drop-down of single values (shui:EnumSelectEditor)
+# leaves bundles out.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:DataModel ;
+    sh:property [
+        sh:name "Builds on"@en, "Bouwt voort op"@nl ;
+        sh:path ex:buildsOn ;
+        sh:nodeKind sh:IRI ;
+        st:suggestedValues (
+            ex:core-vocabulary
+            [
+                rdfs:label "Shelfmark cataloguing"@en, "Shelfmark-catalogisering"@nl ;
+                rdf:value ( ex:shelfmark-works ex:shelfmark-agents ex:shelfmark-places ) ;
+            ]
+        ) ;
+    ] ;
+    .
+
+<#data>
+    a ex:DataModel ;
+    rdfs:label "Library data model"@en ;
+    ex:buildsOn ex:shelfmark-works ;
+    .

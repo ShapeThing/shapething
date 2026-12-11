@@ -1,0 +1,38 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:durationPattern chooses which units st:DurationEditor shows, and in which order. The cook time
+# only needs hours and minutes; the resting time has no st:durationPattern, so it shows the default
+# "{dd}{hh}{mm}{ss}{fff}": days, hours, minutes, seconds and milliseconds.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Recipe ;
+    sh:property [
+        sh:path schema:cookTime ;
+        sh:name "Cook time"@en ;
+        sh:order 0 ;
+        sh:datatype xsd:duration ;
+        sh:maxCount 1 ;
+        shui:editor st:DurationEditor ;
+        st:durationPattern "{hh}{mm}" ;
+    ] ;
+    sh:property [
+        sh:path ex:restingTime ;
+        sh:name "Resting time"@en ;
+        sh:order 1 ;
+        sh:datatype xsd:duration ;
+        sh:maxCount 1 ;
+        shui:editor st:DurationEditor ;
+    ] ;
+    .
+
+<#data>
+    a schema:Recipe ;
+    schema:name "Slow-roasted fennel"@en ;
+    schema:cookTime "PT1H30M"^^xsd:duration ;
+    ex:restingTime "PT20M"^^xsd:duration ;
+    .

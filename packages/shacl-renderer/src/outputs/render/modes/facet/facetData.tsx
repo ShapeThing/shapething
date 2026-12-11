@@ -27,7 +27,7 @@ import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 /**
  * Facet mode's data layer: every value, count and bound a facet shows is a SPARQL query (see
  * facets/facetQueries.ts), run through one Comunica engine against FacetSource - the local
- * dataGraph, or Environment.facetsEndpoint. Widgets pull only what they need through the hooks
+ * dataGraph, or Environment.dataEndpoint. Widgets pull only what they need through the hooks
  * below (useFacetValues, useFacetValueCounts, useFacetValueBounds, useFacetColorBuckets), so a text
  * search box never pays for per-option counts it doesn't show.
  */
@@ -62,11 +62,11 @@ export function useFacetSource(): FacetSource {
   return value;
 }
 
-/** The FacetSource for `dataGraph` or, when set, `facetsEndpoint`. */
+/** The FacetSource for `dataGraph` or, when set, `dataEndpoint`. */
 export function useFacetSourceValue({
   dataGraph,
   shapesGraph,
-  facetsEndpoint,
+  dataEndpoint,
   corsProxyUrl,
   filterShape,
   targets,
@@ -74,25 +74,25 @@ export function useFacetSourceValue({
 }: {
   dataGraph: RdfStore;
   shapesGraph: RdfStore;
-  facetsEndpoint?: string;
+  dataEndpoint?: string;
   corsProxyUrl?: string;
   filterShape: FilterShape;
   targets: string;
   countsEnabled: boolean;
 }): FacetSource {
   const base = useMemo(() => {
-    const source: QuerySource = facetsEndpoint
-      ? { kind: "endpoint", url: facetsEndpoint }
+    const source: QuerySource = dataEndpoint
+      ? { kind: "endpoint", url: dataEndpoint }
       : { kind: "local", store: dataGraph };
     return {
       source,
-      sourceKey: facetsEndpoint ?? "local",
+      sourceKey: dataEndpoint ?? "local",
       run: facetQueryRunner(source, { corsProxyUrl }),
       compileOptions: {
-        classGraphs: facetsEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
+        classGraphs: dataEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
       },
     };
-  }, [dataGraph, shapesGraph, facetsEndpoint, corsProxyUrl]);
+  }, [dataGraph, shapesGraph, dataEndpoint, corsProxyUrl]);
   return useMemo(
     () => ({ ...base, filterShape, targets, countsEnabled }),
     [base, filterShape, targets, countsEnabled],

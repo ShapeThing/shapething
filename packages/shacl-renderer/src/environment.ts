@@ -335,13 +335,15 @@ export type Environment = {
   // same within one embedder. Defaults to a public OpenFreeMap style; override to point at a
   // self-hosted or branded style instead.
   mapStyleUrl?: string;
-  // Facet mode only. A SPARQL endpoint URL the facets query instead of the local dataGraph - option
-  // values, counts, range bounds and the matching instances are all answered by SPARQL queries sent
-  // to this endpoint (see facets/facetQueries.ts), so facet mode works over a dataset far too large
-  // to load into the browser. Each query is shipped whole, in one request, so the endpoint does the
-  // aggregation. Unset (the default) runs the exact same queries against the local dataGraph via
-  // Comunica. The shapes graph (targets, facet widgets, class taxonomies) is still read locally.
-  facetsEndpoint?: string;
+  // A SPARQL endpoint URL queried instead of the local dataGraph, so the renderer works over a
+  // dataset far too large to load into the browser. Used by facet mode (option values, counts,
+  // range bounds and the matching instances, see facets/facetQueries.ts), by the collection outputs
+  // (table, calendar and list: which resources, sorted and paged, and the page's own triples, see
+  // useCollection.tsx) and for the values of sh:values node expressions (see useDerivedValues.ts).
+  // Each query is shipped whole, in one request, so the endpoint does the aggregation. Unset (the
+  // default) runs the exact same queries against the local dataGraph via Comunica. The shapes graph
+  // (targets, widgets, class taxonomies) is still read locally.
+  dataEndpoint?: string;
   // Collection outputs (table, calendar and list) only. Narrows the collection - the targets of
   // nodeShapes - to the resources a facet filter shape matches: what facet mode hands to onSubmit
   // as its SubmitResult.dataGraph, passed on as is. See collection/collectionQuery.ts.

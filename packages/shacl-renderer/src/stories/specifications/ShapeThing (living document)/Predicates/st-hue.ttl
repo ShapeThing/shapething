@@ -1,0 +1,27 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:hue is the hue of an HSL color, in degrees from 0 to 360 - next to st:saturation and
+# st:lightness, as st:ColorEditor writes a color and st:ColorViewer and st:color read it. The three
+# colors only differ in their hue: 0 is red, 120 green and 240 blue.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:SportsTeam ;
+    sh:property [
+        sh:name "Team colors"@en ;
+        sh:path ex:teamColor ;
+        shui:viewer st:ColorViewer ;
+    ] ;
+    .
+
+<#data>
+    a schema:SportsTeam ;
+    ex:teamColor
+        [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ,
+        [ st:hue "120"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ,
+        [ st:hue "240"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
+    .

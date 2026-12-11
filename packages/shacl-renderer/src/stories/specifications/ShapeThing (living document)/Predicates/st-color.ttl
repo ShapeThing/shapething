@@ -1,0 +1,45 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:color gives a property group a color, as a node with st:hue, st:saturation and st:lightness.
+# st:VerticalTabbedPropertyGroup shows it as a swatch on the group's tab: the garden tab is dark
+# green (hue 120, saturation 100%, lightness 25%, #008000); the shed tab has no color, so no swatch.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Place ;
+    sh:property [
+        sh:name "Plants"@en ;
+        sh:path schema:description ;
+        sh:group <#garden> ;
+    ] ;
+    sh:property [
+        sh:name "Tools"@en ;
+        sh:path schema:amenityFeature ;
+        sh:group <#shed> ;
+    ] ;
+    .
+
+<#garden>
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Garden"@en ;
+    sh:order 0 ;
+    st:color [
+        st:hue "120"^^xsd:decimal ;
+        st:saturation "100"^^xsd:decimal ;
+        st:lightness "25"^^xsd:decimal ;
+    ] ;
+    .
+
+<#shed>
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Shed"@en ;
+    sh:order 1 ;
+    .
+
+<#data>
+    a schema:Place ;
+    schema:description "Tomatoes and runner beans" ;
+    schema:amenityFeature "A wheelbarrow" ;
+    .

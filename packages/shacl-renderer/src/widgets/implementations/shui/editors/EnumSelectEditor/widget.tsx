@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { Loading } from "@/helpers/icons.tsx";
-import { sh, st } from "@/helpers/namespaces.ts";
+import { sh } from "@/helpers/namespaces.ts";
 import AutoCompleteOption from "@/outputs/render/components/AutoCompleteOption/index.tsx";
 import { useAutoFocusRef } from "@/outputs/render/hooks/useAutoFocusRef.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
@@ -10,6 +10,7 @@ import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguag
 import { useOptionLookups } from "@/outputs/render/hooks/useOptionLookups.tsx";
 import { useSelectOptions, type ResolvedOption } from "@/outputs/render/hooks/useSelectOptions.tsx";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
+import { suggestedSingleValues } from "@/helpers/suggestedValues.ts";
 import { ontologyDescription, ontologyLabel, valueNodeShapes } from "@/resolution/label.ts";
 import { shaclInstancesOfClass } from "@/resolution/targets.ts";
 import { selectQueryFor } from "@/structure/selectQuery.ts";
@@ -45,10 +46,10 @@ export default function EnumSelectEditor({
           ),
     [inOptions, selectQuery, shClasses, shape],
   );
-  // st:suggestedValues - offered only when there's no sh:in (plain or sh:select) to enumerate,
+  // st:suggestedValues (without its bundles, a drop-down picks one value) - offered only when there's no sh:in (plain or sh:select) to enumerate,
   // listed ahead of (and deduped against) any sh:class instances from classOptions above.
   const suggestedValues = useMemo(
-    () => (inOptions.length > 0 || selectQuery ? [] : shape.get(st("suggestedValues"))),
+    () => (inOptions.length > 0 || selectQuery ? [] : suggestedSingleValues(shape)),
     [inOptions, selectQuery, shape],
   );
   const options = useMemo(

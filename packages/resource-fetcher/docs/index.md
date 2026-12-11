@@ -1,8 +1,10 @@
 ---
-title: Overview
+title: Resource fetcher
+order: 3
+example: fetching-a-document
 ---
 
-A SHACL-guided RDF resource fetcher that retrieves all triples belonging to a specific IRI from RDF data sources, handling the complexities of blank nodes and nested data structures. It follows the concept of the Concise Bounded Description (CBD) and it extends it with SHACL.
+Retrieves all triples that belong to one IRI from a store or a SPARQL endpoint, including nested blank nodes. It builds on the Concise Bounded Description and can be guided by a SHACL shape.
 
 ## Current state
 

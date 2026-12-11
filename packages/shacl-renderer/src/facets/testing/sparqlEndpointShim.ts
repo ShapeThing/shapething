@@ -24,7 +24,7 @@ function termToJson(term: Term): Record<string, string> {
  * query is answered by running it through Comunica against the local store (a CONSTRUCT as
  * N-Triples), with GeoSPARQL
  * functions available the way a real GeoSPARQL-capable endpoint would have them. Lets tests run
- * the exact endpoint code path (Environment.facetsEndpoint: query text shipped over HTTP, SPARQL
+ * the exact endpoint code path (Environment.dataEndpoint: query text shipped over HTTP, SPARQL
  * JSON results parsed back) without a server. `requests` records every query text received.
  */
 export function sparqlEndpointFetch(store: RdfStore): typeof fetch & { requests: string[] } {

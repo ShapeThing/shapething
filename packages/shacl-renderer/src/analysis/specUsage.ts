@@ -1,20 +1,33 @@
 import type { RdfStore } from "rdf-stores";
 import { prefixes } from "@/helpers/namespaces.ts";
+import { shnex } from "@/nodeExpressions/parse.ts";
 
-export type SpecId = "shacl-core-1" | "shacl-core-1-2" | "shacl-ui-1-2" | "dash" | "shapething";
+const SHNEX = shnex("").value;
+// SPARQL functions as node expressions (e.g. `[ sparql:concat (...) ]`), defined by the node
+// expressions spec's "SPARQL Functions" section.
+const SPARQL_FUNCTIONS = "http://www.w3.org/ns/sparql#";
+
+export type SpecId =
+  | "shacl-core-1"
+  | "shacl-core-1-2"
+  | "shacl-node-expr-1-2"
+  | "shacl-ui-1-2"
+  | "dash"
+  | "shapething";
 
 export type SpecUsage = {
   spec: SpecId;
   label: string;
   /** Number of predicate/object term occurrences attributed to this spec. */
   count: number;
-  /** 0-100, of the total recognized (sh:/shui:/dash:/st:) term occurrences in the graph. */
+  /** 0-100, of the total recognized (sh:/shnex:/sparql:/shui:/dash:/st:) term occurrences in the graph. */
   percentage: number;
 };
 
 export const SPEC_LABELS: Record<SpecId, string> = {
   "shacl-core-1": "SHACL 1 Core",
   "shacl-core-1-2": "SHACL Core 1.2",
+  "shacl-node-expr-1-2": "SHACL Node Expressions 1.2",
   "shacl-ui-1-2": "SHACL UI 1.2",
   dash: "DASH",
   shapething: "ShapeThing",
@@ -54,6 +67,7 @@ const SHACL_1_2_LOCAL_NAMES = new Set<string>([
 ]);
 
 function classifyIri(iri: string): SpecId | undefined {
+  if (iri.startsWith(SHNEX) || iri.startsWith(SPARQL_FUNCTIONS)) return "shacl-node-expr-1-2";
   if (iri.startsWith(prefixes.shui)) return "shacl-ui-1-2";
   if (iri.startsWith(prefixes.dash)) return "dash";
   if (iri.startsWith(prefixes.st)) return "shapething";
@@ -69,7 +83,7 @@ function classifyIri(iri: string): SpecId | undefined {
  * implements, as a percentage breakdown. Counts every triple's predicate plus every NamedNode
  * object (so both `sh:minCount 1` and `a sh:NodeShape`/`sh:nodeKind sh:IRI`-style enum values
  * count) - subjects are deliberately not counted, since a shape's own IRI is almost always in the
- * author's namespace, not a spec's. Triples with no recognized (sh:/shui:/dash:/st:) term are
+ * author's namespace, not a spec's. Triples with no recognized (sh:/shnex:/sparql:/shui:/dash:/st:) term are
  * simply excluded from both the numerator and denominator - this reports "of the spec vocabulary
  * actually used, how is it distributed", not "how much of the graph is spec vocabulary".
  */

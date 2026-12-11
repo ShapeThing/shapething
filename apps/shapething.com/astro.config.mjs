@@ -3,9 +3,13 @@ import { buildOntology } from "@shapething/shacl-renderer/tools";
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 import { writeFile } from "node:fs/promises";
+import rehypeGlossary from "./src/markdown/rehypeGlossary.ts";
 
 // https://astro.build/config
 export default defineConfig({
+  markdown: {
+    rehypePlugins: [rehypeGlossary],
+  },
   integrations: [
     react(),
     {

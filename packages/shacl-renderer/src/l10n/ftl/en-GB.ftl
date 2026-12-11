@@ -44,6 +44,15 @@ logical-constraint-switcher-tooltip = This field accepts several kinds of values
 alternative-path-switcher-label = Pick where to store this
 alternative-path-switcher-tooltip = This field can store its value under more than one property. Pick which one you want to use - the value itself doesn't change, only where it's stored.
 drawer-property-group-add-label = Add a property
+add-property-group-add = Add a property
+add-property-group-title = Add a property
+add-property-group-predicate = Predicate
+add-property-group-type = Type
+add-property-group-type-iri = Link (IRI)
+add-property-group-widget = Widget
+add-property-group-value = Value
+add-property-group-cancel = Cancel
+add-property-group-save = Save
 content-language-switcher-label = Content language
 content-language-switcher-tooltip = Content language controls which translation of a value (for example a name or description) is shown and edited. It doesn't change the labels and buttons around it.
 interface-language-switcher-label = Interface language
@@ -352,6 +361,11 @@ iri-editor-suggestion-in-use = Already in use
 iri-editor-suggestion-from-lov = Suggestions
 iri-editor-suggestion-type-class = class
 iri-editor-suggestion-type-property = property
+suggested-bundle-count =
+    { $count ->
+        [one] 1 value
+       *[other] { $count } values
+    }
 widget-render-error = This field could not be displayed.
 focus-node-editor =
     .label = Identifier

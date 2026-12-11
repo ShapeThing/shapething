@@ -1,0 +1,50 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix ex: <http://example.org/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+
+# A st:suggestedValues bundle: the "Benelux" row, offered before anything is typed, adds all three
+# countries at once.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+
+    sh:property [
+        sh:name "Has lived in"@en, "Heeft gewoond in"@nl ;
+        sh:path ex:livedIn ;
+        sh:class ex:Country ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:AutoCompleteEditor ;
+        st:suggestedValues (
+            [
+                rdfs:label "Benelux"@en, "Benelux"@nl ;
+                rdf:value ( ex:Netherlands ex:Belgium ex:Luxembourg ) ;
+            ]
+            ex:Germany
+        ) ;
+    ] ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Hendrik" ;
+    .
+
+ex:Netherlands a ex:Country ; rdfs:label "Netherlands"@en, "Nederland"@nl .
+ex:Belgium a ex:Country ; rdfs:label "Belgium"@en, "België"@nl .
+ex:Luxembourg a ex:Country ; rdfs:label "Luxembourg"@en, "Luxemburg"@nl .
+ex:Germany a ex:Country ; rdfs:label "Germany"@en, "Duitsland"@nl .
+
+<#countryShape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Country ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:datatype xsd:string ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    .

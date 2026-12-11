@@ -1,8 +1,10 @@
 ---
-title: Overview
+title: Text store
+order: 4
+example: fuzzy-search
 ---
 
-Wraps any [RDF/JS](https://rdf.js.org/stream-spec/) store, such as an [RdfStore](https://github.com/rubensworks/rdf-stores.js) or a [LocalStore](/packages/local-store), and adds in-memory fuzzy text search with [Flexsearch](https://github.com/nextapps-de/flexsearch).
+Wraps any [RDF/JS](https://rdf.js.org/stream-spec/) store, such as an [RdfStore](https://github.com/rubensworks/rdf-stores.js) or a [LocalStore](/documentation/local-store), and adds in-memory fuzzy text search with [Flexsearch](https://github.com/nextapps-de/flexsearch).
 
 ```TypeScript
 import { TextStore } from '@shapething/textstore'

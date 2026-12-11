@@ -65,3 +65,33 @@ export const stSuggestedValuesEnumSelect: Story = {
     await userEvent.keyboard("{Escape}");
   },
 };
+
+// A bundle (an item with an rdf:value list and an rdfs:label) adds all of its values at once;
+// values the property already holds are skipped, and a bundle that would add nothing is not
+// offered at all.
+export const stSuggestedValuesBundle: Story = {
+  name: "A bundle adds several values at once",
+  args: argsByTestFile("st-suggested-values-bundle.ttl", import.meta.url),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const displays = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>(".st-iri-editor__display")]
+        .map((display) => display.title)
+        .sort();
+    await waitFor(() => expect(displays()).toEqual(["http://example.org/shelfmark-works"]));
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Add value" }));
+    const field = await canvas.findByRole("combobox", { name: "Builds on" });
+    await userEvent.click(field);
+    const bundle = await canvas.findByText("Shelfmark cataloguing");
+    await userEvent.click(bundle);
+
+    await waitFor(() =>
+      expect(displays()).toEqual([
+        "http://example.org/shelfmark-agents",
+        "http://example.org/shelfmark-places",
+        "http://example.org/shelfmark-works",
+      ]),
+    );
+  },
+};

@@ -1,0 +1,7 @@
+# The package documentation moved from /packages to /documentation, and its doc pages lost /docs.
+# The pages under Usage of the SHACL renderer are now under Props.
+/packages/shacl-renderer/docs/usage/* /documentation/shacl-renderer/props/:splat 301
+/packages/:package/docs/* /documentation/:package/:splat 301
+/packages/:package/docs /documentation/:package 301
+/packages/* /documentation/:splat 301
+/packages /documentation 301
