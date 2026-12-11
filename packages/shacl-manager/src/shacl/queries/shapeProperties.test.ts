@@ -50,6 +50,7 @@ const rows = async (
     await select(shapeProperties, store, {
       subject,
       kind: factory.literal(kind),
+      ...(kind === "shape" ? { shape: subject } : {}),
       dataModel: managed,
       origin: factory.literal(origin),
     })

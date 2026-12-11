@@ -44,12 +44,13 @@ const rows = async (kind: "class" | "shape", subject: NamedNode, origin = "manag
     await select(relatedShapes, store, {
       subject,
       kind: factory.literal(kind),
+      ...(kind === "shape" ? { shape: subject } : {}),
       dataModel: managed,
       origin: factory.literal(origin),
     })
-  ).map(({ shape, shapeOrigin, mechanism, via }) => ({
-    shape: shape.value.replace("http://example.org/", ""),
-    origin: shapeOrigin.value,
+  ).map(({ related, relatedOrigin, mechanism, via }) => ({
+    shape: related.value.replace("http://example.org/", ""),
+    origin: relatedOrigin.value,
     mechanism: mechanism.value,
     via: via.value.replace("http://example.org/", ""),
   }));

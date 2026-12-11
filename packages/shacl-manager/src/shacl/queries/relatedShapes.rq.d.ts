@@ -3,8 +3,8 @@ import type { BlankNode, Literal, NamedNode } from '@rdfjs/types'
 import type { Prettify, TypedQuery } from '@shapething/typed-sparql'
 
 interface QueryResult {
-  shape: NamedNode | BlankNode
-  shapeOrigin: Literal
+  related: NamedNode | BlankNode
+  relatedOrigin: Literal
   mechanism: Literal
   via: NamedNode
 }

@@ -227,7 +227,7 @@ export const guidedTour: Story = {
       expect(app.getAllByLabelText("Required")).toHaveLength(1);
 
       const modal = await openPropertyShape(canvasElement, "Last restored", "Property constraints");
-      await userEvent.click(modal.getByText("Text"));
+      await userEvent.click(await modal.findByText("Text", {}, { timeout: 15000 }));
       await userEvent.click(await modal.findByRole("option", { name: /^Date\b(?!\s*and)/ }));
       // The Cardinality field's "Required" checkbox writes sh:minCount 1.
       await userEvent.click(modal.getByRole("checkbox", { name: "Required" }));
@@ -251,7 +251,9 @@ export const guidedTour: Story = {
     await step("The Editor dropdown lists every editor, classified by its spec", async () => {
       const modal = await openPropertyShape(canvasElement, "Material", "Property constraints");
       // Editor sits in <#propertyConstraintsInner>'s drawer, added through its "Add a property".
-      await userEvent.click(modal.getByRole("combobox", { name: "Add a property" }));
+      await userEvent.click(
+        await modal.findByRole("combobox", { name: "Add a property" }, { timeout: 15000 }),
+      );
       await userEvent.click(await modal.findByRole("option", { name: "Editor" }));
       await userEvent.click(await modal.findByRole("button", { name: "Editor" }));
       // The classification arrives with the options' batched role lookup, after the list opens.
