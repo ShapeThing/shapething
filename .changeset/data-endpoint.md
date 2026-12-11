@@ -1,5 +1,0 @@
----
-"@shapething/shacl-renderer": minor
----
-
-Breaking: `facetsEndpoint` is renamed to `dataEndpoint` (and the web component's `facets-endpoint` attribute to `data-endpoint`), as it is no longer used by facet mode alone. The SPARQL endpoint is queried instead of the data graph by facet mode, by table, calendar and list mode, and for the values of `sh:values` node expressions. A node expression that reads only the loaded resource's own triples (and its blank nodes) is evaluated on the data graph first, unsaved edits included; only the others fall back to the endpoint. `dataEndpoint` is an `RdfSource`: a SPARQL endpoint, a `SparqlEndpointUrl` made with the new `sparqlEndpoint()` (a `URL` whose path ends in `/sparql`), is queried, any other source (RDF text, a file URL, a store) is loaded once and queried locally. A SPARQL endpoint also works for the graph props: with `?default-graph-uri=<graph>` that named graph is loaded whole; without one, as `dataGraph`, the focus node's description is fetched with `@shapething/resource-fetcher`, guided by the shapes graph. `@shapething/resource-fetcher` is now a dependency.
