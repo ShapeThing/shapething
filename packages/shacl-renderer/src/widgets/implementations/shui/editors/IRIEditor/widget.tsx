@@ -3,16 +3,19 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
 import { Link, Loading } from "@/helpers/icons.tsx";
-import { sh, st, xsd } from "@/helpers/namespaces.ts";
+import { sh, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { applyBundle, suggestedIriOptions } from "@/helpers/suggestedValues.ts";
+import { termKey } from "@/helpers/termKey.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import ResourceEditButton, {
   type ResourceEditor,
 } from "@/outputs/render/components/ResourceEditButton/index.tsx";
 import { useAutoFocusRef } from "@/outputs/render/hooks/useAutoFocusRef.ts";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
+import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useLovSuggestions, type Suggestion } from "@/outputs/render/hooks/useLovSuggestions.ts";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
@@ -36,7 +39,7 @@ const IMAGE_EXTENSION_PATTERN = /\.(jpg|jpeg|png|gif|bmp|svg|webp|avif)$/i;
 // already-compact prefixedName lovTermSearch.ts built from the typed prefix for a "lov" one (no
 // local prefix lookup needed for it).
 function suggestionDisplay(
-  suggestion: Suggestion,
+  suggestion: Exclude<Suggestion, { kind: "bundle" }>,
   sourcePrefixes: Record<string, string>,
   labelOf: (iri: NamedNode) => string | undefined,
 ): { name: string; iri: string } {
@@ -50,12 +53,63 @@ function suggestionDisplay(
   return { name: suggestion.term.prefixedName, iri: suggestion.term.uri.value };
 }
 
-function suggestionUri(suggestion: Suggestion) {
+function suggestionUri(suggestion: Exclude<Suggestion, { kind: "bundle" }>) {
   return suggestion.kind === "lov" ? suggestion.term.uri : suggestion.iri;
 }
 
 function suggestionKey(suggestion: Suggestion): string {
+  if (suggestion.kind === "bundle") return `bundle:${termKey(suggestion.bundle.node)}`;
   return `${suggestion.kind}:${suggestionUri(suggestion).value}`;
+}
+
+// A bundle (see helpers/suggestedValues.ts) is one of the shape author's own suggestions, so it
+// shares the "Suggested" group heading with them.
+const suggestionGroup = (suggestion: Suggestion) =>
+  suggestion.kind === "bundle" ? "suggested" : suggestion.kind;
+
+function IriOption({
+  suggestion,
+  display,
+}: {
+  suggestion: Exclude<Suggestion, { kind: "bundle" }>;
+  display: { name: string; iri: string };
+}) {
+  return (
+    <>
+      <span className="st-iri-editor-option__name">
+        {display.name}
+        {suggestion.kind === "lov" && (
+          <span className="st-iri-editor-option__type">
+            {suggestion.term.type === "class" ? (
+              <Localized id="iri-editor-suggestion-type-class">class</Localized>
+            ) : (
+              <Localized id="iri-editor-suggestion-type-property">property</Localized>
+            )}
+          </span>
+        )}
+      </span>
+      {display.name !== display.iri && (
+        <span className="st-iri-editor-option__iri">{display.iri}</span>
+      )}
+    </>
+  );
+}
+
+// A bundle row: its label, with how many values picking it adds.
+function BundleOption({ label, count }: { label: string | undefined; count: number }) {
+  const countText = (
+    <Localized id="suggested-bundle-count" vars={{ count }}>
+      {`${count} values`}
+    </Localized>
+  );
+  return label ? (
+    <>
+      <span className="st-iri-editor-option__name">{label}</span>
+      <span className="st-iri-editor-option__iri">{countText}</span>
+    </>
+  ) : (
+    <span className="st-iri-editor-option__name">{countText}</span>
+  );
 }
 
 export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus }: WidgetProps) {
@@ -104,20 +158,22 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
     [isSearching, shape.dataGraph, shape.shapesGraph],
   );
   // st:suggestedValues (only when there's no sh:in, same as AutoCompleteEditor/EnumSelectEditor):
-  // offered first, all of them on a bare focus. Only NamedNodes - this editor only writes IRIs.
-  const suggestedValues = useMemo(
-    () =>
-      shape.get(sh("in")).length > 0
-        ? []
-        : shape
-            .get(st("suggestedValues"))
-            .filter((value): value is NamedNode => value.termType === "NamedNode"),
-    [shape],
+  // offered first, all of them on a bare focus. Only NamedNodes - this editor only writes IRIs. A
+  // bundle (several values at once, see helpers/suggestedValues.ts) is left out once every one of
+  // its values is already there.
+  const existingObjects = useDataGraphObjects(shape);
+  const { values: suggestedValues, bundles: allBundles } = useMemo(
+    () => suggestedIriOptions(shape, [activeLanguage]),
+    [shape, activeLanguage],
+  );
+  const bundles = allBundles.filter((bundle) =>
+    bundle.values.some((value) => !existingObjects.some((object) => object.equals(value))),
   );
   const { suggestions, isSearchingLov } = useLovSuggestions(candidates, searchQuery, {
     lovTypes,
     enabled: suggestionsOpen,
     suggested: suggestedValues,
+    bundles,
   });
   const dropdownOpen = suggestionsOpen && (suggestions.length > 0 || isSearchingLov);
 
@@ -134,6 +190,13 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   };
 
   const activateSuggestion = (suggestion: Suggestion) => {
+    if (suggestion.kind === "bundle") {
+      // The field shows the value it now holds, so the blur's commit() writes nothing more.
+      setLocalValue(applyBundle(shape, term, setTerm, suggestion.bundle.values).value);
+      setSuggestionsOpen(false);
+      setIsEditing(false);
+      return;
+    }
     const value = suggestionUri(suggestion).value;
     setLocalValue(value);
     commit(value);
@@ -301,13 +364,13 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                 <div ref={dropdownRef} id={listboxId} className="st-combo-results" role="listbox">
                   {suggestions.map((suggestion, index) => {
                     const isFirstOfGroup =
-                      index === 0 || suggestions[index - 1].kind !== suggestion.kind;
-                    const display = suggestionDisplay(suggestion, sourcePrefixes, suggestionLabel);
+                      index === 0 ||
+                      suggestionGroup(suggestions[index - 1]) !== suggestionGroup(suggestion);
                     return (
                       <div key={suggestionKey(suggestion)}>
                         {isFirstOfGroup && (
                           <div className="st-iri-editor-group-label" role="presentation">
-                            {suggestion.kind === "suggested" ? (
+                            {suggestionGroup(suggestion) === "suggested" ? (
                               <Localized id="iri-editor-suggestion-suggested">Suggested</Localized>
                             ) : suggestion.kind === "local" ? (
                               <Localized id="iri-editor-suggestion-in-use">
@@ -324,7 +387,10 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                           // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- native <option> only works inside <select>
                           role="option"
                           data-group={suggestion.kind}
-                          aria-selected={display.iri === trimmedValue}
+                          aria-selected={
+                            suggestion.kind !== "bundle" &&
+                            suggestionUri(suggestion).value === trimmedValue
+                          }
                           className={`st-combo-result st-iri-editor-option${
                             index === activeIndex ? " st-combo-result--active" : ""
                           }`}
@@ -333,22 +399,20 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                           onMouseEnter={() => setActiveIndex(index)}
                           onClick={() => activateSuggestion(suggestion)}
                         >
-                          <span className="st-iri-editor-option__name">
-                            {display.name}
-                            {suggestion.kind === "lov" && (
-                              <span className="st-iri-editor-option__type">
-                                {suggestion.term.type === "class" ? (
-                                  <Localized id="iri-editor-suggestion-type-class">class</Localized>
-                                ) : (
-                                  <Localized id="iri-editor-suggestion-type-property">
-                                    property
-                                  </Localized>
-                                )}
-                              </span>
-                            )}
-                          </span>
-                          {display.name !== display.iri && (
-                            <span className="st-iri-editor-option__iri">{display.iri}</span>
+                          {suggestion.kind === "bundle" ? (
+                            <BundleOption
+                              label={suggestion.bundle.label}
+                              count={suggestion.bundle.values.length}
+                            />
+                          ) : (
+                            <IriOption
+                              suggestion={suggestion}
+                              display={suggestionDisplay(
+                                suggestion,
+                                sourcePrefixes,
+                                suggestionLabel,
+                              )}
+                            />
                           )}
                         </div>
                       </div>

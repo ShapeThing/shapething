@@ -20,7 +20,7 @@ import {
  * generated filter shape (facets/filterShape.ts) - into SPARQL graph patterns over `?this`, so
  * every facet question (option values, counts, range bounds, matching instances) is one query
  * through Comunica, against either the local dataGraph or a remote SPARQL endpoint
- * (Environment.facetsEndpoint). See facets/facetQueries.ts for the queries built on top.
+ * (Environment.dataEndpoint). See facets/facetQueries.ts for the queries built on top.
  *
  * Nothing here ever enumerates instances - that's the point: an endpoint can hold far more than
  * could ever be pulled into the browser, so "which instances" stays a pattern the endpoint

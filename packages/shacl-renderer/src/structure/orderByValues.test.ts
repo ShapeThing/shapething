@@ -1,6 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import {
   isWritablePath,
+  positionedByDate,
   sortByOrderPath,
   sortForView,
   writeOrder,
@@ -145,4 +146,71 @@ test("sortForView - descending: high positions first, missing positions still la
     "low",
     "none",
   ]);
+});
+
+// ex:startDate - a predicate path to a date.
+async function datePath() {
+  const shapesGraph = await parseRdf(
+    `${prefixes}\nex:shape ex:orderBy ex:startDate .`,
+    "text/turtle",
+  );
+  const [quad] = shapesGraph.getQuads(ex("shape"), ex("orderBy"));
+  return parsePathNode(quad.object, shapesGraph);
+}
+
+test("sortByOrderPath - dates sort as dates: within one year, before year 1, with a time zone", async () => {
+  const dataGraph = await parseRdf(
+    `${prefixes}
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    ex:august ex:startDate "2024-08-30"^^xsd:date .
+    ex:april ex:startDate "2024-04-12"^^xsd:date .
+    ex:ancient ex:startDate "-0383"^^xsd:gYear .
+    ex:evening ex:startDate "2024-04-12T20:00:00+02:00"^^xsd:dateTime .
+    ex:night ex:startDate "2024-04-12T19:30:00Z"^^xsd:dateTime .
+    `,
+    "text/turtle",
+  );
+  const path = await datePath();
+  const values = [ex("august"), ex("night"), ex("april"), ex("evening"), ex("ancient")];
+  // 20:00+02:00 is 18:00 UTC, before 19:30 UTC; the date itself is its first moment.
+  expect(sortByOrderPath(values, path, dataGraph).map((term) => term.value)).toEqual([
+    ex("ancient").value,
+    ex("april").value,
+    ex("evening").value,
+    ex("night").value,
+    ex("august").value,
+  ]);
+});
+
+test("sortByOrderPath - xsd:gMonthDay sorts within the year, as a birthday does", async () => {
+  const dataGraph = await parseRdf(
+    `${prefixes}
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    ex:december ex:startDate "--12-01"^^xsd:gMonthDay .
+    ex:february ex:startDate "--02-29"^^xsd:gMonthDay .
+    ex:june ex:startDate "--06-15"^^xsd:gMonthDay .
+    `,
+    "text/turtle",
+  );
+  const path = await datePath();
+  const values = [ex("december"), ex("june"), ex("february")];
+  expect(sortByOrderPath(values, path, dataGraph).map((term) => term.value)).toEqual([
+    ex("february").value,
+    ex("june").value,
+    ex("december").value,
+  ]);
+});
+
+test("positionedByDate - true for date positions, which dragging would overwrite; false for numbers", async () => {
+  const dataGraph = await parseRdf(
+    `${prefixes}
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    ex:dated ex:startDate "2024-04-12"^^xsd:date .
+    ex:numbered ex:startDate 3 .
+    `,
+    "text/turtle",
+  );
+  const path = await datePath();
+  expect(positionedByDate([ex("numbered"), ex("dated")], path, dataGraph)).toBe(true);
+  expect(positionedByDate([ex("numbered"), ex("none")], path, dataGraph)).toBe(false);
 });

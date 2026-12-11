@@ -56,7 +56,7 @@ export default function NodeUIComponent({ filterShape }: { filterShape: FilterSh
     enableFacetTypeUnion,
     enableFacetOptionCounts,
     enableTitle,
-    facetsEndpoint,
+    dataEndpoint,
     corsProxyUrl,
   } = useEnvironment();
 
@@ -133,14 +133,14 @@ export default function NodeUIComponent({ filterShape }: { filterShape: FilterSh
 
   // Which instances the facets are about: every active shape's own targets, unioned, as a SPARQL
   // pattern (facets/compileFilter.ts) - never an enumerated list, so this works the same against a
-  // huge Environment.facetsEndpoint as against the local dataGraph. In union mode that's every
+  // huge Environment.dataEndpoint as against the local dataGraph. In union mode that's every
   // discovered type's instances together, since a property only some of them have (e.g. Product's
   // own schema:category) should still see Product's instances' values even though Person instances
   // contribute nothing for that particular facet.
   const facetSourceBase = useFacetSourceValue({
     dataGraph,
     shapesGraph,
-    facetsEndpoint,
+    dataEndpoint,
     corsProxyUrl,
     filterShape,
     targets: "",

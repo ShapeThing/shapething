@@ -23,6 +23,7 @@ export default memo(function NodeUIElementChildren({
     nodeUiElement.dataGraph,
     nodeUiElement.focusNode,
     nodeUiElement.widgetRegistry,
+    nodeUiElement.nodeShapes,
   );
   return <UIElementChildren elements={elements} autoFocusFirst={autoFocusFirst} />;
 });

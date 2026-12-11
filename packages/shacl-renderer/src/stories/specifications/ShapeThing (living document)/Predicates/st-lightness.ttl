@@ -1,0 +1,28 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:lightness is the lightness of an HSL color, as a percentage from 0 to 100 - next to st:hue and
+# st:saturation, as st:ColorEditor writes a color and st:ColorViewer and st:color read it. The four
+# colors only differ in their lightness: 0 is black, 25 dark red, 50 red and 100 white.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:SportsTeam ;
+    sh:property [
+        sh:name "Team colors"@en ;
+        sh:path ex:teamColor ;
+        shui:viewer st:ColorViewer ;
+    ] ;
+    .
+
+<#data>
+    a schema:SportsTeam ;
+    ex:teamColor
+        [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "0"^^xsd:decimal ] ,
+        [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] ,
+        [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ,
+        [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "100"^^xsd:decimal ] ;
+    .

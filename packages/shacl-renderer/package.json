@@ -151,10 +151,5 @@
     "@fullcalendar/react": "7.1.5",
     "maplibre-gl": "6.19.0",
     "photoswipe": "5.4.4"
-  },
-  "shapething": {
-    "order": 1,
-    "introduction": "Give it a shapes graph and a data graph and it renders a form to edit, a view to read, or facets to filter, with live validation. It also generates TypeScript types and test data from your shapes. Implements SHACL 1.2 Core and the proposed SHACL-UI extension.",
-    "example": "viewing-and-editing"
   }
 }

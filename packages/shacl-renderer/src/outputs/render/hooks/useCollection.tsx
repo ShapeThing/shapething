@@ -23,7 +23,7 @@ export type Collection = {
   rows: Term[];
   // Every resource in the collection, not just this page - undefined until counted.
   total: number | undefined;
-  // Where the rows' own data is: the dataGraph, or for Environment.facetsEndpoint the page's
+  // Where the rows' own data is: the dataGraph, or for Environment.dataEndpoint the page's
   // triples fetched from there (see pageDescriptionQuery).
   dataGraph: RdfStore;
   isLoading: boolean;
@@ -40,28 +40,28 @@ export type CollectionSource = {
 
 /**
  * Where a collection output (table or calendar mode) reads from - the dataGraph, or
- * Environment.facetsEndpoint - and the targets of `rootShapes` narrowed by
+ * Environment.dataEndpoint - and the targets of `rootShapes` narrowed by
  * Environment.filterShape, as patterns for the queries in collection/ and calendar/.
  */
 export function useCollectionSource(rootShapes: Quad_Subject[]): CollectionSource {
-  const { dataGraph, shapesGraph, facetsEndpoint, corsProxyUrl, filterShape } = useEnvironment();
+  const { dataGraph, shapesGraph, dataEndpoint, corsProxyUrl, filterShape } = useEnvironment();
   return useMemo(
     () => ({
-      source: facetsEndpoint
-        ? { kind: "endpoint", url: facetsEndpoint }
+      source: dataEndpoint
+        ? { kind: "endpoint", url: dataEndpoint }
         : { kind: "local", store: dataGraph },
-      sourceKey: facetsEndpoint ?? "local",
+      sourceKey: dataEndpoint ?? "local",
       patterns: collectionPatterns({
         rootShapes,
         shapesGraph,
         filterShape: filterShape ? filterShapeFromStore(filterShape) : undefined,
         compileOptions: {
-          classGraphs: facetsEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
+          classGraphs: dataEndpoint ? [shapesGraph] : [shapesGraph, dataGraph],
         },
       }),
       corsProxyUrl,
     }),
-    [rootShapes, shapesGraph, filterShape, facetsEndpoint, dataGraph, corsProxyUrl],
+    [rootShapes, shapesGraph, filterShape, dataEndpoint, dataGraph, corsProxyUrl],
   );
 }
 

@@ -140,3 +140,40 @@ export const shuiIRIEditorSuggestedValues: Story = {
     expect(field).toHaveValue("http://example.org/cc-by-sa");
   },
 };
+
+// A st:suggestedValues bundle (an item with an rdf:value list): one row, under its label, that
+// adds every one of its values at once.
+export const shuiIRIEditorSuggestedValuesBundle: Story = {
+  name: "st:suggestedValues bundle adds all its values",
+  args: argsByTestFile("10.1.9.d shui-iri-editor-suggested-values-bundle.ttl", import.meta.url),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("combobox", { name: "Builds on" });
+    await userEvent.click(field);
+
+    // The bundle comes first in the "Suggested" group, with how many values it adds.
+    const bundle = await waitFor(() => {
+      const element = canvasElement.querySelector<HTMLElement>('[data-group="bundle"]');
+      if (!element) throw new Error("Could not find the bundle row");
+      return element;
+    });
+    expect(bundle).toHaveTextContent("Shelfmark cataloguing");
+    // Fluent isolates the number with bidi marks.
+    expect(bundle).toHaveTextContent(/4\W* values/);
+    expect(canvas.getByText("Suggested")).toBeInTheDocument();
+
+    await userEvent.click(bundle);
+    await waitFor(() =>
+      expect(
+        [...canvasElement.querySelectorAll<HTMLElement>(".st-iri-editor__display")]
+          .map((display) => display.title)
+          .sort(),
+      ).toEqual([
+        "http://example.org/shelfmark-agents",
+        "http://example.org/shelfmark-places",
+        "http://example.org/shelfmark-terms",
+        "http://example.org/shelfmark-works",
+      ]),
+    );
+  },
+};

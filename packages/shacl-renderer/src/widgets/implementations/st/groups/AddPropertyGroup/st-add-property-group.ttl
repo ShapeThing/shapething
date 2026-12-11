@@ -1,0 +1,28 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# The shape declares only the given name. Its st:missingPropertiesGroup is an st:AddPropertyGroup:
+# every other predicate the person has (or gets) shows up there, and the group's "Add a property"
+# button adds one. Rendered with enableMissingShapesGeneration (see the stories).
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    st:missingPropertiesGroup <#more> ;
+    sh:property [
+        sh:name "Given name"@en ;
+        sh:path schema:givenName ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    .
+
+<#more>
+    a st:AddPropertyGroup ;
+    sh:name "More about this person"@en ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Marit" .

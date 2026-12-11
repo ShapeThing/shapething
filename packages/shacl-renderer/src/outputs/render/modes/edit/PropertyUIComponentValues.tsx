@@ -45,6 +45,7 @@ import { useWidget } from "@/outputs/render/hooks/useWidget.tsx";
 import { horizontalTableColumns } from "@/structure/horizontalTableColumns.ts";
 import {
   isWritablePath,
+  positionedByDate,
   orderByPath,
   sortByOrderPath,
   writeOrder,
@@ -230,8 +231,13 @@ export default function PropertyUIComponentValues({
   const targetFocusIndex = justClickedAddRef.current ? objects.length - 1 : autoFocusFirst ? 0 : -1;
 
   // Only existing values get a drag handle - never the trailing empty widget, which has no
-  // position to write yet - and only when the st:orderBy path is one we can write back through.
-  const isSortable = orderPath !== undefined && isWritablePath(orderPath) && !isSingleUnifiedWidget;
+  // position to write yet - and only when the st:orderBy path is one we can write back through,
+  // to numbers: values in the order of their dates keep it.
+  const isSortable =
+    orderPath !== undefined &&
+    isWritablePath(orderPath) &&
+    !isSingleUnifiedWidget &&
+    !positionedByDate(languageFilteredObjects, orderPath, propertyUIElement.dataGraph);
   const sortableIds = isSortable ? languageFilteredObjects.map(termKey) : [];
 
   // Same table mode as MemberShapeList (see horizontalTableColumns), for an ordinary multi-valued

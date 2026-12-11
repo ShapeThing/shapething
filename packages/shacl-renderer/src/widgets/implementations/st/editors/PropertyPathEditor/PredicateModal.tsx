@@ -1,13 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
-import { RdfStore } from "rdf-stores";
 import { factory } from "@/helpers/factory.ts";
-import { rdf, sh, st } from "@/helpers/namespaces.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import IRIEditor from "@/widgets/implementations/shui/editors/IRIEditor/widget.tsx";
-import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
+import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
+import { syntheticPredicateShape } from "@/structure/syntheticShapes.ts";
 
 type Props = {
   shape: PropertyUIElement;
@@ -22,6 +21,8 @@ type Props = {
 // while open, so every add starts from an empty field and every edit from the current predicate.
 export default function PredicateModal({ shape, onClose, onPick, initial }: Props) {
   const [predicate, setPredicate] = useState<Term>(() => initial ?? factory.namedNode(""));
+  // The sh:path property's own shape describes the path value, not one predicate inside it - the
+  // dataGraph is where the shapes being edited live.
   const predicateShape = useMemo(() => syntheticPredicateShape(shape), [shape]);
   const labelId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -79,24 +80,4 @@ export default function PredicateModal({ shape, onClose, onPick, initial }: Prop
       </div>
     </Modal>
   );
-}
-
-// IRIEditor reads its constraints from the property shape it's given, and the sh:path property's
-// own shape describes the path value, not one predicate inside it. This stands in for "a predicate
-// IRI": st:iriType rdf:Property scopes LOV suggestions to properties. Its shapes graph holds only
-// this shape, so "Already in use" comes from the dataGraph - where the shapes being edited live.
-function syntheticPredicateShape(shape: PropertyUIElement): PropertyUIElement {
-  const shapesGraph = RdfStore.createDefault();
-  const shapeNode = factory.blankNode();
-  shapesGraph.addQuad(factory.quad(shapeNode, sh("nodeKind"), sh("IRI")));
-  shapesGraph.addQuad(factory.quad(shapeNode, st("iriType"), rdf("Property")));
-
-  return new PropertyUIElement({
-    shapesGraph,
-    dataGraph: shape.dataGraph,
-    scoresGraph: shape.scoresGraph,
-    widgetRegistry: shape.widgetRegistry,
-    focusNode: factory.blankNode(),
-    propertyShapes: [shapeNode as unknown as NamedNode],
-  });
 }

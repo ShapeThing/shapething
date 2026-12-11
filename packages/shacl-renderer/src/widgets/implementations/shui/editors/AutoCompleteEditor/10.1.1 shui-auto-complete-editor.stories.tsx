@@ -294,3 +294,39 @@ export const shuiAutoCompleteEditorFacetSearchCreate: Story = {
     await expect(canvas.findByText("Atlantis")).resolves.toBeVisible();
   },
 };
+
+// A st:suggestedValues bundle (an item with an rdf:value list): one row before the single
+// suggestions that adds every one of its values at once.
+export const shuiAutoCompleteEditorSuggestedValuesBundle: Story = {
+  name: "Suggested bundle adds all its values (st:suggestedValues)",
+  args: argsByTestFile(
+    "10.1.1 shui-auto-complete-editor-suggested-values-bundle.ttl",
+    import.meta.url,
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const editButton = await waitFor(() => {
+      const element = canvasElement.querySelector<HTMLButtonElement>(
+        ".st-autocomplete .st-edit-button",
+      );
+      if (!element) throw new Error("Could not find the AutoCompleteEditor search button");
+      return element;
+    });
+    await userEvent.click(editButton);
+
+    const listbox = await canvas.findByRole("listbox");
+    await waitFor(() => {
+      const labels = within(listbox)
+        .getAllByRole("option")
+        .filter((option) => !option.classList.contains("st-autocomplete__result--create"))
+        // Without the bidi marks Fluent isolates the number with.
+        .map((option) => option.textContent?.replace(/[\u2068\u2069]/g, "").trim());
+      expect(labels).toEqual(["Benelux3 values", "Germany"]);
+    });
+
+    await userEvent.click(within(listbox).getByText("Benelux"));
+    await expect(canvas.findByText("Netherlands")).resolves.toBeVisible();
+    await expect(canvas.findByText("Belgium")).resolves.toBeVisible();
+    await expect(canvas.findByText("Luxembourg")).resolves.toBeVisible();
+  },
+};

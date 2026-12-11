@@ -33,7 +33,7 @@ export default function TextSearchFacet({ shape, setConstraint, labelledBy }: Fa
   // is needed - only the matching values themselves matter here, not their labels.
   const searchQuery = useMemo(() => searchQueryFor(shape), [shape]);
   const { activeInterfaceLanguage } = useInterfaceLanguage();
-  const { corsProxyUrl, facetsEndpoint } = useEnvironment();
+  const { corsProxyUrl, dataEndpoint } = useEnvironment();
   const [debounced, setDebounced] = useState("");
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export default function TextSearchFacet({ shape, setConstraint, labelledBy }: Fa
       searchQuery,
       debounced,
       activeInterfaceLanguage,
-      facetsEndpoint,
+      dataEndpoint,
     ],
     queryFn: async ({ signal }): Promise<Term[]> =>
       dedupeTerms(
@@ -59,7 +59,7 @@ export default function TextSearchFacet({ shape, setConstraint, labelledBy }: Fa
             shape,
             corsProxyUrl,
             // The search runs over the same data the facets query - the endpoint, when set.
-            facetsEndpoint,
+            dataEndpoint,
             signal,
           )
         ).map(({ term }) => term),

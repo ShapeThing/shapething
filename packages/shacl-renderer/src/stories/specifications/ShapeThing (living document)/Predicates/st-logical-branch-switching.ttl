@@ -1,0 +1,40 @@
+@prefix ex: <http://example.org/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# st:logicalBranchSwitching on a property shape whose values are constrained by sh:or: true shows
+# the switcher to pick a branch (text or language-tagged text) when the value is focused, false
+# never shows it - whatever the renderer's enableLogicalBranchSwitching setting is.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Nickname"@en ;
+        sh:path ex:nickname ;
+        sh:order 0 ;
+        sh:or (
+            [ sh:name "Text"@en ; sh:datatype xsd:string ]
+            [ sh:name "Text in a language"@en ; sh:datatype rdf:langString ]
+        ) ;
+        st:logicalBranchSwitching true ;
+    ] ;
+    sh:property [
+        sh:name "Motto"@en ;
+        sh:path ex:motto ;
+        sh:order 1 ;
+        sh:or (
+            [ sh:name "Text"@en ; sh:datatype xsd:string ]
+            [ sh:name "Text in a language"@en ; sh:datatype rdf:langString ]
+        ) ;
+        st:logicalBranchSwitching false ;
+    ] ;
+    .
+
+<#data>
+    a schema:Person ;
+    ex:nickname "Pip" ;
+    ex:motto "Slow and steady" ;
+    .

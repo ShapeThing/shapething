@@ -1,0 +1,16 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+
+# A facet filter shape, as facet mode hands it to onSubmit: st:classIn keeps the resources with a
+# category that is ex:StringInstrument or one of its subclasses. (st:SubClassFacet also writes an
+# equivalent sh:sparql constraint next to it, for SHACL engines that don't know st:classIn; the
+# renderer itself only reads st:classIn.)
+<#filter>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path schema:category ;
+        st:classIn ex:StringInstrument ;
+    ] ;
+    .
