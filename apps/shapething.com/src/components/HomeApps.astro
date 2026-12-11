@@ -1,0 +1,121 @@
+---
+// The three example apps, each a link to its own section on /examples.
+import { Image } from 'astro:assets'
+import { apps } from '../data/apps'
+---
+
+<section class="home-apps" aria-labelledby="home-apps-heading">
+  <h2 id="home-apps-heading">Built with ShapeThing</h2>
+  <p class="home-apps__intro">Three open source apps that use the packages together.</p>
+
+  <ul class="home-apps__list">
+    {
+      apps.map(({ title, directory, summary, screenshot }) => (
+        <li>
+          <a class="home-apps__card" href={`/examples#${directory}`}>
+            <Image src={screenshot} alt="" widths={[400, 800]} sizes="(max-width: 800px) 100vw, 380px" />
+            <h3>{title}</h3>
+            <p>{summary}</p>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .home-apps {
+    margin-block: 5em;
+  }
+
+  .home-apps h2 {
+    margin-block: 0 0.3em;
+    font-size: 2.4em;
+  }
+
+  .home-apps__intro {
+    margin: 0 0 1.8em;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  .home-apps__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 800px) {
+    .home-apps__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .home-apps__card {
+    display: block;
+    height: 100%;
+    padding: 0.8em 0.8em 1.1em;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 14px;
+    background: white;
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgb(11 61 140 / 6%);
+    transition:
+      translate 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .home-apps__card:hover {
+    translate: 0 -4px;
+    border-color: var(--purple);
+    box-shadow: 0 20px 44px rgb(11 61 140 / 16%);
+  }
+
+  .home-apps__card:focus-visible {
+    outline: 3px solid var(--purple);
+    outline-offset: 3px;
+  }
+
+  .home-apps__card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 8px;
+  }
+
+  .home-apps__card h3 {
+    margin: 0.8em 0.2em 0.2em;
+    font-size: 1.5em;
+    line-height: 1.1;
+    color: var(--blue-dark);
+  }
+
+  .home-apps__card:hover h3 {
+    color: var(--purple);
+  }
+
+  .home-apps__card p {
+    margin: 0 0.25em;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-apps__card {
+      transition: none;
+    }
+
+    .home-apps__card:hover {
+      translate: none;
+    }
+  }
+</style>

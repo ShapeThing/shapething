@@ -100,11 +100,19 @@ const id = `example-${name.replaceAll(/[^\w-]/g, '-')}`
     width: auto;
   }
 
+  /* More tabs than fit a phone scroll sideways, instead of running out of the example. */
   [role='tablist'] {
     display: flex;
     gap: 0.2em;
     padding-inline: 0.4em;
     border-bottom: 1px solid var(--blue-lightest);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  [role='tab'] {
+    flex: none;
+    white-space: nowrap;
   }
 
   /* The same transparent border on top as the underline at the bottom keeps the label centred, and

@@ -18,7 +18,7 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content="TypeScript libraries for building web apps on RDF: typed SPARQL, document fetching, fuzzy search, and forms, types and test data from SHACL shapes." />
@@ -41,7 +41,9 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
     margin: 0;
     padding-inline: 1em;
     width: 100%;
-    height: 100%;
+    /* At least the height of the window, but growing with the page: with a fixed height the
+       sticky site header would stop sticking after one window height. */
+    min-height: 100%;
     font-family: 'Roboto Variable', sans-serif;
     display: flex;
     align-items: center;
@@ -52,6 +54,9 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
 
   html {
     overflow-x: hidden;
+    background: var(--paper);
+    /* Links to a part of a page scroll it to just below the sticky site header. */
+    scroll-padding-top: var(--site-header-height);
   }
 
   :root {
@@ -63,6 +68,27 @@ const title = Astro.props.title ? `${Astro.props.title} | ShapeThing` : 'ShapeTh
     --blue-lightest: #d6e2f3;
     --purple: #a8168a;
     --purple-dark: #520643;
+    /* The site header is one row of this height that sticks to the top of the window. Other
+       sticky things sit below it. Higher on wide screens, where the menu is in the row. */
+    --site-header-height: 64px;
+    /* Sticky things that content can scroll under: slightly see-through, the page behind blurred. */
+    /* The page background: white, on the homepage the warm off-white of its picture (below). */
+    --paper: white;
+    --frosted-opacity: 90%;
+    --frosted-blur: blur(4px);
+  }
+
+  /* On the homepage the page has the warm off-white of the picture in its hero; cards and code
+     stay white on it. */
+  html:has(> body.homepage) {
+    --paper: #f6f4f0;
+  }
+
+  /* Keep in step with the media query in SiteHeader. */
+  @media (min-width: 1200px) {
+    :root {
+      --site-header-height: 76px;
+    }
   }
 
   /* Links that set no color of their own. */

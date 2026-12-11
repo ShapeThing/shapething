@@ -1,0 +1,539 @@
+---
+// What makes RDF hard in a web app, and which package answers each problem.
+import Term from './Term.astro'
+---
+
+<section class="problems" aria-labelledby="problems-heading">
+  <h2 id="problems-heading">Why RDF is hard in a web app</h2>
+  <p class="problems__intro">
+    <Term id="rdf">RDF</Term> is a good way to describe data and link it to other data. But the tools for building web apps
+    expect JSON objects and tables, and RDF is neither. So every app on linked data ends up solving the same problems by hand.
+  </p>
+
+  <ol class="problems__list">
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-4a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /><path d="M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.8-.8 1.4V13" /><path d="M12 16.5h.01" /></svg>
+      <h3>Query results have no types</h3>
+      <p>
+        A <Term id="sparql">SPARQL</Term> result is a list of bindings to RDF terms. TypeScript cannot know which variables a
+        query returns or which can be missing, so a typo or a forgotten <code>OPTIONAL</code> only shows up when the app runs.
+      </p>
+      <a href="#typed-sparql">Typed SPARQL generates the types from the query itself.</a>
+      </div>
+    </li>
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="7" r="2.5" /><circle cx="7" cy="18" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /><path d="M8.5 6.2h7" /><path d="M6.3 8.5l.4 7" /><path d="M9.4 17.9h5.6" /><path d="M17.9 9.5l-.3 5.5" /></svg>
+      <h3>A thing is spread over many triples</h3>
+      <p>
+        One recipe is dozens of <Term id="triple">triples</Term>, with <Term id="blank-node">blank nodes</Term> for its
+        ingredient list. Those get new identifiers with every query, so you write a CONSTRUCT query for each page and still
+        miss parts.
+      </p>
+      <a href="#resource-fetcher">The resource fetcher gets a complete resource in one call.</a>
+      </div>
+    </li>
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 8h5" /><rect x="7" y="11" width="10" height="3" rx="1" /><path d="M7 17h3" /><path d="M14 17h3" /></svg>
+      <h3>Every form and view is built by hand</h3>
+      <p>
+        The data model already says which properties a thing has, their datatypes and how many there may be. The interface
+        repeats all of that in code, and has to be changed with every change to the model.
+      </p>
+      <a href="#shacl-renderer">The SHACL renderer makes forms and views from the model, as a SHACL shape.</a>
+      </div>
+    </li>
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m21 21-5.5-5.5" /><path d="M8 10.5h5" /></svg>
+      <h3>Search needs a server</h3>
+      <p>
+        Full text search in a <Term id="triplestore">triplestore</Term> works differently in each product, and stores that
+        run in the browser have none. Users expect to type part of a name, with a typo, and find it.
+      </p>
+      <a href="#text-store">The text store adds fuzzy search to any store, in SPARQL.</a>
+      </div>
+    </li>
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2" /><rect x="3" y="14" width="18" height="7" rx="2" /><path d="M7 6.5h.01" /><path d="M7 17.5h.01" /><path d="M11 6.5h6" /><path d="M11 17.5h6" /></svg>
+      <h3>Trying an idea takes a server</h3>
+      <p>
+        Before you can build anything you need a triplestore running somewhere, and a way to get your Turtle files into it
+        and back out again.
+      </p>
+      <a href="#local-store">The local store uses a folder of Turtle files as the store.</a>
+      </div>
+    </li>
+    <li>
+      <div class="problems__card">
+      <svg class="problems__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.3 10a.7.7 0 0 1-.6-1L11.4 3a.7.7 0 0 1 1.2 0L16.3 9a.7.7 0 0 1-.6 1z" /><rect x="3" y="14" width="7" height="7" rx="1" /><circle cx="17.5" cy="17.5" r="3.5" /></svg>
+      <h3>Shapes are hard to write by hand</h3>
+      <p>
+        SHACL shapes and OWL ontologies are written in Turtle, in a text editor, with nothing to tell you a shape points to a
+        class that does not exist.
+      </p>
+      <a href="#shacl-manager">The SHACL manager edits them in forms, in the browser.</a>
+      </div>
+    </li>
+  </ol>
+
+  <!-- The arrows for browsers without ::scroll-button (Firefox), worked by the script below; the
+       same as the arrows of the list itself, which hide these where they exist. -->
+  <div class="problems__arrows">
+    <button class="problems__arrow problems__arrow--previous" type="button" aria-label="Previous problem"></button>
+    <button class="problems__arrow problems__arrow--next" type="button" aria-label="Next problem"></button>
+  </div>
+</section>
+
+<style>
+  .problems {
+    /* The arrows below the cards are positioned outside the row: room for them. */
+    margin-block: 3em 5em;
+  }
+
+  .problems h2 {
+    margin-block: 0 0.3em;
+    font-size: 2.4em;
+  }
+
+  .problems__intro {
+    max-width: 44em;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  /* A carousel: one row of cards across the full width of the window. The card in the middle is
+     shown full size, the others smaller and faded; the arrows below scroll a card at a time. In
+     browsers without scroll-driven animations or scroll buttons it is a plain row that scrolls. */
+  .problems__list {
+    --card: min(80vw, 330px);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--card);
+    gap: 1.2em;
+    /* The row clips what sticks out of it: room above and below for the shadows and the lift on
+       hover, pulled back with the negative top margin. Left and right, room for the first and last
+       card to come to the middle. */
+    margin: -0.5em calc(50% - 50vw) 0;
+    padding: 2.5em calc(50vw - var(--card) / 2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    list-style: none;
+    anchor-name: --problems;
+  }
+
+  /* Every card snaps to the middle, one per swipe; the snapped one is shown full size. */
+  .problems__list li {
+    display: flex;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    container-type: scroll-state;
+  }
+
+  /* The carousel opens in the middle of the six, not at the first card. */
+  .problems__list li:nth-child(3) {
+    scroll-initial-target: nearest;
+  }
+
+  .problems__card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 1.4em 1.4em 1.2em;
+    border: 1px solid color-mix(in srgb, var(--purple) 12%, var(--paper));
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 6px 20px rgb(82 6 67 / 6%);
+    font-size: 16px;
+    line-height: 1.5;
+    transition:
+      scale 0.3s ease,
+      opacity 0.3s ease,
+      translate 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.3s ease;
+  }
+
+  /* Without the script below, browsers that cannot tell which card is snapped show every card the
+     same, full size. */
+  .problems__card:hover {
+    translate: 0 -4px;
+    border-color: color-mix(in srgb, var(--purple) 30%, var(--paper));
+    box-shadow: 0 20px 44px rgb(82 6 67 / 18%);
+  }
+
+  /* The cards beside the middle one: smaller and faded, and a click brings one to the middle. Chrome
+     knows which card is snapped; in Firefox the script marks the list and the card in the middle. */
+  @supports (container-type: scroll-state) {
+    .problems__card,
+    .problems__card:hover {
+      scale: 0.86;
+      opacity: 0.45;
+      cursor: pointer;
+      translate: none;
+      border-color: color-mix(in srgb, var(--purple) 12%, var(--paper));
+      box-shadow: 0 6px 20px rgb(82 6 67 / 6%);
+    }
+
+    .problems__card:hover {
+      scale: 0.9;
+      opacity: 0.8;
+      box-shadow: 0 10px 28px rgb(82 6 67 / 12%);
+    }
+
+    @container scroll-state(snapped: x) {
+      .problems__card,
+      .problems__card:hover {
+        scale: 1;
+        opacity: 1;
+        box-shadow: 0 14px 36px rgb(82 6 67 / 14%);
+        cursor: auto;
+      }
+
+      .problems__card:hover {
+        translate: 0 -4px;
+        border-color: color-mix(in srgb, var(--purple) 30%, var(--paper));
+        box-shadow: 0 20px 44px rgb(82 6 67 / 18%);
+      }
+    }
+  }
+
+  .problems__list[data-snapped-by-script] li:not([data-snapped]) .problems__card {
+    scale: 0.86;
+    opacity: 0.45;
+    cursor: pointer;
+    translate: none;
+    border-color: color-mix(in srgb, var(--purple) 12%, var(--paper));
+    box-shadow: 0 6px 20px rgb(82 6 67 / 6%);
+  }
+
+  .problems__list[data-snapped-by-script] li:not([data-snapped]) .problems__card:hover {
+    scale: 0.9;
+    opacity: 0.8;
+    box-shadow: 0 10px 28px rgb(82 6 67 / 12%);
+  }
+
+  .problems__list[data-snapped-by-script] li[data-snapped] .problems__card {
+    box-shadow: 0 14px 36px rgb(82 6 67 / 14%);
+  }
+
+  .problems__list[data-snapped-by-script] li[data-snapped] .problems__card:hover {
+    box-shadow: 0 20px 44px rgb(82 6 67 / 18%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .problems__card {
+      transition: none;
+    }
+  }
+
+  /* The arrows, centred under the row. The arrow icon is a background, purple, white on hover. */
+  .problems__list::scroll-button(*) {
+    position: absolute;
+    position-anchor: --problems;
+    /* In px: a scroll button has the small text of a button, the arrows below the text of the page. */
+    top: calc(anchor(bottom) - 16px);
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--purple);
+    border-radius: 50%;
+    background-color: white;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 28px;
+    box-shadow: 0 6px 18px rgb(82 6 67 / 12%);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      translate 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .problems__list::scroll-button(left) {
+    content: '' / 'Previous problem';
+    left: calc(anchor(center) - 70px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__list::scroll-button(right) {
+    content: '' / 'Next problem';
+    left: calc(anchor(center) + 10px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__list::scroll-button(*):hover,
+  .problems__list::scroll-button(*):focus-visible {
+    background-color: var(--purple);
+    translate: 0 -2px;
+    box-shadow: 0 10px 24px rgb(82 6 67 / 25%);
+  }
+
+  .problems__list::scroll-button(left):hover,
+  .problems__list::scroll-button(left):focus-visible {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__list::scroll-button(right):hover,
+  .problems__list::scroll-button(right):focus-visible {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__list::scroll-button(*):focus-visible {
+    outline: 3px solid var(--purple);
+    outline-offset: 3px;
+  }
+
+  .problems__list::scroll-button(*):disabled {
+    opacity: 0.3;
+    cursor: default;
+    translate: none;
+    box-shadow: none;
+    background-color: white;
+  }
+
+  .problems__list::scroll-button(left):disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__list::scroll-button(right):disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  /* The same arrows as buttons, for browsers without ::scroll-button: a row as high as nothing
+     right under the list, moved up as the ones above are, so the arrows take their place without
+     moving what follows. Separate rules: a selector list with ::scroll-button would be dropped as a whole by
+     those browsers. */
+  .problems__arrows {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    position: relative;
+    top: -16px;
+    height: 0;
+  }
+
+  @supports selector(::scroll-button(*)) {
+    .problems__arrows {
+      display: none;
+    }
+  }
+
+  .problems__arrow {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 2px solid var(--purple);
+    border-radius: 50%;
+    background-color: white;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 28px;
+    box-shadow: 0 6px 18px rgb(82 6 67 / 12%);
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      translate 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .problems__arrow--previous {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__arrow--next {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__arrow:hover,
+  .problems__arrow:focus-visible {
+    background-color: var(--purple);
+    translate: 0 -2px;
+    box-shadow: 0 10px 24px rgb(82 6 67 / 25%);
+  }
+
+  .problems__arrow--previous:hover,
+  .problems__arrow--previous:focus-visible {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__arrow--next:hover,
+  .problems__arrow--next:focus-visible {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__arrow:focus-visible {
+    outline: 3px solid var(--purple);
+    outline-offset: 3px;
+  }
+
+  .problems__arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+    translate: none;
+    box-shadow: none;
+    background-color: white;
+  }
+
+  .problems__arrow--previous:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  }
+
+  .problems__arrow--next:disabled {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8168a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .problems__arrow {
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .problems__list {
+      scroll-behavior: auto;
+    }
+  }
+
+  @media not (prefers-reduced-motion: reduce) {
+    .problems__list {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .problems__icon {
+    box-sizing: content-box;
+    width: 26px;
+    height: 26px;
+    margin-bottom: 0.9em;
+    padding: 11px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--purple) 10%, white);
+    color: var(--purple);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .problems__list h3 {
+    margin: 0 0 0.4em;
+    font-size: 1.5em;
+    line-height: 1.1;
+    color: var(--purple);
+  }
+
+  .problems__list p {
+    margin: 0 0 1em;
+    flex: 1 1 auto;
+  }
+
+  .problems__list a {
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .problems__list a::before {
+    content: '→ ';
+  }
+
+  .problems__list a:hover,
+  .problems__list a:focus-visible {
+    text-decoration: underline;
+  }
+
+  .problems code {
+    color: var(--purple);
+  }
+
+  @media (max-width: 600px) {
+    .problems h2 {
+      font-size: 1.9em;
+    }
+  }
+</style>
+
+<script>
+  // CSS cannot scroll on a click: a click on a card, not on its link, brings that card to the middle.
+  for (const card of document.querySelectorAll<HTMLElement>('.problems__list li')) {
+    card.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) return
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+      card.scrollIntoView({ inline: 'center', block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+    })
+  }
+
+  // Firefox cannot tell in CSS which card is snapped, nor open the row at the third card: the script
+  // does both there, marking the card nearest the middle while the row scrolls.
+  const list = document.querySelector<HTMLElement>('.problems__list')
+  if (list && !CSS.supports('container-type', 'scroll-state')) {
+    const cards = [...list.querySelectorAll<HTMLElement>(':scope > li')]
+    const middleOf = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect()
+      return left + width / 2
+    }
+
+    if (!CSS.supports('scroll-initial-target', 'nearest') && cards[2]) {
+      list.scrollTo({ left: list.scrollLeft + middleOf(cards[2]) - middleOf(list), behavior: 'instant' })
+    }
+
+    let frame = 0
+    const markSnapped = () => {
+      frame = 0
+      const middle = middleOf(list)
+      let nearest = cards[0]
+      for (const card of cards) {
+        if (Math.abs(middleOf(card) - middle) < Math.abs(middleOf(nearest) - middle)) nearest = card
+      }
+      for (const card of cards) card.toggleAttribute('data-snapped', card === nearest)
+    }
+
+    list.toggleAttribute('data-snapped-by-script', true)
+    markSnapped()
+    list.addEventListener('scroll', () => (frame ||= requestAnimationFrame(markSnapped)), { passive: true })
+    addEventListener('resize', markSnapped)
+  }
+
+  // Firefox has no ::scroll-button either: the buttons under the list scroll it a card at a time,
+  // and are disabled at either end, as the arrows of the list are in Chrome.
+  if (list && !CSS.supports('selector(::scroll-button(*))')) {
+    const cards = [...list.querySelectorAll<HTMLElement>(':scope > li')]
+    const previous = document.querySelector<HTMLButtonElement>('.problems__arrow--previous')!
+    const next = document.querySelector<HTMLButtonElement>('.problems__arrow--next')!
+    const middleOf = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect()
+      return left + width / 2
+    }
+    const nearestIndex = () => {
+      const middle = middleOf(list)
+      let nearest = 0
+      cards.forEach((card, i) => {
+        if (Math.abs(middleOf(card) - middle) < Math.abs(middleOf(cards[nearest]) - middle)) nearest = i
+      })
+      return nearest
+    }
+    // Scrolls with the list's own scroll-behavior: smooth, or at once when motion is reduced.
+    const go = (step: number) => {
+      const card = cards[Math.min(cards.length - 1, Math.max(0, nearestIndex() + step))]
+      list.scrollTo({ left: list.scrollLeft + middleOf(card) - middleOf(list) })
+    }
+    const update = () => {
+      previous.disabled = list.scrollLeft <= 1
+      next.disabled = list.scrollLeft >= list.scrollWidth - list.clientWidth - 1
+    }
+
+    previous.addEventListener('click', () => go(-1))
+    next.addEventListener('click', () => go(1))
+    list.addEventListener('scroll', update, { passive: true })
+    addEventListener('resize', update)
+    update()
+  }
+</script>

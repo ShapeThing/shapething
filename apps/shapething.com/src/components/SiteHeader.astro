@@ -5,8 +5,6 @@ const links = [
   { href: '/documentation', label: 'Documentation' },
   { href: '/playground', label: 'Playground' },
   { href: '/examples', label: 'Example apps' },
-  { href: '/glossary', label: 'Glossary' },
-  { href: 'https://github.com/ShapeThing/shapething', label: 'GitHub' },
 ]
 
 // Astro may serve pages with a trailing slash, /examples/ is the same page as /examples.
@@ -17,7 +15,11 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
   <a class="site-link" href="/">
     <img class="site-logo" src="/logo.svg" alt="ShapeThing" />
   </a>
-  <nav class="menu">
+  <!-- Below 1200px the menu is a panel that this button opens, a popover: no script needed. -->
+  <button class="menu-toggle" type="button" popovertarget="site-menu" aria-label="Menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+  </button>
+  <nav class="menu" id="site-menu" popover aria-label="Main">
     {
       links.map(({ href, label }) => (
         <a
@@ -34,17 +36,20 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
 </header>
 
 <style>
+  /* One row, which stays at the top of the window, see --site-header-height in Layout. On wide
+     screens the menu is in the row; below 1200px it is a panel opened by the menu button. */
   .site-header {
-    position: relative;
+    position: sticky;
+    top: 0;
     isolation: isolate;
-    margin-bottom: 1.5em;
-    padding-block: 1em;
-    width: 100%;
-    max-width: var(--max-width);
-    flex-wrap: wrap;
+    z-index: 20;
     display: flex;
     align-items: center;
-    gap: 1em;
+    gap: 0.6em;
+    width: 100%;
+    max-width: var(--max-width);
+    height: var(--site-header-height);
+    margin-bottom: 1.5em;
   }
 
   /* A tinted band across the full width of the window, the header content stays within the max width. */
@@ -57,22 +62,24 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
     width: 100vw;
     height: 100%;
     transform: translateX(-50%);
-    background: color-mix(in srgb, var(--blue-lightest) 30%, white);
+    /* See-through and blurred, so content scrolling under the sticky header shows faintly. */
+    background: color-mix(in srgb, color-mix(in srgb, var(--blue-lightest) 30%, var(--paper)) var(--frosted-opacity), transparent);
+    backdrop-filter: var(--frosted-blur);
     border-bottom: 1px solid var(--blue-lightest);
     box-shadow: 0 2px 8px rgb(11 61 140 / 0.06);
   }
 
-  .site-logo {
-    max-width: 220px;
-    margin-top: 6px;
-    margin-bottom: -6px;
+  .site-link {
+    display: block;
+    margin-right: auto;
   }
 
-  .menu {
-    margin-left: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3em;
+  .site-logo {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    margin-top: 6px;
+    margin-bottom: -6px;
   }
 
   .menu-link {
@@ -112,5 +119,128 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
     font-weight: 800;
 
     color: white;
+  }
+
+  /* Wide screens: the menu sits in the row, the popover is never opened. Undoes the browser's
+     styles for a popover, which would hide it and place it in the middle of the window. */
+  @media (min-width: 1200px) {
+    .menu-toggle {
+      display: none;
+    }
+
+    .menu {
+      position: static;
+      inset: auto;
+      display: flex;
+      gap: 0.3em;
+      width: auto;
+      height: auto;
+      margin: 0 0.6em 0 0;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: none;
+      color: inherit;
+    }
+  }
+
+  /* Smaller screens: the logo, the search and a button that opens the menu as a panel under the
+     header, closed again by a click outside it or Escape. */
+  @media (max-width: 1199.98px) {
+    .site-logo {
+      width: 170px;
+      margin-top: 4px;
+      margin-bottom: -4px;
+    }
+
+    .menu-toggle {
+      order: 1;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--blue-lightest);
+      border-radius: 10px;
+      background: white;
+      color: var(--blue-dark);
+      cursor: pointer;
+    }
+
+    .menu-toggle svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+
+    .menu-toggle:hover,
+    .menu-toggle:focus-visible {
+      border-color: var(--blue-light);
+      color: var(--purple);
+    }
+
+    .menu-toggle:focus-visible {
+      outline: 2px solid var(--blue-light);
+      outline-offset: 2px;
+    }
+
+    .menu:popover-open {
+      position: fixed;
+      inset: calc(var(--site-header-height) + 8px) 12px auto auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2em;
+      width: min(300px, calc(100vw - 24px));
+      height: auto;
+      margin: 0;
+      padding: 0.5em;
+      border: 1px solid var(--blue-lightest);
+      border-radius: 14px;
+      background: white;
+      color: inherit;
+      box-shadow: 0 18px 44px rgb(11 61 140 / 18%);
+    }
+
+    .menu:popover-open .menu-link {
+      padding: 0.7em 1em;
+      font-size: 18px;
+    }
+
+    .menu::backdrop {
+      background: rgb(12 26 48 / 18%);
+    }
+
+    /* The panel fades and slides in. */
+    .menu {
+      opacity: 0;
+      translate: 0 -8px;
+      transition:
+        opacity 0.18s ease,
+        translate 0.18s ease,
+        display 0.18s allow-discrete,
+        overlay 0.18s allow-discrete;
+    }
+
+    .menu:popover-open {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    @starting-style {
+      .menu:popover-open {
+        opacity: 0;
+        translate: 0 -8px;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      transition: none;
+    }
   }
 </style>

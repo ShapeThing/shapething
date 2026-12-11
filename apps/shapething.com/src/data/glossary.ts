@@ -1,4 +1,4 @@
-// Jargon used on the site. <Term id="…"> shows the description as a tooltip and links to /glossary#id.
+// Jargon used on the site. <Term id="…"> shows the description as a tooltip and links to /documentation/glossary#id.
 export type GlossaryTerm = {
   term: string;
   description: string;

@@ -1,0 +1,423 @@
+---
+// A block per package: what it does, with a short piece of code or a screenshot beside it. Every
+// other block is dark and has its code on the left. A nav to the blocks sticks to the top.
+import { Image } from 'astro:assets'
+import { Code } from 'astro:components'
+import { showcases } from '../data/homepage'
+import { packageHref, packages, playgroundHref } from '../data/packages'
+---
+
+<section class="packages" aria-labelledby="packages-heading">
+  <h2 id="packages-heading">The packages</h2>
+  <p class="packages__intro">Use one, or all of them together. Each works on standard RDF/JS terms and quads.</p>
+
+  <nav class="packages__nav" aria-label="Packages">
+    <ul>
+      {
+        packages.map((pkg) => (
+          <li>
+            <a href={`#${pkg.directory}`}>{pkg.title}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  {
+    packages.map((pkg, index) => {
+      const { heading, features, code, screenshot } = showcases[pkg.directory]
+      const playground = playgroundHref(pkg)
+      const dark = index % 2 === 1
+      return (
+        <article class:list={['package', { 'package--dark': dark }]} id={pkg.directory}>
+          <div class="package__inner">
+            <div class="package__text">
+              <code class="package__name">{pkg.name}</code>
+              <h3>{heading}</h3>
+              <p class="package__summary">{pkg.summary}</p>
+              <ul class="package__features">
+                {features.map((feature) => (
+                  <li>{feature}</li>
+                ))}
+              </ul>
+              <div class="buttons">
+                <a class:list={['button button--primary button--arrow', { 'button--light': dark }]} href={packageHref(pkg)}>
+                  Read the docs
+                </a>
+                {playground && (
+                  <a class:list={['button', { 'button--light': dark }]} href={playground}>
+                    Try it live
+                  </a>
+                )}
+              </div>
+            </div>
+            <div class="package__visual">
+              {code && (
+                <figure class="package__code">
+                  <figcaption>{code.file}</figcaption>
+                  <Code code={code.code} lang={code.language} theme={dark ? 'github-dark-default' : 'github-light'} />
+                </figure>
+              )}
+              {screenshot && (
+                <Image
+                  class="package__screenshot"
+                  src={screenshot.image}
+                  alt={screenshot.alt}
+                  widths={[640, 1280]}
+                  sizes="(max-width: 900px) 100vw, 50vw"
+                />
+              )}
+            </div>
+          </div>
+        </article>
+      )
+    })
+  }
+</section>
+
+<script>
+  // Browsers with :target-current (Chrome) highlight the package in view with CSS alone. Others,
+  // such as Firefox, get .is-current on its link from here: the last package whose top has passed
+  // below the sticky nav, or the first one before that, as :target-current does.
+  if (!CSS.supports('selector(:target-current)')) {
+    const nav = document.querySelector<HTMLElement>('.packages__nav')!
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')]
+    const blocks = links.map((link) => document.getElementById(link.hash.slice(1))!)
+
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const line = nav.getBoundingClientRect().bottom + 1
+      const index = Math.max(0, blocks.findLastIndex((block) => block.getBoundingClientRect().top <= line))
+      links.forEach((link, i) => link.classList.toggle('is-current', i === index))
+    }
+    const schedule = () => (frame ||= requestAnimationFrame(update))
+
+    addEventListener('scroll', schedule, { passive: true })
+    addEventListener('resize', schedule)
+    update()
+  }
+</script>
+
+<style>
+  .packages {
+    margin-block: 4em 0;
+    /* The nav highlights the block in view, in browsers that support scroll target groups. */
+    scroll-target-group: auto;
+  }
+
+  .packages h2 {
+    margin-block: 0 0.3em;
+    font-size: 2.4em;
+  }
+
+  .packages__intro {
+    max-width: 44em;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  .packages__nav {
+    /* Docks under the sticky site header, as a second row of it. */
+    position: sticky;
+    top: var(--site-header-height);
+    z-index: 10;
+    margin-inline: calc(50% - 50vw);
+    padding: 0.7em 1em;
+    background: color-mix(in srgb, var(--paper) var(--frosted-opacity), transparent);
+    backdrop-filter: var(--frosted-blur);
+    border-bottom: 1px solid var(--blue-lightest);
+  }
+
+  .packages__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em;
+    max-width: var(--home-width);
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  .packages__nav a {
+    display: block;
+    white-space: nowrap;
+    padding: 0.35em 0.9em;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .packages__nav a:hover,
+  .packages__nav a:focus-visible {
+    background: var(--blue-lightest);
+    color: var(--blue-dark);
+  }
+
+  /* The package in view gets a background that slides over from the one before, as you scroll:
+     the link of the block in view (:target-current) is the anchor of one shared background. */
+  .packages__nav ul {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .packages__nav ul::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    position-anchor: --current-package;
+    position-visibility: anchors-visible;
+    top: anchor(top);
+    right: anchor(right);
+    bottom: anchor(bottom);
+    left: anchor(left);
+    border-radius: 999px;
+    background: var(--purple);
+    box-shadow: 0 4px 12px rgb(168 22 138 / 30%);
+    transition:
+      top 0.35s ease,
+      right 0.35s ease,
+      bottom 0.35s ease,
+      left 0.35s ease;
+  }
+
+  .packages__nav a:target-current {
+    anchor-name: --current-package;
+    color: white;
+    transition: color 0.35s ease;
+  }
+
+  .packages__nav a:target-current:hover {
+    background: transparent;
+    color: white;
+  }
+
+  /* The same for browsers without :target-current, such as Firefox, where the script below marks
+     the link with .is-current. Separate rules: a selector list with :target-current would be
+     dropped as a whole by those browsers. */
+  .packages__nav a.is-current {
+    anchor-name: --current-package;
+    color: white;
+    transition: color 0.35s ease;
+  }
+
+  .packages__nav a.is-current:hover {
+    background: transparent;
+    color: white;
+  }
+
+  /* Without anchor positioning there is no sliding background: the link gets its own. */
+  @supports not (anchor-name: --a) {
+    .packages__nav ul::before {
+      display: none;
+    }
+
+    .packages__nav a.is-current,
+    .packages__nav a.is-current:hover {
+      background: var(--blue-light);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .packages__nav ul::before {
+      transition: none;
+    }
+  }
+
+  /* Full width of the window, the content inside as wide as the rest of the homepage. */
+  .package {
+    margin-inline: calc(50% - 50vw);
+    padding: 5em 1em;
+    /* Below the packages nav, the site header is already kept clear by scroll-padding-top. */
+    scroll-margin-top: 3em;
+  }
+
+  .package__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2em 4em;
+    align-items: center;
+    max-width: var(--home-width);
+    margin: 0 auto;
+  }
+
+  .package--dark {
+    background: var(--night);
+    color: #d5deec;
+  }
+
+  .package--dark .package__inner {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .package--dark .package__visual {
+    order: -1;
+  }
+
+  @media (max-width: 900px) {
+    .package .package__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .package--dark .package__visual {
+      order: 0;
+    }
+  }
+
+  .package__name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--purple);
+  }
+
+  .package--dark .package__name {
+    color: #f08ad9;
+  }
+
+  .package h3 {
+    margin: 0.2em 0 0.3em;
+    font-size: 2.6em;
+    line-height: 1;
+  }
+
+  .package--dark h3 {
+    color: white;
+  }
+
+  .package__summary {
+    margin-block: 0 1em;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  .package__features {
+    margin: 0 0 2em;
+    padding: 0;
+    list-style: none;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .package__features li {
+    position: relative;
+    padding-left: 1.5em;
+    margin-bottom: 0.45em;
+  }
+
+  .package__features li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--purple);
+    font-weight: 700;
+  }
+
+  .package--dark .package__features li::before {
+    color: #f08ad9;
+  }
+
+  .package__code {
+    margin: 0;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 10px;
+    overflow: hidden;
+    background: white;
+    box-shadow: 0 10px 30px rgb(11 61 140 / 8%);
+  }
+
+  .package--dark .package__code {
+    border-color: rgb(255 255 255 / 12%);
+    background: #0d1117;
+    box-shadow: 0 10px 40px rgb(0 0 0 / 35%);
+  }
+
+  .package__code figcaption {
+    padding: 0.5em 1em;
+    border-bottom: 1px solid var(--blue-lightest);
+    background: #f5f8fc;
+    font-size: 14px;
+    color: var(--blue-dark);
+  }
+
+  .package--dark .package__code figcaption {
+    border-color: rgb(255 255 255 / 12%);
+    background: #161b22;
+    color: #9fb3d1;
+  }
+
+  .package__code :global(pre) {
+    margin: 0;
+    padding: 1em 1.2em;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .package__screenshot {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--blue-lightest);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgb(11 61 140 / 10%);
+  }
+
+  .package--dark .package__screenshot {
+    border-color: rgb(255 255 255 / 12%);
+    box-shadow: 0 10px 40px rgb(0 0 0 / 35%);
+  }
+
+  /* Small screens: the nav smaller, still on one line. */
+  @media (max-width: 900px) {
+    .packages__nav {
+      padding: 0.45em 0.5em;
+    }
+
+    .packages__nav ul {
+      gap: 0.15em 0.1em;
+    }
+
+    .packages__nav a {
+      padding: 0.3em 0.75em;
+      font-size: 14px;
+    }
+
+    /* Below the nav. */
+    .package {
+      scroll-margin-top: 2.25em;
+    }
+  }
+
+  /* Where the nav doesn't fit on one line (it needs about 700px), it is left out: a second row
+     would take too much of a phone's screen. */
+  @media (max-width: 719.98px) {
+    .packages__nav {
+      display: none;
+    }
+
+    .package {
+      scroll-margin-top: 0;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .packages h2 {
+      font-size: 1.9em;
+    }
+
+    .package {
+      padding: 3.5em 1em;
+    }
+
+    .package h3 {
+      font-size: 2.1em;
+    }
+
+    .package__code :global(pre) {
+      padding: 0.9em 1em;
+      font-size: 12.5px;
+    }
+  }
+</style>
