@@ -10,20 +10,28 @@ import {
 import { analyzeSpecUsage } from "../../../src/analysis/specUsage.ts";
 import { detectPatterns } from "../../../src/analysis/patterns.ts";
 import { prefixes } from "../../../src/helpers/namespaces.ts";
+import { sparqlEndpointUrl } from "../../../src/types/RdfSource.ts";
+import { sparqlGraphUrl } from "../../../src/preprocess/sparqlGraphs.ts";
 import { defaultEnvironment } from "../../../src/environment.ts";
 import type { RawEnvironment } from "../../../src/environment.ts";
 import { runPreprocessorsDeduped, defaultPreprocessors } from "../../../src/preprocess/index.ts";
 import type { Preprocessor } from "../../../src/preprocess/index.ts";
 import React from "react";
 
+const isResourceEndpoint = (source: unknown): source is URL => {
+  const endpoint = sparqlEndpointUrl(source);
+  return !!endpoint && !sparqlGraphUrl(endpoint);
+};
+
 export const withGraphInspector: Decorator = (Story, context) => {
-  const { shapesGraph, dataGraph } = context.args as {
+  const { shapesGraph, dataGraph, dataEndpoint } = context.args as {
     shapesGraph?: unknown;
     dataGraph?: unknown;
+    dataEndpoint?: unknown;
   };
 
   useEffect(() => {
-    if (shapesGraph === undefined && dataGraph === undefined) return;
+    if (shapesGraph === undefined && dataGraph === undefined && dataEndpoint === undefined) return;
 
     let cancelled = false;
     const channel = addons.getChannel();
@@ -53,17 +61,33 @@ export const withGraphInspector: Decorator = (Story, context) => {
     Promise.all([
       resolveGraphText(shapesGraph as any),
       resolveGraphText(dataGraph as any),
+      resolveGraphText(dataEndpoint as any),
       // Best-effort: a story whose environment fails to preprocess (e.g. an unreachable fixture
       // URL) still gets its raw text shown above, just without the materialized-graph view or the
       // spec-usage/pattern analysis.
       runPreprocessorsDeduped(initialEnvironment, steps).catch(() => undefined),
-    ]).then(([shapesGraphText, dataGraphText, environment]) => {
+    ]).then(async ([shapesGraphText, resolvedDataGraphText, dataEndpointText, environment]) => {
+      // A bare SPARQL endpoint as dataGraph resolves to the focus node's description, fetched from
+      // it - shown as the data graph, since that is what the form renders.
+      const dataGraphText =
+        environment && isResourceEndpoint(dataGraph)
+          ? {
+              files: [
+                {
+                  label: `Focus node's description, from ${dataGraph.href}`,
+                  href: dataGraph.href,
+                  text: await write(environment.dataGraph.getQuads(), { ordered: true, prefixes }),
+                },
+              ],
+            }
+          : resolvedDataGraphText;
       if (cancelled) return;
       resolvedEnvironment = environment;
       channel.emit(GRAPH_INSPECTOR_EVENT, {
         storyId: context.id,
         shapesGraph: shapesGraphText,
         dataGraph: dataGraphText,
+        dataEndpoint: dataEndpointText,
         canMaterialize: environment !== undefined,
         specUsage: environment && analyzeSpecUsage(environment.shapesGraph),
         patterns: environment && detectPatterns(environment.shapesGraph),
@@ -88,7 +112,7 @@ export const withGraphInspector: Decorator = (Story, context) => {
       cancelled = true;
       channel.off(GRAPH_INSPECTOR_REQUEST_MATERIALIZED_EVENT, onRequestMaterialized);
     };
-  }, [shapesGraph, dataGraph, context.id, context.args]);
+  }, [shapesGraph, dataGraph, dataEndpoint, context.id, context.args]);
 
   return Story();
 };

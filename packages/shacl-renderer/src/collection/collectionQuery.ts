@@ -33,20 +33,37 @@ export type CollectionPage = {
 };
 
 /**
- * The FilterShape facet mode handed to Environment.onSubmit (its SubmitResult.dataGraph), read back
- * from a plain store: the root is the one sh:NodeShape IRI nothing else points to - the
- * constraint nodes and qualified value shapes below it are all objects of some triple.
- * `undefined` when the store holds no such root.
+ * The FilterShape in `store` (Environment.filterGraph): `shape` when given (Environment.filterShape),
+ * else the store's one top-level sh:NodeShape - one no other node refers to, unlike the nested node
+ * shapes below it (a facet form's filter shape has those, see facets/filterShape.ts). `undefined`
+ * for an empty store, which filters nothing. Throws when the store has no top-level shape, or more
+ * than one: which to filter by is then for Environment.filterShape to say.
  */
-export function filterShapeFromStore(store: RdfStore): FilterShape | undefined {
-  const rootNode = store
-    .getQuads(null, rdf("type"), sh("NodeShape"))
-    .map((quad) => quad.subject)
-    .find(
-      (subject) =>
-        subject.termType === "NamedNode" && store.getQuads(null, null, subject).length === 0,
+export function filterShapeFromStore(store: RdfStore, shape?: NamedNode): FilterShape | undefined {
+  if (shape) return { store, rootNode: shape };
+  if (store.size === 0) return undefined;
+  const roots = [
+    ...new Set(
+      store
+        .getQuads(null, rdf("type"), sh("NodeShape"))
+        .map((quad) => quad.subject)
+        .filter((subject) => store.getQuads(null, null, subject).length === 0),
+    ),
+  ];
+  if (roots.length > 1) {
+    throw new Error(
+      `filterGraph holds ${roots.length} top-level node shapes (${roots.map((root) => root.value).join(", ")}): set filterShape to the one to filter by`,
     );
-  return rootNode ? { store, rootNode: rootNode as NamedNode } : undefined;
+  }
+  const [root] = roots;
+  if (root?.termType !== "NamedNode") {
+    throw new Error(
+      root
+        ? "filterGraph's top-level node shape is a blank node: give it an IRI"
+        : "filterGraph holds no top-level sh:NodeShape to filter by",
+    );
+  }
+  return { store, rootNode: root };
 }
 
 /** The collection of `rootShapes`' targets, narrowed by `filterShape` when given. */

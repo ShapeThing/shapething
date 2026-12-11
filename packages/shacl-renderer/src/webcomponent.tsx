@@ -136,7 +136,7 @@ function Wrapper(props: WrapperProps) {
     facetChangeMode: attributes.facetChangeMode as Environment["facetChangeMode"],
     corsProxyUrl: attributes.corsProxyUrl,
     mapStyleUrl: attributes.mapStyleUrl,
-    dataEndpoint: attributes.dataEndpoint,
+    dataEndpoint: toRdfSource(attributes.dataEndpoint),
     pageSize: attributes.pageSize,
     calendarView: attributes.calendarView as Environment["calendarView"],
     calendarViews: splitList(attributes.calendarViews) as Environment["calendarViews"],

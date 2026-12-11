@@ -16,7 +16,7 @@ import "./style.css";
 const DEFAULT_PAGE_SIZE = 25;
 
 /**
- * Table mode: every target of nodeShapes - narrowed by Environment.filterShape, e.g. facet mode's
+ * Table mode: every target of nodeShapes - narrowed by Environment.filterGraph, e.g. facet mode's
  * output - as a row, every sh:property of those shapes as a column (see ResourceTable). Sorting
  * and paging run as SPARQL on the source, the local dataGraph or Environment.dataEndpoint, so a
  * table never holds more than the page it shows.
@@ -27,6 +27,7 @@ export default function TableModeWrapper({ className }: ModeProps) {
     shapesGraph,
     scoresGraph,
     widgets,
+    filterGraph,
     filterShape,
     pageSize = DEFAULT_PAGE_SIZE,
   } = useEnvironment();
@@ -36,9 +37,11 @@ export default function TableModeWrapper({ className }: ModeProps) {
   const [paging, setPaging] = useState<{
     offset: number;
     sort?: CollectionSort;
-    filterShape: typeof filterShape;
-  }>({ offset: 0, filterShape });
-  const offset = paging.filterShape === filterShape ? paging.offset : 0;
+    filter: [typeof filterGraph, typeof filterShape];
+  }>({ offset: 0, filter: [filterGraph, filterShape] });
+  const filter: [typeof filterGraph, typeof filterShape] = [filterGraph, filterShape];
+  const offset =
+    paging.filter[0] === filterGraph && paging.filter[1] === filterShape ? paging.offset : 0;
   const sort = paging.sort;
 
   const rootShapes = nodeShapes as Quad_Subject[];
@@ -53,7 +56,7 @@ export default function TableModeWrapper({ className }: ModeProps) {
     [shapesGraph, dataGraph, scoresGraph, widgets],
   );
 
-  const goTo = (nextOffset: number) => setPaging({ offset: nextOffset, sort, filterShape });
+  const goTo = (nextOffset: number) => setPaging({ offset: nextOffset, sort, filter });
 
   return (
     <div className={clsx("st-table-mode", className)}>
@@ -74,7 +77,7 @@ export default function TableModeWrapper({ className }: ModeProps) {
             rows={rows}
             graphs={graphs}
             sort={sort}
-            onSort={(nextSort) => setPaging({ offset: 0, sort: nextSort, filterShape })}
+            onSort={(nextSort) => setPaging({ offset: 0, sort: nextSort, filter })}
           />
         </div>
       )}

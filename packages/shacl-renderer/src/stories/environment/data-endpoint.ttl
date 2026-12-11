@@ -1,0 +1,12 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+### The data behind the dataEndpoint stories: a small shop's categories and products. The stories'
+### own dataGraph is (nearly) empty, so whatever they show from here came through dataEndpoint.
+
+ex:Electronics a ex:Category ; rdfs:label "Electronics"@en .
+ex:Books a ex:Category ; rdfs:label "Books"@en .
+ex:widget a schema:Product ; schema:category ex:Electronics ; schema:price 19.99 .
+ex:gadget a schema:Product ; schema:category ex:Electronics ; schema:price 42.50 .
+ex:novel a schema:Product ; schema:category ex:Books ; schema:price 12.00 .

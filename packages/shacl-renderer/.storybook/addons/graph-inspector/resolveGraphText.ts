@@ -1,10 +1,11 @@
-import type { RdfSource } from "../../../src/types/RdfSource.ts";
+import { sparqlEndpointUrl, type RdfSource } from "../../../src/types/RdfSource.ts";
+import { sparqlGraphUrl } from "../../../src/preprocess/sparqlGraphs.ts";
 import type { GraphFileText, GraphText } from "./constants.ts";
 
 const filenameFromUrl = (url: URL): string => url.pathname.split("/").pop() || url.href;
 
-const fetchText = async (url: URL): Promise<string> => {
-  const response = await fetch(url);
+const fetchText = async (url: URL, init?: RequestInit): Promise<string> => {
+  const response = await fetch(url, init);
   if (!response.ok) {
     return `Failed to fetch ${url.href}: ${response.status} ${response.statusText}`;
   }
@@ -29,6 +30,22 @@ const resolveGraphFiles = async (source: RdfSource): Promise<GraphFileText[]> =>
   if (isRdfSourceList(source)) {
     const nested = await Promise.all(source.map(resolveGraphFiles));
     return nested.flat();
+  }
+  // A SPARQL endpoint: its default-graph-uri graph is shown as loaded, through the same
+  // CONSTRUCT; a bare endpoint is never fetched whole (as dataGraph, withGraphInspector shows the
+  // focus node's description it resolved to instead).
+  const endpoint = sparqlEndpointUrl(source);
+  if (endpoint) {
+    const graphUrl = sparqlGraphUrl(endpoint);
+    if (!graphUrl) return [{ label: `SPARQL endpoint: ${endpoint}`, href: endpoint }];
+    const graph = new URL(endpoint).searchParams.get("default-graph-uri");
+    return [
+      {
+        label: `Graph ${graph} of ${endpoint.split("?")[0]}`,
+        href: endpoint,
+        text: await fetchText(graphUrl, { headers: { accept: "text/turtle" } }),
+      },
+    ];
   }
   if (source instanceof URL) {
     // Same "strip the fragment" trick as resolveRdfSources.ts - the fragment identifies a node,
