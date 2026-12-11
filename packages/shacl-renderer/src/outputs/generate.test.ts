@@ -159,6 +159,30 @@ test("generate - picks a random value from sh:in", async () => {
   expect(["Male", "Female"]).toContain(gender.object.value);
 });
 
+test("generate - picks an IRI from sh:in as that IRI, not as a string", async () => {
+  const shapesGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+
+        ex:Book a sh:NodeShape ;
+            sh:property [ sh:path ex:genre ; sh:in ( ex:novel ex:poetry ) ; sh:minCount 1 ; sh:maxCount 1 ] .
+    `,
+    "text/turtle",
+  );
+
+  const dataGraph = await generate({
+    shapesGraph,
+    focusNode: ex("book1"),
+    nodeShapes: [ex("Book")],
+    seed: 1,
+  });
+
+  const [genre] = dataGraph.getQuads(ex("book1"), ex("genre"));
+  expect(genre.object.termType).toEqual("NamedNode");
+  expect([ex("novel").value, ex("poetry").value]).toContain(genre.object.value);
+});
+
 test("generate - embeds a fresh blank node via sh:node and fakes its own properties recursively", async () => {
   const shapesGraph = await parseRdf(
     `

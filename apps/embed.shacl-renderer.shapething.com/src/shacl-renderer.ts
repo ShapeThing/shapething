@@ -1,5 +1,5 @@
 // The embed bundle: registers <shacl-renderer> and injects the library stylesheet, so a page only
-// needs this one script tag. The element renders into light DOM, so the stylesheet goes into the
+// needs this one script tag. The element renders into the DOM, so the stylesheet goes into the
 // document once, not per element.
 import "@shapething/shacl-renderer/webcomponent";
 import css from "@shapething/shacl-renderer/style.css?inline";

@@ -1,0 +1,6 @@
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+ex:tidal-garden a schema:Book ; schema:name "The Tidal Garden" ; schema:numberOfPages 312 .
+ex:salt-letters a schema:Book ; schema:name "Salt Letters" ; schema:numberOfPages 88 .
+ex:night-ferry a schema:Book ; schema:name "The Night Ferry" ; schema:numberOfPages 540 .

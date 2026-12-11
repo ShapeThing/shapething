@@ -4,4 +4,6 @@
 
 # A group typed only st:TabbedPropertyGroup is a sh:PropertyGroup too - see structure/groupTypes.ts.
 st:TabbedPropertyGroup a rdfs:Class ;
-    rdfs:subClassOf sh:PropertyGroup .
+    rdfs:subClassOf sh:PropertyGroup ;
+    rdfs:label "Tabs"@en, "Tabbladen"@nl ;
+    rdfs:comment "Groups next to each other become tabs: one group is shown at a time, such as the steps of a wizard."@en, "Groepen naast elkaar worden tabbladen: er is steeds één groep te zien, zoals de stappen van een wizard."@nl .

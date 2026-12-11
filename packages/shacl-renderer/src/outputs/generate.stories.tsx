@@ -6,10 +6,9 @@ import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 import { write } from "@jeswr/pretty-turtle";
 // generate is a pure Node-oriented helper - it's never exercised through ShaclRenderer's own
 // preprocessing pipeline (which already carries these polyfills), so this story loads them itself
-// before calling the same rdf-parse-based parseRdf() the unit tests use. See shacl-to-type.stories.tsx.
+// before it parses the story's Turtle. See shacl-to-type.stories.tsx.
 import "@/polyfills/ensureProcess.ts";
 import "@/polyfills/ensureBuffer.ts";
-import { parseRdf } from "@/helpers/rdf.ts";
 import { factory } from "@/helpers/factory.ts";
 import { prefixes } from "@/helpers/namespaces.ts";
 import { generate } from "@/outputs/generate.ts";
@@ -38,16 +37,13 @@ function GenerateDemo({
 
   useEffect(() => {
     let cancelled = false;
-    parseRdf(shapesGraph, "text/turtle")
-      .then((shapes) =>
-        generate({
-          shapesGraph: shapes,
-          focusNode: factory.namedNode(focusNode),
-          nodeShapes: nodeShapes.map((iri) => factory.namedNode(iri)),
-          contentLanguage,
-          seed,
-        }),
-      )
+    generate({
+      shapesGraph,
+      focusNode: factory.namedNode(focusNode),
+      nodeShapes: nodeShapes.map((iri) => factory.namedNode(iri)),
+      contentLanguage,
+      seed,
+    })
       .then((dataGraph) => write(dataGraph.getQuads(), { ordered: true, prefixes }))
       .then((turtleText) => {
         if (!cancelled) setOutput(turtleText);

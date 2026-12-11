@@ -9,7 +9,7 @@ import { bestByLanguage } from "@/helpers/bestByLanguage.ts";
 import { localName } from "@/helpers/localName.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import { rdf, rdfs, sh } from "@/helpers/namespaces.ts";
-import { prefixedIri } from "@/helpers/prefixedIri.tsx";
+import { prefixedIri } from "@/helpers/prefixedIri.ts";
 import { getRdfList } from "@/helpers/rdfList.ts";
 import language, { configuredLanguages } from "@/resolution/language.ts";
 import { parsePathNode } from "@/structure/paths/parsePropertyPath.ts";

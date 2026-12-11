@@ -1,0 +1,9 @@
+---
+title: View
+---
+
+The same layout as edit mode, read-only: each property gets a viewer widget and empty properties are left out. Pass `additionsGraph` and `deletionsGraph` (for example an earlier `onSubmit` result) to show the data as a diff, with added values highlighted and removed ones struck through.
+
+- [With shapes](/documentation/shacl-renderer/modes/view/with-shapes): the shapes decide which properties show, in what order and under which name.
+- [Without shapes](/documentation/shacl-renderer/modes/view/without-shapes): no `shapesGraph`, a viewer for each predicate in the data.
+- [Node expressions](/documentation/shacl-renderer/modes/view/node-expressions): values derived from the data with `sh:values`.

@@ -1,27 +1,22 @@
 ---
-title: shaclToType
+title: SHACL to TypeScript
 ---
+
+import Example from "@website/components/Example.astro";
+import { ToolOutput } from "@website/components/ToolOutput.tsx";
 
 Generates a TypeScript type for each node shape, as source code.
 
-```ts
-import { shaclToType } from "@shapething/shacl-renderer/tools";
+<Example name="tools/shacl-to-type">
+  <ToolOutput client:only="react" name="shacl-to-type" language="typescript" />
+</Example>
 
-const types = shaclToType({ shapesGraph, nodeShapes: [RecipeShape, ChefShape] });
-const recipeType = types.get("RecipeShape");
-// export type RecipeShape = {
-//   name: string;
-//   ingredients?: { name: string; amount?: number }[];
-//   ...
-// };
-```
+It returns a promise of a `Map` from the name of each shape to its `export type` declaration.
 
-It returns a `Map` from the name of each shape to its `export type` declaration.
-
-| Option        | Default              | Description                                         |
-| ------------- | -------------------- | --------------------------------------------------- |
-| `shapesGraph` | **Required**         | The SHACL shapes graph, an `RdfStore`.              |
-| `nodeShapes`  | Every `sh:NodeShape` | The IRIs of the node shapes to generate a type for. |
+| Option        | Default              | Description                                                                               |
+| ------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `shapesGraph` | **Required**         | The SHACL shapes graph, an [`RdfSource`](/documentation/shacl-renderer/props/rdf-source). |
+| `nodeShapes`  | Every `sh:NodeShape` | The IRIs of the node shapes to generate a type for.                                       |
 
 ## Names
 
@@ -35,7 +30,7 @@ not a valid TypeScript name, such as "Ontology property", is written in PascalCa
 - A property is optional unless its `sh:minCount` is 1 or more.
 - A property with an `sh:maxCount` above 1, or without one, is an array.
 - An `rdf:langString` property is always a single `string`: one language is picked when the data is
-  read, see [rdfToJs](/documentation/shacl-renderer/tools/rdf-to-js).
+  read, see [RDF to JavaScript](/documentation/shacl-renderer/tools/rdf-to-js).
 - `sh:datatype` decides the type: `string`, `number`, `boolean` or `Date`. A list of datatypes
   becomes a union, such as `number | string`.
 - A property with `sh:node` is a nested object with the properties of that shape.

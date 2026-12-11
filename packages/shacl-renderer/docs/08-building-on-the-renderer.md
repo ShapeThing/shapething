@@ -28,8 +28,14 @@ const rows = await select(query, store, { node });
 all graphs. A query string branded with its row type, such as a `TypedQuery<Row>` from
 `@shapething/typed-sparql`, gives typed rows.
 
-**Vocabularies.** `rdf`, `rdfs`, `owl`, `sh`, `shui` and `xsd` build IRIs in their namespaces:
-`sh("NodeShape")`, `owl("imports")`.
+**Vocabularies.** These build IRIs in their namespace, such as `sh("NodeShape")` for `sh:NodeShape`:
+
+- `rdf:`
+- `rdfs:`
+- `owl:`
+- `xsd:`
+- `sh:`
+- `shui:`
 
 **Imports you load yourself.** The renderer follows `owl:imports` in its sources and merges what
 it finds. An application that has already loaded the imports into the stores it passes can turn

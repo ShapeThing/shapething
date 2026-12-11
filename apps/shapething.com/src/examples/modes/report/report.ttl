@@ -1,0 +1,23 @@
+# What a SHACL engine reports for the data above.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+[] a sh:ValidationReport ;
+  sh:conforms false ;
+  sh:result [
+    a sh:ValidationResult ;
+    sh:focusNode ex:untitled ;
+    sh:resultPath schema:name ;
+    sh:resultSeverity sh:Violation ;
+    sh:sourceShape ex:BookShape-name ;
+    sh:sourceConstraintComponent sh:MinCountConstraintComponent
+  ] , [
+    a sh:ValidationResult ;
+    sh:focusNode ex:untitled ;
+    sh:resultPath schema:numberOfPages ;
+    sh:value 0 ;
+    sh:resultSeverity sh:Violation ;
+    sh:sourceShape ex:BookShape-pages ;
+    sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent
+  ] .

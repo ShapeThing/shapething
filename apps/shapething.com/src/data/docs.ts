@@ -1,5 +1,6 @@
 import { getCollection, getEntry, type CollectionEntry } from "astro:content";
 import type { Package } from "./packages";
+import { widgets, type Widget } from "./widgets";
 
 export type Doc = {
   // The page in the URL: 01-install.md is /documentation/{directory}/install. A folder is a page
@@ -9,8 +10,40 @@ export type Doc = {
   // The slug of the page this one is underneath, for a page in a folder.
   parent?: string;
   title: string;
-  entry: CollectionEntry<"docs">;
+} & (
+  | { entry: CollectionEntry<"docs">; widget?: never }
+  // A page of one widget of shacl-renderer, made from src/data/widgets.ts instead of a file.
+  | { widget: Widget; entry?: never }
+);
+
+// The widget pages of shacl-renderer: shui:AutoCompleteEditor is
+// widgets/shacl-ui/editors/auto-complete-editor, under the page of the editors of SHACL UI.
+const widgetSections: Record<string, string> = {
+  shui: "shacl-ui",
+  st: "shapething",
+  sh: "shacl-core",
 };
+
+const kebab = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .toLowerCase();
+
+const widgetDocs = (): Doc[] =>
+  widgets.map((widget) => {
+    const parent = `widgets/${widgetSections[widget.prefix]}/${widget.kind}`;
+    return {
+      slug: `${parent}/${kebab(widget.name.split(":")[1])}`,
+      parent,
+      title: widget.label ?? widget.name,
+      widget,
+    };
+  });
+
+/** The page of a widget, such as sh:PropertyGroup. */
+export const widgetSlug = (widget: Widget) =>
+  widgetDocs().find((doc) => doc.widget?.name === widget.name)!.slug;
 
 // docs/index.md of a package, shown on its page.
 export const getPackageIndex = async (pkg: Package) =>
@@ -39,5 +72,6 @@ export async function getDocs(pkg: Package): Promise<Doc[]> {
       };
     })
     .sort((a, b) => a.order.localeCompare(b.order))
-    .map(({ order: _order, ...doc }) => doc);
+    .map(({ order: _order, ...doc }): Doc => doc)
+    .concat(pkg.directory === "shacl-renderer" ? widgetDocs() : []);
 }

@@ -197,7 +197,7 @@ type R2wcInternals = {
  * for anything an attribute can't carry (pre-parsed RdfStores, preprocessors, custom widgets,
  * interface locale loaders, ...). `environment` wins over attributes on overlap. Submitting (edit
  * mode) or changing facets (facet mode) dispatches a `shacl-submit` CustomEvent with the SubmitResult as
- * its `detail`. Renders into light DOM, so the library stylesheet must be loaded on the page.
+ * its `detail`. Renders into the DOM, so the library stylesheet must be loaded on the page.
  */
 export class ShaclRendererElement extends R2wcShaclRenderer {
   get environment(): ShaclRendererProps | undefined {

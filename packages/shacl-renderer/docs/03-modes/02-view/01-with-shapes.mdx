@@ -1,0 +1,12 @@
+---
+title: With shapes
+---
+
+import Example from "@website/components/Example.astro";
+import ViewWithShapes from "@website/examples/modes/view-with-shapes/with-shapes.tsx";
+
+The shapes decide which properties show, in what order and under which name. A property without a value is left out: the book has no translator, so Translator doesn't show.
+
+<Example name="modes/view-with-shapes">
+  <ViewWithShapes client:only="react" />
+</Example>

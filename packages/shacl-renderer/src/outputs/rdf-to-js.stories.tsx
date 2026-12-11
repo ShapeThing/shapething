@@ -7,10 +7,9 @@ import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 SyntaxHighlighter.registerLanguage("json", json);
 // rdfToJs is a pure Node-oriented helper - it's never exercised through ShaclRenderer's own
 // preprocessing pipeline (which already carries these polyfills), so this story loads them itself
-// before calling the same rdf-parse-based parseRdf() the unit tests use. See shacl-to-type.stories.tsx.
+// before it parses the story's Turtle. See shacl-to-type.stories.tsx.
 import "@/polyfills/ensureProcess.ts";
 import "@/polyfills/ensureBuffer.ts";
-import { parseRdf } from "@/helpers/rdf.ts";
 import { factory } from "@/helpers/factory.ts";
 import { rdfToJs } from "@/outputs/rdf-to-js.ts";
 import type { LanguageRange } from "@/types/BCP47.ts";
@@ -37,19 +36,15 @@ function RdfToJsDemo({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([parseRdf(shapesGraph, "text/turtle"), parseRdf(dataGraph, "text/turtle")])
-      .then(([shapes, data]) =>
-        rdfToJs({
-          shapesGraph: shapes,
-          dataGraph: data,
-          focusNode: factory.namedNode(focusNode),
-          nodeShapes: nodeShapes.map((iri) => factory.namedNode(iri)),
-          languages,
-        }),
-      )
-      .then((result) => {
-        if (!cancelled) setOutput(JSON.stringify(result, null, 2));
-      });
+    rdfToJs({
+      shapesGraph,
+      dataGraph,
+      focusNode: factory.namedNode(focusNode),
+      nodeShapes: nodeShapes.map((iri) => factory.namedNode(iri)),
+      languages,
+    }).then((result) => {
+      if (!cancelled) setOutput(JSON.stringify(result, null, 2));
+    });
     return () => {
       cancelled = true;
     };

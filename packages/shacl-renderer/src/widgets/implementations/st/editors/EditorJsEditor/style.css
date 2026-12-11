@@ -2,11 +2,16 @@
   flex: 1;
   width: 100%;
   min-height: 6em;
-  /* Room for Editor.js's own "+"/settings toolbar, which it positions left of each block. */
+  /* Room for Editor.js's own "+"/settings toolbar (2 × 26px buttons + 5px padding, in px), which it positions left of each block. */
   padding-block: var(--size-2) var(--size-4);
-  padding-inline: var(--size-5) var(--size-3);
+  padding-inline: calc(58px + var(--size-2)) var(--size-3);
   border: 1px solid var(--gray-5);
   border-radius: var(--radius-2);
+
+  /* In a narrow field Editor.js moves that toolbar inside, to the right of each block. */
+  &:has(.codex-editor--narrow) {
+    padding-inline-start: var(--size-5);
+  }
 
   &:focus-within {
     outline: 2px solid var(--st-primary-color);

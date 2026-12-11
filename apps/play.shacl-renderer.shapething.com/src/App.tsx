@@ -4,7 +4,7 @@ import { write } from "@jeswr/pretty-turtle/dist";
 import factory from "@rdfjs/data-model";
 import { AccordionItem, ControlledAccordion, useAccordionProvider } from "@szhsin/react-accordion";
 import { useLocalStorage } from "@uidotdev/usehooks";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import Select from "react-select";
 import "share-api-polyfill";
@@ -84,24 +84,30 @@ function SettingsForm({
   const [formJson, setFormJson] = useState(settingsJson);
   if (settingsJson !== submittedJson && settingsJson !== formJson) setFormJson(settingsJson);
 
-  // Rebuilt only along with the form: a new dataGraph would make the renderer start over.
-  const dataGraph = useMemo(
-    () =>
-      propsShapes &&
-      jsToRdf({
-        shapesGraph: propsShapes,
-        focusNode: settingsSubject,
-        nodeShapes: [propsShape],
-        data: JSON.parse(formJson),
-      }),
-    [propsShapes, formJson],
-  );
+  // Rebuilt only along with the form: a new dataGraph would make the renderer start over. Kept
+  // with the JSON it was made from, so the form shown and its key always belong together.
+  const [form, setForm] = useState<{ json: string; dataGraph: RdfStore }>();
+  useEffect(() => {
+    if (!propsShapes) return;
+    let current = true;
+    jsToRdf({
+      shapesGraph: propsShapes,
+      focusNode: settingsSubject,
+      nodeShapes: [propsShape],
+      data: JSON.parse(formJson),
+    }).then((dataGraph) => {
+      if (current) setForm({ json: formJson, dataGraph });
+    });
+    return () => {
+      current = false;
+    };
+  }, [propsShapes, formJson]);
 
   const wrapper = useRef<HTMLDivElement>(null);
   const submitSoon = () =>
     setTimeout(() => wrapper.current?.querySelector("form")?.requestSubmit());
 
-  if (!propsShapes) return null;
+  if (!propsShapes || !form) return null;
 
   return (
     <div
@@ -119,9 +125,9 @@ function SettingsForm({
       }}
     >
       <ShaclRenderer
-        key={formJson}
+        key={form.json}
         shapesGraph={propsShapes}
-        dataGraph={dataGraph}
+        dataGraph={form.dataGraph}
         focusNode={settingsSubject}
         nodeShapes={[propsShape]}
         mode="edit"

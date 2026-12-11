@@ -6,15 +6,25 @@ example: fuzzy-search
 
 Wraps any [RDF/JS](https://rdf.js.org/stream-spec/) store, such as an [RdfStore](https://github.com/rubensworks/rdf-stores.js) or a [LocalStore](/documentation/local-store), and adds in-memory fuzzy text search with [Flexsearch](https://github.com/nextapps-de/flexsearch).
 
-```TypeScript
-import { TextStore } from '@shapething/textstore'
-import { RdfStore } from 'rdf-stores'
-import { DataFactory } from 'rdf-data-factory'
-const factory = new DataFactory()
+```ts
+import { TextStore } from "@shapething/textstore";
+import { RdfStore } from "rdf-stores";
+import { DataFactory } from "rdf-data-factory";
+const factory = new DataFactory();
 
-const store = new TextStore({ store: RdfStore.createDefault() })
-store.addQuad(factory.quad(factory.namedNode('a'), factory.namedNode('https://schema.org/name'), factory.literal('John Doe')))
-const result = store.match(null, factory.namedNode('https://textstore.shapething.com/search'), factory.literal('Jo'))
+const store = new TextStore({ store: RdfStore.createDefault() });
+store.addQuad(
+  factory.quad(
+    factory.namedNode("a"),
+    factory.namedNode("https://schema.org/name"),
+    factory.literal("John Doe"),
+  ),
+);
+const result = store.match(
+  null,
+  factory.namedNode("https://textstore.shapething.com/search"),
+  factory.literal("Jo"),
+);
 // The stream contains the quad with John Doe
 ```
 

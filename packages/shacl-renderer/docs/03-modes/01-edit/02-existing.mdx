@@ -1,0 +1,12 @@
+---
+title: Existing
+---
+
+import Example from "@website/components/Example.astro";
+import EditExistingBook from "@website/examples/modes/edit-existing/existing.tsx";
+
+With a `dataGraph` that holds the `focusNode`, the form starts with its values. On submit, `additions` and `deletions` hold just what changed, so you can save the change instead of the whole resource.
+
+<Example name="modes/edit-existing">
+  <EditExistingBook client:only="react" />
+</Example>

@@ -12,11 +12,6 @@
     sh:targetClass schema:Place ;
     sh:closed true ;
     sh:ignoredProperties (rdf:type) ;
-    sh:property [
-        sh:path schema:name ;
-        sh:name "Name"@en, "Naam"@nl ;
-        sh:maxCount 1 ;
-    ] ;
     sh:property ex:Place-location ;
     .
 
@@ -54,7 +49,6 @@ ex:LandmarkShape
 
 <#data>
     a schema:Place ;
-    schema:name "Amsterdam landmarks"@en, "Amsterdamse bezienswaardigheden"@nl ;
     ex:location
         "POINT (4.9041 52.3676)"^^geosparql:wktLiteral,
         "{\"type\": \"Point\", \"coordinates\": [4.8952, 52.3702]}"^^xsd:string,

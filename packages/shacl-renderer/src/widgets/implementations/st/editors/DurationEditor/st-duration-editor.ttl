@@ -11,10 +11,6 @@
     sh:targetClass schema:Recipe ;
     sh:closed true ;
     sh:ignoredProperties (rdf:type) ;
-    sh:property [
-        sh:path schema:name ;
-        sh:name "Name"@en, "Naam"@nl ;
-    ] ;
     sh:property ex:Recipe-cookTime ;
     .
 
@@ -36,6 +32,5 @@ ex:Recipe-cookTime
 
 <#data>
     a schema:Recipe ;
-    schema:name "Pancakes"@en, "Pannenkoeken"@nl ;
     schema:cookTime "PT15M"^^xsd:duration ;
     .

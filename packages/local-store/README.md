@@ -6,23 +6,22 @@ A RDF/js Store that reads relative turtle files from disk and mutates them via a
 
 ## How to use:
 
-```TypeScript
+```ts
+import { LocalStore } from "@shapething/localstore";
+import { QueryEngine } from "@comunica/query-sparql";
 
-import { LocalStore } from '@shapething/localstore'
-import { QueryEngine } from '@comunica/query-sparql'
-
-const store = new LocalStore({ baseUri: new URL('http://example.org/') })
-const engine = new QueryEngine()
+const store = new LocalStore({ baseUri: new URL("http://example.org/") });
+const engine = new QueryEngine();
 await engine.queryQuads(
-    `construct { ?s ?p ?o } where {
+  `construct { ?s ?p ?o } where {
         { graph <http://example.org/nested/lorem> { ?s ?p ?o } } union
         { graph <https://shapething.com/lorem> { ?s ?p ?o } } union
         { graph <http://example.org/ipsum> { ?s ?p ?o } }
     }`,
-    {
-      sources: [store]
-    }
-  )
+  {
+    sources: [store],
+  },
+);
 ```
 
 ## Base IRI
@@ -39,12 +38,12 @@ given to the store:
 }
 ```
 
-```TypeScript
-await store.mount('example')
-store.getBaseUri() // The base IRI in use: from .config, otherwise the one given to the store.
-store.getConfiguredBaseUri() // The base IRI from .config, undefined when the folder sets none.
-await store.saveBaseUri(new URL('https://example.com/def/')) // Writes it to .config.
-await store.loadConfig() // Reads .config again, for example once permission to read the folder is given.
+```ts
+await store.mount("example");
+store.getBaseUri(); // The base IRI in use: from .config, otherwise the one given to the store.
+store.getConfiguredBaseUri(); // The base IRI from .config, undefined when the folder sets none.
+await store.saveBaseUri(new URL("https://example.com/def/")); // Writes it to .config.
+await store.loadConfig(); // Reads .config again, for example once permission to read the folder is given.
 ```
 
 It is best to execute queries with graphs selected.

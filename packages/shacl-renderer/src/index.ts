@@ -39,7 +39,7 @@ export { dereferenceUrl, resolveRdfSource };
 
 // Building blocks for tools around the renderer (see "Building on the renderer" in the README).
 export { select, type QueryRow } from "@/helpers/queryEngine.ts";
-export { prefixedIri } from "@/helpers/prefixedIri.tsx";
+export { prefixedIri } from "@/helpers/prefixedIri.ts";
 export { owl, rdf, rdfs, sh, shui, xsd } from "@/helpers/namespaces.ts";
 // Common vocabularies by their usual alias, for naming IRIs a document declares no prefix for.
 export { prefixes as wellKnownPrefixes } from "@/helpers/namespaces.ts";

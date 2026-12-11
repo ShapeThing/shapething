@@ -1,0 +1,13 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <http://schema.org/> .
+@prefix ex: <http://example.org/> .
+
+# No translator, and no chapter count or page total: the shapes derive those.
+ex:tidal-garden a schema:Book ;
+  schema:name "The Tidal Garden" ;
+  schema:datePublished "2019-05-14"^^xsd:date ;
+  schema:hasPart ex:low-water, ex:salt-beds, ex:high-water .
+
+ex:low-water schema:name "Low Water" ; schema:numberOfPages 104 .
+ex:salt-beds schema:name "The Salt Beds" ; schema:numberOfPages 120 .
+ex:high-water schema:name "High Water" ; schema:numberOfPages 88 .
