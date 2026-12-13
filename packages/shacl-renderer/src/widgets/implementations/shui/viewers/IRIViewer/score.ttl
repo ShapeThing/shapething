@@ -9,13 +9,13 @@ shui:IRIViewer
 
 shui:iriViewerScore1
     a shui:WidgetScore ;
-    shui:viewer shui:IRIViewer ;
+    shui:widget shui:IRIViewer ;
     shui:score 1 ;
     shui:dataGraphShape shui:isIRI ;
 .
 
 shui:iriViewerAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:viewer shui:IRIViewer ;
+    shui:widget shui:IRIViewer ;
     shui:dataGraphShape shui:isIRI ;
 .

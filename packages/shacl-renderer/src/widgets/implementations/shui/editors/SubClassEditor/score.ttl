@@ -9,7 +9,7 @@ shui:SubClassEditor
 
 shui:subClassEditorScore40
     a shui:WidgetScore ;
-    shui:editor shui:SubClassEditor ;
+    shui:widget shui:SubClassEditor ;
     shui:score 40 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasRootClassConstraint ;
@@ -17,6 +17,6 @@ shui:subClassEditorScore40
 
 shui:subClassEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:SubClassEditor ;
+    shui:widget shui:SubClassEditor ;
     shui:dataGraphShape shui:isIRI ;
 .

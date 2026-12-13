@@ -9,7 +9,7 @@ shui:TextAreaWithLangEditor
 
 shui:textAreaWithLangEditorScore30
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:score 30 ;
     shui:dataGraphShape shui:isLangString ;
     shui:shapesGraphShape shui:isSingleLineFalse ;
@@ -17,34 +17,34 @@ shui:textAreaWithLangEditorScore30
 
 shui:textAreaWithLangEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isLangString ;
 .
 
 shui:textAreaWithLangEditorScore5
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:score 5 ;
     shui:shapesGraphShape shui:hasDatatypeLangStringConstraint ;
 .
 
 shui:textAreaWithLangEditorScore5DirLang
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:score 5 ;
     shui:shapesGraphShape shui:hasDatatypeDirLangStringConstraint ;
 .
 
 shui:textAreaWithLangEditorScore0
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:score 0 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
 
 shui:textAreaWithLangEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:TextAreaWithLangEditor ;
+    shui:widget shui:TextAreaWithLangEditor ;
     shui:shapesGraphShape shui:noSingleLineTrue ;
 .

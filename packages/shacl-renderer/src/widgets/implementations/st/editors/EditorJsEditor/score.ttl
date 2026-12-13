@@ -18,14 +18,14 @@ st:EditorJsEditor
 # InstancesSelectEditor 40 for any IRI value under a sh:class constraint.
 st:editorJsEditorScore60
     a shui:WidgetScore ;
-    shui:editor st:EditorJsEditor ;
+    shui:widget st:EditorJsEditor ;
     shui:score 60 ;
     shui:dataGraphShape st:isEditorJsOutputData ;
 .
 
 st:editorJsEditorScore40
     a shui:WidgetScore ;
-    shui:editor st:EditorJsEditor ;
+    shui:widget st:EditorJsEditor ;
     shui:score 40 ;
     shui:shapesGraphShape st:hasEditorJsOutputDataClassConstraint ;
 .

@@ -3,7 +3,7 @@ PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
 PREFIX st: <http://shapething.com/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-st:TextSearchFacet rdfs:label "Text Search"@en, "Tekst zoeken"@nl ;
+st:TextSearchFacet a st:Facet ; rdfs:label "Text Search"@en, "Tekst zoeken"@nl ;
     rdfs:comment "Filter by text the value contains."@en, "Filter op tekst die in de waarde voorkomt."@nl .
 
 # shui:searchQuery is a strong "this property is meant to be searched" signal even though it's
@@ -11,21 +11,21 @@ st:TextSearchFacet rdfs:label "Text Search"@en, "Tekst zoeken"@nl ;
 # already declared it for editing gets a matching text-search facet for free, no extra annotation.
 st:textSearchFacetScore30
     a shui:WidgetScore ;
-    st:facet st:TextSearchFacet ;
+    shui:widget st:TextSearchFacet ;
     shui:score 30 ;
     shui:shapesGraphShape shui:hasSearchQueryConstraint ;
 .
 
 st:textSearchFacetScoreString
     a shui:WidgetScore ;
-    st:facet st:TextSearchFacet ;
+    shui:widget st:TextSearchFacet ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
 
 st:textSearchFacetScoreLangString
     a shui:WidgetScore ;
-    st:facet st:TextSearchFacet ;
+    shui:widget st:TextSearchFacet ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeLangStringConstraint ;
 .
@@ -37,7 +37,7 @@ st:textSearchFacetScoreLangString
 # branches are).
 st:textSearchFacetScoreAlternativePath
     a shui:WidgetScore ;
-    st:facet st:TextSearchFacet ;
+    shui:widget st:TextSearchFacet ;
     shui:score 10 ;
     shui:shapesGraphShape st:hasAlternativePathConstraint ;
 .

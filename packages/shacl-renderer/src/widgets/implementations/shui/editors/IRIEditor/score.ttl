@@ -9,7 +9,7 @@ shui:IRIEditor
 
 shui:iriEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasNodeKindIRIConstraint, shui:hasNoClassConstraint ;
@@ -17,7 +17,7 @@ shui:iriEditorScore20
 
 shui:iriEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasNodeKindIRIConstraint, shui:hasNoClassConstraint ;
 .
@@ -26,7 +26,7 @@ shui:iriEditorScore10
 # literal back (see the widget).
 shui:iriEditorScoreAnyURI20
     a shui:WidgetScore ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isAnyURI ;
     shui:shapesGraphShape shui:hasDatatypeAnyURIConstraint ;
@@ -34,20 +34,20 @@ shui:iriEditorScoreAnyURI20
 
 shui:iriEditorScoreAnyURI10
     a shui:WidgetScore ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeAnyURIConstraint ;
 .
 
 shui:iriEditorScore0
     a shui:WidgetScore ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:score 0 ;
     shui:dataGraphShape shui:isIRI ;
 .
 
 shui:iriEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:IRIEditor ;
+    shui:widget shui:IRIEditor ;
     shui:dataGraphShape shui:isIRIOrAnyURI ;
 .

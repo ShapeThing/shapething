@@ -6,6 +6,9 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   cursor: help;
+  /* A term is short: kept on one line, so the tooltip has one box to anchor to. A term broken over
+     two lines is one box around both lines, and the tooltip ends up away from where you hover. */
+  white-space: nowrap;
 }
 
 .term__link:hover,
@@ -32,6 +35,8 @@
   letter-spacing: normal;
   line-height: 1.4;
   text-align: left;
+  /* Not balance, as in a heading: balanced lines are shorter than the box, leaving it empty on the right. */
+  text-wrap: pretty;
   pointer-events: none;
 }
 

@@ -9,13 +9,13 @@ shui:DetailsEditor
 
 shui:detailsEditorScore0
     a shui:WidgetScore ;
-    shui:editor shui:DetailsEditor ;
+    shui:widget shui:DetailsEditor ;
     shui:score 0 ;
     shui:dataGraphShape shui:isIRIOrBlankNode ;
 .
 
 shui:detailsEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:DetailsEditor ;
+    shui:widget shui:DetailsEditor ;
     shui:dataGraphShape shui:isIRIOrBlankNode ;
 .

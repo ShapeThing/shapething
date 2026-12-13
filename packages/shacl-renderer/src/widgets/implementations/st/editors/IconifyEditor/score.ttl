@@ -15,7 +15,7 @@ st:IconifyEditor
 # for any datatype this codebase has no dedicated widget for.
 st:iconifyEditorScoreDatatype
     a shui:WidgetScore ;
-    shui:editor st:IconifyEditor ;
+    shui:widget st:IconifyEditor ;
     shui:score 30 ;
     shui:shapesGraphShape st:hasIconifyDatatypeConstraint ;
 .

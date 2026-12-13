@@ -15,7 +15,7 @@ st:IconifyViewer
 # codebase has no dedicated viewer for.
 st:iconifyViewerScoreDatatype
     a shui:WidgetScore ;
-    shui:viewer st:IconifyViewer ;
+    shui:widget st:IconifyViewer ;
     shui:score 30 ;
     shui:shapesGraphShape st:hasIconifyDatatypeConstraint ;
 .

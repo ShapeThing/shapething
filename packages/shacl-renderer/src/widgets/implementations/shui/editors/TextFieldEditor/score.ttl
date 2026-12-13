@@ -9,28 +9,28 @@ shui:TextFieldEditor
 
 shui:textFieldEditorScore30
     a shui:WidgetScore ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:score 30 ;
     shui:dataGraphShape shui:isString ;
 .
 
 shui:textFieldEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
 
 shui:textFieldEditorScore0
     a shui:WidgetScore ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:score 0 ;
     shui:shapesGraphShape shui:hasCustomDatatype ;
 .
 
 shui:textFieldEditorScore0Literal
     a shui:WidgetScore ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:score 0 ;
     shui:shapesGraphShape shui:hasNodeKindLiteralConstraint ;
 .
@@ -40,13 +40,13 @@ shui:textFieldEditorScore0Literal
 # fallback, scored below every rule above so it only wins when nothing else applies.
 shui:textFieldEditorScoreFallback
     a shui:WidgetScore ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:score 1 ;
     shui:shapesGraphShape shui:hasNoTypeConstraint ;
 .
 
 shui:textFieldEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:TextFieldEditor ;
+    shui:widget shui:TextFieldEditor ;
     shui:shapesGraphShape shui:noSingleLineFalse ;
 .

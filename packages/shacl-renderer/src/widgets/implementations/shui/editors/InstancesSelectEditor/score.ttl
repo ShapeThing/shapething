@@ -9,7 +9,7 @@ shui:InstancesSelectEditor
 
 shui:instancesSelectEditorScore40
     a shui:WidgetScore ;
-    shui:editor shui:InstancesSelectEditor ;
+    shui:widget shui:InstancesSelectEditor ;
     shui:score 40 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasClassConstraint ;
@@ -17,14 +17,14 @@ shui:instancesSelectEditorScore40
 
 shui:instancesSelectEditorScore0
     a shui:WidgetScore ;
-    shui:editor shui:InstancesSelectEditor ;
+    shui:widget shui:InstancesSelectEditor ;
     shui:score 0 ;
     shui:shapesGraphShape shui:hasClassConstraint ;
 .
 
 shui:instancesSelectEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:InstancesSelectEditor ;
+    shui:widget shui:InstancesSelectEditor ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasClassConstraint ;
 .

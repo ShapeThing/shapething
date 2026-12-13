@@ -1,0 +1,14 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+# Score descending (exact decimals), then shui:widget by Unicode code point, then the
+# WidgetScore IRI by code point.
+ex:s1 a shui:WidgetScore ; shui:widget ex:B ; shui:score 20.0 .
+ex:s2 a shui:WidgetScore ; shui:widget ex:A ; shui:score 20 .
+ex:s3 a shui:WidgetScore ; shui:widget ex:C ; shui:score 20.000000000000000001 .
+ex:s4 a shui:WidgetScore ; shui:widget <http://example.org/\U0001F600> ; shui:score 10 .
+ex:s5 a shui:WidgetScore ; shui:widget <http://example.org/\uFF5E> ; shui:score 10 .
+ex:s7 a shui:WidgetScore ; shui:widget ex:D ; shui:score -1 .
+ex:s6 a shui:WidgetScore ; shui:widget ex:D ; shui:score -1 .

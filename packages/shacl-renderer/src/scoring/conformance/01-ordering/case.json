@@ -1,0 +1,13 @@
+{
+  "description": "Results are ordered by descending shui:score compared as exact decimals, then shui:widget IRI by Unicode code point (U+FF5E before U+1F600), then WidgetScore IRI.",
+  "shapeNode": "http://example.org/shape",
+  "expected": [
+    ["http://example.org/C", "http://example.org/s3", "20.000000000000000001"],
+    ["http://example.org/A", "http://example.org/s2", "20"],
+    ["http://example.org/B", "http://example.org/s1", "20.0"],
+    ["http://example.org/～", "http://example.org/s5", "10"],
+    ["http://example.org/😀", "http://example.org/s4", "10"],
+    ["http://example.org/D", "http://example.org/s6", "-1"],
+    ["http://example.org/D", "http://example.org/s7", "-1"]
+  ]
+}

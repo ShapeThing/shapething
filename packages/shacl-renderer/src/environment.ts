@@ -8,6 +8,8 @@ import type { DataEndpoint } from "@/helpers/queryEngine.ts";
 import type { LocaleLoaderOverrides } from "@/l10n/locales.ts";
 import type { Widgets } from "@/widgets/types.ts";
 import type { ResolvedReport } from "@/validation/report.ts";
+import type { ScoringGraphs } from "@/scoring/split.ts";
+import type { WidgetReporter } from "@/scoring/report.ts";
 
 // What the edit mode form hands back on submit: a fresh RdfStore containing a copy of every quad
 // currently in dataGraph (not the live, reactive dataGraph itself), plus the quads added/removed
@@ -27,7 +29,16 @@ export type SubmitResult = {
 export type Environment = {
   shapesGraph: RdfStore;
   dataGraph: RdfStore;
+  // The widget matchers (shui:WidgetScore, shui:WidgetAcceptMatcher, SHACL UI 4) and the shapes
+  // they reference, for every mode at once. Leave empty for the widget set's own score.ttl files.
   scoresGraph: RdfStore;
+  // Filled in by preprocessing (preprocess/scoresGraph.ts), not by callers: scoresGraph split into
+  // one scoring graph per mode - see scoring/split.ts.
+  scoresGraphs?: ScoringGraphs;
+  // Receives what widget selection reports (SHACL UI 4.1 and 5): a matching widget this renderer
+  // doesn't implement, no widget at all, a pinned widget that can't be used - see
+  // scoring/report.ts. Defaults to logging each distinct report once on the console.
+  onWidgetReport?: WidgetReporter;
   // Existing triples also present here render read-only in edit mode - their shui:viewer widget
   // instead of their shui:editor, with no remove control - found by walking a property's own path
   // through this graph the same way getObjects() walks dataGraph (see

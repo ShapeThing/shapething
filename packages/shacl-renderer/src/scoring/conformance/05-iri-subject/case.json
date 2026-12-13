@@ -1,0 +1,6 @@
+{
+  "description": "An IRI value that is a subject in the data graph conforms to the IRI data graph shape; the literal-only accept matchers reject their widgets for it.",
+  "shapeNode": "http://example.org/plainShape",
+  "focusNode": { "iri": "http://example.org/alice" },
+  "expected": [["http://example.org/IRIWidget", "http://example.org/iri", "10"]]
+}

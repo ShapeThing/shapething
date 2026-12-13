@@ -5,7 +5,7 @@ PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX geosparql: <http://www.opengis.net/ont/geosparql#>
 
-st:MapFacet rdfs:label "Map"@en, "Kaart"@nl ;
+st:MapFacet a st:Facet ; rdfs:label "Map"@en, "Kaart"@nl ;
     rdfs:comment "Filter by the area shown on a map."@en, "Filter op het gebied dat op een kaart te zien is."@nl .
 
 # Mirrors viewers/MapViewer/score.ttl's own geosparql:wktLiteral auto-scoring rules - kept as a
@@ -14,14 +14,14 @@ st:MapFacet rdfs:label "Map"@en, "Kaart"@nl ;
 # never sees viewers' scoring rules (and vice versa).
 st:mapFacetScore20
     a shui:WidgetScore ;
-    st:facet st:MapFacet ;
+    shui:widget st:MapFacet ;
     shui:score 20 ;
     shui:dataGraphShape st:mapFacetIsWktLiteral ;
 .
 
 st:mapFacetScore10
     a shui:WidgetScore ;
-    st:facet st:MapFacet ;
+    shui:widget st:MapFacet ;
     shui:score 10 ;
     shui:shapesGraphShape st:mapFacetHasWktDatatypeConstraint ;
 .

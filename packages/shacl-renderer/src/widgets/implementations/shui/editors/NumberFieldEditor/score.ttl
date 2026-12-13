@@ -9,20 +9,20 @@ shui:NumberFieldEditor
 
 shui:numberFieldEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:NumberFieldEditor ;
+    shui:widget shui:NumberFieldEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isNumericLiteral ;
 .
 
 shui:numberFieldEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:NumberFieldEditor ;
+    shui:widget shui:NumberFieldEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeNumericConstraint ;
 .
 
 shui:numberFieldEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:NumberFieldEditor ;
+    shui:widget shui:NumberFieldEditor ;
     shui:dataGraphShape shui:isNumericLiteral ;
 .

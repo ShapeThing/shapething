@@ -8,8 +8,8 @@ import { factory } from "@/helpers/factory.ts";
 type Story = StoryObj<ShaclRendererProps>;
 
 // st:facet names the facet widget for a property in facet mode - the facet counterpart of
-// shui:editor/shui:viewer. It's also the predicate every facet's own score.ttl uses for its
-// shui:WidgetScore entries. The available facets are listed on the Widgets page.
+// shui:editor/shui:viewer. A facet's own score.ttl names it with shui:widget, like every widget
+// score, and types it st:Facet. The available facets are listed on the Widgets page.
 export default {
   title: "Specifications/ShapeThing (living document)/Predicates/st:facet",
   component: ShaclRenderer,

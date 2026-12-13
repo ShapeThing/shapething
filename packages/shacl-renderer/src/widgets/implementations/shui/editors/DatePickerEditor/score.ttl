@@ -9,20 +9,20 @@ shui:DatePickerEditor
 
 shui:datePickerEditorScore30
     a shui:WidgetScore ;
-    shui:editor shui:DatePickerEditor ;
+    shui:widget shui:DatePickerEditor ;
     shui:score 30 ;
     shui:dataGraphShape shui:isDate ;
 .
 
 shui:datePickerEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:DatePickerEditor ;
+    shui:widget shui:DatePickerEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeDateConstraint ;
 .
 
 shui:datePickerEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:DatePickerEditor ;
+    shui:widget shui:DatePickerEditor ;
     shui:dataGraphShape shui:isDate ;
 .

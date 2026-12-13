@@ -9,7 +9,7 @@ shui:LiteralViewer
 
 shui:literalViewerScore1
     a shui:WidgetScore ;
-    shui:viewer shui:LiteralViewer ;
+    shui:widget shui:LiteralViewer ;
     shui:score 1 ;
     shui:dataGraphShape shui:isLiteral ;
 .

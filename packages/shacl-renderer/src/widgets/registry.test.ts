@@ -19,23 +19,23 @@ test("getScoringGraph combines the shared widget-scoring.ttl shapes with every e
   expect(scoringGraph.getQuads(shui("isBoolean"), rdf("type"), sh("NodeShape"))).toHaveLength(1);
 
   // A WidgetScore that only exists for the BooleanEditor.
-  expect(scoringGraph.getQuads(null, shui("editor"), shui("BooleanEditor")).length).toBeGreaterThan(
+  expect(scoringGraph.getQuads(null, shui("widget"), shui("BooleanEditor")).length).toBeGreaterThan(
     0,
   );
 
   // Viewer-only widgets should not be present in the editor graph.
-  expect(scoringGraph.getQuads(null, shui("viewer"), shui("LiteralViewer"))).toHaveLength(0);
+  expect(scoringGraph.getQuads(null, shui("widget"), shui("LiteralViewer"))).toHaveLength(0);
 });
 
 test("getScoringGraph combines the shared widget-scoring.ttl shapes with every viewer score.ttl", async () => {
   const scoringGraph = await getScoringGraph("view");
 
-  expect(scoringGraph.getQuads(null, shui("viewer"), shui("LiteralViewer")).length).toBeGreaterThan(
+  expect(scoringGraph.getQuads(null, shui("widget"), shui("LiteralViewer")).length).toBeGreaterThan(
     0,
   );
 
   // Editor-only widgets should not be present in the viewer graph.
-  expect(scoringGraph.getQuads(null, shui("editor"), shui("BooleanEditor"))).toHaveLength(0);
+  expect(scoringGraph.getQuads(null, shui("widget"), shui("BooleanEditor"))).toHaveLength(0);
 });
 
 test("getScoringGraph + score picks the BooleanEditor for a plain boolean property, using the real widget scoring rules", async () => {
@@ -71,7 +71,6 @@ test("getScoringGraph + score picks the BooleanEditor for a plain boolean proper
     shapeNode: factory.namedNode("http://example.org/isActiveShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(best[0]?.widget).toEqual(shui("BooleanEditor"));
@@ -80,12 +79,12 @@ test("getScoringGraph + score picks the BooleanEditor for a plain boolean proper
 test("getScoringGraph combines the shared widget-scoring.ttl shapes with every facet score.ttl", async () => {
   const scoringGraph = await getScoringGraph("facet");
 
-  expect(scoringGraph.getQuads(null, st("facet"), st("NumberRangeFacet")).length).toBeGreaterThan(
-    0,
-  );
+  expect(
+    scoringGraph.getQuads(null, shui("widget"), st("NumberRangeFacet")).length,
+  ).toBeGreaterThan(0);
 
   // Editor/viewer-only widgets should not be present in the facet graph.
-  expect(scoringGraph.getQuads(null, shui("editor"), shui("BooleanEditor"))).toHaveLength(0);
+  expect(scoringGraph.getQuads(null, shui("widget"), shui("BooleanEditor"))).toHaveLength(0);
 });
 
 test("facet scoring picks st:NumberRangeFacet for a plain numeric property, using the real widget scoring rules", async () => {
@@ -108,7 +107,6 @@ test("facet scoring picks st:NumberRangeFacet for a plain numeric property, usin
     shapeNode: ex("ageShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: st("facet"),
   });
 
   expect(best[0]?.widget).toEqual(st("NumberRangeFacet"));
@@ -134,7 +132,9 @@ test("st:facet hard-wires a specific facet widget, same as shui:editor/shui:view
       "text/turtle",
     ),
     scoringGraph,
-    widgetPredicate: st("facet"),
+    mode: "facet",
+    isImplemented: () => true,
+    report: () => {},
   });
 
   // Would otherwise score as st:NumberRangeFacet (see the test above) - the explicit declaration

@@ -20,6 +20,9 @@ import { transact } from "@/helpers/reactiveRdfStore.ts";
 import { score, select, type WidgetScoreResult } from "@/scoring/score.ts";
 import { createDefaultTerm } from "@/widgets/defaultTerm.ts";
 import type { Widgets } from "@/widgets/types.ts";
+import type { WidgetReporter } from "@/scoring/report.ts";
+import { scoringGraphFor } from "@/scoring/split.ts";
+import { getWidgetComponent, widgetModeForPredicate, type WidgetMode } from "@/widgets/lookup.ts";
 import { toSparql, type ToSparqlOptions } from "@/structure/paths/toSparql.ts";
 import { resolutions } from "@/structure/constraintResolutions.ts";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
@@ -464,31 +467,44 @@ export class PropertyUIElement {
   }
 
   /**
-   * The highest-scoring widget for this property, per this.scoresGraph's shui:WidgetScore rules
-   * (see scoring/score.ts). `valueNode` is the current value to also score against each rule's
-   * shui:dataGraphShape - omit it to score on the property shape(s) alone (e.g. before a value
-   * exists yet), which every scoring rule supports falling back to.
+   * The widget for this property (SHACL UI 5): the shape's pinned widget for the mode when this
+   * element's widget set implements it and it is accepted, else the best scoring widget the set
+   * implements - scored against the mode's own split of this.scoresGraph (see scoring/split.ts).
+   * `widgetPredicate` names the mode (shui:editor, shui:viewer or st:facet). `valueNode` is the
+   * current value to also score against each matcher's shui:dataGraphShape - omit it to score on
+   * the property shape(s) alone (e.g. before a value exists yet). `report` receives what
+   * selection reports (see scoring/report.ts) - Environment.onWidgetReport.
    */
   async widget({
     widgetPredicate,
     valueNode,
+    report,
   }: {
     widgetPredicate: Term;
     valueNode?: Term;
-  }): Promise<Term | undefined> {
+    report?: WidgetReporter;
+  }): Promise<NamedNode | undefined> {
+    const mode = this.#widgetMode(widgetPredicate);
     const { shapeNode, shapesGraph } = this.widgetShapeSource();
-    const widget = select({
+    return select({
       focusNode: this.scoredValueNode(widgetPredicate, valueNode),
       dataGraph: this.dataGraph,
       shapeNode,
       shapesGraph,
-      scoringGraph: this.scoresGraph,
-      widgetPredicate,
+      scoringGraph: this.scoringGraph(widgetPredicate),
+      mode,
+      isImplemented: (widget) =>
+        getWidgetComponent(mode, widget, this.widgetRegistry) !== undefined,
+      report,
+      shapes: this.propertyShapes,
     });
-
-    return widget;
   }
 
+  /**
+   * Every widget the scoring system ranks for this property (the score function, SHACL UI 4.5),
+   * best first - including widgets this element's widget set doesn't implement, which callers
+   * offering alternatives filter out (see useWidgets).
+   */
   async widgets({
     widgetPredicate,
     valueNode,
@@ -502,9 +518,23 @@ export class PropertyUIElement {
       dataGraph: this.dataGraph,
       shapeNode,
       shapesGraph,
-      scoringGraph: this.scoresGraph,
-      widgetPredicate,
+      scoringGraph: this.scoringGraph(widgetPredicate),
     });
+  }
+
+  /** The scoring graph of the mode `widgetPredicate` names: this.scoresGraph's split for it. */
+  scoringGraph(widgetPredicate: Term): RdfStore {
+    return scoringGraphFor(
+      this.scoresGraph,
+      this.widgetRegistry,
+      this.#widgetMode(widgetPredicate),
+    );
+  }
+
+  #widgetMode(widgetPredicate: Term): WidgetMode {
+    const mode = widgetModeForPredicate(widgetPredicate);
+    if (!mode) throw new Error(`Not a widget predicate: ${widgetPredicate.value}`);
+    return mode;
   }
 
   /**
