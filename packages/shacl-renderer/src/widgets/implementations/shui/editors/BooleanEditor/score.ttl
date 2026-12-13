@@ -9,20 +9,20 @@ shui:BooleanEditor
 
 shui:booleanEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:BooleanEditor ;
+    shui:widget shui:BooleanEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isBoolean ;
 .
 
 shui:booleanEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:BooleanEditor ;
+    shui:widget shui:BooleanEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeBooleanConstraint ;
 .
 
 shui:booleanEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:BooleanEditor ;
+    shui:widget shui:BooleanEditor ;
     shui:dataGraphShape shui:isBoolean ;
 .

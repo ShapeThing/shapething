@@ -1,0 +1,55 @@
+# The matcher validation shapes graph of SHACL UI 4.7: widget matchers that don't conform to it
+# are malformed, and the score function raises an error for them (see validateMatchers.ts).
+#
+# Two points the spec leaves open are settled leniently here, the same way score.ts evaluates
+# them: a matcher may declare any number of shui:dataGraphShape/shui:shapesGraphShape values (all
+# of them have to conform), and a widget may have more than one shui:WidgetAcceptMatcher (all of
+# them have to accept it). "References a valid node" is read as: the referenced shape is an IRI or
+# blank node that has triples of its own in the scoring graph - the part SHACL Core can't express
+# (whether an object also occurs as a subject) is checked in validateMatchers.ts.
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+shui:ScoreShape
+    a sh:NodeShape ;
+    sh:targetClass shui:WidgetScore ;
+    sh:property shui:MatcherWidgetShape, shui:MatcherDataGraphShapeShape, shui:MatcherShapesGraphShapeShape ;
+    sh:property [
+        sh:path shui:score ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        # sh:datatype also requires a well-formed lexical form, so "abc"^^xsd:decimal is malformed.
+        sh:or ( [ sh:datatype xsd:integer ] [ sh:datatype xsd:decimal ] ) ;
+    ] ;
+.
+
+shui:AcceptMatcherShape
+    a sh:NodeShape ;
+    sh:targetClass shui:WidgetAcceptMatcher ;
+    sh:property shui:MatcherWidgetShape, shui:MatcherDataGraphShapeShape, shui:MatcherShapesGraphShapeShape ;
+    sh:property [
+        sh:path shui:score ;
+        sh:maxCount 0 ;
+    ] ;
+.
+
+shui:MatcherWidgetShape
+    a sh:PropertyShape ;
+    sh:path shui:widget ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+.
+
+shui:MatcherDataGraphShapeShape
+    a sh:PropertyShape ;
+    sh:path shui:dataGraphShape ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+.
+
+shui:MatcherShapesGraphShapeShape
+    a sh:PropertyShape ;
+    sh:path shui:shapesGraphShape ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+.

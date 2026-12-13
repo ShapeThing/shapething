@@ -7,7 +7,7 @@ PREFIX meta: <http://shapething.com/shacl-manager/scoring#>
 # Beats BlankNodeViewer's label (score 1), which for a blank node without one is its generated id.
 meta:detailsViewerBlankNodeWithNodeShape
     a shui:WidgetScore ;
-    shui:viewer shui:DetailsViewer ;
+    shui:widget shui:DetailsViewer ;
     shui:score 2 ;
     shui:dataGraphShape shui:isBlankNode ;
     shui:shapesGraphShape meta:hasNodeConstraint ;

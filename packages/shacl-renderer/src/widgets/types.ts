@@ -102,9 +102,12 @@ export type WidgetRegistryEntry = {
   widget: NamedNode;
   Component: WidgetComponent;
   meta?: WidgetMeta;
-  // The shui:WidgetScore rules for this widget (see scoring/score.ts), as turtle or as already
-  // parsed quads (the bundled widgets ship quads, parsed at build time - see build/ttlQuadsPlugin.ts
-  // - so no turtle parser runs for them). Omit for a widget only ever chosen via an explicit
+  // The widget matchers for this widget (shui:WidgetScore and shui:WidgetAcceptMatcher, naming it
+  // with shui:widget - see scoring/score.ts), as turtle or as already parsed quads (the bundled
+  // widgets ship quads, parsed at build time - see build/ttlQuadsPlugin.ts - so no turtle parser
+  // runs for them). Which mode's scoring graph they land in follows the category this entry is
+  // registered under, unless the turtle types the widget itself (see scoring/split.ts). Omit for
+  // a widget only ever chosen via an explicit
   // shui:editor/shui:viewer value on the shape: select() returns a shape's own declared widget
   // directly (subject only to its WidgetAcceptMatcher, if any), no scoring rule needed. Such a
   // widget just won't appear among score()'s ranked alternatives.

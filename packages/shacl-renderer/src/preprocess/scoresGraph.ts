@@ -1,34 +1,29 @@
 import { RdfStore } from "rdf-stores";
 import type { Preprocessor } from "@/preprocess/index.ts";
-import { getScoringGraph, widgetModeForEnvironment, type WidgetMode } from "@/widgets/registry.ts";
+import { getCombinedScoringGraph } from "@/widgets/registry.ts";
 import type { Widgets } from "@/widgets/types.ts";
+import { splitScoringGraph } from "@/scoring/split.ts";
+import { defaultWidgetReporter } from "@/scoring/report.ts";
 
 // Callers only need to supply scoresGraph explicitly when they want to override the built-in
 // shui/st widget scoring rules - otherwise it's derived from the environment's own (bundled or
-// custom, see resolveWidgets) editors/viewers/facets for the environment's mode.
+// custom, see resolveWidgets) editors, viewers and facets.
+//
+// Either way it is then split into one scoring graph per mode (see scoring/split.ts): SHACL UI's
+// matchers name their widget with shui:widget alone, so a graph that describes editors and
+// viewers together would rank them against each other. scoresGraph itself stays the combined
+// graph (widget labels are read from it, see resolution/label.ts); each PropertyUIElement scores
+// against its mode's split of it - the same memoized stores as scoresGraphs here.
 export const resolveScoresGraph: Preprocessor = async (environment) => {
-  const hasScoresGraph =
-    environment.scoresGraph instanceof RdfStore && environment.scoresGraph.size > 0;
-  if (hasScoresGraph) {
-    return environment;
-  }
-
   const widgets = environment.widgets as Widgets;
+  const scoresGraph =
+    environment.scoresGraph instanceof RdfStore && environment.scoresGraph.size > 0
+      ? environment.scoresGraph
+      : await getCombinedScoringGraph(widgets);
 
-  // Edit mode normally only needs editor widget scoring - but when readOnlyGraph is configured, a
-  // value found there needs to resolve a shui:viewer widget too (see PropertyUIElement.isReadOnly()/
-  // outputs/render/modes/edit/WidgetSlot.tsx), which requires viewer score.ttl rules to be present
-  // in this same scoresGraph (there is only ever this one - see scoring/score.ts's score(), which
-  // filters by category itself rather than relying on separate graphs per category). The same
-  // goes for Environment.enableViewInPlace: IRIEditor's link can open a referenced resource
-  // read-only (through the view-mode render tree) from inside edit mode.
-  const needsViewerScores =
-    environment.readOnlyGraph !== undefined || Boolean(environment.enableViewInPlace);
-  // Report mode renders through the view-mode tree (see modes/report/), so it scores viewers.
-  const mode = widgetModeForEnvironment(environment.mode);
-  const modes: WidgetMode[] = mode === "edit" && needsViewerScores ? ["edit", "view"] : [mode];
+  const { graphs, untyped } = splitScoringGraph(scoresGraph, widgets);
+  const report = environment.onWidgetReport ?? defaultWidgetReporter;
+  for (const { matcher, widget } of untyped) report({ kind: "untyped-widget", matcher, widget });
 
-  // One shared store per (widgets, modes) - see getScoringGraph - rather than a fresh merged copy
-  // per preprocessing pass, so the scoring ShaclEngine compiled for it is reused too.
-  return { ...environment, scoresGraph: await getScoringGraph(modes, widgets) };
+  return { ...environment, scoresGraph, scoresGraphs: graphs };
 };

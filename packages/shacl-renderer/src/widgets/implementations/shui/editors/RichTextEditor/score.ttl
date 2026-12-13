@@ -9,20 +9,20 @@ shui:RichTextEditor
 
 shui:richTextEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:RichTextEditor ;
+    shui:widget shui:RichTextEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isHTML ;
 .
 
 shui:richTextEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:RichTextEditor ;
+    shui:widget shui:RichTextEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasDatatypeHTMLConstraint ;
 .
 
 shui:richTextEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:RichTextEditor ;
+    shui:widget shui:RichTextEditor ;
     shui:dataGraphShape shui:isHTML ;
 .

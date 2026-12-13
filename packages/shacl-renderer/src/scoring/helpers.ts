@@ -1,4 +1,4 @@
-import type { Quad_Subject, Term } from "@rdfjs/types";
+import type { NamedNode, Quad_Subject, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { rdf, rdfs, sh, shui } from "@/helpers/namespaces.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
@@ -6,73 +6,128 @@ import { createReactiveCache } from "@/helpers/reactiveCache.ts";
 import { validate, type ValidateProps } from "@/validation/validate.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { XsdValidation } from "rdf-validation";
+import {
+  compareCodePoints,
+  compareExactDecimal,
+  compareMatcherNodes,
+  parseExactDecimal,
+  type ExactDecimal,
+} from "@/scoring/order.ts";
+import { MalformedWidgetMatcherError } from "@/scoring/validateMatchers.ts";
 
 /**
- * The one ranking order both select() and score() use: descending shui:score, ties broken by the
- * widget's own IRI (ascending) - never by quad/glob order, which depends on which widget folders
- * happen to exist and how the scoring graph was concatenated, so two equally-scored widgets would
- * otherwise swap winners for reasons unrelated to the shapes being rendered.
+ * A widget matcher's shapes, read off the scoring graph once (the graph is static, and the score
+ * function would otherwise look them up for every matcher on every call).
  */
-export function compareScored(
-  a: { score: number; widget: Term },
-  b: { score: number; widget: Term },
-): number {
-  if (a.score !== b.score) return b.score - a.score;
-  if (a.widget.value === b.widget.value) return 0;
-  return a.widget.value < b.widget.value ? -1 : 1;
+export type MatcherShapes = {
+  dataGraphShapes: Term[];
+  shapesGraphShapes: Term[];
+};
+
+function matcherShapes(scoringGraph: RdfStore, matcher: Term): MatcherShapes {
+  return {
+    dataGraphShapes: objects(scoringGraph, matcher, shui("dataGraphShape")),
+    shapesGraphShapes: objects(scoringGraph, matcher, shui("shapesGraphShape")),
+  };
 }
 
-type OrderedWidgetScores = Array<{ widgetScore: Term; widget: Term; score: number }>;
+/** One shui:WidgetScore of a scoring graph, with its widget, score and shapes read off it. */
+export type OrderedWidgetScore = MatcherShapes & {
+  widgetScore: Term;
+  widget: NamedNode;
+  // For display; the order itself is decided on `exact`, see compareScored.
+  score: number;
+  exact: ExactDecimal;
+};
+
+/**
+ * The score function's order (SHACL UI 4.5, step 2): descending shui:score, then the shui:widget
+ * IRIs by Unicode code point. Two WidgetScores of the same widget with the same score are then
+ * ordered by their own IRI (see compareMatcherNodes) - the spec leaves that order open, yet the
+ * result names the WidgetScore, so without it two implementations could return them swapped.
+ */
+export function compareScored(a: OrderedWidgetScore, b: OrderedWidgetScore): number {
+  return (
+    compareExactDecimal(b.exact, a.exact) ||
+    compareCodePoints(a.widget.value, b.widget.value) ||
+    compareMatcherNodes(a.widgetScore, b.widgetScore)
+  );
+}
 
 // The ranking only depends on the scoring graph, which is a static store shared by every renderer
-// (see registry.ts's getScoringGraph) - yet select()/score() ask for it once per property and
-// value. Cached per store identity and predicate; the store's size is kept alongside as a cheap
-// guard for a caller-supplied scoresGraph that is mutated after the fact.
+// (see split.ts) - yet the score function asks for it once per property and value. Cached per
+// store identity; the store's size is kept alongside as a cheap guard for a caller-supplied
+// scoresGraph that is mutated after the fact.
 const orderedWidgetScoresCache = new WeakMap<
   RdfStore,
-  Map<string, { size: number; scores: OrderedWidgetScores }>
+  { size: number; scores: OrderedWidgetScore[] }
 >();
 
 /**
- * All shui:WidgetScore rules for the given mode (widgetPredicate), ordered by compareScored.
- * Throws on a rule without a numeric shui:score.
+ * Every shui:WidgetScore in the scoring graph, ordered by compareScored. Expects matchers that
+ * validateMatchers() has accepted: exactly one IRI widget and one xsd:integer/xsd:decimal score.
  */
-export function orderedWidgetScores(
-  scoringGraph: RdfStore,
-  widgetPredicate: Term,
-): OrderedWidgetScores {
-  let byPredicate = orderedWidgetScoresCache.get(scoringGraph);
-  if (!byPredicate) {
-    byPredicate = new Map();
-    orderedWidgetScoresCache.set(scoringGraph, byPredicate);
-  }
-  const cached = byPredicate.get(widgetPredicate.value);
+export function orderedWidgetScores(scoringGraph: RdfStore): OrderedWidgetScore[] {
+  const cached = orderedWidgetScoresCache.get(scoringGraph);
   if (cached && cached.size === scoringGraph.size) return cached.scores;
 
-  const scores = computeOrderedWidgetScores(scoringGraph, widgetPredicate);
-  byPredicate.set(widgetPredicate.value, { size: scoringGraph.size, scores });
+  const scores = scoringGraph
+    .getQuads(null, rdf("type"), shui("WidgetScore"))
+    .map(({ subject: widgetScore }) => {
+      const widget = scoringGraph.getQuads(widgetScore, shui("widget"))[0]?.object;
+      const scoreTerm = scoringGraph.getQuads(widgetScore, shui("score"))[0]?.object;
+      const exact = scoreTerm ? parseExactDecimal(scoreTerm.value) : undefined;
+      if (widget?.termType !== "NamedNode" || !exact) {
+        throw new MalformedWidgetMatcherError([`${widgetScore.value}: no valid widget or score`]);
+      }
+      return {
+        widgetScore,
+        widget,
+        score: Number(scoreTerm!.value),
+        exact,
+        ...matcherShapes(scoringGraph, widgetScore),
+      };
+    })
+    .sort(compareScored);
+  orderedWidgetScoresCache.set(scoringGraph, {
+    size: scoringGraph.size,
+    scores,
+  });
   return scores;
 }
 
-function computeOrderedWidgetScores(
-  scoringGraph: RdfStore,
-  widgetPredicate: Term,
-): OrderedWidgetScores {
-  return scoringGraph
-    .getQuads(null, widgetPredicate)
-    .filter((quad) => hasType(scoringGraph, quad.subject, shui("WidgetScore")))
-    .map((quad) => {
-      const widgetScore = quad.subject;
-      const [scoreQuad] = scoringGraph.getQuads(widgetScore, shui("score"));
-      const score = scoreQuad ? parseFloat(scoreQuad.object.value) : NaN;
+export type AcceptMatcher = MatcherShapes & { matcher: Term };
 
-      if (isNaN(score)) {
-        throw new Error(`Invalid Widget Score definition for ${widgetScore.value}`);
+const acceptMatchersCache = new WeakMap<
+  RdfStore,
+  { size: number; byWidget: Map<string, AcceptMatcher[]> }
+>();
+
+/** The shui:WidgetAcceptMatcher instances of each widget, IRIs in code point order. */
+export function acceptMatchers(scoringGraph: RdfStore, widget: Term): AcceptMatcher[] {
+  let cached = acceptMatchersCache.get(scoringGraph);
+  if (!cached || cached.size !== scoringGraph.size) {
+    const byWidget = new Map<string, AcceptMatcher[]>();
+    for (const { subject } of scoringGraph.getQuads(
+      null,
+      rdf("type"),
+      shui("WidgetAcceptMatcher"),
+    )) {
+      const entry = {
+        matcher: subject,
+        ...matcherShapes(scoringGraph, subject),
+      };
+      for (const { object } of scoringGraph.getQuads(subject, shui("widget"))) {
+        byWidget.set(object.value, [...(byWidget.get(object.value) ?? []), entry]);
       }
-
-      return { widgetScore, widget: quad.object, score };
-    })
-    .sort(compareScored);
+    }
+    for (const matchers of byWidget.values()) {
+      matchers.sort((a, b) => compareMatcherNodes(a.matcher, b.matcher));
+    }
+    cached = { size: scoringGraph.size, byWidget };
+    acceptMatchersCache.set(scoringGraph, cached);
+  }
+  return cached.byWidget.get(widget.value) ?? [];
 }
 
 export { createReactiveCache, type ReactiveCache } from "@/helpers/reactiveCache.ts";
@@ -200,7 +255,12 @@ function usesOnly(
 const valueOnlyResults = new WeakMap<RdfStore, Map<string, Promise<boolean>>>();
 const VALUE_ONLY_RESULTS_KEPT = 5000;
 
-/** validate() (validation/validate.ts), memoized per (targetGraph, focusNode, shapeNode) - see helpers.ts's shapeValidationCache. */
+/**
+ * validate() (validation/validate.ts), memoized per (targetGraph, focusNode, shapeNode) - see
+ * shapeValidationCache. Only reached through scoringValidate, after its step 2: a non-literal
+ * focus node here always occurs in targetGraph, which is what lets the value-only results below
+ * be shared across data graphs.
+ */
 export async function cachedValidate(props: ValidateProps): Promise<boolean> {
   const { focusNode, targetGraph, shapeNode, shapesGraph } = props;
   if (!focusNode) return validate(props);
@@ -258,28 +318,19 @@ function hasOnlyExtensionPatterns(shapeNode: Term, shapesGraph: RdfStore): boole
   });
 }
 
-// What of a value the widget-scoring rules of one widget predicate look at: only its kind, its kind
-// and file extension, or more (its lexical form, or triples about it in the data graph).
+// What of a value the widget-scoring rules of a scoring graph look at: only its kind, its kind and
+// file extension, or more (its lexical form, or triples about it in the data graph).
 type ValueDependency = "kind" | "extension" | "value";
-const valueDependencyCache = new WeakMap<
-  RdfStore,
-  Map<string, { size: number; dependency: ValueDependency }>
->();
+const valueDependencyCache = new WeakMap<RdfStore, { size: number; dependency: ValueDependency }>();
 
-function valueDependency(scoringGraph: RdfStore, widgetPredicate: Term): ValueDependency {
-  let byPredicate = valueDependencyCache.get(scoringGraph);
-  if (!byPredicate) valueDependencyCache.set(scoringGraph, (byPredicate = new Map()));
-  const cached = byPredicate.get(widgetPredicate.value);
+function valueDependency(scoringGraph: RdfStore): ValueDependency {
+  const cached = valueDependencyCache.get(scoringGraph);
   if (cached && cached.size === scoringGraph.size) return cached.dependency;
 
-  // The data graph shapes of every rule that could decide: the scores, and the accept matchers.
-  const shapes = [
-    ...orderedWidgetScores(scoringGraph, widgetPredicate).map(({ widgetScore }) => widgetScore),
-    ...scoringGraph
-      .getQuads(null, widgetPredicate)
-      .map(({ subject }) => subject)
-      .filter((matcher) => hasType(scoringGraph, matcher, shui("WidgetAcceptMatcher"))),
-  ].flatMap((matcher) => objects(scoringGraph, matcher, shui("dataGraphShape")));
+  // The data graph shapes of every matcher that could decide: the scores, and the accept matchers.
+  const shapes = [shui("WidgetScore"), shui("WidgetAcceptMatcher")]
+    .flatMap((type) => scoringGraph.getQuads(null, rdf("type"), type))
+    .flatMap(({ subject }) => objects(scoringGraph, subject, shui("dataGraphShape")));
 
   let dependency: ValueDependency = "kind";
   for (const shape of shapes) {
@@ -294,32 +345,41 @@ function valueDependency(scoringGraph: RdfStore, widgetPredicate: Term): ValueDe
     dependency = "value";
     break;
   }
-  byPredicate.set(widgetPredicate.value, { size: scoringGraph.size, dependency });
+  valueDependencyCache.set(scoringGraph, {
+    size: scoringGraph.size,
+    dependency,
+  });
   return dependency;
 }
 
 /**
- * A key for `value` that every widget-scoring rule of `widgetPredicate` treats the same as the
- * value itself: a stand-in, so the values of a property share one scoring instead of each having
- * their own. When the rules only check a value's kind, every value of that kind gets the same key -
- * "Ada"@nl and "Bob"@nl are a literal of rdf:langString - and when they also test a file
- * extension (shui:hasImageFileExtension), its extension is kept: "ada.jpg" and "bob.jpg" share a
- * key, "Ada" has another. A rule that looks at more (sh:pattern, sh:minLength, sh:in, sh:class,
- * ...) makes it the value itself again.
+ * A key for `value` that every widget matcher of `scoringGraph` treats the same as the value
+ * itself: a stand-in, so the values of a property share one scoring instead of each having their
+ * own. When the matchers only check a value's kind, every value of that kind gets the same key -
+ * "Ada"@nl and "Bob"@nl are a literal of rdf:langString - and when they also test a file extension
+ * (shui:hasImageFileExtension), its extension is kept: "ada.jpg" and "bob.jpg" share a key, "Ada"
+ * has another. A matcher that looks at more (sh:pattern, sh:minLength, sh:in, sh:class, ...) makes
+ * it the value itself again. For an IRI or blank node, whether it occurs in `dataGraph` is part
+ * of the key too: the validation function rejects one that doesn't (see scoringValidate).
  */
-export function scoringValueKey(
-  value: Term,
-  scoringGraph: RdfStore,
-  widgetPredicate: Term,
-): string {
-  const dependency = valueDependency(scoringGraph, widgetPredicate);
-  if (dependency === "value") return termKey(value);
+export function scoringValueKey(value: Term, scoringGraph: RdfStore, dataGraph: RdfStore): string {
+  // getQuads rather than occursIn's readQuads: a reactive data graph tracks getQuads, so the key
+  // changes once the value turns up in the data.
+  const occurrence =
+    value.termType === "Literal"
+      ? ""
+      : dataGraph.getQuads(value as Quad_Subject).length > 0 ||
+          dataGraph.getQuads(null, null, value).length > 0
+        ? "|occurs"
+        : "|absent";
+  const dependency = valueDependency(scoringGraph);
+  if (dependency === "value") return `${termKey(value)}${occurrence}`;
   // As cachedValidate's key for a kind-only shape: sh:datatype also checks the lexical form is
   // well-formed for it.
   const kind =
     value.termType === "Literal"
       ? `Literal|${value.datatype.value}|${xsdValidation.validateSimple(value) ? 1 : 0}`
-      : value.termType;
+      : `${value.termType}${occurrence}`;
   if (dependency === "kind") return kind;
   const dot = value.value.lastIndexOf(".");
   return dot === -1 ? `${kind}|` : `${kind}|.${value.value.slice(dot + 1)}`;
@@ -331,13 +391,70 @@ export const hasType = (graph: RdfStore, subject: Term, type: Term): boolean =>
 export const objects = (graph: RdfStore, subject: Term, predicate: Term): Term[] =>
   graph.getQuads(subject, predicate).map((quad) => quad.object);
 
-/** Whether focusNode conforms to every one of shapeNodes, stopping at the first failure. */
+/**
+ * The validation function of SHACL UI 4.3. Step 1 (no shape node: true) is allValid's empty
+ * list; this is steps 2-5 for one shape node:
+ * 2. a focus node that is not a literal and does not occur in the target graph never conforms;
+ * 3-5. otherwise the result of standard SHACL validation (a malformed shape logs a warning and
+ *    gives false, see validation/validate.ts).
+ * Step 2 says "is not a subject in the target graph". Here that is read as "is not a node of the
+ * target graph" - a subject or an object of one of its triples, RDF's own definition of a graph's
+ * nodes: in widget scoring the focus node is a value node, which is an object by definition and
+ * only also a subject when the data describes it. Read as "subject" only, an IRI value linking to
+ * something described elsewhere (an image URL, a concept in another dataset, a class) would fail
+ * every data graph shape. Step 2 still keeps a node that appears nowhere in the data - a
+ * placeholder for a new value - from conforming by accident.
+ * Step 2 lives here rather than in validation/validate.ts, which the sh:or branch detection and
+ * sh:targetWhere also use, where it doesn't apply.
+ */
+export async function scoringValidate(
+  props: ValidateProps & { focusNode: Term; staticTarget?: boolean },
+): Promise<boolean> {
+  const { focusNode, targetGraph, staticTarget, ...rest } = props;
+  if (
+    focusNode.termType !== "Literal" &&
+    !(staticTarget ? occursInMemoized : occursIn)(targetGraph, focusNode)
+  ) {
+    return false;
+  }
+  return cachedValidate({ ...rest, focusNode, targetGraph });
+}
+
+// readQuads is lazy: the first triple settles it, without collecting every triple of the node.
+const occursIn = (graph: RdfStore, node: Term): boolean =>
+  !graph.readQuads(node).next().done || !graph.readQuads(null, null, node).next().done;
+
+// The shapes graph doesn't change while an Environment lives (a change re-preprocesses it into a
+// new store), and step 2 asks about the same shape node for every matcher - so its answer is kept,
+// per graph, with the graph's size as a guard like the other caches here.
+const occurrenceCache = new WeakMap<RdfStore, { size: number; nodes: Map<string, boolean> }>();
+function occursInMemoized(graph: RdfStore, node: Term): boolean {
+  let cached = occurrenceCache.get(graph);
+  if (!cached || cached.size !== graph.size) {
+    occurrenceCache.set(graph, (cached = { size: graph.size, nodes: new Map() }));
+  }
+  const key = termKey(node);
+  let result = cached.nodes.get(key);
+  if (result === undefined) cached.nodes.set(key, (result = occursIn(graph, node)));
+  return result;
+}
+
+/**
+ * Whether focusNode conforms to every one of shapeNodes, stopping at the first failure - the
+ * validation function for a matcher's shui:dataGraphShape or shui:shapesGraphShape values. No
+ * values at all means no shape node: true (step 1). More than one value - a case the spec leaves
+ * open - means all of them have to conform.
+ */
 export async function allValid(
-  props: Omit<ValidateProps, "shapeNode">,
+  // staticTarget: targetGraph is the shapes graph, which doesn't change - see occursInMemoized.
+  props: Omit<ValidateProps, "shapeNode"> & {
+    focusNode: Term;
+    staticTarget?: boolean;
+  },
   shapeNodes: Term[],
 ): Promise<boolean> {
   for (const shapeNode of shapeNodes) {
-    if (!(await cachedValidate({ ...props, shapeNode }))) return false;
+    if (!(await scoringValidate({ ...props, shapeNode }))) return false;
   }
   return true;
 }

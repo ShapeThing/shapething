@@ -1,4 +1,5 @@
 @prefix schema: <http://schema.org/> .
 @prefix ex: <http://example.org/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-ex:untitled a schema:Book ; schema:numberOfPages 0 .
+ex:untitled a schema:Book ; schema:numberOfPages 0 ; rdfs:label "Lorem Ipsum" .

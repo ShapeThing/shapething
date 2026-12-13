@@ -13,6 +13,7 @@ import type { FacetWidgetComponent, WidgetComponent, WidgetMeta } from "@/widget
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { noRefetch } from "@/helpers/noRefetch.ts";
 import { preloadWidget } from "@/widgets/lazyWidget.ts";
+import type { WidgetReporter } from "@/scoring/report.ts";
 
 /**
  * What the widget query is keyed by for a value: a stand-in that scores the same as the value (see
@@ -22,7 +23,9 @@ import { preloadWidget } from "@/widgets/lazyWidget.ts";
 function widgetValueKey(property: PropertyUIElement, widgetPredicate: Term, valueNode?: Term) {
   if (!valueNode) return "no-object";
   const scored = property.scoredValueNode(widgetPredicate, valueNode);
-  return scored ? scoringValueKey(scored, property.scoresGraph, widgetPredicate) : "unscored";
+  return scored
+    ? scoringValueKey(scored, property.scoringGraph(widgetPredicate), property.dataGraph)
+    : "unscored";
 }
 
 /**
@@ -34,6 +37,7 @@ export function widgetQueryOptions(
   widgetPredicate: Term,
   property: PropertyUIElement,
   valueNode?: Term,
+  report?: WidgetReporter,
 ) {
   return {
     queryKey: [
@@ -45,12 +49,14 @@ export function widgetQueryOptions(
     // react-query treats a resolved `undefined` as an error ("Query data cannot be undefined"),
     // so the no-match case is represented as `null` instead.
     queryFn: async (): Promise<Term | null> => {
-      const widget = await property.widget({ widgetPredicate, valueNode });
+      const widget = await property.widget({
+        widgetPredicate,
+        valueNode,
+        report,
+      });
       // The picked widget's code is loaded before this resolves (see widgets/lazyWidget.ts), so
       // the slot rendering it never suspends - and every value's download runs in parallel.
-      if (widget?.termType === "NamedNode") {
-        await preloadWidget(getWidgetComponent(mode, widget, property.widgetRegistry));
-      }
+      if (widget) await preloadWidget(getWidgetComponent(mode, widget, property.widgetRegistry));
       return widget ?? null;
     },
     ...noRefetch,
@@ -95,11 +101,11 @@ export function useWidget<T extends WidgetComponent | FacetWidgetComponent = Wid
       isPlaceholderData: boolean;
     }
   | undefined {
-  const { mode: environmentMode } = useEnvironment();
+  const { mode: environmentMode, onWidgetReport } = useEnvironment();
   const mode = widgetModeForPredicate(widgetPredicate) ?? widgetModeForEnvironment(environmentMode);
 
   const { data: widget, isPlaceholderData } = useQuery({
-    ...widgetQueryOptions(mode, widgetPredicate, property, valueNode),
+    ...widgetQueryOptions(mode, widgetPredicate, property, valueNode, onWidgetReport),
     placeholderData: keepPreviousData,
   });
 

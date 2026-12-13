@@ -1,0 +1,8 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+ex:ok a shui:WidgetScore ; shui:widget ex:A ; shui:score 10 .
+# Malformed: an xsd:double score.
+ex:bad a shui:WidgetScore ; shui:widget ex:B ; shui:score 1.0e1 .

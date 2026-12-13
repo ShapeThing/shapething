@@ -15,7 +15,7 @@ st:DurationEditor
 # the datatype this editor itself ever writes (see duration.ts's termFromMilliseconds).
 st:durationEditorScore20
     a shui:WidgetScore ;
-    shui:editor st:DurationEditor ;
+    shui:widget st:DurationEditor ;
     shui:score 20 ;
     shui:dataGraphShape st:isDurationEditorDurationLiteral ;
 .
@@ -27,7 +27,7 @@ st:durationEditorScore20
 # widget-scoring.ttl's own hasDatatypeDateConstraint for the same shape.
 st:durationEditorScore10
     a shui:WidgetScore ;
-    shui:editor st:DurationEditor ;
+    shui:widget st:DurationEditor ;
     shui:score 10 ;
     shui:shapesGraphShape st:hasDurationEditorDatatypeConstraint ;
 .

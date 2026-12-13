@@ -13,7 +13,7 @@ st:AudioViewer
 # beats the generic IRI/literal viewers.
 st:audioViewerScore20
     a shui:WidgetScore ;
-    shui:viewer st:AudioViewer ;
+    shui:widget st:AudioViewer ;
     shui:score 20 ;
     shui:dataGraphShape st:hasAudioFileExtension ;
 .

@@ -1,0 +1,7 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+ex:stringShape a sh:PropertyShape ; sh:path ex:name ; sh:datatype xsd:string .
+ex:plainShape a sh:PropertyShape ; sh:path ex:other .

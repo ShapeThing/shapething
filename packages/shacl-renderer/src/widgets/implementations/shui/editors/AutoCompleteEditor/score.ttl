@@ -9,7 +9,7 @@ shui:AutoCompleteEditor
 
 shui:autoCompleteEditorScore40
     a shui:WidgetScore ;
-    shui:editor shui:AutoCompleteEditor ;
+    shui:widget shui:AutoCompleteEditor ;
     shui:score 40 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasClassConstraint ;
@@ -17,7 +17,7 @@ shui:autoCompleteEditorScore40
 
 shui:autoCompleteEditorScore10
     a shui:WidgetScore ;
-    shui:editor shui:AutoCompleteEditor ;
+    shui:widget shui:AutoCompleteEditor ;
     shui:score 10 ;
     shui:shapesGraphShape shui:hasNodeKindIRIConstraint, shui:hasClassConstraint ;
 .
@@ -26,7 +26,7 @@ shui:autoCompleteEditorScore10
 # without an explicit shui:editor statement - scored the same as an explicit declaration.
 shui:autoCompleteEditorScoreSearchQuery
     a shui:WidgetScore ;
-    shui:editor shui:AutoCompleteEditor ;
+    shui:widget shui:AutoCompleteEditor ;
     shui:score 40 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasSearchQueryConstraint ;
@@ -34,6 +34,6 @@ shui:autoCompleteEditorScoreSearchQuery
 
 shui:autoCompleteEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:AutoCompleteEditor ;
+    shui:widget shui:AutoCompleteEditor ;
     shui:dataGraphShape shui:isIRI ;
 .

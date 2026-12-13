@@ -1,0 +1,14 @@
+{
+  "description": "03-string-value with one widget added: it slots in at a position fixed by its score and IRI alone, leaving the order of every other result unchanged.",
+  "shapeNode": "http://example.org/stringShape",
+  "focusNode": { "literal": "Ada" },
+  "expected": [
+    ["http://example.org/ValueWidget", "http://example.org/valueOnly", "30"],
+    ["http://example.org/AddedWidget", "http://example.org/addedScore", "25"],
+    ["http://example.org/BothWidget", "http://example.org/both", "25"],
+    ["http://example.org/ShapeWidget", "http://example.org/shapeOnly", "20"],
+    ["http://example.org/TwoShapesWidget", "http://example.org/twoShapes", "15"],
+    ["http://example.org/PickyWidget", "http://example.org/picky", "5"],
+    ["http://example.org/LiteralWidget", "http://example.org/fallback", "1"]
+  ]
+}

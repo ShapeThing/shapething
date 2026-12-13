@@ -1,0 +1,11 @@
+{
+  "description": "Without a focus node: a data-graph-shape-only score never matches, a score with both shapes is decided by its shapes graph shape, several shapes graph shapes all have to conform, and an accept matcher without a shapes graph shape accepts.",
+  "shapeNode": "http://example.org/stringShape",
+  "expected": [
+    ["http://example.org/BothWidget", "http://example.org/both", "25"],
+    ["http://example.org/ShapeWidget", "http://example.org/shapeOnly", "20"],
+    ["http://example.org/TwoShapesWidget", "http://example.org/twoShapes", "15"],
+    ["http://example.org/PickyWidget", "http://example.org/picky", "5"],
+    ["http://example.org/LiteralWidget", "http://example.org/fallback", "1"]
+  ]
+}

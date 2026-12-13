@@ -9,20 +9,20 @@ shui:HyperlinkViewer
 
 shui:hyperlinkViewerScore20
     a shui:WidgetScore ;
-    shui:viewer shui:HyperlinkViewer ;
+    shui:widget shui:HyperlinkViewer ;
     shui:score 20 ;
     shui:dataGraphShape shui:isAnyURI ;
 .
 
 shui:hyperlinkViewerScore0
     a shui:WidgetScore ;
-    shui:viewer shui:HyperlinkViewer ;
+    shui:widget shui:HyperlinkViewer ;
     shui:score 0 ;
     shui:dataGraphShape shui:isString ;
 .
 
 shui:hyperlinkViewerAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:viewer shui:HyperlinkViewer ;
+    shui:widget shui:HyperlinkViewer ;
     shui:dataGraphShape shui:isAnyURIOrString ;
 .

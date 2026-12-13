@@ -30,7 +30,7 @@ st:Facet
 st:facet
     a rdf:Property ;
     rdfs:label "facet"@en ;
-    rdfs:comment "The facet counterpart of shui:editor and shui:viewer: names the facet widget for a property shape, or the facet widget a shui:WidgetScore applies to."@en ;
+    rdfs:comment "The facet counterpart of shui:editor and shui:viewer: names the facet widget for a property shape. Widget scores name their widget with shui:widget; a facet widget is typed st:Facet."@en ;
     rdfs:range st:Facet .
 
 st:suggestedValues

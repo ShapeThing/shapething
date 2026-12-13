@@ -5,6 +5,25 @@ import { parseRdf } from "@/helpers/rdf.ts";
 import { factory } from "@/helpers/factory.ts";
 import { ex, queryPrefixes, sh, shui } from "@/helpers/namespaces.ts";
 import { defaultWidgets } from "@/widgets/registry.ts";
+import type { WidgetComponent, Widgets } from "@/widgets/types.ts";
+
+// The bundled widget set plus the editors these tests score with: widget selection only ever
+// picks a widget the widget set implements (SHACL UI 4.1).
+const testWidgets: Widgets = {
+  ...defaultWidgets,
+  editors: {
+    ...defaultWidgets.editors,
+    ...Object.fromEntries(
+      ["BooleanWidget", "TextWidget", "CustomWidget"].map((name) => [
+        name,
+        {
+          widget: ex(name),
+          Component: (() => null) as unknown as WidgetComponent,
+        },
+      ]),
+    ),
+  },
+};
 
 const createElement = async (turtle: string, propertyShapes: NamedNode[]) => {
   const shapesGraph = await parseRdf(`${queryPrefixes}\n\n${turtle}`, "text/turtle");
@@ -648,19 +667,19 @@ test("widget() returns the highest-scoring widget for the property shape alone",
             sh:property [ sh:path sh:datatype ; sh:hasValue xsd:boolean ] .
 
         ex:booleanWidgetScore a shui:WidgetScore ;
-            shui:editor ex:BooleanWidget ;
+            shui:widget ex:BooleanWidget ;
             shui:score 20 ;
             shui:shapesGraphShape ex:hasBooleanDatatype .
 
         ex:textWidgetScore a shui:WidgetScore ;
-            shui:editor ex:TextWidget ;
+            shui:widget ex:TextWidget ;
             shui:score 5 .
     `,
     "text/turtle",
   );
 
   const element = new PropertyUIElement({
-    widgetRegistry: defaultWidgets,
+    widgetRegistry: testWidgets,
     shapesGraph,
     dataGraph,
     scoresGraph,
@@ -696,7 +715,7 @@ test("widget() also scores the given value against shui:dataGraphShape", async (
         ex:isBoolean a sh:NodeShape ; sh:datatype xsd:boolean .
 
         ex:booleanWidgetScore a shui:WidgetScore ;
-            shui:editor ex:BooleanWidget ;
+            shui:widget ex:BooleanWidget ;
             shui:score 20 ;
             shui:dataGraphShape ex:isBoolean .
     `,
@@ -706,7 +725,7 @@ test("widget() also scores the given value against shui:dataGraphShape", async (
   const [isActiveQuad] = dataGraph.getQuads(ex("Alice"), ex("isActive"));
 
   const element = new PropertyUIElement({
-    widgetRegistry: defaultWidgets,
+    widgetRegistry: testWidgets,
     shapesGraph,
     dataGraph,
     scoresGraph,
@@ -750,7 +769,7 @@ test("widget() merges grouped property shapes, so a widget hint on either shape 
             sh:property [ sh:path shui:editor ; sh:hasValue ex:CustomWidget ] .
 
         ex:customWidgetScore a shui:WidgetScore ;
-            shui:editor ex:CustomWidget ;
+            shui:widget ex:CustomWidget ;
             shui:score 40 ;
             shui:shapesGraphShape ex:prefersCustomWidget .
     `,
@@ -758,7 +777,7 @@ test("widget() merges grouped property shapes, so a widget hint on either shape 
   );
 
   const element = new PropertyUIElement({
-    widgetRegistry: defaultWidgets,
+    widgetRegistry: testWidgets,
     shapesGraph,
     dataGraph,
     scoresGraph,

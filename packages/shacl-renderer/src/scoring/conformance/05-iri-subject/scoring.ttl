@@ -1,0 +1,29 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+ex:isString a sh:NodeShape ; sh:datatype xsd:string .
+ex:isIRI a sh:NodeShape ; sh:nodeKind sh:IRI .
+ex:isLiteral a sh:NodeShape ; sh:nodeKind sh:Literal .
+ex:hasStringDatatype a sh:NodeShape ; sh:property [ sh:path sh:datatype ; sh:hasValue xsd:string ] .
+ex:hasPath a sh:NodeShape ; sh:property [ sh:path sh:path ; sh:minCount 1 ] .
+
+# Data graph shape only: never matches without a focus node (matcher function step 1).
+ex:valueOnly a shui:WidgetScore ; shui:widget ex:ValueWidget ; shui:score 30 ; shui:dataGraphShape ex:isString .
+# Shapes graph shape only.
+ex:shapeOnly a shui:WidgetScore ; shui:widget ex:ShapeWidget ; shui:score 20 ; shui:shapesGraphShape ex:hasStringDatatype .
+# Both: without a focus node only the shapes graph shape is checked (matcher function step 4).
+ex:both a shui:WidgetScore ; shui:widget ex:BothWidget ; shui:score 25 ; shui:dataGraphShape ex:isString ; shui:shapesGraphShape ex:hasStringDatatype .
+# Several shapes graph shapes: all of them have to conform.
+ex:twoShapes a shui:WidgetScore ; shui:widget ex:TwoShapesWidget ; shui:score 15 ; shui:shapesGraphShape ex:hasStringDatatype, ex:hasPath .
+# An IRI value widget, for validation step 2.
+ex:iri a shui:WidgetScore ; shui:widget ex:IRIWidget ; shui:score 10 ; shui:dataGraphShape ex:isIRI .
+# Always matches, but is only accepted for literal values; without a focus node the accept matcher
+# has no shapes graph shape, so it accepts (accept function step 3).
+ex:fallback a shui:WidgetScore ; shui:widget ex:LiteralWidget ; shui:score 1 .
+ex:literalAccept a shui:WidgetAcceptMatcher ; shui:widget ex:LiteralWidget ; shui:dataGraphShape ex:isLiteral .
+# Two accept matchers for one widget: both have to accept it.
+ex:picky a shui:WidgetScore ; shui:widget ex:PickyWidget ; shui:score 5 .
+ex:pickyLiteral a shui:WidgetAcceptMatcher ; shui:widget ex:PickyWidget ; shui:dataGraphShape ex:isLiteral .
+ex:pickyString a shui:WidgetAcceptMatcher ; shui:widget ex:PickyWidget ; shui:dataGraphShape ex:isString .

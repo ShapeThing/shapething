@@ -17,7 +17,7 @@ st:DatatypeEditor
 # otherwise win this bare sh:nodeKind sh:IRI property.
 st:datatypeEditorScorePath
     a shui:WidgetScore ;
-    shui:editor st:DatatypeEditor ;
+    shui:widget st:DatatypeEditor ;
     shui:score 30 ;
     shui:shapesGraphShape st:hasDatatypePathConstraint ;
 .

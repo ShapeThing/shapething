@@ -1,5 +1,8 @@
-import { expect, test } from "vite-plus/test";
-import { accept, score, select } from "@/scoring/score.ts";
+import { describe, expect, test } from "vite-plus/test";
+import type { Term } from "@rdfjs/types";
+import type { WidgetReport } from "@/scoring/report.ts";
+import { accept, score, scoreIterator, select } from "@/scoring/score.ts";
+import { MalformedWidgetMatcherError } from "@/scoring/validateMatchers.ts";
 import { validate } from "@/validation/validate.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
 import { ex, queryPrefixes, shui } from "@/helpers/namespaces.ts";
@@ -13,11 +16,11 @@ test("returns the single highest-scoring widget when best is true", async () => 
         @prefix ex: <http://example.org/> .
 
         ex:widgetAScore a shui:WidgetScore ;
-            shui:editor ex:WidgetA ;
+            shui:widget ex:WidgetA ;
             shui:score 5 .
 
         ex:widgetBScore a shui:WidgetScore ;
-            shui:editor ex:WidgetB ;
+            shui:widget ex:WidgetB ;
             shui:score 9 .
     `,
     "text/turtle",
@@ -29,7 +32,9 @@ test("returns the single highest-scoring widget when best is true", async () => 
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
+    mode: "edit",
+    isImplemented: () => true,
+    report: () => {},
   });
 
   expect(result).toBeDefined();
@@ -48,7 +53,7 @@ test("returns undefined when best is true and no widget matches", async () => {
             sh:datatype xsd:boolean .
 
         ex:booleanWidgetScore a shui:WidgetScore ;
-            shui:editor ex:BooleanWidget ;
+            shui:widget ex:BooleanWidget ;
             shui:score 20 ;
             shui:dataGraphShape ex:isBoolean .
     `,
@@ -71,7 +76,6 @@ test("returns undefined when best is true and no widget matches", async () => {
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(result).toHaveLength(0);
@@ -83,9 +87,9 @@ test("orders matches by descending score, tie-broken by widget IRI, when best is
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
         @prefix ex: <http://example.org/> .
 
-        ex:widgetBScore a shui:WidgetScore ; shui:editor ex:WidgetB ; shui:score 5 .
-        ex:widgetAScore a shui:WidgetScore ; shui:editor ex:WidgetA ; shui:score 5 .
-        ex:widgetCScore a shui:WidgetScore ; shui:editor ex:WidgetC ; shui:score 9 .
+        ex:widgetBScore a shui:WidgetScore ; shui:widget ex:WidgetB ; shui:score 5 .
+        ex:widgetAScore a shui:WidgetScore ; shui:widget ex:WidgetA ; shui:score 5 .
+        ex:widgetCScore a shui:WidgetScore ; shui:widget ex:WidgetC ; shui:score 9 .
     `,
     "text/turtle",
   );
@@ -96,7 +100,6 @@ test("orders matches by descending score, tie-broken by widget IRI, when best is
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([
@@ -118,12 +121,12 @@ test("excludes widgets whose data graph shape does not conform to the value, eve
             sh:datatype xsd:boolean .
 
         ex:booleanWidgetScore a shui:WidgetScore ;
-            shui:editor ex:BooleanWidget ;
+            shui:widget ex:BooleanWidget ;
             shui:score 20 ;
             shui:dataGraphShape ex:isBoolean .
 
         ex:textWidgetScore a shui:WidgetScore ;
-            shui:editor ex:TextWidget ;
+            shui:widget ex:TextWidget ;
             shui:score 5 .
     `,
     "text/turtle",
@@ -146,7 +149,6 @@ test("excludes widgets whose data graph shape does not conform to the value, eve
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("TextWidget").value]);
@@ -164,7 +166,7 @@ test("includes a widget whose data graph shape does conform to a literal value",
             sh:datatype xsd:boolean .
 
         ex:booleanWidgetScore a shui:WidgetScore ;
-            shui:editor ex:BooleanWidget ;
+            shui:widget ex:BooleanWidget ;
             shui:score 20 ;
             shui:dataGraphShape ex:isBoolean .
     `,
@@ -188,7 +190,6 @@ test("includes a widget whose data graph shape does conform to a literal value",
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("BooleanWidget").value]);
@@ -208,7 +209,7 @@ test("excludes widgets whose shapes graph shape does not conform to the property
             ] .
 
         ex:instancesSelectScore a shui:WidgetScore ;
-            shui:editor ex:InstancesSelectWidget ;
+            shui:widget ex:InstancesSelectWidget ;
             shui:score 15 ;
             shui:shapesGraphShape ex:hasClassConstraint .
     `,
@@ -232,7 +233,6 @@ test("excludes widgets whose shapes graph shape does not conform to the property
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results).toHaveLength(0);
@@ -252,7 +252,7 @@ test("includes a widget whose shapes graph shape does conform to the property sh
             ] .
 
         ex:instancesSelectScore a shui:WidgetScore ;
-            shui:editor ex:InstancesSelectWidget ;
+            shui:widget ex:InstancesSelectWidget ;
             shui:score 15 ;
             shui:shapesGraphShape ex:hasClassConstraint .
     `,
@@ -277,7 +277,6 @@ test("includes a widget whose shapes graph shape does conform to the property sh
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("InstancesSelectWidget").value]);
@@ -286,11 +285,15 @@ test("includes a widget whose shapes graph shape does conform to the property sh
 test("excludes a widget score that only has a data graph shape when no focus node is given", async () => {
   const scoringGraph = await parseRdf(
     `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+        @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
         @prefix ex: <http://example.org/> .
 
+        ex:isString a sh:NodeShape ; sh:datatype xsd:string .
+
         ex:widgetScore a shui:WidgetScore ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:score 5 ;
             shui:dataGraphShape ex:isString .
     `,
@@ -302,7 +305,6 @@ test("excludes a widget score that only has a data graph shape when no focus nod
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results).toHaveLength(0);
@@ -333,7 +335,12 @@ test("validate conforms a genuine sh:nodeKind check against a focus node absent 
 
   const placeholderIRI = factory.namedNode("");
   expect(
-    await validate({ focusNode: placeholderIRI, targetGraph, shapeNode: ex("isIRI"), shapesGraph }),
+    await validate({
+      focusNode: placeholderIRI,
+      targetGraph,
+      shapeNode: ex("isIRI"),
+      shapesGraph,
+    }),
   ).toBe(true);
 
   // Proves this now validates real sh:nodeKind semantics, not "anything absent passes": a
@@ -349,7 +356,7 @@ test("validate conforms a genuine sh:nodeKind check against a focus node absent 
   ).toBe(false);
 });
 
-test("includes a widget whose data graph shape conforms to a focus node absent from the target graph", async () => {
+test("validation step 2: a non-literal focus node that occurs nowhere in the data graph never matches a data graph shape; one that occurs as a subject or an object does", async () => {
   const scoringGraph = await parseRdf(
     `
         @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -359,36 +366,65 @@ test("includes a widget whose data graph shape conforms to a focus node absent f
         ex:isIRI a sh:NodeShape ; sh:nodeKind sh:IRI .
 
         ex:iriWidgetScore a shui:WidgetScore ;
-            shui:editor ex:IRIWidget ;
+            shui:widget ex:IRIWidget ;
             shui:score 20 ;
             shui:dataGraphShape ex:isIRI .
     `,
     "text/turtle",
   );
 
+  // ex:Alice occurs as a subject, ex:Bob only as an object, the empty IRI not at all.
   const dataGraph = await parseRdf(
     `
         @prefix ex: <http://example.org/> .
-        ex:Alice ex:name "Alice" .
+        ex:Alice ex:knows ex:Bob .
     `,
     "text/turtle",
   );
-  // Never written into dataGraph - e.g. defaultTermFromShape()'s placeholder term.
-  const focusNode = factory.namedNode("");
-
-  const results = await score({
-    focusNode,
+  const inputs = {
     dataGraph,
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
-  });
+  };
 
-  expect(results.map((result) => result.widget.value)).toEqual([ex("IRIWidget").value]);
+  const widgets = async (focusNode: Term) =>
+    (await score({ ...inputs, focusNode })).map(({ widget }) => widget.value);
+  expect(await widgets(factory.namedNode(""))).toEqual([]);
+  expect(await widgets(ex("Alice"))).toEqual([ex("IRIWidget").value]);
+  expect(await widgets(ex("Bob"))).toEqual([ex("IRIWidget").value]);
 });
 
-test("accept returns true for a WidgetAcceptMatcher whose data graph shape conforms to a focus node absent from the target graph", async () => {
+test("validation step 2 doesn't apply to a literal: one that occurs nowhere in the data graph still matches", async () => {
+  const scoringGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+        @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+        @prefix ex: <http://example.org/> .
+
+        ex:isString a sh:NodeShape ; sh:datatype xsd:string .
+
+        ex:stringWidgetScore a shui:WidgetScore ;
+            shui:widget ex:StringWidget ;
+            shui:score 20 ;
+            shui:dataGraphShape ex:isString .
+    `,
+    "text/turtle",
+  );
+
+  const results = await score({
+    focusNode: factory.literal("not in the data"),
+    dataGraph: await parseRdf("", "text/turtle"),
+    shapeNode: ex("SomeShape"),
+    shapesGraph: await parseRdf("", "text/turtle"),
+    scoringGraph,
+  });
+
+  expect(results.map(({ widget }) => widget.value)).toEqual([ex("StringWidget").value]);
+});
+
+test("accept rejects a widget whose WidgetAcceptMatcher data graph shape gets a focus node that occurs nowhere in the data graph (validation step 2)", async () => {
   const scoringGraph = await parseRdf(
     `
         @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -398,7 +434,7 @@ test("accept returns true for a WidgetAcceptMatcher whose data graph shape confo
         ex:isIRI a sh:NodeShape ; sh:nodeKind sh:IRI .
 
         ex:someWidgetAcceptMatcher a shui:WidgetAcceptMatcher ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:dataGraphShape ex:isIRI .
     `,
     "text/turtle",
@@ -407,23 +443,21 @@ test("accept returns true for a WidgetAcceptMatcher whose data graph shape confo
   const dataGraph = await parseRdf(
     `
         @prefix ex: <http://example.org/> .
-        ex:Alice ex:name "Alice" .
+        ex:Alice ex:knows ex:Bob .
     `,
     "text/turtle",
   );
-  const focusNode = factory.namedNode("");
-
-  const result = await accept({
-    focusNode,
+  const inputs = {
     dataGraph,
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
-    widgetIRI: ex("SomeWidget"),
+    widget: ex("SomeWidget"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
-  });
+  };
 
-  expect(result).toBe(true);
+  expect(await accept({ ...inputs, focusNode: ex("Carol") })).toBe(false);
+  expect(await accept({ ...inputs, focusNode: ex("Bob") })).toBe(true);
+  expect(await accept({ ...inputs, focusNode: ex("Alice") })).toBe(true);
 });
 
 test("includes a widget score that combines a data graph shape with a shapes graph shape when no focus node is given, once its shapes graph shape half passes", async () => {
@@ -450,7 +484,7 @@ test("includes a widget score that combines a data graph shape with a shapes gra
             ] .
 
         ex:widgetScore a shui:WidgetScore ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:score 30 ;
             shui:dataGraphShape ex:isString ;
             shui:shapesGraphShape ex:hasClassConstraint .
@@ -476,7 +510,6 @@ test("includes a widget score that combines a data graph shape with a shapes gra
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("SomeWidget").value]);
@@ -496,7 +529,7 @@ test("includes a widget score with only a shapes graph shape when no focus node 
             ] .
 
         ex:widgetScore a shui:WidgetScore ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:score 5 ;
             shui:shapesGraphShape ex:hasClassConstraint .
     `,
@@ -519,124 +552,194 @@ test("includes a widget score with only a shapes graph shape when no focus node 
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("SomeWidget").value]);
 });
 
-test("excludes a widget score definition with no value under the current widgetPredicate, rather than throwing", async () => {
-  // A WidgetScore with no shui:editor (or shui:viewer/st:facet) value isn't malformed data - it's
-  // simply a different category's rule sharing this scoringGraph (see resolveScoresGraph's
-  // edit+view union for readOnlyGraph), so it's silently excluded rather than treated as an error.
-  const scoringGraph = await parseRdf(
-    `
-        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
-        @prefix ex: <http://example.org/> .
+const MATCHER_PREFIXES = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+  @prefix ex: <http://example.org/> .
+  ex:anyShape a sh:NodeShape .
+`;
 
-        ex:widgetScore a shui:WidgetScore ;
-            shui:score 5 .
-    `,
-    "text/turtle",
-  );
-
-  const results = await score({
-    focusNode: ex("Alice"),
-    dataGraph: await parseRdf("", "text/turtle"),
-    shapeNode: ex("SomeShape"),
-    shapesGraph: await parseRdf("", "text/turtle"),
-    scoringGraph,
-    widgetPredicate: shui("editor"),
-  });
-
-  expect(results).toHaveLength(0);
+const emptyInputs = async (scoringGraph: Awaited<ReturnType<typeof parseRdf>>) => ({
+  dataGraph: await parseRdf("", "text/turtle"),
+  shapeNode: ex("SomeShape"),
+  shapesGraph: await parseRdf("", "text/turtle"),
+  scoringGraph,
 });
 
-test("scores only the current category's rules when a scoringGraph unions more than one category (e.g. edit+view for readOnlyGraph)", async () => {
+// SHACL UI 4.5.1 / 4.7: a scoring graph with a matcher that doesn't conform to the matcher
+// validation shapes makes the score function raise an error.
+for (const [name, matcher] of [
+  ["a WidgetScore without a widget", "ex:m a shui:WidgetScore ; shui:score 5 ."],
+  [
+    "a WidgetScore with two widgets",
+    "ex:m a shui:WidgetScore ; shui:widget ex:A, ex:B ; shui:score 5 .",
+  ],
+  [
+    "a WidgetScore with a literal widget",
+    'ex:m a shui:WidgetScore ; shui:widget "ex:A" ; shui:score 5 .',
+  ],
+  ["a WidgetScore without a score", "ex:m a shui:WidgetScore ; shui:widget ex:A ."],
+  [
+    "a WidgetScore with two scores",
+    "ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score 5, 6 .",
+  ],
+  [
+    "a WidgetScore with a string score",
+    'ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score "5" .',
+  ],
+  [
+    "a WidgetScore with an xsd:double score",
+    "ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score 5e0 .",
+  ],
+  [
+    "a WidgetScore with an ill-formed decimal",
+    'ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score "abc"^^xsd:decimal .',
+  ],
+  [
+    "a WidgetScore with a literal shape",
+    'ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 ; shui:dataGraphShape "x" .',
+  ],
+  [
+    "a WidgetScore referencing a shape that isn't in the scoring graph",
+    "ex:m a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 ; shui:shapesGraphShape ex:missing .",
+  ],
+  [
+    "a WidgetAcceptMatcher with a score",
+    "ex:m a shui:WidgetAcceptMatcher ; shui:widget ex:A ; shui:score 5 .",
+  ],
+  [
+    "a WidgetAcceptMatcher without a widget",
+    "ex:m a shui:WidgetAcceptMatcher ; shui:dataGraphShape ex:anyShape .",
+  ],
+]) {
+  test(`score() raises an error for ${name}`, async () => {
+    const scoringGraph = await parseRdf(`${MATCHER_PREFIXES}${matcher}`, "text/turtle");
+    await expect(score(await emptyInputs(scoringGraph))).rejects.toThrow(
+      MalformedWidgetMatcherError,
+    );
+  });
+}
+
+test("score() accepts well-formed matchers with xsd:integer and xsd:decimal scores and several shapes", async () => {
   const scoringGraph = await parseRdf(
-    `
-        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
-        @prefix ex: <http://example.org/> .
-
-        ex:editorWidgetScore a shui:WidgetScore ;
-            shui:editor ex:TextFieldEditor ;
-            shui:score 30 .
-
-        ex:viewerWidgetScore a shui:WidgetScore ;
-            shui:viewer ex:LiteralViewer ;
-            shui:score 30 .
+    `${MATCHER_PREFIXES}
+      ex:a a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 ;
+        shui:shapesGraphShape ex:anyShape, [ a sh:NodeShape ] .
+      ex:b a shui:WidgetScore ; shui:widget ex:B ; shui:score -2.5 .
+      ex:c a shui:WidgetAcceptMatcher ; shui:widget ex:A .
     `,
     "text/turtle",
   );
-
-  const editorResults = await score({
-    focusNode: ex("Alice"),
-    dataGraph: await parseRdf("", "text/turtle"),
-    shapeNode: ex("SomeShape"),
-    shapesGraph: await parseRdf("", "text/turtle"),
-    scoringGraph,
-    widgetPredicate: shui("editor"),
-  });
-  expect(editorResults.map((result) => result.widget.value)).toEqual([ex("TextFieldEditor").value]);
-
-  const viewerResults = await score({
-    focusNode: ex("Alice"),
-    dataGraph: await parseRdf("", "text/turtle"),
-    shapeNode: ex("SomeShape"),
-    shapesGraph: await parseRdf("", "text/turtle"),
-    scoringGraph,
-    widgetPredicate: shui("viewer"),
-  });
-  expect(viewerResults.map((result) => result.widget.value)).toEqual([ex("LiteralViewer").value]);
+  await expect(score(await emptyInputs(scoringGraph))).resolves.toBeDefined();
 });
 
-test("throws when a widget score definition has widgetPredicate but no shui:score", async () => {
+test("scores compare as exact decimals: 20.0 ties with 20 and falls back to the widget IRI", async () => {
   const scoringGraph = await parseRdf(
-    `
-        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
-        @prefix ex: <http://example.org/> .
-
-        ex:widgetScore a shui:WidgetScore ;
-            shui:editor ex:SomeWidget .
+    `${MATCHER_PREFIXES}
+      ex:b a shui:WidgetScore ; shui:widget ex:B ; shui:score 20.0 .
+      ex:a a shui:WidgetScore ; shui:widget ex:A ; shui:score 20 .
+      ex:c a shui:WidgetScore ; shui:widget ex:C ; shui:score 20.000000000000000001 .
+      ex:d a shui:WidgetScore ; shui:widget ex:D ; shui:score 19.999999999999999999 .
     `,
     "text/turtle",
   );
+  const results = await score(await emptyInputs(scoringGraph));
+  expect(results.map(({ widget }) => widget.value)).toEqual(
+    ["C", "A", "B", "D"].map((name) => ex(name).value),
+  );
+});
 
-  await expect(
-    score({
-      focusNode: ex("Alice"),
-      dataGraph: await parseRdf("", "text/turtle"),
-      shapeNode: ex("SomeShape"),
-      shapesGraph: await parseRdf("", "text/turtle"),
-      scoringGraph,
-      widgetPredicate: shui("editor"),
+test("equal scores are ordered by the widget IRI's Unicode code points, not UTF-16 code units", async () => {
+  // U+FF5E sorts before U+1F600 by code point, but after it by UTF-16 code unit (the astral
+  // character's high surrogate is U+D83D).
+  const tilde = "http://example.org/\u{FF5E}";
+  const emoji = "http://example.org/\u{1F600}";
+  const scoringGraph = await parseRdf(
+    `${MATCHER_PREFIXES}
+      ex:emoji a shui:WidgetScore ; shui:widget <${emoji}> ; shui:score 5 .
+      ex:tilde a shui:WidgetScore ; shui:widget <${tilde}> ; shui:score 5 .
+    `,
+    "text/turtle",
+  );
+  const results = await score(await emptyInputs(scoringGraph));
+  expect(results.map(({ widget }) => widget.value)).toEqual([tilde, emoji]);
+});
+
+test("two WidgetScores of one widget with the same score are ordered by their own IRI", async () => {
+  const scoringGraph = await parseRdf(
+    `${MATCHER_PREFIXES}
+      ex:second a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 .
+      ex:first a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 .
+    `,
+    "text/turtle",
+  );
+  const results = await score(await emptyInputs(scoringGraph));
+  expect(results.map(({ widgetScore }) => widgetScore.value)).toEqual([
+    ex("first").value,
+    ex("second").value,
+  ]);
+});
+
+test("a widget with several WidgetAcceptMatchers is accepted only when every one of them accepts it", async () => {
+  const scoringGraph = await parseRdf(
+    `${MATCHER_PREFIXES}
+      ex:isLiteral a sh:NodeShape ; sh:nodeKind sh:Literal .
+      ex:isString a sh:NodeShape ; sh:datatype xsd:string .
+      ex:score a shui:WidgetScore ; shui:widget ex:A ; shui:score 5 .
+      ex:literalOnly a shui:WidgetAcceptMatcher ; shui:widget ex:A ; shui:dataGraphShape ex:isLiteral .
+      ex:stringOnly a shui:WidgetAcceptMatcher ; shui:widget ex:A ; shui:dataGraphShape ex:isString .
+    `,
+    "text/turtle",
+  );
+  const inputs = await emptyInputs(scoringGraph);
+  expect(await score({ ...inputs, focusNode: factory.literal("text") })).toHaveLength(1);
+  expect(
+    await score({
+      ...inputs,
+      focusNode: factory.literal(
+        "5",
+        factory.namedNode("http://www.w3.org/2001/XMLSchema#integer"),
+      ),
     }),
-  ).rejects.toThrow("Invalid Widget Score definition");
+  ).toHaveLength(0);
 });
 
-test("throws when a widget score definition has a non-numeric score", async () => {
-  const scoringGraph = await parseRdf(
+test("scoreIterator yields the same results, in the same order, as score()", async () => {
+  const scoringGraph = await getScoringGraph("edit", defaultWidgets);
+  const shapesGraph = await parseRdf(
     `
-        @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
-        @prefix ex: <http://example.org/> .
-
-        ex:widgetScore a shui:WidgetScore ;
-            shui:editor ex:SomeWidget ;
-            shui:score "not-a-number" .
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+      @prefix ex: <http://example.org/> .
+      ex:shape a sh:PropertyShape ; sh:path ex:name ; sh:datatype xsd:string .
     `,
     "text/turtle",
   );
+  const inputs = {
+    focusNode: factory.literal("Ada"),
+    dataGraph: await parseRdf("", "text/turtle"),
+    shapeNode: ex("shape"),
+    shapesGraph,
+    scoringGraph,
+  };
+  const lazy = [];
+  for await (const result of scoreIterator(inputs)) lazy.push(result);
+  expect(lazy).toEqual(await score(inputs));
+  expect(lazy.length).toBeGreaterThan(1);
+});
 
-  await expect(
-    score({
-      focusNode: ex("Alice"),
-      dataGraph: await parseRdf("", "text/turtle"),
-      shapeNode: ex("SomeShape"),
-      shapesGraph: await parseRdf("", "text/turtle"),
-      scoringGraph,
-      widgetPredicate: shui("editor"),
-    }),
-  ).rejects.toThrow("Invalid Widget Score definition");
+test("score() raises an error when a mandatory input is missing", async () => {
+  const scoringGraph = await parseRdf(MATCHER_PREFIXES, "text/turtle");
+  const inputs = await emptyInputs(scoringGraph);
+  await expect(score({ ...inputs, shapeNode: undefined as never })).rejects.toThrow(
+    "missing mandatory input(s) shapeNode",
+  );
 });
 
 test("includes a widget whose shapes graph shape uses sh:not when the property shape has no sh:class", async () => {
@@ -656,7 +759,7 @@ test("includes a widget whose shapes graph shape uses sh:not when the property s
             sh:not ex:hasClassConstraint .
 
         ex:iriEditorScore a shui:WidgetScore ;
-            shui:editor ex:IRIEditor ;
+            shui:widget ex:IRIEditor ;
             shui:score 10 ;
             shui:shapesGraphShape ex:hasNoClassConstraint .
     `,
@@ -681,7 +784,6 @@ test("includes a widget whose shapes graph shape uses sh:not when the property s
     shapeNode: ex("nameShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results.map((result) => result.widget.value)).toEqual([ex("IRIEditor").value]);
@@ -704,7 +806,7 @@ test("excludes a widget whose shapes graph shape uses sh:not when the property s
             sh:not ex:hasClassConstraint .
 
         ex:iriEditorScore a shui:WidgetScore ;
-            shui:editor ex:IRIEditor ;
+            shui:widget ex:IRIEditor ;
             shui:score 10 ;
             shui:shapesGraphShape ex:hasNoClassConstraint .
     `,
@@ -730,7 +832,6 @@ test("excludes a widget whose shapes graph shape uses sh:not when the property s
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results).toHaveLength(0);
@@ -749,7 +850,7 @@ test("accept returns false for a WidgetAcceptMatcher whose shape can never confo
             sh:not [ a sh:NodeShape ] .
 
         ex:someWidgetAcceptMatcher a shui:WidgetAcceptMatcher ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:dataGraphShape ex:neverConforms .
     `,
     "text/turtle",
@@ -770,9 +871,8 @@ test("accept returns false for a WidgetAcceptMatcher whose shape can never confo
     dataGraph,
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
-    widgetIRI: ex("SomeWidget"),
+    widget: ex("SomeWidget"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(result).toBe(false);
@@ -806,7 +906,7 @@ test("excludes a widget when the property shape has sh:class, even when sh:not i
             sh:not ex:hasClassConstraint .
 
         ex:iriEditorScore a shui:WidgetScore ;
-            shui:editor ex:IRIEditor ;
+            shui:widget ex:IRIEditor ;
             shui:score 10 ;
             shui:shapesGraphShape ex:hasNodeKindIRIConstraint, ex:hasNoClassConstraint .
     `,
@@ -833,7 +933,6 @@ test("excludes a widget when the property shape has sh:class, even when sh:not i
     shapeNode: ex("ownerShape"),
     shapesGraph,
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(results).toHaveLength(0);
@@ -846,9 +945,9 @@ test("select() breaks an equal-score tie by widget IRI, not by the order rules a
         @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
         @prefix ex: <http://example.org/> .
 
-        ex:widgetBScore a shui:WidgetScore ; shui:editor ex:WidgetB ; shui:score 5 .
-        ex:widgetAScore a shui:WidgetScore ; shui:editor ex:WidgetA ; shui:score 5 .
-        ex:widgetCScore a shui:WidgetScore ; shui:editor ex:WidgetC ; shui:score 1 .
+        ex:widgetBScore a shui:WidgetScore ; shui:widget ex:WidgetB ; shui:score 5 .
+        ex:widgetAScore a shui:WidgetScore ; shui:widget ex:WidgetA ; shui:score 5 .
+        ex:widgetCScore a shui:WidgetScore ; shui:widget ex:WidgetC ; shui:score 1 .
     `,
     "text/turtle",
   );
@@ -859,7 +958,9 @@ test("select() breaks an equal-score tie by widget IRI, not by the order rules a
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
+    mode: "edit",
+    isImplemented: () => true,
+    report: () => {},
   });
 
   expect(result?.value).toBe(ex("WidgetA").value);
@@ -884,7 +985,9 @@ async function selectBundledEditor(propertyShapeTurtle: string, valueTurtle: str
     shapeNode: ex("property"),
     shapesGraph,
     scoringGraph: await getScoringGraph("edit", defaultWidgets),
-    widgetPredicate: shui("editor"),
+    mode: "edit",
+    isImplemented: () => true,
+    report: () => {},
   });
 }
 
@@ -937,7 +1040,9 @@ async function selectBundledViewer(propertyShapeTurtle: string, valueTurtle: str
     shapeNode: ex("property"),
     shapesGraph,
     scoringGraph: await getScoringGraph("view", defaultWidgets),
-    widgetPredicate: shui("viewer"),
+    mode: "view",
+    isImplemented: () => true,
+    report: () => {},
   });
 }
 
@@ -971,7 +1076,7 @@ test("accept returns true without a focus node for a WidgetAcceptMatcher with on
             sh:not [ a sh:NodeShape ] .
 
         ex:someWidgetAcceptMatcher a shui:WidgetAcceptMatcher ;
-            shui:editor ex:SomeWidget ;
+            shui:widget ex:SomeWidget ;
             shui:dataGraphShape ex:neverConforms .
     `,
     "text/turtle",
@@ -981,10 +1086,112 @@ test("accept returns true without a focus node for a WidgetAcceptMatcher with on
     dataGraph: await parseRdf("", "text/turtle"),
     shapeNode: ex("SomeShape"),
     shapesGraph: await parseRdf("", "text/turtle"),
-    widgetIRI: ex("SomeWidget"),
+    widget: ex("SomeWidget"),
     scoringGraph,
-    widgetPredicate: shui("editor"),
   });
 
   expect(result).toBe(true);
+});
+
+// Widget selection (SHACL UI 5) and its reports.
+describe("select()", () => {
+  const scoringTurtle = `
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+    @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+    @prefix ex: <http://example.org/> .
+    ex:isString a sh:NodeShape ; sh:datatype xsd:string .
+    ex:best a shui:WidgetScore ; shui:widget ex:Unimplemented ; shui:score 30 .
+    ex:good a shui:WidgetScore ; shui:widget ex:Implemented ; shui:score 20 .
+    ex:pickyAccept a shui:WidgetAcceptMatcher ; shui:widget ex:Picky ; shui:dataGraphShape ex:isString .
+  `;
+
+  async function run(shapeTurtle: string, focusNode?: Term) {
+    const reports: WidgetReport[] = [];
+    const shapesGraph = await parseRdf(
+      `@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+       @prefix ex: <http://example.org/> .
+       ex:shape ex:p ex:o ${shapeTurtle} .`,
+      "text/turtle",
+    );
+    const widget = await select({
+      focusNode,
+      dataGraph: await parseRdf("", "text/turtle"),
+      shapeNode: ex("shape"),
+      shapesGraph,
+      scoringGraph: await parseRdf(scoringTurtle, "text/turtle"),
+      mode: "edit",
+      isImplemented: (w) => w.value !== ex("Unimplemented").value,
+      report: (r) => reports.push(r),
+    });
+    return {
+      widget: widget?.value,
+      kinds: reports.map((r) => r.kind),
+      reports,
+    };
+  }
+
+  test("skips and reports a better scoring widget that isn't implemented", async () => {
+    const { widget, reports } = await run("");
+    expect(widget).toBe(ex("Implemented").value);
+    expect(reports).toMatchObject([{ kind: "unimplemented-widget", widget: ex("Unimplemented") }]);
+  });
+
+  test("picks an implemented, accepted pinned widget over every score", async () => {
+    const { widget, kinds } = await run("; shui:editor ex:Picky", factory.literal("text"));
+    expect(widget).toBe(ex("Picky").value);
+    expect(kinds).toEqual([]);
+  });
+
+  test("falls back to scoring, and reports, when the pinned widget isn't accepted", async () => {
+    const { widget, reports } = await run(
+      "; shui:editor ex:Picky",
+      factory.literal("5", factory.namedNode("http://www.w3.org/2001/XMLSchema#integer")),
+    );
+    expect(widget).toBe(ex("Implemented").value);
+    expect(reports[0]).toMatchObject({
+      kind: "pinned-widget-unavailable",
+      reason: "not-accepted",
+    });
+  });
+
+  test("falls back to scoring, and reports, when the pinned widget isn't implemented", async () => {
+    const { widget, reports } = await run("; shui:editor ex:Unimplemented");
+    expect(widget).toBe(ex("Implemented").value);
+    expect(reports[0]).toMatchObject({
+      kind: "pinned-widget-unavailable",
+      reason: "not-implemented",
+    });
+  });
+
+  test("ignores, and reports, more than one pinned widget", async () => {
+    const { widget, kinds } = await run("; shui:editor ex:Picky, ex:Implemented");
+    expect(widget).toBe(ex("Implemented").value);
+    expect(kinds[0]).toBe("invalid-pinned-widget");
+  });
+
+  test("only reads the pin of its own mode", async () => {
+    const { widget, kinds } = await run("; shui:viewer ex:Picky");
+    expect(widget).toBe(ex("Implemented").value);
+    expect(kinds).toEqual(["unimplemented-widget"]);
+  });
+
+  test("reports no-widget when nothing implemented matches", async () => {
+    const reports: WidgetReport[] = [];
+    const widget = await select({
+      dataGraph: await parseRdf("", "text/turtle"),
+      shapeNode: ex("shape"),
+      shapesGraph: await parseRdf("", "text/turtle"),
+      scoringGraph: await parseRdf(scoringTurtle, "text/turtle"),
+      mode: "edit",
+      isImplemented: () => false,
+      report: (r) => reports.push(r),
+    });
+    expect(widget).toBeUndefined();
+    expect(reports.map((r) => r.kind)).toEqual([
+      "unimplemented-widget",
+      "unimplemented-widget",
+      "no-widget",
+    ]);
+  });
 });

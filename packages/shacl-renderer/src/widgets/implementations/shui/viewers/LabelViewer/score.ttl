@@ -9,13 +9,13 @@ shui:LabelViewer
 
 shui:labelViewerScore10
     a shui:WidgetScore ;
-    shui:viewer shui:LabelViewer ;
+    shui:widget shui:LabelViewer ;
     shui:score 10 ;
     shui:dataGraphShape shui:isIRI ;
 .
 
 shui:labelViewerAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:viewer shui:LabelViewer ;
+    shui:widget shui:LabelViewer ;
     shui:dataGraphShape shui:isIRI ;
 .

@@ -1,0 +1,6 @@
+{
+  "description": "An integer value on a shape without constraints: a literal, but not a string, so only one of PickyWidget's two accept matchers accepts it and it is left out.",
+  "shapeNode": "http://example.org/plainShape",
+  "focusNode": { "literal": "5", "datatype": "http://www.w3.org/2001/XMLSchema#integer" },
+  "expected": [["http://example.org/LiteralWidget", "http://example.org/fallback", "1"]]
+}

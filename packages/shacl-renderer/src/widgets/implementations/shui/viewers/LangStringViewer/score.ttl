@@ -9,7 +9,7 @@ shui:LangStringViewer
 
 shui:langStringViewerScore20
     a shui:WidgetScore ;
-    shui:viewer shui:LangStringViewer ;
+    shui:widget shui:LangStringViewer ;
     shui:score 20 ;
     shui:dataGraphShape shui:isLangString ;
 .

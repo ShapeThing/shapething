@@ -58,7 +58,7 @@ export function useSlotResolution(
   { widgetPredicate, pinnedBranchKey }: { widgetPredicate: Term; pinnedBranchKey?: string },
 ): SlotResolution {
   const queryClient = useQueryClient();
-  const { mode: environmentMode } = useEnvironment();
+  const { mode: environmentMode, onWidgetReport } = useEnvironment();
   const mode = widgetModeForPredicate(widgetPredicate) ?? widgetModeForEnvironment(environmentMode);
   const branches = useMemo(() => logicalBranches(property), [property]);
 
@@ -82,7 +82,7 @@ export function useSlotResolution(
         detected ?? branches.find((branch) => branch.shape.value === pinnedBranchKey) ?? null;
       const effective = active ? withBranch(property, active.shape) : property;
       const iri = await queryClient.fetchQuery({
-        ...widgetQueryOptions(mode, widgetPredicate, effective, value),
+        ...widgetQueryOptions(mode, widgetPredicate, effective, value, onWidgetReport),
         staleTime: Infinity,
       });
       return {

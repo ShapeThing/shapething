@@ -27,8 +27,8 @@ export function categoryFor(mode: WidgetMode, widgets: Widgets) {
 }
 
 // The inverse of categoryFor: which WidgetMode's pool a given shui:editor/shui:viewer/st:facet
-// widgetPredicate resolves widgets from. Lets a caller (useWidget, score()'s category filter)
-// derive the right mode straight from the predicate it's already scoring/resolving against,
+// widgetPredicate resolves widgets from. Lets a caller (useWidget, PropertyUIElement's choice of
+// scoring graph) derive the right mode straight from the predicate it's already resolving against,
 // instead of trusting the ambient Environment.mode - the two usually coincide (edit mode always
 // scores shui:editor, view always shui:viewer), but edit mode's read-only rendering deliberately
 // resolves a shui:viewer widget while Environment.mode stays "edit", so they can't be conflated.
@@ -48,6 +48,13 @@ export function widgetModeForPredicate(widgetPredicate: Term): WidgetMode | unde
   if (widgetPredicate.equals(shui("viewer"))) return "view";
   if (widgetPredicate.equals(st("facet"))) return "facet";
   return undefined;
+}
+
+/** The predicate a shape pins its widget for `mode` with (SHACL UI 5): the inverse of widgetModeForPredicate. */
+export function pinPredicateFor(mode: WidgetMode): NamedNode {
+  if (mode === "edit") return shui("editor");
+  if (mode === "view") return shui("viewer");
+  return st("facet");
 }
 
 function findWidget<T extends { widget: NamedNode }>(
@@ -123,4 +130,9 @@ export function getGroupWidget(
  * shacl-to-type tools, validateDynamicInProperties) and never resolve a widget, meta.ts or group
  * widget from them - so they stay free of the bundled widget set (and React) altogether.
  */
-export const NO_WIDGETS: Widgets = { editors: {}, viewers: {}, groups: {}, facets: {} };
+export const NO_WIDGETS: Widgets = {
+  editors: {},
+  viewers: {},
+  groups: {},
+  facets: {},
+};

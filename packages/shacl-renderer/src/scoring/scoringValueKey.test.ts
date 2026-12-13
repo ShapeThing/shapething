@@ -1,7 +1,8 @@
 import type { Term } from "@rdfjs/types";
 import { expect, test } from "vite-plus/test";
 import { factory } from "@/helpers/factory.ts";
-import { ex, shui, xsd } from "@/helpers/namespaces.ts";
+import { RdfStore } from "rdf-stores";
+import { ex, xsd } from "@/helpers/namespaces.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { scoringValueKey } from "@/scoring/helpers.ts";
@@ -40,6 +41,19 @@ const values: Term[] = [
   factory.blankNode("address2"),
 ];
 
+// Some of the IRIs and blank nodes above occur in the data graph - as a subject or an object -
+// some don't: validation step 2 rejects the latter for every shui:dataGraphShape, so that is part
+// of the key.
+const dataGraph = RdfStore.createDefault();
+const p = namedNode("http://example.org/p");
+dataGraph.addQuad(
+  factory.quad(namedNode("http://example.org/ada"), p, namedNode("http://example.org/bob")),
+);
+dataGraph.addQuad(
+  factory.quad(namedNode("http://example.org/ada.jpg"), p, namedNode("http://example.org/eve.jpg")),
+);
+dataGraph.addQuad(factory.quad(factory.blankNode("address1"), p, literal("x")));
+
 test("values with the same key get the same widget from the bundled viewers", async () => {
   const scoringGraph = await getScoringGraph("view");
   const shapesGraph = await parseRdf(
@@ -47,7 +61,6 @@ test("values with the same key get the same widget from the bundled viewers", as
      <http://example.org/property> a sh:PropertyShape ; sh:path <http://example.org/p> .`,
     "text/turtle",
   );
-  const dataGraph = await parseRdf("", "text/turtle");
   const byKey = new Map<string, { value: Term; widget?: string }[]>();
   for (const value of values) {
     const widget = await select({
@@ -56,9 +69,11 @@ test("values with the same key get the same widget from the bundled viewers", as
       shapeNode: ex("property"),
       shapesGraph,
       scoringGraph,
-      widgetPredicate: shui("viewer"),
+      mode: "view",
+      isImplemented: () => true,
+      report: () => {},
     });
-    const key = scoringValueKey(value, scoringGraph, shui("viewer"));
+    const key = scoringValueKey(value, scoringGraph, dataGraph);
     byKey.set(key, [...(byKey.get(key) ?? []), { value, widget: widget?.value }]);
   }
   for (const group of byKey.values()) {
@@ -70,11 +85,12 @@ test("values with the same key get the same widget from the bundled viewers", as
 
 test("the bundled viewers' key keeps the kind and the file extension, not the text", async () => {
   const scoringGraph = await getScoringGraph("view");
-  const key = (value: Term) => scoringValueKey(value, scoringGraph, shui("viewer"));
+  const key = (value: Term) => scoringValueKey(value, scoringGraph, dataGraph);
   expect(key(literal("Ada", "nl"))).toBe(key(literal("Lorem ipsum", "nl")));
   expect(key(literal("photo.jpg"))).toBe(key(literal("other.jpg")));
   expect(key(literal("photo.jpg"))).not.toBe(key(literal("Ada")));
-  expect(key(namedNode("http://example.org/ada.jpg"))).toBe(
+  // Neither occurs in the data graph (see validation step 2).
+  expect(key(namedNode("http://example.org/carl.jpg"))).toBe(
     key(namedNode("http://example.org/photos/bob.jpg")),
   );
   expect(key(namedNode("http://example.org/ada.jpg"))).not.toBe(
@@ -90,7 +106,7 @@ const scoringGraphWith = (dataGraphShape: string) =>
     `@prefix sh: <http://www.w3.org/ns/shacl#> .
      @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
      @prefix ex: <http://example.org/> .
-     ex:score a shui:WidgetScore ; shui:viewer ex:Widget ; shui:score 10 ;
+     ex:score a shui:WidgetScore ; shui:widget ex:Widget ; shui:score 10 ;
        shui:dataGraphShape ex:shape .
      ex:shape a sh:NodeShape ; ${dataGraphShape} .`,
     "text/turtle",
@@ -108,7 +124,7 @@ test("a rule that looks at more than the kind or the extension keys by the value
     `sh:class ex:Person`,
   ]) {
     const scoringGraph = await scoringGraphWith(shape);
-    const key = (value: Term) => scoringValueKey(value, scoringGraph, shui("viewer"));
+    const key = (value: Term) => scoringValueKey(value, scoringGraph, dataGraph);
     expect(key(literal("Ada")), shape).toBe(termKey(literal("Ada")));
     expect(key(literal("Ada")), shape).not.toBe(key(literal("Bob")));
   }
@@ -118,10 +134,23 @@ test("an extension test keeps the extension, a kind test only the kind", async (
   const extension = await scoringGraphWith(`sh:pattern "\\\\.(jpg|png)$" ; sh:flags "i"`);
   const kind = await scoringGraphWith(`sh:nodeKind sh:Literal`);
   const key = (graph: Awaited<typeof kind>, value: Term) =>
-    scoringValueKey(value, graph, shui("viewer"));
+    scoringValueKey(value, graph, dataGraph);
   expect(key(extension, literal("a.jpg"))).toBe(key(extension, literal("b.jpg")));
   expect(key(extension, literal("a.jpg"))).not.toBe(key(extension, literal("a.png")));
   expect(key(extension, literal("Ada"))).toBe(key(extension, literal("Bob")));
   expect(key(kind, literal("a.jpg"))).toBe(key(kind, literal("Ada")));
   expect(key(kind, literal("Ada"))).not.toBe(key(kind, namedNode("http://example.org/ada")));
+});
+
+test("an IRI or blank node is keyed apart by whether it occurs in the data graph", async () => {
+  const scoringGraph = await getScoringGraph("view");
+  const key = (value: Term) => scoringValueKey(value, scoringGraph, dataGraph);
+  // ada.jpg occurs as a subject, eve.jpg only as an object: both occur; carl.jpg doesn't.
+  expect(key(namedNode("http://example.org/ada.jpg"))).toBe(
+    key(namedNode("http://example.org/eve.jpg")),
+  );
+  expect(key(namedNode("http://example.org/ada.jpg"))).not.toBe(
+    key(namedNode("http://example.org/carl.jpg")),
+  );
+  expect(key(factory.blankNode("address1"))).not.toBe(key(factory.blankNode("address2")));
 });

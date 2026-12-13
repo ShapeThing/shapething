@@ -1,0 +1,5 @@
+{
+  "description": "A malformed widget matcher (an xsd:double score) makes the score function raise an error, whether or not it would match.",
+  "shapeNode": "http://example.org/shape",
+  "expected": "error"
+}

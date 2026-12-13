@@ -26,6 +26,8 @@ const callbackProps = new Set<string>(CALLBACK_PROPS);
 
 export const LIVE_PROPS = [
   ...CALLBACK_PROPS,
+  // Read when a widget is resolved, so the latest function is simply merged in.
+  "onWidgetReport",
   "interfaceLanguage",
   "viewModeLabelLayout",
   "enableWidgetSwitching",

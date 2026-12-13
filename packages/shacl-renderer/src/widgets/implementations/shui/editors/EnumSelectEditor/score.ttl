@@ -9,7 +9,7 @@ shui:EnumSelectEditor
 
 shui:enumSelectEditorScore30
     a shui:WidgetScore ;
-    shui:editor shui:EnumSelectEditor ;
+    shui:widget shui:EnumSelectEditor ;
     shui:score 30 ;
     shui:shapesGraphShape shui:hasInConstraint ;
 .
@@ -20,7 +20,7 @@ shui:enumSelectEditorScore30
 # bare sh:class constraint.
 shui:enumSelectEditorScore40Class
     a shui:WidgetScore ;
-    shui:editor shui:EnumSelectEditor ;
+    shui:widget shui:EnumSelectEditor ;
     shui:score 40 ;
     shui:dataGraphShape shui:isIRI ;
     shui:shapesGraphShape shui:hasClassConstraint ;
@@ -28,13 +28,13 @@ shui:enumSelectEditorScore40Class
 
 shui:enumSelectEditorScore0Class
     a shui:WidgetScore ;
-    shui:editor shui:EnumSelectEditor ;
+    shui:widget shui:EnumSelectEditor ;
     shui:score 0 ;
     shui:shapesGraphShape shui:hasClassConstraint ;
 .
 
 shui:enumSelectEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:EnumSelectEditor ;
+    shui:widget shui:EnumSelectEditor ;
     shui:shapesGraphShape shui:hasEnumOptionsConstraint ;
 .

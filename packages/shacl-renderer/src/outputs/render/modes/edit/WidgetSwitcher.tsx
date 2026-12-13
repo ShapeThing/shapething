@@ -7,6 +7,7 @@ import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { useWidgets } from "@/outputs/render/hooks/useWidgets.tsx";
 import { propertyLabel } from "@/resolution/label.ts";
+import { getWidgetComponent } from "@/widgets/lookup.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { WidgetComponent } from "@/widgets/types.ts";
 import { Localized } from "@fluent/react";
@@ -33,6 +34,23 @@ export default function WidgetSwitcher({
   const selectId = useId();
 
   const widgets = useWidgets(shui("editor"), shape, valueNode);
+  // A pinned widget is selected even when no widget score matches it (SHACL UI 5), so it may not
+  // be among the scored alternatives - it is still offered, first, without a score.
+  const options = widgets.map(({ iri }) => iri.value);
+  if (activeWidgetIri && !options.includes(activeWidgetIri.value)) {
+    options.unshift(activeWidgetIri.value);
+  }
+  const optionLabel = (v: string) => {
+    const w = widgets.find(({ iri }) => iri.value === v);
+    const term = w?.iri ?? (activeWidgetIri?.value === v ? activeWidgetIri : undefined);
+    if (!term) return v;
+    const label = propertyLabel({
+      term,
+      propertyShape: shape,
+      languages: [activeInterfaceLanguage],
+    });
+    return w ? `${label} (${w.score})` : label;
+  };
 
   return enableWidgetSwitching ? (
     <FormElement
@@ -45,21 +63,22 @@ export default function WidgetSwitcher({
       <SelectListbox
         triggerId={selectId}
         value={activeWidgetIri?.value ?? ""}
-        options={widgets.map(({ iri }) => iri.value)}
+        options={options}
         onChange={(v) => {
           const found = widgets.find(({ iri }) => iri.value === v);
           if (found) setActiveWidget(found.iri as NamedNode, () => found.Widget);
+          else if (activeWidgetIri?.value === v) {
+            setActiveWidget(
+              activeWidgetIri,
+              () =>
+                getWidgetComponent("edit", activeWidgetIri, shape.widgetRegistry) as
+                  | WidgetComponent
+                  | undefined,
+            );
+          }
         }}
-        renderTriggerContent={(v) => {
-          const w = widgets.find(({ iri }) => iri.value === v);
-          if (!w) return v;
-          return `${propertyLabel({ term: w.iri, propertyShape: shape, languages: [activeInterfaceLanguage] })} (${w.score})`;
-        }}
-        renderOption={(v) => {
-          const w = widgets.find(({ iri }) => iri.value === v);
-          if (!w) return v;
-          return `${propertyLabel({ term: w.iri, propertyShape: shape, languages: [activeInterfaceLanguage] })} (${w.score})`;
-        }}
+        renderTriggerContent={optionLabel}
+        renderOption={optionLabel}
         wrapperClassName="st-select-wrapper-small"
       />
     </FormElement>
