@@ -1,0 +1,6 @@
+{
+  "description": "Validation function step 2: an IRI value that occurs nowhere in the data graph - neither as a subject nor as an object - conforms to no data graph shape.",
+  "shapeNode": "http://example.org/plainShape",
+  "focusNode": { "iri": "http://example.org/carol" },
+  "expected": []
+}

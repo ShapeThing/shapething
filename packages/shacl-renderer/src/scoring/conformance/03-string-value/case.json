@@ -1,0 +1,13 @@
+{
+  "description": "A string value: every matcher whose shapes conform, and both accept matchers of PickyWidget accept it.",
+  "shapeNode": "http://example.org/stringShape",
+  "focusNode": { "literal": "Ada" },
+  "expected": [
+    ["http://example.org/ValueWidget", "http://example.org/valueOnly", "30"],
+    ["http://example.org/BothWidget", "http://example.org/both", "25"],
+    ["http://example.org/ShapeWidget", "http://example.org/shapeOnly", "20"],
+    ["http://example.org/TwoShapesWidget", "http://example.org/twoShapes", "15"],
+    ["http://example.org/PickyWidget", "http://example.org/picky", "5"],
+    ["http://example.org/LiteralWidget", "http://example.org/fallback", "1"]
+  ]
+}

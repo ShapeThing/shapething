@@ -12,7 +12,7 @@ st:PropertyEditor
 # A node shape's own sh:property values - the properties of the shape being edited.
 st:propertyEditorScore50
     a shui:WidgetScore ;
-    shui:editor st:PropertyEditor ;
+    shui:widget st:PropertyEditor ;
     shui:score 50 ;
     shui:shapesGraphShape [
         a sh:NodeShape ;

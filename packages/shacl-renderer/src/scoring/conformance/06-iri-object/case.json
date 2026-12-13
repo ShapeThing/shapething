@@ -1,0 +1,6 @@
+{
+  "description": "Validation function step 2 reads 'not a subject in the target graph' as 'not a node of the target graph': an IRI value that only occurs as an object in the data graph still conforms to the IRI data graph shape.",
+  "shapeNode": "http://example.org/plainShape",
+  "focusNode": { "iri": "http://example.org/bob" },
+  "expected": [["http://example.org/IRIWidget", "http://example.org/iri", "10"]]
+}

@@ -11,7 +11,7 @@ st:PropertyPathEditor
 
 st:propertyPathEditorScore40
     a shui:WidgetScore ;
-    shui:editor st:PropertyPathEditor ;
+    shui:widget st:PropertyPathEditor ;
     shui:score 40 ;
     shui:shapesGraphShape [
         a sh:NodeShape ;

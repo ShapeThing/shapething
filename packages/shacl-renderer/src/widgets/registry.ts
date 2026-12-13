@@ -23,6 +23,7 @@ import {
   getWidgetMeta as lookupWidgetMeta,
   type WidgetMode,
 } from "@/widgets/lookup.ts";
+import { scoringGraphFor } from "@/scoring/split.ts";
 
 // Every widget implementation lives at implementations/<namespace>/<category>/<Name>/ - e.g.
 // shui/editors/TextFieldEditor or st/groups/CollapsiblePropertyGroup. `category` is which of
@@ -170,42 +171,40 @@ export type { WidgetMode } from "@/widgets/lookup.ts";
 export { categoryFor, widgetModeForEnvironment, widgetModeForPredicate } from "@/widgets/lookup.ts";
 
 // widget-scoring.ttl and every score.ttl are static bundle contents - building them into an
-// RdfStore is pure and (modes, widgets)-scoped, so every caller (one per property, on every
-// render, and every renderer instance on the page) shares the same store. That shared identity
-// matters beyond the build itself: validation/validate.ts caches the compiled ShaclEngine per
-// store identity, so a stable scoring store means the scoring engine compiles once per page
+// RdfStore is pure and widgets-scoped, so every caller (one per property, on every render, and
+// every renderer instance on the page) shares the same store. That shared identity matters beyond
+// the build itself: the per-mode split (scoring/split.ts) and validation/validate.ts's compiled
+// ShaclEngine are both cached per store identity, so the scoring engine compiles once per page
 // instead of once per renderer. Keyed by the `widgets` object's own identity (a WeakMap):
 // `defaultWidgets` is a stable module singleton so the common case always hits; a caller-supplied
 // `widgets` object should likewise be constructed once and reused, not rebuilt on every render.
-const scoringGraphCache = new WeakMap<Widgets, Map<string, Promise<RdfStore>>>();
+const scoringGraphCache = new WeakMap<Widgets, Promise<RdfStore>>();
 
 /**
- * Combines the shared widget-scoring.ttl shape definitions with every editor's/viewer's/facet's
- * own scoringGraph (see Widgets) for the given mode - or several modes, e.g. edit mode that also
- * needs viewer rules for read-only values - into a single scoring graph. Groups never contribute
- * here - group widget selection doesn't score at all (see getGroupWidget).
+ * Combines the shared widget-scoring.ttl shape definitions with every editor's, viewer's and
+ * facet's own scoringGraph (see Widgets) into one scoring graph. Groups never contribute here -
+ * group widget selection doesn't score at all (see getGroupWidget). Preprocessing splits it into
+ * a scoring graph per mode (see scoring/split.ts).
  */
-export function getScoringGraph(
-  modes: WidgetMode | WidgetMode[],
-  widgets: Widgets = defaultWidgets,
-): Promise<RdfStore> {
-  const modeList = Array.isArray(modes) ? modes : [modes];
-  const key = modeList.join("+");
-  const modeCache = scoringGraphCache.get(widgets) ?? new Map<string, Promise<RdfStore>>();
-  scoringGraphCache.set(widgets, modeCache);
-
-  const cached = modeCache.get(key);
+export function getCombinedScoringGraph(widgets: Widgets = defaultWidgets): Promise<RdfStore> {
+  const cached = scoringGraphCache.get(widgets);
   if (cached) return cached;
-
   const graph = storeFromGraphSources([
     widgetScoringQuads,
-    ...modeList.flatMap((mode) =>
+    ...(["edit", "view", "facet"] as const).flatMap((mode) =>
       Object.values(categoryFor(mode, widgets)).map((entry) => entry.scoringGraph),
     ),
   ]);
-
-  modeCache.set(key, graph);
+  scoringGraphCache.set(widgets, graph);
   return graph;
+}
+
+/** The scoring graph of one mode: the combined graph's split for `mode` (see scoring/split.ts). */
+export async function getScoringGraph(
+  mode: WidgetMode,
+  widgets: Widgets = defaultWidgets,
+): Promise<RdfStore> {
+  return scoringGraphFor(await getCombinedScoringGraph(widgets), widgets, mode);
 }
 
 // The registry-lookup functions themselves live in widgets/lookup.ts, which takes `widgets` as a

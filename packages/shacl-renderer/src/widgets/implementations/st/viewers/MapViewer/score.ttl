@@ -18,14 +18,14 @@ st:MapViewer
 # declaration.
 st:mapViewerScore20
     a shui:WidgetScore ;
-    shui:viewer st:MapViewer ;
+    shui:widget st:MapViewer ;
     shui:score 20 ;
     shui:dataGraphShape st:isWktLiteral ;
 .
 
 st:mapViewerScore10
     a shui:WidgetScore ;
-    shui:viewer st:MapViewer ;
+    shui:widget st:MapViewer ;
     shui:score 10 ;
     shui:shapesGraphShape st:hasWktDatatypeConstraint ;
 .

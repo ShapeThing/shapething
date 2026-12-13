@@ -9,13 +9,13 @@ shui:BlankNodeViewer
 
 shui:blankNodeViewerScore1
     a shui:WidgetScore ;
-    shui:viewer shui:BlankNodeViewer ;
+    shui:widget shui:BlankNodeViewer ;
     shui:score 1 ;
     shui:dataGraphShape shui:isBlankNode ;
 .
 
 shui:blankNodeViewerAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:viewer shui:BlankNodeViewer ;
+    shui:widget shui:BlankNodeViewer ;
     shui:dataGraphShape shui:isBlankNode ;
 .

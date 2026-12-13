@@ -21,7 +21,7 @@ export type {
 } from "@/widgets/types.ts";
 
 // The bundled registry, and lookups over any registry.
-export { defaultWidgets, getScoringGraph } from "@/widgets/registry.ts";
+export { defaultWidgets, getCombinedScoringGraph, getScoringGraph } from "@/widgets/registry.ts";
 export {
   getGroupWidget,
   getWidgetComponent,

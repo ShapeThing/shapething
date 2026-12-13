@@ -14,7 +14,7 @@ st:FileUploadEditor
 # shui:editor declaration - no other widget could sensibly do anything with that annotation.
 st:fileUploadEditorScoreUploadUrl
     a shui:WidgetScore ;
-    shui:editor st:FileUploadEditor ;
+    shui:widget st:FileUploadEditor ;
     shui:score 40 ;
     shui:shapesGraphShape st:hasUploadUrlConstraint ;
 .

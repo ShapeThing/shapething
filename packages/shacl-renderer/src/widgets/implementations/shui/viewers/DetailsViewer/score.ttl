@@ -9,13 +9,13 @@ shui:DetailsViewer
 
 shui:detailsViewerScore0
     a shui:WidgetScore ;
-    shui:viewer shui:DetailsViewer ;
+    shui:widget shui:DetailsViewer ;
     shui:score 0 ;
     shui:dataGraphShape shui:isIRIOrBlankNode ;
 .
 
 shui:detailsViewerAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:viewer shui:DetailsViewer ;
+    shui:widget shui:DetailsViewer ;
     shui:dataGraphShape shui:isIRIOrBlankNode ;
 .

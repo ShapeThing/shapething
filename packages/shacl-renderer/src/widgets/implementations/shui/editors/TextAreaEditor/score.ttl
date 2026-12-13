@@ -9,7 +9,7 @@ shui:TextAreaEditor
 
 shui:textAreaEditorScore30
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaEditor ;
+    shui:widget shui:TextAreaEditor ;
     shui:score 30 ;
     shui:dataGraphShape shui:isString ;
     shui:shapesGraphShape shui:isSingleLineFalse ;
@@ -17,14 +17,14 @@ shui:textAreaEditorScore30
 
 shui:textAreaEditorScore20
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaEditor ;
+    shui:widget shui:TextAreaEditor ;
     shui:score 20 ;
     shui:dataGraphShape shui:isString ;
 .
 
 shui:textAreaEditorScore5
     a shui:WidgetScore ;
-    shui:editor shui:TextAreaEditor ;
+    shui:widget shui:TextAreaEditor ;
     shui:score 5 ;
     shui:shapesGraphShape shui:hasDatatypeStringConstraint ;
 .
@@ -32,12 +32,12 @@ shui:textAreaEditorScore5
 shui:textAreaEditorScore0
     a shui:WidgetScore ;
     shui:score 0 ;
-    shui:editor shui:TextAreaEditor ;
+    shui:widget shui:TextAreaEditor ;
     shui:shapesGraphShape shui:isSingleLineFalse ;
 .
 
 shui:textAreaEditorAcceptMatcher
     a shui:WidgetAcceptMatcher ;
-    shui:editor shui:TextAreaEditor ;
+    shui:widget shui:TextAreaEditor ;
     shui:shapesGraphShape shui:noSingleLineTrue ;
 .
