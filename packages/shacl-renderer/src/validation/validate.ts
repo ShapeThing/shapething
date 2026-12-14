@@ -2,6 +2,7 @@ import type { Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { Engine as ShaclEngine } from "shacl-engine";
 import { factory } from "@/helpers/factory.ts";
+import { shaclEngineContextFunctions } from "@/validation/contextFunctions.ts";
 
 // The generic "does this one focus node conform to this one shape" SHACL entry point, shared by
 // every layer that needs a yes/no answer (widget scoring's matchers, structure/'s sh:or/sh:xone
@@ -27,7 +28,13 @@ const shaclEngineCache = new WeakMap<RdfStore, ShaclEngine>();
 export function getShaclEngine(shapesGraph: RdfStore): ShaclEngine {
   let shaclEngine = shaclEngineCache.get(shapesGraph);
   if (!shaclEngine) {
-    shaclEngine = new ShaclEngine(shapesGraph.asDataset(), { factory });
+    // Without the renderer's languages here (this engine is shared by every caller of the
+    // shapesGraph), so st:prefersLanguageIn/st:editsLanguageIn are false - but an
+    // expression-valued sh:deactivated still compiles, see validation/contextFunctions.ts.
+    shaclEngine = new ShaclEngine(shapesGraph.asDataset(), {
+      factory,
+      functions: shaclEngineContextFunctions(),
+    });
     shaclEngineCache.set(shapesGraph, shaclEngine);
   }
   return shaclEngine;

@@ -3,6 +3,7 @@
 // labels, and the European DCAT-AP shapes they add to, read live from where they are published. The
 // data and how this site shows it are in src/examples/profiles/dcat-ap-nl.
 import ProfileShowcase from '../../../layouts/ProfileShowcase.astro'
+import Term from '../../../components/Term.astro'
 import configuration from '../../../examples/profiles/dcat-ap-nl/configuration.ttl?url'
 import descriptions from '../../../examples/profiles/dcat-ap-nl/descriptions.ttl?url'
 import groups from '../../../examples/profiles/dcat-ap-nl/groups.ttl?url'
@@ -41,24 +42,17 @@ const geonovum = (file: string) => ({
     interfaceLanguage: 'nl-NL',
     contentLanguage: 'nl-NL',
     contentLanguages: ['nl-NL', 'en-GB'],
-    prefixes: {
-      dcat: 'http://www.w3.org/ns/dcat#',
-      dct: 'http://purl.org/dc/terms/',
-      foaf: 'http://xmlns.com/foaf/0.1/',
-      skos: 'http://www.w3.org/2004/02/skos/core#',
-      vcard: 'http://www.w3.org/2006/vcard/ns#',
-      xsd: 'http://www.w3.org/2001/XMLSchema#',
-      ex: 'http://example.org/dcat-ap-nl/',
-    },
   }}
 >
   <Fragment slot="lede">
-    Nobody built the form below. It is read from DCAT-AP-NL 3.0, the Dutch profile for describing datasets that Geonovum
-    publishes on top of the European DCAT-AP: every field, Dutch label and rule of both. Change either profile and the
-    form changes with it.
+    The form below is generated from <Term id="dcat-ap-nl">DCAT-AP-NL</Term> 3.0, the Dutch profile for describing
+    datasets that <Term id="geonovum">Geonovum</Term> publishes on top of the European
+    <Term id="dcat-ap">DCAT-AP</Term>. Its fields, Dutch labels and rules come from both profiles, loaded from where they
+    are published when this page opens. The profiles give no groups or order, so settings files of this site add those,
+    and Dutch descriptions for the few properties that only have an English one.
   </Fragment>
   <Fragment slot="try">
     Edit the dataset <i>Bomenregister Noordermeer</i>. Clear its title, add a keyword, or remove the theme, and see what
-    the profile says and which triples change.
+    the profile says about it.
   </Fragment>
 </ProfileShowcase>

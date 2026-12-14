@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
 import { Engine as ShaclEngine } from "shacl-engine";
 import { factory } from "@/helpers/factory.ts";
@@ -88,4 +89,62 @@ test("withoutUncheckableRemoteValueResults() keeps those results for local value
     sh("NodeConstraintComponent").value,
   ]);
   expect(summary).toContainEqual([ex("localProperty").value, sh("ClassConstraintComponent").value]);
+});
+
+test("federatedPropertyShapes() includes a property shape sharing a federated shape's path under the same parent", async () => {
+  const shapesGraph = await parse(`
+    ex:ConceptShape sh:property ex:profileMatch, ex:federatedMatch, ex:otherProperty .
+    ex:OtherShape sh:property ex:unrelatedMatch .
+
+    ex:profileMatch sh:path ex:match ; sh:class ex:Concept .
+    ex:federatedMatch sh:path ex:match ;
+      shui:searchQuery "SELECT ?value WHERE { SERVICE <https://example.com/sparql> { ?value ?p ?o } }" .
+    ex:otherProperty sh:path ex:other ; sh:class ex:Concept .
+    ex:unrelatedMatch sh:path ex:match ; sh:class ex:Concept .
+  `);
+
+  expect([...federatedPropertyShapes(shapesGraph)].sort()).toEqual(
+    [ex("federatedMatch").value, ex("profileMatch").value].sort(),
+  );
+});
+
+// The NL SBB story (Application profiles/NL SBB - Concept): skos-ap-nl.ttl's own match/iso-thes
+// shapes carry sh:class skos:Concept, while skos-ap-nl-tooi-federation.ttl adds a separate co-path
+// shape with the TOOI shui:searchQuery. The TOOI values in the demo data must not be reported as
+// "Must be a skos:Concept" - only the demo data's real sh:disjoint conflict remains.
+test("withoutUncheckableRemoteValueResults() leaves only checkable results for the NL SBB federated story", async () => {
+  const dir = new URL("../stories/showcases/application-profiles/", import.meta.url);
+  const base = "http://example.com/skos-ap-nl.ttl";
+  const read = (file: string) => readFileSync(new URL(file, dir), "utf8");
+  const withBase = (turtle: string) => parseRdf(`@base <${base}> .\n${turtle}`, "text/turtle");
+  const shapesGraph = await withBase(
+    ["skos-ap-nl.ttl", "skos-ap-nl-tooi-federation.ttl", "skos-ap-nl-configuration.ttl"]
+      .map(read)
+      .join("\n"),
+  );
+  const dataGraph = await withBase(read("skos-ap-nl.ttl"));
+  const engine = new ShaclEngine(shapesGraphWithoutDynamicIn(shapesGraph).asDataset(), { factory });
+  const report = await engine.validate(
+    { dataset: dataGraph.asDataset(), terms: [factory.namedNode(`${base}#data`)] },
+    [{ terms: [factory.namedNode("http://nlbegrip.nl/def/skosapnl#Concept")] }],
+  );
+
+  const results = withoutUncheckableRemoteValueResults(
+    report.results,
+    federatedPropertyShapes(shapesGraph),
+    dataGraph,
+  );
+
+  expect(
+    results.map((result) => [
+      result.shape.ptr.term.value.split("#")[1],
+      result.constraintComponent?.value.split("#")[1],
+    ]),
+  ).toEqual(
+    expect.arrayContaining([
+      ["Concept-closeMatch", "DisjointConstraintComponent"],
+      ["Concept-relatedMatch", "DisjointConstraintComponent"],
+    ]),
+  );
+  expect(results).toHaveLength(2);
 });

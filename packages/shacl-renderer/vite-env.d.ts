@@ -12,6 +12,12 @@ declare module "*.ttl?quads" {
   export default graph;
 }
 
+// See build/precomputedScoringPlugin.ts.
+declare module "virtual:precomputed-scoring" {
+  const precomputed: import("@/scoring/precomputed.ts").PrecomputedScoring;
+  export default precomputed;
+}
+
 // rdf-validation ships no types - only the one class scoring/helpers.ts uses (the very same check
 // shacl-engine's sh:datatype runs).
 declare module "rdf-validation" {

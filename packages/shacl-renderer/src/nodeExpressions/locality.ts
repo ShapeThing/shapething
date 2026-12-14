@@ -44,10 +44,36 @@ export function readsOnlyLocalData(
     },
   };
 
+  walkNodeExpressionReads(expression, focusNodes, reader, {
+    unbounded: () => {
+      local = false;
+    },
+    stopped: () => !local,
+  });
+  return local;
+}
+
+/**
+ * Walks `expression` for `focusNodes` over `reader` the way evaluating it would read the data:
+ * every path hop goes through `reader.getQuads()`. readsOnlyLocalData uses it to see where those
+ * reads go; useDeactivatedShapes runs it over a reactive store inside a tracked read, so exactly
+ * the triples the expression depends on are watched. `unbounded` is called where a read can't be
+ * known up front (a path from a function's output, every instance of a class, every node matching
+ * a shape); `stopped` lets the caller end the walk early.
+ */
+export function walkNodeExpressionReads(
+  expression: NodeExpression,
+  focusNodes: Term[],
+  reader: Pick<RdfStore, "getQuads">,
+  callbacks: { unbounded: () => void; stopped?: () => boolean },
+): void {
+  const unbounded = callbacks.unbounded;
+  const stopped = callbacks.stopped ?? (() => false);
+
   // The nodes `expression` may output for focus nodes `focus` - undefined when unknown. Literals
   // (counts, sums, booleans) are left out: a path from a literal reads nothing.
   const nodes = (expression: NodeExpression, focus: Term[]): Term[] | undefined => {
-    if (!local) return [];
+    if (stopped()) return [];
     switch (expression.type) {
       case "constant":
         return [expression.term];
@@ -60,7 +86,7 @@ export function readsOnlyLocalData(
       case "pathValues": {
         const starts = expression.focusNode ? nodes(expression.focusNode, focus) : focus;
         if (!starts) {
-          local = false;
+          unbounded();
           return [];
         }
         return starts.flatMap((start) => walkPropertyPath(expression.path, start, reader));
@@ -92,7 +118,7 @@ export function readsOnlyLocalData(
       case "orderBy": {
         const items = nodes(expression.nodes, focus);
         if (!items) {
-          local = false;
+          unbounded();
           return [];
         }
         nodes(expression.key, items);
@@ -101,7 +127,7 @@ export function readsOnlyLocalData(
       case "flatMap": {
         const items = expression.nodes ? nodes(expression.nodes, focus) : focus;
         if (!items) {
-          local = false;
+          unbounded();
           return [];
         }
         return nodes(expression.expression, items);
@@ -116,13 +142,12 @@ export function readsOnlyLocalData(
       case "findFirst":
       case "matchAll":
       case "conformsToShape":
-        local = false;
+        unbounded();
         return [];
     }
   };
 
   nodes(expression, focusNodes);
-  return local;
 }
 
 function union(sets: (Term[] | undefined)[]): Term[] | undefined {

@@ -1,9 +1,7 @@
 import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import { lazyWidget } from "@/widgets/lazyWidget.ts";
 import type { RdfStore } from "rdf-stores";
-import { factory } from "@/helpers/factory.ts";
 import { decodeQuads, storeFromGraphSources, type EncodedQuads } from "@/helpers/quadTuples.ts";
-import { prefixes } from "@/helpers/namespaces.ts";
 import type {
   FacetWidgetComponent,
   FacetWidgetRegistryEntry,
@@ -24,6 +22,10 @@ import {
   type WidgetMode,
 } from "@/widgets/lookup.ts";
 import { scoringGraphFor } from "@/scoring/split.ts";
+import { categorySegment, folderName, widgetIri } from "@/widgets/widgetPaths.ts";
+import { applyPrecomputedScoring } from "@/scoring/precomputed.ts";
+// Computed at build time from the bundled widgets' scoring graph (see build/precomputedScoringPlugin.ts).
+import precomputedScoring from "virtual:precomputed-scoring";
 
 // Every widget implementation lives at implementations/<namespace>/<category>/<Name>/ - e.g.
 // shui/editors/TextFieldEditor or st/groups/CollapsiblePropertyGroup. `category` is which of
@@ -75,32 +77,6 @@ const meta = import.meta.glob("/src/widgets/implementations/*/*/*/meta.ts", {
   eager: true,
   import: "default",
 }) as Record<string, WidgetMeta>;
-
-// e.g. "/src/widgets/implementations/shui/editors/TextFieldEditor/widget.tsx" -> "TextFieldEditor"
-function folderName(path: string): string {
-  return path.split("/").at(-2)!;
-}
-
-// e.g. "/src/widgets/implementations/shui/editors/TextFieldEditor/widget.tsx" -> "editors"
-function categorySegment(path: string): string {
-  return path.split("/").at(-3)!;
-}
-
-// e.g. "/src/widgets/implementations/sh/groups/PropertyGroup/widget.tsx" -> "sh"
-function namespaceSegment(path: string): string {
-  return path.split("/").at(-4)!;
-}
-
-function widgetIri(path: string): NamedNode {
-  const segment = namespaceSegment(path);
-  const prefix = prefixes[segment];
-  if (!prefix) {
-    throw new Error(
-      `Unknown widget namespace "${segment}" for ${path} - add it to helpers/namespaces.ts's prefixes`,
-    );
-  }
-  return factory.namedNode(`${prefix}${folderName(path)}`);
-}
 
 function buildEntries(category: "editors" | "viewers"): Record<string, WidgetRegistryEntry> {
   const entries: Record<string, WidgetRegistryEntry> = {};
@@ -194,7 +170,13 @@ export function getCombinedScoringGraph(widgets: Widgets = defaultWidgets): Prom
     ...(["edit", "view", "facet"] as const).flatMap((mode) =>
       Object.values(categoryFor(mode, widgets)).map((entry) => entry.scoringGraph),
     ),
-  ]);
+  ]).then((store) => {
+    // The bundled widgets' own graph was validated and partly scored at build time - only that
+    // one: a widget set of the caller's own, even one spread from defaultWidgets, is a different
+    // object, and its graph is validated and scored at runtime.
+    if (widgets === defaultWidgets) applyPrecomputedScoring(store, widgets, precomputedScoring);
+    return store;
+  });
   scoringGraphCache.set(widgets, graph);
   return graph;
 }

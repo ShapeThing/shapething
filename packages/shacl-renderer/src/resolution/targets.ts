@@ -471,15 +471,21 @@ export async function orphanedTargetWhereObjects(
   dataGraph: RdfStore,
   effectiveNodeShapes: Term[],
   readOnlyGraph?: RdfStore,
+  // The shapes whose sh:deactivated node expression currently holds (resolution/deactivation.ts's
+  // deactivatedShapesForFocusNode): their fields have stopped rendering just like an unmatched
+  // fragment's, so the values only they declared are reported the same way.
+  deactivatedShapes: Term[] = [],
 ): Promise<OrphanedTargetWhereEntry[]> {
   const declarations = shapesGraph.getQuads(null, sh("targetWhere"));
-  if (declarations.length === 0) return [];
+  if (declarations.length === 0 && deactivatedShapes.length === 0) return [];
 
   const allFragmentShapes = dedupeTerms(declarations.map((quad) => quad.subject));
   const effectiveKeys = new Set(effectiveNodeShapes.map(termKey));
-  const inactiveFragmentShapes = allFragmentShapes.filter(
-    (shape) => !effectiveKeys.has(termKey(shape)),
-  );
+  const deactivatedKeys = new Set(deactivatedShapes.map(termKey));
+  const inactiveFragmentShapes = dedupeTerms([
+    ...allFragmentShapes.filter((shape) => !effectiveKeys.has(termKey(shape))),
+    ...deactivatedShapes,
+  ]);
   if (inactiveFragmentShapes.length === 0) return [];
 
   // Works on shapeComposition.ts's shapes-only walk/grouping (the same rules childrenForShape
@@ -488,7 +494,11 @@ export async function orphanedTargetWhereObjects(
   const activePaths = new Set(
     groupShapesByPath(
       shapesGraph,
-      walkShapeComposition(shapesGraph, effectiveNodeShapes).propertyShapes,
+      walkShapeComposition(
+        shapesGraph,
+        effectiveNodeShapes.filter((shape) => !deactivatedKeys.has(termKey(shape))),
+        deactivatedKeys,
+      ).propertyShapes,
     ).keys(),
   );
 

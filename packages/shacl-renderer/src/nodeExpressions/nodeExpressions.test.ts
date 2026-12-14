@@ -181,6 +181,13 @@ test("SPARQL functions", async () => {
   expect(result).toEqual(["Mira is 35"]);
 });
 
+test("sparql:logical-not negates a boolean", async () => {
+  expect(await values(`[ sparql:logical-not ( true ) ]`)).toEqual([["false"]]);
+  expect(
+    await values(`[ sparql:logical-not [ shnex:exists [ shnex:pathValues ex:nickname ] ] ]`),
+  ).toEqual([["true"]]);
+});
+
 test("a function with an empty argument is not applied, coalesce is", async () => {
   expect(await values(`[ sparql:ucase [ shnex:pathValues ex:nickname ] ]`)).toEqual([[]]);
   expect(await values(`[ sparql:coalesce ( [ shnex:pathValues ex:nickname ] "none" ) ]`)).toEqual([
