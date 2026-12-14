@@ -247,13 +247,41 @@ function usesOnly(
   return result;
 }
 
-// Validation results for value-only shapes (see isValueOnlyShape), shared by every data graph: the
+// Validation results for value-only shapes (see valueClassKey), shared by every data graph: the
 // same value gets the same answer whichever resource it appears on, so the next resource rendered
 // with the same widgets doesn't re-validate e.g. every string value against shui:isString. Scoped
 // to the scoring graph (a shared, read-only store - see registry.ts's getScoringGraph) and capped,
 // since the values a long-lived page sees are unbounded.
 const valueOnlyResults = new WeakMap<RdfStore, Map<string, Promise<boolean>>>();
 const VALUE_ONLY_RESULTS_KEPT = 5000;
+
+// Results computed at build time for the bundled scoring graphs (see scoring/precomputed.ts),
+// keyed like valueOnlyResults. Kept apart from it, so its cap never drops them. The size guards
+// against a store that is changed after the results were seeded: they then no longer apply.
+const valueOnlySeeds = new WeakMap<RdfStore, { size: number; results: Map<string, boolean> }>();
+
+/**
+ * Seeds the value-only validation results of `scoringGraph` (keys as valueOnlyResultKey gives
+ * them), so cachedValidate answers those without running the SHACL engine. Only for results that
+ * were computed against this very graph's contents - see scoring/precomputed.ts.
+ */
+export function seedValueOnlyResults(scoringGraph: RdfStore, results: Map<string, boolean>): void {
+  valueOnlySeeds.set(scoringGraph, { size: scoringGraph.size, results });
+}
+
+/**
+ * The key cachedValidate stores the result of validating `focusNode` against the value-only shape
+ * `shapeNode` under: a value class (see valueClassKey) and the shape. Undefined when the shape
+ * reads more than the value node itself (the data graph, sh:class, a path, ...).
+ */
+export function valueOnlyResultKey(
+  focusNode: Term,
+  shapeNode: Term,
+  shapesGraph: RdfStore,
+): string | undefined {
+  const valueKey = valueClassKey(focusNode, shapeNode, shapesGraph);
+  return valueKey === undefined ? undefined : `${valueKey}-${termKey(shapeNode)}`;
+}
 
 /**
  * validate() (validation/validate.ts), memoized per (targetGraph, focusNode, shapeNode) - see
@@ -265,20 +293,14 @@ export async function cachedValidate(props: ValidateProps): Promise<boolean> {
   const { focusNode, targetGraph, shapeNode, shapesGraph } = props;
   if (!focusNode) return validate(props);
 
-  if (usesOnly(VALUE_ONLY_PREDICATES, shapeNode, shapesGraph)) {
+  const key = valueOnlyResultKey(focusNode, shapeNode, shapesGraph);
+  if (key !== undefined) {
+    const seeds = valueOnlySeeds.get(shapesGraph);
+    const seeded = seeds?.size === shapesGraph.size ? seeds.results.get(key) : undefined;
+    if (seeded !== undefined) return seeded;
+
     let results = valueOnlyResults.get(shapesGraph);
     if (!results) valueOnlyResults.set(shapesGraph, (results = new Map()));
-    // A shape checking only a value's kind/datatype (shui:isIRI, shui:isDate, ...) gives the same
-    // answer for every IRI, every blank node, and every literal of one datatype whose lexical form
-    // is as well-formed (or not) - shacl-engine's sh:datatype is exactly "has the datatype and
-    // XsdValidation.validateSimple accepts it". So a new resource's values mostly reuse earlier
-    // answers. Lexical-form shapes (sh:pattern, sh:in, ...) stay keyed by the value itself.
-    const valueKey = !usesOnly(KIND_ONLY_PREDICATES, shapeNode, shapesGraph)
-      ? termKey(focusNode)
-      : focusNode.termType === "Literal"
-        ? `Literal|${focusNode.datatype.value}|${xsdValidation.validateSimple(focusNode) ? 1 : 0}`
-        : focusNode.termType;
-    const key = `${valueKey}-${termKey(shapeNode)}`;
     let result = results.get(key);
     if (!result) {
       if (results.size >= VALUE_ONLY_RESULTS_KEPT) results.clear();
@@ -293,6 +315,102 @@ export async function cachedValidate(props: ValidateProps): Promise<boolean> {
     `${termKey(focusNode)}-${termKey(shapeNode)}`,
     () => validate(props),
   );
+}
+
+/**
+ * Which values a value-only shape can't tell apart, as a key: every value with the same key gets
+ * the same answer from `shapeNode`.
+ * - A shape that only checks a value's kind/datatype (shui:isIRI, shui:isDate, ...) answers the
+ *   same for every IRI, every blank node, and every literal of one datatype whose lexical form is
+ *   as well-formed (or not) - shacl-engine's sh:datatype is exactly "has the datatype and
+ *   XsdValidation.validateSimple accepts it". A datatype that no sh:datatype in the graph names
+ *   fails or passes every such shape alike, whatever its lexical form, so all of those share one
+ *   key (see valueClasses).
+ * - A shape that also tests a file extension (shui:hasImageFileExtension) adds the extension; an
+ *   extension that none of the graph's extension patterns lists, or none at all, shares one key.
+ * - Any other value-only shape (sh:pattern, sh:in, sh:minLength, ...) is keyed by the value itself.
+ * Undefined when the shape reads more than the value node - see valueOnlyResultKey.
+ */
+export function valueClassKey(
+  focusNode: Term,
+  shapeNode: Term,
+  shapesGraph: RdfStore,
+): string | undefined {
+  switch (shapeValueDependency(shapeNode, shapesGraph)) {
+    case "kind":
+      return kindKey(focusNode, shapesGraph);
+    case "extension":
+      return `${kindKey(focusNode, shapesGraph)}${extensionKey(focusNode, shapesGraph)}`;
+    case "value":
+      return termKey(focusNode);
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * What of a value node `shapeNode` looks at: only its kind, its kind and file extension, the
+ * value itself - or, undefined, more than the value node (see valueClassKey).
+ */
+export function shapeValueDependency(
+  shapeNode: Term,
+  shapesGraph: RdfStore,
+): ValueDependency | undefined {
+  if (!usesOnly(VALUE_ONLY_PREDICATES, shapeNode, shapesGraph)) return undefined;
+  if (usesOnly(KIND_ONLY_PREDICATES, shapeNode, shapesGraph)) return "kind";
+  if (
+    usesOnly(EXTENSION_ONLY_PREDICATES, shapeNode, shapesGraph) &&
+    hasOnlyExtensionPatterns(shapeNode, shapesGraph)
+  ) {
+    return "extension";
+  }
+  return "value";
+}
+
+/** A value's kind, as the kind-only shapes of `shapesGraph` see it - see valueClassKey. */
+function kindKey(value: Term, shapesGraph: RdfStore): string {
+  if (value.termType !== "Literal") return value.termType;
+  if (!valueClasses(shapesGraph).datatypes.has(value.datatype.value)) return "Literal|*";
+  return `Literal|${value.datatype.value}|${xsdValidation.validateSimple(value) ? 1 : 0}`;
+}
+
+/** A value's file extension, as the extension patterns of `shapesGraph` see it - see valueClassKey. */
+function extensionKey(value: Term, shapesGraph: RdfStore): string {
+  const dot = value.value.lastIndexOf(".");
+  if (dot === -1) return "|*";
+  const extension = value.value.slice(dot + 1);
+  return valueClasses(shapesGraph).extensions.has(extension.toLowerCase())
+    ? `|.${extension}`
+    : "|*";
+}
+
+// The datatypes the sh:datatype constraints of a graph name, and the file extensions its
+// extension patterns list (lower case): everything a kind-only or extension-only shape of that
+// graph can tell values apart by. Every sh:datatype/sh:pattern of the graph counts, not only those
+// of the shapes in use - more values are told apart than needed, never fewer.
+export type ValueClasses = { datatypes: Set<string>; extensions: Set<string> };
+const valueClassesCache = new WeakMap<RdfStore, { size: number; classes: ValueClasses }>();
+
+export function valueClasses(shapesGraph: RdfStore): ValueClasses {
+  const cached = valueClassesCache.get(shapesGraph);
+  if (cached && cached.size === shapesGraph.size) return cached.classes;
+  const datatypes = new Set(
+    shapesGraph
+      .getQuads(null, sh("datatype"))
+      .flatMap(({ object }) => expandListOrTerm(object, shapesGraph))
+      .map((datatype) => datatype.value),
+  );
+  const extensions = new Set<string>();
+  for (const { object } of shapesGraph.getQuads(null, sh("pattern"))) {
+    if (!EXTENSION_REGEX.test(object.value)) continue;
+    // "\.(jpg|png)$" -> jpg, png
+    for (const extension of object.value.slice(3, -2).split("|")) {
+      extensions.add(extension.toLowerCase());
+    }
+  }
+  const classes = { datatypes, extensions };
+  valueClassesCache.set(shapesGraph, { size: shapesGraph.size, classes });
+  return classes;
 }
 
 /**
@@ -320,25 +438,28 @@ function hasOnlyExtensionPatterns(shapeNode: Term, shapesGraph: RdfStore): boole
 
 // What of a value the widget-scoring rules of a scoring graph look at: only its kind, its kind and
 // file extension, or more (its lexical form, or triples about it in the data graph).
-type ValueDependency = "kind" | "extension" | "value";
+export type ValueDependency = "kind" | "extension" | "value";
 const valueDependencyCache = new WeakMap<RdfStore, { size: number; dependency: ValueDependency }>();
+
+/**
+ * The data graph shapes of every matcher of `scoringGraph` that could decide: the scores, and the
+ * accept matchers.
+ */
+export function matcherDataGraphShapes(scoringGraph: RdfStore): Term[] {
+  return [shui("WidgetScore"), shui("WidgetAcceptMatcher")]
+    .flatMap((type) => scoringGraph.getQuads(null, rdf("type"), type))
+    .flatMap(({ subject }) => objects(scoringGraph, subject, shui("dataGraphShape")));
+}
 
 function valueDependency(scoringGraph: RdfStore): ValueDependency {
   const cached = valueDependencyCache.get(scoringGraph);
   if (cached && cached.size === scoringGraph.size) return cached.dependency;
 
-  // The data graph shapes of every matcher that could decide: the scores, and the accept matchers.
-  const shapes = [shui("WidgetScore"), shui("WidgetAcceptMatcher")]
-    .flatMap((type) => scoringGraph.getQuads(null, rdf("type"), type))
-    .flatMap(({ subject }) => objects(scoringGraph, subject, shui("dataGraphShape")));
-
   let dependency: ValueDependency = "kind";
-  for (const shape of shapes) {
-    if (usesOnly(KIND_ONLY_PREDICATES, shape, scoringGraph)) continue;
-    if (
-      usesOnly(EXTENSION_ONLY_PREDICATES, shape, scoringGraph) &&
-      hasOnlyExtensionPatterns(shape, scoringGraph)
-    ) {
+  for (const shape of matcherDataGraphShapes(scoringGraph)) {
+    const shapeDependency = shapeValueDependency(shape, scoringGraph) ?? "value";
+    if (shapeDependency === "kind") continue;
+    if (shapeDependency === "extension") {
       dependency = "extension";
       continue;
     }
@@ -358,7 +479,7 @@ function valueDependency(scoringGraph: RdfStore): ValueDependency {
  * own. When the matchers only check a value's kind, every value of that kind gets the same key -
  * "Ada"@nl and "Bob"@nl are a literal of rdf:langString - and when they also test a file extension
  * (shui:hasImageFileExtension), its extension is kept: "ada.jpg" and "bob.jpg" share a key, "Ada"
- * has another. A matcher that looks at more (sh:pattern, sh:minLength, sh:in, sh:class, ...) makes
+ * has another (see valueClassKey for the datatypes and extensions no matcher names). A matcher that looks at more (sh:pattern, sh:minLength, sh:in, sh:class, ...) makes
  * it the value itself again. For an IRI or blank node, whether it occurs in `dataGraph` is part
  * of the key too: the validation function rejects one that doesn't (see scoringValidate).
  */
@@ -374,15 +495,10 @@ export function scoringValueKey(value: Term, scoringGraph: RdfStore, dataGraph: 
         : "|absent";
   const dependency = valueDependency(scoringGraph);
   if (dependency === "value") return `${termKey(value)}${occurrence}`;
-  // As cachedValidate's key for a kind-only shape: sh:datatype also checks the lexical form is
-  // well-formed for it.
-  const kind =
-    value.termType === "Literal"
-      ? `Literal|${value.datatype.value}|${xsdValidation.validateSimple(value) ? 1 : 0}`
-      : `${value.termType}${occurrence}`;
+  // The value classes cachedValidate keys its results by (see valueClassKey).
+  const kind = `${kindKey(value, scoringGraph)}${occurrence}`;
   if (dependency === "kind") return kind;
-  const dot = value.value.lastIndexOf(".");
-  return dot === -1 ? `${kind}|` : `${kind}|.${value.value.slice(dot + 1)}`;
+  return `${kind}${extensionKey(value, scoringGraph)}`;
 }
 
 export const hasType = (graph: RdfStore, subject: Term, type: Term): boolean =>

@@ -28,7 +28,8 @@ const memo = createIdentityMemo<(PropertyUIElement | ChoiceElement)[]>();
  * nodeShapes AND pulled in via another listed shape's sh:node) doesn't contribute duplicate
  * property-shape entries into the merge.
  *
- * A `sh:deactivated true` shape reached via sh:property/sh:and/sh:node is skipped entirely, like
+ * A `sh:deactivated true` shape reached via sh:property/sh:and/sh:node - or one in
+ * `deactivatedShapes`, whose sh:deactivated node expression currently holds - is skipped entirely, like
  * SHACL itself skips evaluating it - neither rendered nor merged into a co-path group's
  * constraints. The start shapes themselves are left to the caller (see
  * resolution/focusNodeAndNodeShapeResolution.ts, which already filters deactivated node shapes).
@@ -56,13 +57,26 @@ export function childrenForShape(
   // every PropertyUIElement/ChoiceElement produced here, since expanding `shape` itself (sh:and/
   // sh:node/sh:or/sh:xone) stays at the same focusNode and so isn't its own hop.
   ancestorPath: string[] = [],
+  // The shapes whose sh:deactivated node expression currently holds for focusNode, as termKeys -
+  // see NodeUIElementOptions.deactivatedShapes. Skipped like a sh:deactivated true shape.
+  deactivatedShapes?: ReadonlySet<string>,
 ): (PropertyUIElement | ChoiceElement)[] {
   const shapes = Array.isArray(shape) ? shape : [shape];
   const scores = scoresGraph ?? EMPTY_SCORES_GRAPH;
-  const key = JSON.stringify([shapes.map(termKey), termKey(focusNode), ancestorPath]);
+  const deactivatedKeys = [...(deactivatedShapes ?? [])].sort();
+  const key = JSON.stringify([
+    shapes.map(termKey),
+    termKey(focusNode),
+    ancestorPath,
+    deactivatedKeys,
+  ]);
 
   return memo([shapesGraph, dataGraph, scores, widgets], key, () => {
-    const { propertyShapes, choices } = walkShapeComposition(shapesGraph, shapes);
+    const { propertyShapes, choices } = walkShapeComposition(
+      shapesGraph,
+      shapes,
+      deactivatedShapes,
+    );
 
     const choiceElements = choices.map(
       ({ shape: choiceShape, connective, list }) =>
@@ -85,6 +99,7 @@ export function childrenForShape(
               scores,
               widgets,
               ancestorPath,
+              deactivatedShapes,
             ),
         }),
     );

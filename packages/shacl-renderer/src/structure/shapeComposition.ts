@@ -24,9 +24,14 @@ export type ShapeComposition = {
  * `shapes` through sh:and/sh:node, skipping sh:deactivated shapes, collecting property shapes and
  * node-level sh:or/sh:xone lists. Kept free of PropertyUIElement/ChoiceElement so resolution/
  * (targets.ts) can reason about which paths a set of shapes declares without importing the
- * element classes - which themselves import resolution/label.ts.
+ * element classes - which themselves import resolution/label.ts. `deactivated` holds the shapes
+ * whose sh:deactivated node expression currently holds (see helpers/isDeactivated.ts).
  */
-export function walkShapeComposition(shapesGraph: RdfStore, shapes: Term[]): ShapeComposition {
+export function walkShapeComposition(
+  shapesGraph: RdfStore,
+  shapes: Term[],
+  deactivated?: ReadonlySet<string>,
+): ShapeComposition {
   const visited = new Set<string>();
   const result: ShapeComposition = { propertyShapes: [], choices: [] };
 
@@ -36,19 +41,19 @@ export function walkShapeComposition(shapesGraph: RdfStore, shapes: Term[]): Sha
     visited.add(key);
 
     for (const quad of shapesGraph.getQuads(current, sh("property"))) {
-      if (isDeactivated(quad.object, shapesGraph)) continue;
+      if (isDeactivated(quad.object, shapesGraph, deactivated)) continue;
       result.propertyShapes.push(quad.object as NamedNode);
     }
 
     for (const listQuad of shapesGraph.getQuads(current, sh("and"))) {
       for (const branchShape of getRdfList(listQuad.object, shapesGraph)) {
-        if (isDeactivated(branchShape, shapesGraph)) continue;
+        if (isDeactivated(branchShape, shapesGraph, deactivated)) continue;
         walk(branchShape);
       }
     }
 
     for (const nodeQuad of shapesGraph.getQuads(current, sh("node"))) {
-      if (isDeactivated(nodeQuad.object, shapesGraph)) continue;
+      if (isDeactivated(nodeQuad.object, shapesGraph, deactivated)) continue;
       walk(nodeQuad.object);
     }
 

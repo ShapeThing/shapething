@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Engine as ShaclEngine, type ValidateResult } from "shacl-engine";
+import { shaclEngineContextFunctions } from "@/validation/contextFunctions.ts";
+import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
+import { contentLanguageContext } from "@/outputs/render/contexts/contentLanguageContext.tsx";
 import {
   constraints as sparqlConstraints,
   functions as sparqlFunctions,
@@ -73,6 +84,9 @@ export default function ValidationContextProvider({
   isDirty,
 }: Props) {
   const { shapesGraph, dataGraph, focusNode, nodeShapes, corsProxyUrl } = useEnvironment();
+  const { activeInterfaceLanguage } = useInterfaceLanguage();
+  // Absent outside a ContentLanguageProvider, see useDeactivatedShapes.
+  const contentLanguage = useContext(contentLanguageContext)?.activeLanguage;
   const [store] = useState<ValidationStore>(createValidationStore);
 
   // shapesGraph is read-only for the lifetime of an Environment (see preprocess/index.ts), so one
@@ -88,10 +102,19 @@ export default function ValidationContextProvider({
     () =>
       new ShaclEngine(shapesGraphWithoutDynamicIn(shapesGraph).asDataset(), {
         factory,
-        functions: sparqlFunctions,
+        // Plus the renderer's own node expression functions, with the active languages, so an
+        // expression-valued sh:deactivated is evaluated as the form itself does (see
+        // useDeactivatedShapes) - rebuilt when a language changes.
+        functions: [
+          ...sparqlFunctions,
+          ...shaclEngineContextFunctions({
+            interfaceLanguage: activeInterfaceLanguage,
+            contentLanguage,
+          }),
+        ],
         constraints: [...sparqlConstraints, ...dirtyConstraints(isDirty ?? (() => false))],
       }),
-    [shapesGraph, isDirty],
+    [shapesGraph, isDirty, activeInterfaceLanguage, contentLanguage],
   );
 
   // Federated dynamic sh:in results, reused across revalidations - see validateDynamicInProperties.

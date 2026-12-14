@@ -1,0 +1,71 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix sparql: <http://www.w3.org/ns/sparql#>.
+@prefix st: <http://shapething.com/>.
+@prefix ex: <http://example.org/>.
+
+### Locale-dependent name order. The base shape declares the name fields without any sh:order;
+### two sh:node shapes each add an order, and each is deactivated depending on the interface
+### language. sh:deactivated takes a node expression here: st:prefersLanguageIn gives true when the
+### interface language matches one of the listed language ranges ("ja" also matches "ja-JP").
+###
+### Exactly one of the two ordering shapes is active at a time. Its property shapes merge with the
+### base shape's ones on the same path, so their sh:order decides the order of the fields. Switch
+### the interface language (top right) between English and 日本語 to see the fields swap.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:node ex:FamilyNameFirstOrderShape, ex:GivenNameFirstOrderShape ;
+    sh:property [
+        sh:path schema:givenName ;
+        sh:name "Given name"@en, "名"@ja, "Voornaam"@nl ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ], [
+        sh:path schema:familyName ;
+        sh:name "Family name"@en, "姓"@ja, "Achternaam"@nl ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ], [
+        sh:path schema:email ;
+        sh:name "Email"@en, "メール"@ja, "E-mail"@nl ;
+        sh:datatype xsd:string ;
+        sh:order 3 ;
+    ] ;
+    .
+
+# Family name first: active only when the interface language is one that puts it first.
+ex:FamilyNameFirstOrderShape
+    a sh:NodeShape ;
+    sh:deactivated [ sparql:logical-not ( [ st:prefersLanguageIn ( "ja" "zh" "ko" "vi" "hu" "km" ) ] ) ] ;
+    sh:property [
+        sh:path schema:familyName ;
+        sh:order 1 ;
+    ], [
+        sh:path schema:givenName ;
+        sh:order 2 ;
+    ] ;
+    .
+
+# Given name first: every other interface language.
+ex:GivenNameFirstOrderShape
+    a sh:NodeShape ;
+    sh:deactivated [ st:prefersLanguageIn ( "ja" "zh" "ko" "vi" "hu" "km" ) ] ;
+    sh:property [
+        sh:path schema:givenName ;
+        sh:order 1 ;
+    ], [
+        sh:path schema:familyName ;
+        sh:order 2 ;
+    ] ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Haruka" ;
+    schema:familyName "Tanabe" ;
+    schema:email "haruka.tanabe@example.org" ;
+    .

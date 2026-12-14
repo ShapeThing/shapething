@@ -77,8 +77,8 @@ import { packageHref, packages, playgroundHref } from '../data/packages'
 
 <script>
   // Browsers with :target-current (Chrome) highlight the package in view with CSS alone. Others,
-  // such as Firefox, get .is-current on its link from here: the last package whose top has passed
-  // below the sticky nav, or the first one before that, as :target-current does.
+  // such as Firefox, get .is-current on its link from here, picked as Chrome picks it: the package
+  // whose top is nearest to where a nav link scrolls it to (below the nav, by its scroll margin).
   if (!CSS.supports('selector(:target-current)')) {
     const nav = document.querySelector<HTMLElement>('.packages__nav')!
     const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')]
@@ -87,8 +87,9 @@ import { packageHref, packages, playgroundHref } from '../data/packages'
     let frame = 0
     const update = () => {
       frame = 0
-      const line = nav.getBoundingClientRect().bottom + 1
-      const index = Math.max(0, blocks.findLastIndex((block) => block.getBoundingClientRect().top <= line))
+      const line = nav.getBoundingClientRect().bottom + parseFloat(getComputedStyle(blocks[0]).scrollMarginTop)
+      const distances = blocks.map((block) => Math.abs(block.getBoundingClientRect().top - line))
+      const index = distances.indexOf(Math.min(...distances))
       links.forEach((link, i) => link.classList.toggle('is-current', i === index))
     }
     const schedule = () => (frame ||= requestAnimationFrame(update))
@@ -140,6 +141,9 @@ import { packageHref, packages, playgroundHref } from '../data/packages'
     list-style: none;
   }
 
+  /* The package in view (:target-current) gets a purple background with white text. Moving on to
+     the next package fades it out on the one link and in on the other, background and text
+     together, so the text never shows dark on the purple. */
   .packages__nav a {
     display: block;
     white-space: nowrap;
@@ -149,80 +153,36 @@ import { packageHref, packages, playgroundHref } from '../data/packages'
     font-weight: 500;
     color: var(--ink);
     text-decoration: none;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease;
   }
 
   .packages__nav a:hover,
   .packages__nav a:focus-visible {
-    background: var(--blue-lightest);
+    background-color: var(--blue-lightest);
     color: var(--blue-dark);
-  }
-
-  /* The package in view gets a background that slides over from the one before, as you scroll:
-     the link of the block in view (:target-current) is the anchor of one shared background. */
-  .packages__nav ul {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .packages__nav ul::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    position-anchor: --current-package;
-    position-visibility: anchors-visible;
-    top: anchor(top);
-    right: anchor(right);
-    bottom: anchor(bottom);
-    left: anchor(left);
-    border-radius: 999px;
-    background: var(--purple);
-    box-shadow: 0 4px 12px rgb(168 22 138 / 30%);
-    transition:
-      top 0.35s ease,
-      right 0.35s ease,
-      bottom 0.35s ease,
-      left 0.35s ease;
+    transition: none;
   }
 
   .packages__nav a:target-current {
-    anchor-name: --current-package;
-    color: white;
-    transition: color 0.35s ease;
-  }
-
-  .packages__nav a:target-current:hover {
-    background: transparent;
+    background-color: var(--purple);
+    box-shadow: 0 4px 12px rgb(168 22 138 / 30%);
     color: white;
   }
 
-  /* The same for browsers without :target-current, such as Firefox, where the script below marks
-     the link with .is-current. Separate rules: a selector list with :target-current would be
+  /* The same for browsers without :target-current, such as Firefox, where the script above marks
+     the link with .is-current. A separate rule: a selector list with :target-current would be
      dropped as a whole by those browsers. */
   .packages__nav a.is-current {
-    anchor-name: --current-package;
+    background-color: var(--purple);
+    box-shadow: 0 4px 12px rgb(168 22 138 / 30%);
     color: white;
-    transition: color 0.35s ease;
-  }
-
-  .packages__nav a.is-current:hover {
-    background: transparent;
-    color: white;
-  }
-
-  /* Without anchor positioning there is no sliding background: the link gets its own. */
-  @supports not (anchor-name: --a) {
-    .packages__nav ul::before {
-      display: none;
-    }
-
-    .packages__nav a.is-current,
-    .packages__nav a.is-current:hover {
-      background: var(--blue-light);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .packages__nav ul::before {
+    .packages__nav a {
       transition: none;
     }
   }

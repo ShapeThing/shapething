@@ -28,7 +28,7 @@ const MODE_TYPES: Record<WidgetMode, NamedNode> = {
   view: shui("Viewer"),
   facet: st("Facet"),
 };
-const MODES = Object.keys(MODE_TYPES) as WidgetMode[];
+export const MODES = Object.keys(MODE_TYPES) as WidgetMode[];
 
 export type SplitScoringGraph = {
   graphs: ScoringGraphs;

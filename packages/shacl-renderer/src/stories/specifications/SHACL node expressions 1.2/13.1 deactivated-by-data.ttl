@@ -1,0 +1,52 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>.
+@prefix ex: <http://example.org/>.
+
+### A data-dependent sh:deactivated. ex:PersonDetailsShape is deactivated as soon as the focus node
+### is marked as an organization: shnex:pathValues ex:isOrganization outputs that boolean, and a
+### shape is deactivated when its expression outputs true. Tick or clear "Organization" to see the person fields go and
+### come back - re-evaluated on every write to ex:isOrganization, like sh:targetWhere fragments
+### are on a write to the paths they inspect.
+<#shape>
+    a sh:NodeShape ;
+    sh:node ex:PersonDetailsShape ;
+    sh:property [
+        sh:path schema:name ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:order 1 ;
+    ], [
+        sh:path ex:isOrganization ;
+        sh:name "Organization"@en, "Organisatie"@nl ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        sh:order 2 ;
+    ] ;
+    .
+
+ex:PersonDetailsShape
+    a sh:NodeShape ;
+    sh:deactivated [ shnex:pathValues ex:isOrganization ] ;
+    sh:property [
+        sh:path schema:birthDate ;
+        sh:name "Date of birth"@en, "Geboortedatum"@nl ;
+        sh:datatype xsd:date ;
+        sh:maxCount 1 ;
+        sh:order 3 ;
+    ], [
+        sh:path schema:jobTitle ;
+        sh:name "Job title"@en, "Functie"@nl ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        sh:order 4 ;
+    ] ;
+    .
+
+<#data>
+    schema:name "Lotte Verweij" ;
+    schema:birthDate "1988-03-21"^^xsd:date ;
+    schema:jobTitle "Ceramicist" ;
+    .

@@ -3,11 +3,13 @@ layout: ../../layouts/WhyLayout.astro
 title: Why ShapeThing
 ---
 
-Linked data describes things with shared vocabularies, so that data from different places fits together. Building an app on it usually means writing every form, view and check by hand, for one data model, and doing it again when the model changes.
+### About standardization, interoperatiblity and autonomy
 
-ShapeThing starts from the description of the data instead. A SHACL shape says which properties a resource has and what their values look like; the renderer turns that into forms and views, and checks the data against it. Change the shape and the app follows.
+ShapeThing is a passion project of me. I started building it as I believe RDF can play a good role in situations where a balance needs to be found between standardization and autonomy. Too much standardization and things become rigid, too little autonomy and it restricts individuality. While too much autonomy makes it harder to work together. I find that RDF / linked data has a perfect solution to this. By using vocabularies that are often developed within one domain, multiple parties can work together and by using the lower RDF data model of terms, literals, IRIs and blank nodes machines know what to expect, while it is perfectly fine to add your own ontology to a bit of data, making is possible to have both properties at once: interoperatibility and autonomy.
 
-These pages explain two choices behind that:
+### Concrete example of this balance of standardization and autonomy
+
+Here is a more concrete example of what I am talking about: In 2016, Mastodon introduced a user-controlled "spoiler alert" feature (spoiler_text) to collapse sensitive posts behind a warning label. When migrating to the W3C ActivityPub standard (built on JSON-LD and RDF) in 2017, Mastodon mapped the warning label to the existing as:summary property and minted a custom boolean predicate, as:sensitive, to instruct clients to hide the post body. Because RDF's open-world model allows unrecognized predicates to be safely ignored without breaking parsers, as:sensitive spread rapidly across disparate fediverse platforms (such as Pleroma, Misskey, and PeerTube)—demonstrating how decentralized vocabularies can evolve organically through grassroots community conventions rather than top-down specification rewrites.
 
 - [Application profiles](/why/application-profiles): communities already publish their data models as SHACL. ShapeThing renders those as they are, such as [NL-SBB](/why/application-profiles/nl-sbb), the Dutch standard for describing concepts.
 - [Rendering any RDF](/why/rendering-any-rdf): a shape says what you expect, not all there is. The renderer shows what the data says beyond its shapes too.

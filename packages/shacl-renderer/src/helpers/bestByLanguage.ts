@@ -16,7 +16,7 @@ const isLanguageless = (term: Term): boolean => term.termType !== "Literal" || t
 // more specific preference is the only way most real content ever matches at all). Two tags that
 // merely share a region-qualified prefix in neither direction - e.g. "en-GB" and "en-US" - still do
 // not match; only a genuine prefix relationship counts.
-function matchesRange(tag: string, range: string): boolean {
+export function matchesRange(tag: string, range: string): boolean {
   const t = tag.toLowerCase();
   const r = range.toLowerCase();
   return t === r || t.startsWith(`${r}-`) || r.startsWith(`${t}-`);
