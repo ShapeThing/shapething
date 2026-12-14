@@ -86,6 +86,16 @@ export function sparqlFunctionCall(name: NamedNode): FunctionCall {
   }
 
   const localName = name.value.slice(SPARQL.length);
+  // The one unary operator, SPARQL 1.2's logical-not (`!`): sparql:logical-not ( x ), or sparql:logical-not x.
+  if (localName === "logical-not") {
+    return {
+      render: (args) => {
+        if (args.length !== 1) throw new Error("sparql:logical-not takes one argument");
+        return `(!${args[0]})`;
+      },
+      allowsUnbound: false,
+    };
+  }
   const operator = OPERATORS[localName];
   if (operator) {
     return { render: (args) => `(${args.join(` ${operator} `)})`, allowsUnbound: false };

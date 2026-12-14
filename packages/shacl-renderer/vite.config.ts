@@ -13,6 +13,7 @@ import babel from "@rolldown/plugin-babel";
 import { corsProxy } from "./.storybook/corsProxy.ts";
 import { sparqlCopyPage } from "./.storybook/sparqlCopyPage.ts";
 import { ttlQuadsPlugin } from "./build/ttlQuadsPlugin.ts";
+import { precomputedScoringPlugin } from "./build/precomputedScoringPlugin.ts";
 
 // Vite's dev server understands the `?raw` suffix (import a file's contents as a string)
 // natively, but `vp pack`'s tsdown/rolldown bundler doesn't - it has no equivalent to Vite's
@@ -107,6 +108,7 @@ const icons = () => Icons({ compiler: "jsx", jsx: "react", collectionsNodeResolv
 export default defineConfig({
   plugins: [
     ttlQuadsPlugin(dirname),
+    precomputedScoringPlugin(dirname),
     react(),
     reactCompiler(),
     icons(),
@@ -139,6 +141,7 @@ export default defineConfig({
     exports: true,
     plugins: [
       ttlQuadsPlugin(dirname),
+      precomputedScoringPlugin(dirname),
       reactCompiler(),
       icons(),
       rawImportFallback(),

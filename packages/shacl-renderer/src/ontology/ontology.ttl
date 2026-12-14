@@ -275,3 +275,15 @@ st:withinArea
     a rdf:Property ;
     rdfs:label "within area"@en ;
     rdfs:comment "Filters on geometry values within the given area, a GeoSPARQL WKT MultiPolygon. Written by st:MapFacet."@en .
+
+# Node expression functions - renderer context
+
+st:prefersLanguageIn
+    a rdf:Property ;
+    rdfs:label "prefers language in"@en ;
+    rdfs:comment "A node expression function, used as [ st:prefersLanguageIn ( \"ja\" \"zh\" ) ]. Gives true when the renderer's interface language matches one of the listed language ranges (basic filtering, so \"ja\" matches \"ja-JP\"), false otherwise. Meant for sh:deactivated, to let a shape apply only to some locales, such as the name order of a form."@en .
+
+st:editsLanguageIn
+    a rdf:Property ;
+    rdfs:label "edits language in"@en ;
+    rdfs:comment "A node expression function, used as [ st:editsLanguageIn ( \"ja\" \"zh\" ) ]. Gives true when the active content language, the language literals are being edited in, matches one of the listed language ranges, false otherwise. Outside edit mode it gives false."@en .

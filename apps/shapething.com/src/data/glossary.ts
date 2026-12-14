@@ -64,6 +64,48 @@ export const glossary = {
       "Shared JavaScript interfaces for RDF data and stores. Libraries that follow them, like the ones from ShapeThing, work together.",
     link: { label: "rdf.js.org", href: "https://rdf.js.org/" },
   },
+  skos: {
+    term: "SKOS",
+    description:
+      "Simple Knowledge Organization System: the W3C vocabulary for thesauri, taxonomies and other sets of concepts in RDF.",
+    link: { label: "SKOS Reference", href: "https://www.w3.org/TR/skos-reference/" },
+  },
+  dcat: {
+    term: "DCAT",
+    description:
+      "Data Catalog Vocabulary: the W3C vocabulary for describing datasets and data services in a catalog.",
+    link: { label: "DCAT version 3", href: "https://www.w3.org/TR/vocab-dcat-3/" },
+  },
+  geonovum: {
+    term: "Geonovum",
+    description:
+      "The Dutch government organisation that develops and maintains standards for geo-information and other government data, NL-SBB and DCAT-AP-NL among them.",
+    link: { label: "geonovum.nl", href: "https://www.geonovum.nl/" },
+  },
+  "nl-sbb": {
+    term: "NL-SBB",
+    description:
+      "Nederlandse standaard voor het beschrijven van begrippen: the Dutch standard for describing concepts, the terms an organisation uses, what they mean and how they relate, as linked data built on SKOS. Maintained by Geonovum.",
+    link: { label: "NL-SBB 1.0.1", href: "https://docs.geostandaarden.nl/nl-sbb/nl-sbb/" },
+  },
+  "skos-ap-nl": {
+    term: "SKOS-AP-NL",
+    description:
+      "The SHACL profile of NL-SBB: the shapes that say what a description of concepts following NL-SBB holds. Published by Geonovum.",
+    link: { label: "NL-SBB on GitHub", href: "https://github.com/Geonovum/NL-SBB" },
+  },
+  "dcat-ap": {
+    term: "DCAT-AP",
+    description:
+      "The European profile of DCAT: how data portals in Europe describe their datasets and data services, with SHACL shapes to check those descriptions.",
+    link: { label: "DCAT-AP", href: "https://semiceu.github.io/DCAT-AP/" },
+  },
+  "dcat-ap-nl": {
+    term: "DCAT-AP-NL",
+    description:
+      "The Dutch profile on top of DCAT-AP, for exchanging descriptions of datasets and data services between data catalogs in the Netherlands. Maintained by Geonovum.",
+    link: { label: "DCAT-AP-NL 3.0", href: "https://docs.geostandaarden.nl/dcat/dcat-ap-nl30/" },
+  },
 } satisfies Record<string, GlossaryTerm>;
 
 export type GlossaryId = keyof typeof glossary;

@@ -34,6 +34,16 @@ export function validateMatchers(scoringGraph: RdfStore): Promise<void> {
   return result;
 }
 
+/**
+ * Records that `scoringGraph`'s matchers are well-formed without validating them here: for a
+ * bundled scoring graph that validateMatchers already accepted at build time (see
+ * scoring/precomputed.ts). The size guard still applies - a store changed afterwards is validated
+ * again.
+ */
+export function markMatchersValid(scoringGraph: RdfStore): void {
+  checked.set(scoringGraph, { size: scoringGraph.size, result: Promise.resolve() });
+}
+
 const label = (term: Term) => (term.termType === "BlankNode" ? `_:${term.value}` : term.value);
 
 async function runValidation(scoringGraph: RdfStore): Promise<void> {

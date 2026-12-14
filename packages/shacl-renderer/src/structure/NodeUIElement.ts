@@ -28,6 +28,11 @@ export type NodeUIElementOptions = {
   // consumer can tell apart a path reused at different nesting depths (rdfs:label being the classic
   // case) - nothing else in this codebase reads it.
   ancestorPath?: string[];
+  // The shapes whose sh:deactivated node expression currently holds for focusNode, as termKeys:
+  // skipped like a sh:deactivated true shape. Resolved asynchronously by the caller - see
+  // resolution/deactivation.ts and outputs/render/hooks/useDeactivatedShapes.tsx, which play the
+  // same part for sh:deactivated that useTargetWhereFragments plays for sh:targetWhere.
+  deactivatedShapes?: ReadonlySet<string>;
 };
 
 export class NodeUIElement {
@@ -38,6 +43,7 @@ export class NodeUIElement {
   public focusNode: Quad_Subject;
   public nodeShapes: Quad_Subject[];
   public ancestorPath: string[];
+  public deactivatedShapes: ReadonlySet<string> | undefined;
 
   constructor(options: NodeUIElementOptions) {
     this.shapesGraph = options.shapesGraph;
@@ -47,6 +53,7 @@ export class NodeUIElement {
     this.focusNode = options.focusNode;
     this.nodeShapes = options.nodeShapes;
     this.ancestorPath = options.ancestorPath ?? [];
+    this.deactivatedShapes = options.deactivatedShapes;
   }
 
   children(): (PropertyUIElement | ChoiceElement)[] {
@@ -63,6 +70,7 @@ export class NodeUIElement {
       this.scoresGraph,
       this.widgetRegistry,
       this.ancestorPath,
+      this.deactivatedShapes,
     );
   }
 

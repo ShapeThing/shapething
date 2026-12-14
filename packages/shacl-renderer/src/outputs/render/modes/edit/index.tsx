@@ -24,6 +24,9 @@ import NodeUIComponent from "@/outputs/render/modes/edit/NodeUIComponent.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { orphanedTargetWhereObjects, shapesWhereTargetingFocusNode } from "@/resolution/targets.ts";
+import { deactivatedShapesForFocusNode } from "@/resolution/deactivation.ts";
+import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
+import { contentLanguageContext } from "@/outputs/render/contexts/contentLanguageContext.tsx";
 import { removePropertyPath } from "@/structure/paths/removePropertyPath.ts";
 import { seedDefaultValues } from "@/structure/defaultValues.ts";
 import { seedTargetClassTypes } from "@/structure/targetClassTypes.ts";
@@ -89,6 +92,10 @@ export default function EditModeWrapper({ children, className }: Props) {
     enableFocusNodeEditor,
     enableSaveWithViolations,
   } = useEnvironment();
+  // For the st:prefersLanguageIn/st:editsLanguageIn calls in sh:deactivated expressions, which
+  // handleSubmit re-evaluates (see useDeactivatedShapes).
+  const { activeInterfaceLanguage } = useInterfaceLanguage();
+  const contentLanguage = useContext(contentLanguageContext)?.activeLanguage;
   // What Environment.enableFocusNodeEditor's field has renamed the focus node to - applied to the
   // submitted quads only (see handleSubmit), so the live form keeps reading and writing the focus
   // node it was opened for. Only a NamedNode focus node can be renamed (a blank node has no
@@ -244,7 +251,14 @@ export default function EditModeWrapper({ children, className }: Props) {
     // matches has already stopped rendering its fields - but nothing else prunes the triples those
     // fields used to hold, so they'd otherwise resubmit unchanged. Delete them now, for real,
     // before taking the diff snapshot below, so diffQuads picks the deletion up for free.
+    // Likewise a shape whose sh:deactivated node expression now holds (see useDeactivatedShapes).
     const activeFragments = await shapesWhereTargetingFocusNode(focusNode, shapesGraph, dataGraph);
+    const deactivatedShapes = await deactivatedShapesForFocusNode(
+      focusNode,
+      shapesGraph,
+      dataGraph,
+      { interfaceLanguage: activeInterfaceLanguage, contentLanguage },
+    );
     const effectiveNodeShapes = dedupeTerms([...nodeShapes, ...activeFragments]);
     const orphaned = await orphanedTargetWhereObjects(
       focusNode,
@@ -252,6 +266,7 @@ export default function EditModeWrapper({ children, className }: Props) {
       dataGraph,
       effectiveNodeShapes,
       readOnlyGraph,
+      deactivatedShapes,
     );
     transact(dataGraph, () => {
       for (const entry of orphaned) {

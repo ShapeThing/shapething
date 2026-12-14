@@ -2,17 +2,18 @@
 // The showcase of NL-SBB, the Dutch standard for describing concepts: its profile SKOS-AP-NL, read
 // live from Geonovum's GitHub. The data and the configuration are in src/examples/profiles/nl-sbb.
 import ProfileShowcase from '../../../layouts/ProfileShowcase.astro'
+import Term from '../../../components/Term.astro'
 import configuration from '../../../examples/profiles/nl-sbb/configuration.ttl?url'
 import data from '../../../examples/profiles/nl-sbb/data.ttl?url'
 ---
 
 <ProfileShowcase
-  title="NL-SBB, rendered from its profile"
+  title="NL-SBB, a Dutch standard for organizing knowledge"
   profile={{
     files: [
       {
-        url: 'https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/profiles/skos-ap-nl.ttl',
-        page: 'https://github.com/Geonovum/NL-SBB/blob/main/profiles/skos-ap-nl.ttl',
+        url: 'https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl',
+        page: 'https://github.com/Geonovum/NL-SBB/blob/main/shacl/1.0.1-cv/skos-ap-nl.ttl',
         name: 'skos-ap-nl.ttl',
       },
     ],
@@ -26,21 +27,17 @@ import data from '../../../examples/profiles/nl-sbb/data.ttl?url'
     interfaceLanguage: 'nl-NL',
     contentLanguage: 'nl-NL',
     contentLanguages: ['nl-NL', 'en-GB'],
-    prefixes: {
-      skos: 'http://www.w3.org/2004/02/skos/core#',
-      dct: 'http://purl.org/dc/terms/',
-      rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
-      ex: 'http://example.org/natuur/',
-    },
   }}
 >
   <Fragment slot="lede">
-    Nobody built the form below. It is read from SKOS-AP-NL, the SHACL profile that Geonovum publishes for the Dutch
-    standard for describing concepts: every field, group, Dutch label and rule. Change the profile and the form changes
-    with it.
+    <Term id="nl-sbb">NL-SBB</Term> is the Dutch standard for describing concepts: the terms an organisation uses, what
+    they mean and how they relate, published as linked data built on <Term id="skos">SKOS</Term>.
+    <Term id="geonovum">Geonovum</Term> maintains it, with <Term id="skos-ap-nl">SKOS-AP-NL</Term> as its
+    <Term id="shacl">SHACL</Term> profile. The form below is generated from that profile, read from Geonovum’s GitHub when
+    this page opens. This site only adds which labels to show and folding groups.
   </Fragment>
   <Fragment slot="try">
-    Edit the concept <i>boom</i>. Clear its voorkeursterm, add a definition in English, or link another narrower concept,
-    and see what the profile says and which triples change.
+    Edit the concept <i>boom</i> (tree). Clear its voorkeursterm (preferred term), add a definition in English, or link
+    another narrower concept, and see what the profile says about it.
   </Fragment>
 </ProfileShowcase>
