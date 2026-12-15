@@ -1,0 +1,90 @@
+@prefix : <https://data.voorbeeld.nl/def/dierenasiel#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A fictional animal shelter's ontology: every OWL construct the manager shows, in one place.
+
+: a owl:Ontology ;
+  rdfs:label "Dierenasiel"@nl, "Animal shelter"@en ;
+  owl:versionInfo "2.0.0" ;
+  owl:versionIRI <https://data.voorbeeld.nl/def/dierenasiel/2.0.0#> ;
+  owl:priorVersion <https://data.voorbeeld.nl/def/dierenasiel/1.0.0#> ;
+  owl:incompatibleWith <https://data.voorbeeld.nl/def/dierenasiel/1.0.0#> .
+
+# Hierarchy: Animal is the disjoint union of Bird, Cat and Dog; Pet is a Cat or a Dog; a Puppy is a
+# Dog of at most one year old.
+
+:Animal a owl:Class ; rdfs:label "Animal"@en, "Dier"@nl ;
+  owl:disjointUnionOf ( :Bird :Cat :Dog ) .
+:Bird a owl:Class ; rdfs:label "Bird"@en, "Vogel"@nl .
+:Cat a owl:Class ; rdfs:label "Cat"@en, "Kat"@nl .
+:Dog a owl:Class ; rdfs:label "Dog"@en, "Hond"@nl .
+:Pet a owl:Class ; rdfs:label "Pet"@en, "Huisdier"@nl ;
+  owl:equivalentClass [ a owl:Class ; owl:unionOf ( :Cat :Dog ) ] .
+:Puppy a owl:Class ; rdfs:label "Puppy"@en, "Puppy"@nl ;
+  owl:equivalentClass [ a owl:Class ; owl:intersectionOf (
+    :Dog
+    [ a owl:Restriction ; owl:onProperty :age ; owl:someValuesFrom :YoungAge ]
+  ) ] .
+:Shelter a owl:Class ; rdfs:label "Shelter"@en, "Asiel"@nl ;
+  rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :houses ; owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :Animal ] .
+:Caretaker a owl:Class ; rdfs:label "Caretaker"@en, "Verzorger"@nl ;
+  rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :caresFor ; owl:hasSelf false ] .
+:Status a owl:Class ; rdfs:label "Status"@en, "Status"@nl ;
+  owl:equivalentClass [ a owl:Class ; owl:oneOf ( :Available :Reserved :Adopted ) ] .
+
+[] a owl:AllDisjointClasses ; owl:members ( :Shelter :Caretaker :Animal ) .
+
+# The comment is on the statement Puppy ⊑ Dog, not on Puppy.
+:Puppy rdfs:subClassOf :Dog .
+[] a owl:Axiom ;
+  owl:annotatedSource :Puppy ;
+  owl:annotatedProperty rdfs:subClassOf ;
+  owl:annotatedTarget :Dog ;
+  rdfs:comment "Following the shelter's intake rules."@en .
+
+# Datatypes: an age in years from 0 to 1, and a chip number of fifteen digits.
+
+:YoungAge a rdfs:Datatype ; rdfs:label "Young age"@en, "Jonge leeftijd"@nl ;
+  owl:equivalentClass [ a rdfs:Datatype ; owl:onDatatype xsd:integer ;
+    owl:withRestrictions ( [ xsd:minInclusive 0 ] [ xsd:maxInclusive 1 ] ) ] .
+:ChipNumber a rdfs:Datatype ; rdfs:label "Chip number"@en, "Chipnummer"@nl ;
+  owl:equivalentClass [ a rdfs:Datatype ; owl:onDatatype xsd:string ;
+    owl:withRestrictions ( [ xsd:pattern "[0-9]{15}" ] ) ] .
+
+# Properties: status applies to an animal or a shelter, as ISO-THES's status does to concepts and terms.
+
+:status a owl:ObjectProperty ; rdfs:label "status"@en ;
+  rdfs:domain [ a owl:Class ; owl:unionOf ( :Animal :Shelter ) ] ;
+  rdfs:range :Status .
+:houses a owl:ObjectProperty ; rdfs:label "houses"@en, "huisvest"@nl ;
+  rdfs:domain :Shelter ; rdfs:range :Animal .
+:caresFor a owl:ObjectProperty ; rdfs:label "cares for"@en, "verzorgt"@nl ;
+  rdfs:domain :Caretaker ; rdfs:range :Animal .
+:feeds a owl:ObjectProperty ; rdfs:label "feeds"@en, "voert"@nl ;
+  rdfs:domain :Caretaker ; rdfs:range :Animal .
+:age a owl:DatatypeProperty ; rdfs:label "age"@en, "leeftijd"@nl ;
+  rdfs:domain :Animal ; rdfs:range xsd:integer .
+:chip a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "chip"@en ;
+  rdfs:domain :Animal ; rdfs:range :ChipNumber .
+# Puppy's own; it inherits age, chip and status from Animal.
+:vaccinated a owl:DatatypeProperty ; rdfs:label "vaccinated"@en, "ingeënt"@nl ;
+  rdfs:domain :Puppy ; rdfs:range xsd:boolean .
+
+[] a owl:AllDisjointProperties ; owl:members ( :caresFor :feeds :houses ) .
+
+# Individuals: the status values, all different, and one negative assertion.
+
+:Available a owl:NamedIndividual, :Status ; rdfs:label "Available"@en, "Beschikbaar"@nl .
+:Reserved a owl:NamedIndividual, :Status ; rdfs:label "Reserved"@en, "Gereserveerd"@nl .
+:Adopted a owl:NamedIndividual, :Status ; rdfs:label "Adopted"@en, "Geadopteerd"@nl ;
+  owl:sameAs <https://data.voorbeeld.nl/id/status/geadopteerd> .
+[] a owl:AllDifferent ; owl:distinctMembers ( :Available :Reserved :Adopted ) .
+:Shelter-Noord a owl:NamedIndividual, :Shelter ; rdfs:label "Shelter North"@en, "Asiel Noord"@nl ;
+  :status :Available .
+[] a owl:NegativePropertyAssertion ;
+  owl:sourceIndividual :Shelter-Noord ;
+  owl:assertionProperty :status ;
+  owl:targetIndividual :Adopted .

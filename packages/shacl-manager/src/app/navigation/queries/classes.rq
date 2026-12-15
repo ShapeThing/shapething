@@ -1,4 +1,5 @@
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 
@@ -12,13 +13,25 @@ SELECT DISTINCT ?class ?parent WHERE {
     SELECT DISTINCT ?class WHERE {
       { ?class a owl:Class } UNION { ?class a rdfs:Class } UNION { ?class rdfs:subClassOf ?anySuperClass }
       UNION { ?anyShape sh:targetClass ?class }
+      # A datatype the model defines, e.g. an integer from 0 to 100.
+      UNION { ?class a rdfs:Datatype ; owl:equivalentClass ?anyDataRange }
       FILTER(isIRI(?class))
     }
   }
 
   # Only the direct superclass, of any origin: a managed class sits under the imported one it extends.
+  # Besides rdfs:subClassOf, what OWL says amounts to one: A ≡ B ∩ …, or A ⊑ B ∩ …, puts A under B;
+  # C ≡ A ∪ B and C owl:disjointUnionOf ( A B ) put A and B under C.
   OPTIONAL {
-    ?class rdfs:subClassOf ?parent .
+    {
+      ?class rdfs:subClassOf ?parent .
+    } UNION {
+      ?class (owl:equivalentClass|rdfs:subClassOf)/owl:intersectionOf/rdf:rest*/rdf:first ?parent .
+    } UNION {
+      ?parent owl:equivalentClass/owl:unionOf/rdf:rest*/rdf:first ?class .
+    } UNION {
+      ?parent owl:disjointUnionOf/rdf:rest*/rdf:first ?class .
+    }
     FILTER(isIRI(?parent) && ?parent != ?class)
   }
 }

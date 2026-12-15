@@ -117,7 +117,11 @@ meta:property
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
     ] ;
 
+    sh:property meta:allDisjoint ;
+
     # Annotations: about the term, not part of its definition
+
+    sh:property meta:annotatedAxioms ;
 
     sh:property [
         sh:order 0 ;
@@ -189,3 +193,22 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
     sh:order 5 .
+
+# An owl:AllDisjointProperties with this property among its members (axioms.ttl), shown, not
+# edited: the edit dialog deactivates it.
+meta:allDisjoint
+    sh:order 4 ;
+    sh:name "Disjoint properties"@en, "Disjuncte eigenschappen"@nl ;
+    sh:path ( [ sh:inversePath rdf:first ] [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ] [ sh:inversePath owl:members ] ) ;
+    sh:group meta:axioms ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:allAxiom .
+
+# Annotations on one of this property's triples (axioms.ttl), shown, not edited.
+meta:annotatedAxioms
+    sh:order 10 ;
+    sh:name "Annotated statements"@en, "Geannoteerde uitspraken"@nl ;
+    sh:path [ sh:inversePath owl:annotatedSource ] ;
+    sh:group meta:annotations ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:axiom .

@@ -19,8 +19,13 @@ import { markOf, ownLabel } from "../navigation/navigation.ts";
 import { termTitle, useTermLabel } from "../termLabel.ts";
 import { buildGraphModel, type Attribute, type GraphEdge, type GraphNode } from "./graphModel.ts";
 import { download, graphSvg } from "./exportSvg.ts";
-import { graphRelations } from "./graphRelations.ts";
-import { layoutGraph, type BoxSize, type EdgeLabel, type Layout, type Point } from "./layout.ts";
+import {
+  graphAnonymousSuperClasses,
+  graphOperands,
+  graphPropertyTargets,
+  graphRelations,
+} from "./graphRelations.ts";
+import { layoutGraph, type BoxSize, type Layout, type Point } from "./layout.ts";
 import "./graph.css";
 
 // A node's box: a header with its kind, label and prefix, then its listed properties.
@@ -32,7 +37,11 @@ const MAX_ROWS = 8;
 const MIN_WIDTH = 96;
 const MAX_WIDTH = 260;
 const ICON = 14;
-const LABEL_HEIGHT = 16;
+const LABEL_LINE = 13;
+const LABEL_PAD = 3;
+
+// A line's label, one or more lines of text, laid out at the line's start (layout.ts).
+type EdgeLabel = { key: string; text: string; lines: string[]; width: number; height: number };
 // The zoom the graph starts at, at least, so its text reads.
 const READABLE = 0.85;
 
@@ -86,13 +95,47 @@ const fonts = () => {
   };
 };
 
+const edgeKindLabels = {
+  subClassOf: "graph-subclass-of",
+  targetClass: "graph-targets",
+  operand: "graph-operand",
+  // The properties and which end of them: the first line of the tooltip.
+  targetSubjectsOf: "graph-targets",
+  targetObjectsOf: "graph-targets",
+  targetSubjectsAndObjectsOf: "graph-targets",
+} as const;
+
+// What a target line says on it: which end of the property.
+const targetLabels = {
+  targetSubjectsOf: "graph-subjects-of",
+  targetObjectsOf: "graph-objects-of",
+  targetSubjectsAndObjectsOf: "graph-subjects-and-objects-of",
+} as const;
+
 // The classes and shapes the sidebar's filters leave, as boxes and lines.
-export function DataModelGraph({ trees, ...links }: { trees: TreeNode[][] } & LinkProps) {
+// propertyTargets: a line from a shape with sh:targetSubjectsOf / sh:targetObjectsOf to the class
+// that implies (the properties' domain or range); only when knowledge and shapes are both shown.
+export function DataModelGraph({
+  trees,
+  propertyTargets: showTargets,
+  moving = false,
+  ...links
+}: {
+  trees: TreeNode[][];
+  propertyTargets?: boolean;
+  // The panel it is in is growing or shrinking: the graph holds still, and only moves to the active
+  // node once that is done.
+  moving?: boolean;
+} & LinkProps) {
   const dataModel = useDataModel();
   const relations = useCached(graphRelations(dataModel));
   const termLabel = useTermLabel();
   const { l10n } = useLocalization();
-  const model = buildGraphModel(trees, relations);
+  const model = buildGraphModel(trees, relations, {
+    operands: graphOperands(dataModel),
+    anonymousSuperClasses: graphAnonymousSuperClasses(dataModel),
+    propertyTargets: showTargets ? graphPropertyTargets(dataModel) : [],
+  });
   const font = fonts();
   // The boxes whose long list of properties is opened.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -167,15 +210,24 @@ export function DataModelGraph({ trees, ...links }: { trees: TreeNode[][] } & Li
 
   const labels = new Map<string, EdgeLabel>();
   for (const edge of model.edges) {
+    // A target line says which end of the property: its subjects or its objects.
+    // A property line has no label: its box lists the properties by name, the line only connects.
+    if (edge.kind === "property") continue;
     const names = [...edge.forward, ...edge.backward].map((property) => termLabel(property));
     if (!names.length) continue;
-    const text =
-      fit(names[0]!, font.label, 140) + (names.length > 1 ? ` +${names.length - 1}` : "");
+    // A target line says which end of its properties, over two lines: "subjects of" above
+    // "has broader +7".
+    const side = targetLabels[edge.kind as keyof typeof targetLabels];
+    const lines = [
+      ...(side ? [l10n.getString(side)] : []),
+      fit(names[0]!, font.label, 120) + (names.length > 1 ? ` +${names.length - 1}` : ""),
+    ];
     labels.set(edge.key, {
       key: edge.key,
-      text,
-      width: Math.ceil(measure(text, font.label)) + 8,
-      height: LABEL_HEIGHT,
+      text: lines.join(" "),
+      lines,
+      width: Math.ceil(Math.max(...lines.map((line) => measure(line, font.label)))) + 8,
+      height: lines.length * LABEL_LINE + 2 * LABEL_PAD,
     });
   }
 
@@ -195,7 +247,7 @@ export function DataModelGraph({ trees, ...links }: { trees: TreeNode[][] } & Li
       edge.forward.length && `${name(edge.from)} → ${name(edge.to)}: ${list(edge.forward)}`,
       edge.backward.length && `${name(edge.to)} → ${name(edge.from)}: ${list(edge.backward)}`,
       edge.kind !== "property" &&
-        `${name(edge.from)} ${l10n.getString(edge.kind === "subClassOf" ? "graph-subclass-of" : "graph-targets")} ${name(edge.to)}`,
+        `${name(edge.from)} ${l10n.getString(edgeKindLabels[edge.kind as keyof typeof edgeKindLabels])} ${name(edge.to)}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -210,6 +262,7 @@ export function DataModelGraph({ trees, ...links }: { trees: TreeNode[][] } & Li
       edgeTitle={edgeTitle}
       dataModel={dataModel}
       onToggleOpened={toggleOpened}
+      moving={moving}
       {...links}
     />
   );
@@ -258,6 +311,7 @@ function GraphView({
   edgeTitle,
   dataModel,
   onToggleOpened,
+  moving,
   linkTo,
   alsoActiveAt,
 }: {
@@ -268,12 +322,15 @@ function GraphView({
   edgeTitle: (edge: GraphEdge) => string;
   dataModel: DataModel;
   onToggleOpened: (key: string) => void;
+  moving: boolean;
 } & LinkProps) {
   const { pathname } = useLocation();
   const wrapper = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
   const [hovered, setHovered] = useState<string>();
+  // The line under the pointer, or whose label is: both light up.
+  const [hoveredEdge, setHoveredEdge] = useState<string>();
   // Whether the user panned or zoomed since the graph last fitted its wrapper.
   const touched = useRef(false);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -331,6 +388,23 @@ function GraphView({
     );
   };
 
+  // Where the wrapper was on screen: when it moves or changes size, the graph moves the other way, so
+  // it stays where it is on screen.
+  const placed = useRef<DOMRect | null>(null);
+  const keepPlace = () => {
+    const element = wrapper.current;
+    if (!element || !placed.current) return;
+    const next = element.getBoundingClientRect();
+    const dx = placed.current.left - next.left;
+    const dy = placed.current.top - next.top;
+    placed.current = next;
+    if (!dx && !dy) return;
+    setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
+  };
+  // The panel settling into the sidebar or over the page moves the wrapper: kept in place before
+  // that is painted, not a frame later as the observer would.
+  useLayoutEffect(keepPlace, [moving]);
+
   // Opening or closing a box's list lays the graph out again; that box stays where it was on screen.
   const anchor = useRef<{ key: string; x: number; y: number } | null>(null);
   const toggleOpened = (key: string) => {
@@ -361,39 +435,41 @@ function GraphView({
     anchor.current = null;
     const element = wrapper.current;
     if (!element) return;
-    // Expanding or collapsing the graph, or resizing the sidebar, keeps the zoom and what was in
-    // the middle stays in the middle.
-    let size = element.getBoundingClientRect();
-    const observer = new ResizeObserver(() => {
-      const next = element.getBoundingClientRect();
-      const dx = (next.width - size.width) / 2;
-      const dy = (next.height - size.height) / 2;
-      size = next;
-      if (!dx && !dy) return;
-      setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
-    });
+    // Expanding or collapsing the graph, or resizing the sidebar, keeps the zoom and the graph
+    // where it is on screen: only the edges of what shows of it move.
+    placed.current = element.getBoundingClientRect();
+    const observer = new ResizeObserver(keepPlace);
     observer.observe(element);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout]);
 
-  // When another node becomes active, it moves to the middle, at the same zoom.
+  // When another node becomes active, it moves to the middle, at the same zoom; while the panel is
+  // growing or shrinking, once it is done, in the size it has then. Once the panel is done, the
+  // active node moves to the middle anyway, active before or not. A frame later, so the graph has
+  // first kept its place on screen through the panel's last change of size (keepPlace).
   const previousActive = useRef(activeKey);
+  const wasMoving = useRef(moving);
   useEffect(() => {
-    if (activeKey === previousActive.current) return;
+    const settled = wasMoving.current && !moving;
+    wasMoving.current = moving;
+    if (moving || (activeKey === previousActive.current && !settled)) return;
     previousActive.current = activeKey;
     const laidOut = activeKey && layout.nodes.get(activeKey);
     const element = wrapper.current;
     if (!laidOut || !element) return;
-    const { width, height } = element.getBoundingClientRect();
-    touched.current = true;
-    setGliding(true);
-    setView((current) => ({
-      scale: current.scale,
-      x: width / 2 - (laidOut.x + laidOut.width / 2) * current.scale,
-      y: height / 2 - (laidOut.y + laidOut.height / 2) * current.scale,
-    }));
-  }, [activeKey, layout]);
+    const frame = requestAnimationFrame(() => {
+      const { width, height } = element.getBoundingClientRect();
+      touched.current = true;
+      setGliding(true);
+      setView((current) => ({
+        scale: current.scale,
+        x: width / 2 - (laidOut.x + laidOut.width / 2) * current.scale,
+        y: height / 2 - (laidOut.y + laidOut.height / 2) * current.scale,
+      }));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeKey, layout, moving]);
 
   const zoomAt = (factor: number, cx: number, cy: number) => {
     touched.current = true;
@@ -455,6 +531,9 @@ function GraphView({
     drag.current = null;
   };
 
+  // Hovering a box: it, its lines and the boxes at their other ends stay; the rest steps back.
+  // Hovering a line or its label: that line and its two boxes stay.
+  const focusEdge = hovered ? undefined : edges.find((edge) => edge.key === hoveredEdge);
   const connected = new Set<string>();
   if (hovered) {
     connected.add(hovered);
@@ -462,9 +541,16 @@ function GraphView({
       if (edge.from === hovered) connected.add(edge.to);
       if (edge.to === hovered) connected.add(edge.from);
     }
+  } else if (focusEdge) {
+    connected.add(focusEdge.from).add(focusEdge.to);
   }
-  const dimmed = (...keys: string[]) =>
-    hovered && !keys.every((key) => connected.has(key)) && !keys.includes(hovered);
+  const focused = !!hovered || !!focusEdge;
+  const dimmedBox = (key: string) => focused && !connected.has(key);
+  const dimmedEdge = (edge: GraphEdge) =>
+    hovered
+      ? !(edge.from === hovered || edge.to === hovered) &&
+        !(connected.has(edge.from) && connected.has(edge.to))
+      : !!focusEdge && edge.key !== focusEdge.key;
 
   const center = () => {
     const rect = wrapper.current!.getBoundingClientRect();
@@ -523,7 +609,6 @@ function GraphView({
           {edges.map((edge) => {
             const laidOut = layout.edges.get(edge.key);
             if (!laidOut) return null;
-            const label = labels.get(edge.key);
             const head =
               edge.kind === "subClassOf" ? "url(#st-graph-subclass)" : "url(#st-graph-arrow)";
             return (
@@ -532,11 +617,14 @@ function GraphView({
                 className={[
                   "st-graph__edge",
                   `st-graph__edge--${edge.kind}`,
-                  dimmed(edge.from, edge.to) && "is-dimmed",
-                  hovered && !dimmed(edge.from, edge.to) && "is-highlighted",
+                  dimmedEdge(edge) && "is-dimmed",
+                  focused && !dimmedEdge(edge) && "is-highlighted",
+                  hoveredEdge === edge.key && "is-hovered",
                 ]
                   .filter(Boolean)
                   .join(" ")}
+                onPointerEnter={() => setHoveredEdge(edge.key)}
+                onPointerLeave={() => setHoveredEdge(undefined)}
               >
                 <title>{edgeTitle(edge)}</title>
                 <path
@@ -546,23 +634,6 @@ function GraphView({
                 />
                 {/* Wider and invisible, so the thin line is easy to hover. */}
                 <path className="st-graph__edge-hit" d={pathOf(laidOut.points)} />
-                {label && laidOut.label && (
-                  <g transform={`translate(${laidOut.label.x} ${laidOut.label.y})`}>
-                    <rect
-                      className="st-graph__label-box"
-                      width={laidOut.label.width}
-                      height={laidOut.label.height}
-                      rx="3"
-                    />
-                    <text
-                      className="st-graph__label"
-                      x={laidOut.label.width / 2}
-                      y={laidOut.label.height / 2}
-                    >
-                      {label.text}
-                    </text>
-                  </g>
-                )}
               </g>
             );
           })}
@@ -582,11 +653,35 @@ function GraphView({
                 y={laidOut.y}
                 active={box.key === activeKey}
                 dataModel={dataModel}
-                dimmed={!!dimmed(box.key)}
+                dimmed={dimmedBox(box.key)}
                 onHover={(on) => setHovered(on ? box.key : undefined)}
                 onToggleOpened={() => toggleOpened(box.key)}
                 linkTo={linkTo}
               />
+            );
+          })}
+          {/* Over the lines and boxes, so none runs through a label's text. */}
+          {edges.map((edge) => {
+            const label = labels.get(edge.key);
+            const at = layout.edges.get(edge.key)?.label;
+            if (!label || !at) return null;
+            return (
+              <g
+                key={edge.key}
+                className={[
+                  "st-graph__edge-label",
+                  dimmedEdge(edge) && "is-dimmed",
+                  focused && !dimmedEdge(edge) && "is-highlighted",
+                  hoveredEdge === edge.key && "is-hovered",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                onPointerEnter={() => setHoveredEdge(edge.key)}
+                onPointerLeave={() => setHoveredEdge(undefined)}
+              >
+                <title>{edgeTitle(edge)}</title>
+                <LineLabel label={label} at={at} />
+              </g>
             );
           })}
         </g>
@@ -781,6 +876,21 @@ function GraphBox({
     >
       {node.inert ? content : <Link to={page}>{content}</Link>}
       {more}
+    </g>
+  );
+}
+
+function LineLabel({ label, at }: { label: EdgeLabel; at: Point }) {
+  return (
+    <g transform={`translate(${at.x} ${at.y})`}>
+      <rect className="st-graph__label-box" width={label.width} height={label.height} rx="3" />
+      <text className="st-graph__label">
+        {label.lines.map((line, index) => (
+          <tspan key={index} x={label.width / 2} y={LABEL_PAD + LABEL_LINE * (index + 0.5)}>
+            {line}
+          </tspan>
+        ))}
+      </text>
     </g>
   );
 }

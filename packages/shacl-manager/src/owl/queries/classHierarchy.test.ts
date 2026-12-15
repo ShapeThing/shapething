@@ -88,3 +88,64 @@ test("other: exactly the anonymous classes, flat", async () => {
   ]);
   expect(await rows("imported", "other")).toEqual([["typed", undefined]]);
 });
+
+// What OWL says amounts to a superclass: Puppy ≡ Dog ∩ (age max 1), Pet ≡ Cat ∪ Dog, and
+// Animal owl:disjointUnionOf ( Bird Fish ).
+test("intersections, unions and disjoint unions place a class like rdfs:subClassOf", async () => {
+  const rdf = (local: string) =>
+    factory.namedNode(`http://www.w3.org/1999/02/22-rdf-syntax-ns#${local}`);
+  const store = RdfStore.createDefault();
+  const list = (id: string, items: string[]) =>
+    items.flatMap((item, index) => [
+      factory.quad(factory.blankNode(`${id}${index}`), rdf("first"), iri(item), managed),
+      factory.quad(
+        factory.blankNode(`${id}${index}`),
+        rdf("rest"),
+        index === items.length - 1 ? rdf("nil") : factory.blankNode(`${id}${index + 1}`),
+        managed,
+      ),
+    ]);
+  for (const quad of [
+    ...["Puppy", "Dog", "Pet", "Cat", "Animal", "Bird", "Fish", "Age"].flatMap((name) =>
+      cls(name, { graph: managed }),
+    ),
+    factory.quad(iri("Puppy"), owl("equivalentClass"), factory.blankNode("young"), managed),
+    factory.quad(
+      factory.blankNode("young"),
+      owl("intersectionOf"),
+      factory.blankNode("y0"),
+      managed,
+    ),
+    ...list("y", ["Dog", "Age"]),
+    factory.quad(iri("Pet"), owl("equivalentClass"), factory.blankNode("pets"), managed),
+    factory.quad(factory.blankNode("pets"), owl("unionOf"), factory.blankNode("p0"), managed),
+    ...list("p", ["Cat", "Dog"]),
+    factory.quad(iri("Animal"), owl("disjointUnionOf"), factory.blankNode("a0"), managed),
+    ...list("a", ["Bird", "Fish"]),
+  ]) {
+    store.addQuad(quad);
+  }
+  const rows = (
+    await select(classHierarchy, store, {
+      dataModel: managed,
+      origin: factory.literal("managed"),
+      section: factory.literal("hierarchy"),
+    })
+  ).map(({ class: c, parent }) => [
+    c.value.replace("http://example.org/", ""),
+    parent?.value.replace("http://example.org/", ""),
+  ]);
+  expect(rows.sort()).toEqual(
+    [
+      ["Age", undefined],
+      ["Animal", undefined],
+      ["Bird", "Animal"],
+      ["Cat", "Pet"],
+      ["Dog", "Pet"],
+      ["Fish", "Animal"],
+      ["Pet", undefined],
+      ["Puppy", "Age"],
+      ["Puppy", "Dog"],
+    ].sort(),
+  );
+});

@@ -1,6 +1,15 @@
 import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
-import { Suspense, use, useDeferredValue, useId, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  use,
+  useDeferredValue,
+  useId,
+  useState,
+  type AnimationEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.ts";
@@ -217,6 +226,25 @@ export function Sidebar() {
   // The graph over the main page as well; only in the Graph view.
   const [expansion, setExpansion] = useStoredChoice("st-sidebar-graph", expansionValues);
   const expanded = expansion === "expanded";
+  // Collapsing or expanding, the graph lies over the page at its full width while a clip edge moves
+  // between the sidebar's width and the page's (layout.css). Collapsing, the page is there at once;
+  // expanding, the graph takes its place when it covers it.
+  const [moving, setMoving] = useState<"collapse" | "expand">();
+  const expandGraph = (to: "expanded" | "collapsed") => {
+    if (to === "collapsed") setExpansion("collapsed");
+    setMoving(to === "expanded" ? "expand" : "collapse");
+  };
+  const moved = (event: AnimationEvent) => {
+    if (event.target !== event.currentTarget) return;
+    if (moving === "expand") setExpansion("expanded");
+    setMoving(undefined);
+  };
+  // A class or shape clicked in the expanded graph opens its page: the graph steps aside for it.
+  const collapseOnOpen = (event: MouseEvent) => {
+    if (expanded && (event.target as Element).closest(".st-graph__node a")) {
+      expandGraph("collapsed");
+    }
+  };
   const id = useId();
   const filters = { toggles: shown, hiddenPrefixes, hiddenImports, vocabularies, query };
   const loading = (
@@ -227,7 +255,13 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`st-manager__sidebar${view === "graph" && expanded ? " is-graph-expanded" : ""}`}
+      className={[
+        "st-manager__sidebar",
+        view === "graph" && expanded && "is-graph-expanded",
+        view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
       <div className="st-manager__sidebar-top">
@@ -298,9 +332,11 @@ export function Sidebar() {
           role="tabpanel"
           aria-labelledby={`${id}-${view}`}
           className="st-manager__graph-panel"
+          onClickCapture={collapseOnOpen}
+          onAnimationEnd={moved}
         >
           <Suspense fallback={loading}>
-            <SidebarGraph {...filters} />
+            <SidebarGraph {...filters} moving={!!moving} />
           </Suspense>
           <Localized
             id={expanded ? "graph-collapse" : "graph-expand"}
@@ -310,7 +346,7 @@ export function Sidebar() {
               type="button"
               className="st-manager__icon-button st-manager__graph-expand"
               aria-expanded={expanded}
-              onClick={() => setExpansion(expanded ? "collapsed" : "expanded")}
+              onClick={() => expandGraph(expanded ? "collapsed" : "expanded")}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                 <path d={expanded ? "M15 6l-6 6l6 6" : "M9 6l6 6l-6 6"} />
@@ -615,11 +651,13 @@ function useFilteredNavigation({
 }
 
 // The classes and shapes (property groups aren't part of it) as a graph.
-function SidebarGraph(filters: Filters) {
+function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
   const { classes, shapesWithoutClass, anonymousClasses } = useFilteredNavigation(filters);
   return (
     <DataModelGraph
       trees={[classes, shapesWithoutClass, anonymousClasses]}
+      propertyTargets={filters.toggles.owl && filters.toggles.shacl}
+      moving={moving}
       linkTo={linkTo}
       alsoActiveAt={alsoActiveAt}
     />

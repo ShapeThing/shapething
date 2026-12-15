@@ -4,6 +4,8 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix pmeta: <http://shapething.com/shacl-manager/property-meta#>.
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/shacl-manager/meta#>.
 
@@ -159,12 +161,15 @@ meta:shape
         sh:nodeKind sh:BlankNodeOrIRI ;
     ] ;
 
+    # Logical constraints: their members are shapes themselves, often blank nodes, shown inline
+    # with their own constraints. A member is a node or a property shape ([ sh:class X ],
+    # [ sh:path p ; sh:maxCount 0 ]): the property form shows both (metaShapes.ts loads it too).
     sh:property [
         sh:order 4 ;
         sh:name "And"@en, "En"@nl ;
         sh:path sh:and ;
         sh:group meta:constraints ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -172,7 +177,7 @@ meta:shape
         sh:name "Or"@en, "Of"@nl ;
         sh:path sh:or ;
         sh:group meta:constraints ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -180,7 +185,7 @@ meta:shape
         sh:name "Exactly one of"@en, "Precies één van"@nl ;
         sh:path sh:xone ;
         sh:group meta:constraints ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
     ] ;
 
     sh:property [
@@ -189,6 +194,8 @@ meta:shape
         sh:path sh:not ;
         sh:group meta:constraints ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node pmeta:shape ;
+        shui:viewer shui:DetailsViewer ;
     ] ;
 
     sh:property [

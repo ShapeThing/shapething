@@ -5,6 +5,7 @@ import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
 import { VocabularyOverview } from "../app/VocabularyOverview.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
+import { ClassIndividuals, ClassIndividualsCount } from "./ClassIndividuals.tsx";
 import { ClassProperties, ClassPropertiesCount } from "./ClassProperties.tsx";
 import { owlMeta } from "./metaShapes.ts";
 
@@ -31,6 +32,26 @@ const classRoute = (): RouteObject =>
               <MetaPage
                 param="property"
                 shapes={owlMeta.property}
+                heading
+                actions={{ delete: true }}
+              />
+            ),
+            children: [editRoute],
+          },
+          newRoute(),
+        ],
+      },
+      {
+        path: "individuals",
+        element: <ClassIndividuals />,
+        handle: { label: "tab-individuals", Count: ClassIndividualsCount },
+        children: [
+          {
+            path: ":individual",
+            element: (
+              <MetaPage
+                param="individual"
+                shapes={owlMeta.individual}
                 heading
                 actions={{ delete: true }}
               />

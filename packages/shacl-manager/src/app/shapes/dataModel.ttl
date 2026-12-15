@@ -64,6 +64,41 @@ meta:dataModel
         sh:nodeKind sh:IRI ;
     ] ;
 
+    # Versions: this version's own IRI and how it relates to earlier ones
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Version IRI"@en, "Versie-IRI"@nl ;
+        sh:path owl:versionIRI ;
+        sh:group meta:versions ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Prior version"@en, "Vorige versie"@nl ;
+        sh:path owl:priorVersion ;
+        sh:group meta:versions ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Backward compatible with"@en, "Achterwaarts compatibel met"@nl ;
+        sh:path owl:backwardCompatibleWith ;
+        sh:group meta:versions ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Incompatible with"@en, "Niet compatibel met"@nl ;
+        sh:path owl:incompatibleWith ;
+        sh:group meta:versions ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
     # Imports
 
     sh:property [
@@ -76,7 +111,7 @@ meta:dataModel
         sh:nodeKind sh:IRI ;
         # The files themselves, so each loads without content negotiation.
         st:suggestedValues (
-            <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/profiles/skos-ap-nl.ttl>
+            <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl>
             <https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl>
             <https://www.w3.org/2009/08/skos-reference/skos.rdf>
             <https://www.w3.org/ns/dcat.ttl>
@@ -110,6 +145,11 @@ meta:general
     sh:name "General"@en, "Algemeen"@nl ;
     sh:order 0 .
 
+meta:versions
+    a sh:PropertyGroup ;
+    sh:name "Versions"@en, "Versies"@nl ;
+    sh:order 0.5 .
+
 meta:imports
     a sh:PropertyGroup ;
     sh:name "Imports"@en, "Imports"@nl ;
@@ -126,7 +166,7 @@ meta:other
     sh:order 3 .
 
 # Names for the suggested imports.
-<https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/profiles/skos-ap-nl.ttl> rdfs:label "NL-SBB (SKOS-AP-NL)" .
+<https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl> rdfs:label "NL-SBB (SKOS-AP-NL)" .
 <https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl> rdfs:label "DCAT-AP-NL 3.0 (SHACL)" .
 <https://www.w3.org/2009/08/skos-reference/skos.rdf> rdfs:label "SKOS" .
 <https://www.w3.org/ns/dcat.ttl> rdfs:label "DCAT" .

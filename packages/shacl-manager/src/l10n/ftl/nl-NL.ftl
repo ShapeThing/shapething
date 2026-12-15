@@ -60,6 +60,7 @@ new-class = Nieuwe klasse
 new-shape = Nieuwe shape
 new-group = Nieuwe groep
 new-property = Nieuwe eigenschap
+new-individual = Nieuw individu
 new-query = Nieuwe query
 new-rule = Nieuwe regel
 
@@ -109,12 +110,16 @@ graph-fit =
     .aria-label = De graaf passend maken
 graph-more-properties = nog { $count }
 graph-fewer-properties = minder
-graph-loose = Zonder relaties
+graph-loose = Niet verbonden in deze weergave
 graph-export =
     .title = De graaf als SVG exporteren
     .aria-label = De graaf als SVG exporteren
 graph-subclass-of = is een subklasse van
 graph-targets = is gericht op
+graph-operand = bestaat uit
+graph-subjects-of = subjecten van
+graph-objects-of = objecten van
+graph-subjects-and-objects-of = subjecten en objecten van
 sidebar-classes = Klassen
 sidebar-shapes = Shapes
 sidebar-classes-and-shapes = Klassen en shapes
@@ -148,6 +153,7 @@ resize-aside =
 
 tab-meta = Meta
 tab-properties = Eigenschappen
+tab-individuals = Individuen
 tab-queries = Query's
 tab-rules = Regels
 properties-empty = Geen property shapes.
@@ -168,6 +174,9 @@ rules-no-match = Geen regels voldoen aan “{ $query }”.
 complex-path = (complex pad)
 class-properties-loading = Eigenschappen laden…
 class-properties-empty = Geen eigenschappen met deze klasse als rdfs:domain.
+class-properties-inherited = Geërfd van <superclass>{ $class }</superclass>
+class-individuals-loading = Individuen laden…
+class-individuals-empty = Geen individuen van deze klasse.
 
 ## Saving
 

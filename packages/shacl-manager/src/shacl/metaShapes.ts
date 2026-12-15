@@ -25,7 +25,13 @@ const widgetChoices = `${choices("editor", managerWidgets.editors)}\n${choices("
 const fixed = { fixedType: true };
 
 export const shaclMeta = {
-  shape: metaShapes(shape, shapeLayout, `${base}/meta#shape`, fixed),
+  // With the property form: a logical constraint's members (sh:or…) are shown with it.
+  shape: metaShapes(
+    `${shape}\n${property}\n${widgetChoices}`,
+    shapeLayout,
+    `${base}/meta#shape`,
+    fixed,
+  ),
   property: metaShapes(
     `${property}\n${widgetChoices}`,
     propertyLayout,
