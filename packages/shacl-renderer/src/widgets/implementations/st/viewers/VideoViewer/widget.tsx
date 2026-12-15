@@ -1,4 +1,5 @@
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import { valueNodeLabel } from "@/resolution/label.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 import Link from "@/outputs/render/components/Link/index.tsx";
@@ -12,6 +13,10 @@ import "./style.css";
 export default function VideoViewer({ shape, term }: WidgetProps) {
   const { activeLanguage } = useContentLanguage();
   const label = valueNodeLabel({ term, propertyShape: shape, languages: [activeLanguage] }).value;
+
+  // With enableExternalRequestApproval only once its origin is allowed (helpers/requestGuard.ts).
+  const allowed = useAllowedUrls(term.value);
+  if (!allowed) return null;
 
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption -- the value is only the file; there is no captions file to point a <track> at

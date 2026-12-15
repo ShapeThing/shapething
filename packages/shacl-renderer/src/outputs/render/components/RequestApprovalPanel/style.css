@@ -1,0 +1,52 @@
+.st-request-approval {
+  /* Above the form, outside the elements that set its font: set here the same way. */
+  font-family: var(--st-font-family);
+  color: var(--st-color-text);
+  border: 1px solid var(--st-severity-warning);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-2);
+  padding: var(--size-3);
+  margin-block-end: var(--size-3);
+  display: grid;
+  gap: var(--size-2);
+}
+
+.st-request-approval__title {
+  font-size: var(--font-size-1);
+  margin: 0;
+}
+
+.st-request-approval__description {
+  margin: 0;
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}
+
+.st-request-approval__origins {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+.st-request-approval__origin {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.st-request-approval__host {
+  font-family: var(--st-font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-request-approval__count {
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}

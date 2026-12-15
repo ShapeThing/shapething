@@ -336,6 +336,15 @@ export type Environment = {
   // (inside the open <dialog> when the image is in one). Clicks with a modifier key still follow
   // the link. PhotoSwipe itself is only loaded on the first click. On in defaultEnvironment.
   enableImageLightbox?: boolean;
+  // The renderer contacts no other origin than the page's own until the user allows that origin,
+  // in a panel it shows above the form (Allow / Block, remembered per origin in localStorage).
+  // Data requests (dereferencing, owl:imports, SPARQL endpoints, label lookups, searches) wait for
+  // the decision; images, audio, video, Iconify icons and maps are left out until their origin is
+  // allowed. With image resizing on, wsrv.nl is asked for first. Page-wide: while one renderer
+  // with it is mounted, every renderer on the page is guarded. Requests the embedder's own page
+  // makes aren't seen, nor the tiles a map style points to. See helpers/requestGuard.ts. Off by
+  // default.
+  enableExternalRequestApproval?: boolean;
   // View mode shows a property's sh:defaultValue values when the data states none, instead of
   // leaving the property out. They are only shown, never written to the data graph, and are marked
   // with data-default="true". Not in report mode, where a missing value is what's being reported.
@@ -462,6 +471,7 @@ export const defaultEnvironment: Environment = {
   enableFacetSearchForAutocomplete: false,
   enableImageResizing: true,
   enableImageLightbox: true,
+  enableExternalRequestApproval: false,
   enableDefaultValuesInViewMode: false,
   mapStyleUrl: "https://tiles.openfreemap.org/styles/bright",
 };
@@ -505,6 +515,7 @@ export const minimalEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableFacetSearchForAutocomplete: false,
   enableImageResizing: false,
   enableImageLightbox: false,
+  enableExternalRequestApproval: false,
   enableDefaultValuesInViewMode: false,
   mapStyleUrl: "https://tiles.openfreemap.org/styles/bright",
 };
@@ -554,5 +565,6 @@ export const testingEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableFacetSearchForAutocomplete: false,
   enableImageResizing: false,
   enableImageLightbox: false,
+  enableExternalRequestApproval: false,
   enableDefaultValuesInViewMode: false,
 };

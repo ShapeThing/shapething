@@ -1,4 +1,5 @@
 import type { NamedNode } from "@rdfjs/types";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { factory } from "@/helpers/factory.ts";
 import { owl, rdf, rdfs } from "@/helpers/namespaces.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
@@ -76,8 +77,8 @@ type MirrorMeta = { namespace?: string };
 async function fetchVocabulary(prefix: string): Promise<MirrorVocabulary | undefined> {
   const folder = `${LOV_MIRROR_URL}by-prefix/${prefix}/`;
   const [metaResponse, ontologyResponse] = await Promise.all([
-    fetch(`${folder}meta.json`),
-    fetch(`${folder}ontology.ttl`),
+    guardedFetch(`${folder}meta.json`),
+    guardedFetch(`${folder}ontology.ttl`),
   ]);
   // A prefix LOV itself doesn't know has no folder on the mirror; the handful of LOV vocabularies
   // the mirror failed to fetch/convert have a meta.json but no ontology.ttl. Either way: nothing.

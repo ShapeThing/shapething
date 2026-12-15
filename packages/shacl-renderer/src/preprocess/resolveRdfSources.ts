@@ -1,4 +1,5 @@
 import type { Quad, Quad_Subject } from "@rdfjs/types";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { RdfStore } from "rdf-stores";
 import { parseRdfText as parseText } from "@/helpers/parseRdfText.ts";
 import { KEPT_DATA_GRAPH, markOwned } from "@/preprocess/ownedStores.ts";
@@ -91,7 +92,7 @@ const fetchText = async (url: URL, corsProxyUrl: string | undefined): Promise<Fe
     : undefined;
 
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(fetchUrl, init).catch((error: Error) => error);
+    const response = await guardedFetch(fetchUrl, init).catch((error: Error) => error);
     if (response instanceof Response && response.ok) return toFetchedText(response);
 
     if (attempt >= RETRY_DELAYS_MS.length) {
@@ -100,7 +101,7 @@ const fetchText = async (url: URL, corsProxyUrl: string | undefined): Promise<Fe
       // (Already routed through the proxy from the start above when proxyOnly, so there's no
       // separate fallback attempt left to make here.)
       if (corsProxyUrl && !proxyOnly) {
-        const proxied = await fetch(withCorsProxy(url.href, corsProxyUrl), init).catch(
+        const proxied = await guardedFetch(withCorsProxy(url.href, corsProxyUrl), init).catch(
           (error: Error) => error,
         );
         if (proxied instanceof Response) {

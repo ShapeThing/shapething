@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
@@ -224,8 +225,11 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
     }
   }, [isEditing, ref]);
 
-  const showPreview =
+  const looksLikeImage =
     term.value.length > 0 && !previewFailed && IMAGE_EXTENSION_PATTERN.test(term.value);
+  // With enableExternalRequestApproval only once its origin is allowed (helpers/requestGuard.ts).
+  const previewAllowed = useAllowedUrls(looksLikeImage ? term.value : undefined);
+  const showPreview = looksLikeImage && previewAllowed;
 
   // The collapsed value's text - the same shui:LabelRole/rdfs:label resolution every other value-
   // node label goes through (valueNodeLabel), kept live via useReactiveRead so a later edit to the

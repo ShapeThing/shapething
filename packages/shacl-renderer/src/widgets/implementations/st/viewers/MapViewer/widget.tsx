@@ -1,4 +1,5 @@
 import type { FeatureCollection } from "geojson";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 // MapLibre 6 ships no default export (see maplibre-gl-geo-editor's own README, which GeoEditor's
 // widget.tsx depends on) - a namespace import both constructs values (maplibregl.Map, .Popup,
 // .NavigationControl below) and resolves types (maplibregl.MapGeoJSONFeature/.GeoJSONSource).
@@ -52,7 +53,16 @@ function popupContent(feature: maplibregl.MapGeoJSONFeature): HTMLElement | null
  * literal) in turn, and stashes a resolved title/classification (via shui:LabelRole/
  * ClassificationRole) into the feature's own properties for the hover popup below.
  */
-export default function MapViewer({ shape }: WidgetProps) {
+// With enableExternalRequestApproval the map is only made once its style's origin is allowed
+// (helpers/requestGuard.ts); an empty map area holds its place meanwhile. The tiles, glyphs and
+// sprites the style points to are taken to come with it: MapLibre can't hold its requests.
+export default function MapViewer(props: WidgetProps) {
+  const { mapStyleUrl } = useEnvironment();
+  const allowed = useAllowedUrls(mapStyleUrl ?? defaultEnvironment.mapStyleUrl);
+  return allowed ? <MapViewerMap {...props} /> : <div className="st-map-viewer" />;
+}
+
+function MapViewerMap({ shape }: WidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const { activeLanguage } = useContentLanguage();

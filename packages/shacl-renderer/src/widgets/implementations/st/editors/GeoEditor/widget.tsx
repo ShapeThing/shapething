@@ -1,4 +1,5 @@
 import type { Literal } from "@rdfjs/types";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import type { Feature, FeatureCollection } from "geojson";
 import { Geoman } from "@geoman-io/maplibre-geoman-free";
 import "@geoman-io/maplibre-geoman-free/dist/maplibre-geoman.css";
@@ -39,7 +40,16 @@ export function syncFromEditor(shape: PropertyUIElement, editor: FeatureSource):
 
 const POLL_INTERVAL_MS = 400;
 
-export default function GeoEditor({ shape }: WidgetProps) {
+// With enableExternalRequestApproval the map is only made once its style's origin is allowed
+// (helpers/requestGuard.ts); an empty map area holds its place meanwhile. The tiles, glyphs and
+// sprites the style points to are taken to come with it: MapLibre can't hold its requests.
+export default function GeoEditor(props: WidgetProps) {
+  const { mapStyleUrl } = useEnvironment();
+  const allowed = useAllowedUrls(mapStyleUrl ?? defaultEnvironment.mapStyleUrl);
+  return allowed ? <GeoEditorMap {...props} /> : <div className="st-geo-editor" />;
+}
+
+function GeoEditorMap({ shape }: WidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { mapStyleUrl } = useEnvironment();
 

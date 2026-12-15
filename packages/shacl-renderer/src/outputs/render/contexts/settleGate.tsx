@@ -1,6 +1,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Loading } from "@/helpers/icons.tsx";
+import { useRequestGuard } from "@/helpers/requestGuard.ts";
 import {
   settleGateContext,
   useRegisterPending,
@@ -90,6 +91,11 @@ export function SettleGate({
   const [open, setOpen] = useState(timeout <= 0);
   const [pending, setPending] = useState(0);
   const fetching = useAnyFetching(!open);
+  // A request waiting for the user to allow its origin (helpers/requestGuard.ts) won't settle by
+  // itself: the gate opens, so the question (RequestApprovalPanel) can be seen and answered.
+  const waitingForUser = useRequestGuard().pending.length > 0;
+  // Set while rendering, as React allows for a component's own state: it latches open.
+  if (!open && waitingForUser) setOpen(true);
 
   const gate = useMemo(
     () => ({

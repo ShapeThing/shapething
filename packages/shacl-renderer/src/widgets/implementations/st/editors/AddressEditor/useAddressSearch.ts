@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { useQuery } from "@tanstack/react-query";
 import { noRefetch } from "@/helpers/noRefetch.ts";
 import { st } from "@/helpers/namespaces.ts";
@@ -38,7 +39,7 @@ function searchUrl(query: string, countries: string[]): string {
 }
 
 async function searchAddresses(query: string, countries: string[]): Promise<OsmSearchResult[]> {
-  const response = await fetch(searchUrl(query, countries));
+  const response = await guardedFetch(searchUrl(query, countries));
   if (!response.ok) throw new Error(`Address search failed with status ${response.status}`);
   return (await response.json()) as OsmSearchResult[];
 }
