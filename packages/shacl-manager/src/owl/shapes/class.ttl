@@ -73,8 +73,11 @@ meta:class
 
     # Class axioms (OWL 2 class expressions). A named class gets owl:unionOf, owl:intersectionOf,
     # owl:complementOf and owl:oneOf through owl:equivalentClass, which shows the anonymous class in
-    # place (classExpression.ttl): they have no field of their own here, and show under meta:other
-    # where a class has one directly.
+    # place (classExpression.ttl). The page of the anonymous class itself, or of a class that states
+    # one directly, shows them with the fields below; the edit dialog deactivates those
+    # (class.edit.ttl), so a class is given one through owl:equivalentClass.
+
+    sh:property meta:unionOf, meta:intersectionOf, meta:complementOf, meta:oneOf ;
 
     sh:property [
         sh:order 0 ;
@@ -100,7 +103,7 @@ meta:class
         sh:path owl:disjointUnionOf ;
         sh:group meta:axioms ;
         sh:maxCount 1 ;
-        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node expr:classExpression ] ;
     ] ;
 
     sh:property [
@@ -112,7 +115,11 @@ meta:class
         sh:memberShape [ sh:nodeKind sh:IRI ] ;
     ] ;
 
+    sh:property meta:allDisjoint ;
+
     # Annotations: about the term, not part of its definition
+
+    sh:property meta:annotatedAxioms ;
 
     sh:property [
         sh:order 0 ;
@@ -141,6 +148,38 @@ meta:class
 
     .
 
+meta:unionOf
+    sh:order 4 ;
+    sh:name "Union of"@en, "Vereniging van"@nl ;
+    sh:path owl:unionOf ;
+    sh:group meta:axioms ;
+    sh:maxCount 1 ;
+    sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node expr:classExpression ] .
+
+meta:intersectionOf
+    sh:order 5 ;
+    sh:name "Intersection of"@en, "Doorsnede van"@nl ;
+    sh:path owl:intersectionOf ;
+    sh:group meta:axioms ;
+    sh:maxCount 1 ;
+    sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node expr:classExpression ] .
+
+meta:complementOf
+    sh:order 6 ;
+    sh:name "Complement of"@en, "Complement van"@nl ;
+    sh:path owl:complementOf ;
+    sh:group meta:axioms ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:node expr:classExpression .
+
+meta:oneOf
+    sh:order 7 ;
+    sh:name "One of"@en, "Een van"@nl ;
+    sh:path owl:oneOf ;
+    sh:group meta:axioms ;
+    sh:maxCount 1 ;
+    sh:memberShape [ sh:nodeKind sh:IRI ] .
+
 meta:general
     a sh:PropertyGroup ;
     sh:name "General"@en, "Algemeen"@nl ;
@@ -165,3 +204,22 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
     sh:order 4 .
+
+# An owl:AllDisjointClasses with this class among its members (axioms.ttl), shown, not
+# edited: the edit dialog deactivates it.
+meta:allDisjoint
+    sh:order 8 ;
+    sh:name "Disjoint classes"@en, "Disjuncte klassen"@nl ;
+    sh:path ( [ sh:inversePath rdf:first ] [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ] [ sh:inversePath owl:members ] ) ;
+    sh:group meta:axioms ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:allAxiom .
+
+# Annotations on one of this class's triples (axioms.ttl), shown, not edited.
+meta:annotatedAxioms
+    sh:order 10 ;
+    sh:name "Annotated statements"@en, "Geannoteerde uitspraken"@nl ;
+    sh:path [ sh:inversePath owl:annotatedSource ] ;
+    sh:group meta:annotations ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:axiom .

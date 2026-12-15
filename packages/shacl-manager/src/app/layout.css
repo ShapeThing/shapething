@@ -1153,6 +1153,14 @@ a.st-button {
   margin-top: 0;
 }
 
+/* Each member shown inline is an alternative or a part of its own: a rule between them, so two
+   members' fields don't read as one block. */
+.st-member-shape-list__item:has(> .st-property-object__widget > .st-details-viewer)
+  + .st-member-shape-list__item {
+  padding-top: var(--size-2);
+  border-top: 1px dashed var(--st-color-border);
+}
+
 /* Only the outermost labelled group's title sticks: one inside it would stick at the same top and
    cover it. A group without a title of its own in between, such as a vertical tab's panel, doesn't
    count as labelled. */
@@ -1588,11 +1596,97 @@ a.st-button {
   inset: 0;
 }
 
+/* Collapsing or expanding (Sidebar.tsx), the page is laid out as collapsed, and the graph lies over
+   it at the whole page's width, cut off at an edge that moves between the sidebar's width and the
+   page's: the panel slides left and what is in it slides right as far, so the graph stays put and
+   only the edge moves. Transforms only, so the browser runs it without waiting for the page. */
+.st-manager {
+  container: st-manager / inline-size;
+}
+
+.st-manager__sidebar.is-graph-moving {
+  z-index: 2;
+}
+
+/* ...and nothing on the page comes over it, not the sticky property group titles either: the page
+   is a layer of its own meanwhile. */
+.st-manager:has(> .st-manager__sidebar.is-graph-moving)
+  > :is(.st-manager__main, .st-manager__aside) {
+  isolation: isolate;
+}
+
+.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel {
+  --st-graph-travel: calc(100cqw - var(--st-manager-sidebar-width));
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100cqw;
+  overflow: clip;
+  background-color: var(--st-manager-surface);
+  animation: st-graph-collapse 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
+  animation: st-graph-collapse-content 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel {
+  animation-name: st-graph-expand;
+}
+
+.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel > * {
+  animation-name: st-graph-expand-content;
+}
+
+@keyframes st-graph-collapse {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--st-graph-travel)));
+  }
+}
+
+@keyframes st-graph-collapse-content {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--st-graph-travel));
+  }
+}
+
+@keyframes st-graph-expand {
+  from {
+    transform: translateX(calc(-1 * var(--st-graph-travel)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes st-graph-expand-content {
+  from {
+    transform: translateX(var(--st-graph-travel));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Without motion it still ends, so the graph takes its place. */
+@media (prefers-reduced-motion: reduce) {
+  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel,
+  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
+    animation-duration: 1ms;
+  }
+}
+
 .st-manager__sidebar-top {
   display: contents;
 }
 
-.st-manager__sidebar.is-graph-expanded > .st-manager__sidebar-top {
+.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving) > .st-manager__sidebar-top {
   display: block;
   position: relative;
   z-index: 1;

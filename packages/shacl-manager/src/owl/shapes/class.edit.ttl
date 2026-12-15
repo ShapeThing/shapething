@@ -1,3 +1,4 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/shacl-manager/owl-meta#>.
 
@@ -7,3 +8,14 @@ meta:hierarchy a st:VerticalTabbedPropertyGroup .
 meta:axioms a st:VerticalTabbedPropertyGroup .
 meta:annotations a st:VerticalTabbedPropertyGroup .
 meta:other a st:VerticalTabbedPropertyGroup .
+
+# A class gets a union, intersection, complement or enumeration through owl:equivalentClass: these
+# only show what a class states directly.
+meta:unionOf sh:deactivated true .
+meta:intersectionOf sh:deactivated true .
+meta:complementOf sh:deactivated true .
+meta:oneOf sh:deactivated true .
+
+# Axioms of their own blank node (axioms.ttl): shown, not edited.
+meta:allDisjoint sh:deactivated true .
+meta:annotatedAxioms sh:deactivated true .

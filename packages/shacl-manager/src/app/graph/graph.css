@@ -136,7 +136,7 @@
   text-decoration: underline;
 }
 
-/* Lines: grey and thin, the hierarchy solid, a shape's target dashed. */
+/* Lines: grey and thin, the hierarchy solid, a shape's target dashed, a class expression dotted. */
 .st-graph__edge path {
   fill: none;
   stroke: var(--gray-6);
@@ -151,6 +151,24 @@
 }
 
 .st-graph__edge--targetClass path {
+  stroke: var(--st-color-shacl);
+  stroke-dasharray: 4 3;
+}
+
+/* An anonymous class to the classes it is made of: dotted, like the hierarchy's grey. */
+.st-graph__edge--operand path {
+  stroke: var(--gray-7);
+  stroke-dasharray: 1.5 2.5;
+}
+
+/* A shape to the property it targets the subjects or objects of: dashed in SHACL's colour, like
+   a target class. */
+.st-graph__edge:is(
+    .st-graph__edge--targetSubjectsOf,
+    .st-graph__edge--targetObjectsOf,
+    .st-graph__edge--targetSubjectsAndObjectsOf
+  )
+  path {
   stroke: var(--st-color-shacl);
   stroke-dasharray: 4 3;
 }
@@ -171,8 +189,11 @@
   fill: white;
 }
 
+/* A label lies over the lines: a white, outlined block, so no line runs through its text. */
 .st-graph__label-box {
-  fill: var(--st-manager-surface);
+  fill: white;
+  stroke: var(--st-color-border);
+  stroke-width: 1;
 }
 
 .st-graph__label {
@@ -186,12 +207,12 @@
   stroke: var(--st-primary-color);
 }
 
-.st-graph__edge.is-highlighted .st-graph__label {
+:is(.st-graph__edge, .st-graph__edge-label).is-highlighted .st-graph__label {
   fill: var(--st-primary-color);
 }
 
 /* Hovering a node: what isn't connected to it steps back. */
-:is(.st-graph__node, .st-graph__edge).is-dimmed {
+:is(.st-graph__node, .st-graph__edge, .st-graph__edge-label).is-dimmed {
   opacity: 0.2;
 }
 
@@ -225,4 +246,17 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   fill: var(--gray-8);
+}
+
+/* The line under the pointer, or whose label is: drawn in the primary colour, its label outlined. */
+.st-graph__edge.is-hovered path:not(.st-graph__edge-hit) {
+  stroke: var(--st-primary-color);
+}
+
+.st-graph__edge-label.is-hovered .st-graph__label-box {
+  stroke: var(--st-primary-color);
+}
+
+.st-graph__edge-label.is-hovered .st-graph__label {
+  fill: var(--st-primary-color);
 }

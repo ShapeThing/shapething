@@ -23,6 +23,10 @@ const localGraphs = new Map<string, URL>([
     new URL("../examples/dcat-ap-nl-catalogus/model.ttl", import.meta.url),
   ],
   [
+    "https://data.voorbeeld.nl/def/dierenasiel#",
+    new URL("../examples/owl-dierenasiel/model.ttl", import.meta.url),
+  ],
+  [
     "http://nlbegrip.nl/def/skosapnl#",
     new URL("../examples/nl-sbb-begrippenkader/imports/skosapnl.ttl", import.meta.url),
   ],
@@ -79,6 +83,14 @@ export const DcatApNl: Story = {
   args: {
     ...Default.args,
     dataModelIRI: factory.namedNode("https://data.norg.nl/def/opendata#"),
+  },
+};
+
+export const OwlConstructs: Story = {
+  name: "OWL constructs (animal shelter)",
+  args: {
+    ...Default.args,
+    dataModelIRI: factory.namedNode("https://data.voorbeeld.nl/def/dierenasiel#"),
   },
 };
 
