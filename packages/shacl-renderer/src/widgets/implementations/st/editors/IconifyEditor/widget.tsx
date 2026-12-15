@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/helpers/iconify.ts";
 import { factory } from "@/helpers/factory.ts";
 import { Loading, Search } from "@/helpers/icons.tsx";
 import { iconifyDatatype } from "@/helpers/namespaces.ts";

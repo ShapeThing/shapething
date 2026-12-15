@@ -1,4 +1,5 @@
 import { Geoman } from "@geoman-io/maplibre-geoman-free";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import "@geoman-io/maplibre-geoman-free/dist/maplibre-geoman.css";
 // MapLibre 6 ships no default export - see MapViewer/widget.tsx's own namespace-import comment.
 import * as maplibregl from "maplibre-gl";
@@ -43,7 +44,21 @@ const POLL_INTERVAL_MS = 400;
  * sh:sparql text, for a documented shacl-engine/Comunica correctness reason (see
  * syncWithinAreaSparqlConstraint's own doc comment).
  */
-export default function MapFacet({ getConstraint, setConstraint, labelledBy }: FacetWidgetProps) {
+// With enableExternalRequestApproval the map is only made once its style's origin is allowed
+// (helpers/requestGuard.ts); an empty map area holds its place meanwhile. The tiles, glyphs and
+// sprites the style points to are taken to come with it: MapLibre can't hold its requests.
+export default function MapFacet(props: FacetWidgetProps) {
+  const { mapStyleUrl } = useEnvironment();
+  const allowed = useAllowedUrls(mapStyleUrl ?? defaultEnvironment.mapStyleUrl);
+  return allowed ? (
+    <MapFacetMap {...props} />
+  ) : (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- holds the place of the map's container, see below
+    <div className="st-map-facet" role="group" aria-labelledby={props.labelledBy} />
+  );
+}
+
+function MapFacetMap({ getConstraint, setConstraint, labelledBy }: FacetWidgetProps) {
   const { values } = useFacetValues();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);

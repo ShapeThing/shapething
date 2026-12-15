@@ -66,6 +66,7 @@ const webComponentProps = {
   enableFacetSearchForAutocomplete: "boolean",
   enableImageResizing: "boolean",
   enableImageLightbox: "boolean",
+  enableExternalRequestApproval: "boolean",
   enableDefaultValuesInViewMode: "boolean",
 } as const;
 
@@ -167,6 +168,7 @@ function Wrapper(props: WrapperProps) {
     enableFacetSearchForAutocomplete: attributes.enableFacetSearchForAutocomplete,
     enableImageResizing: attributes.enableImageResizing,
     enableImageLightbox: attributes.enableImageLightbox,
+    enableExternalRequestApproval: attributes.enableExternalRequestApproval,
     enableDefaultValuesInViewMode: attributes.enableDefaultValuesInViewMode,
     onSubmit,
   };

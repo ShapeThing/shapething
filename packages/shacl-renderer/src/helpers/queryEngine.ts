@@ -2,6 +2,7 @@ import type { BlankNode, Bindings, Source, Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { withCorsProxy } from "@/helpers/corsProxy.ts";
 import { factory } from "@/helpers/factory.ts";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 
 // The one Comunica engine every module in this package runs its SPARQL through - a local RDF/JS
 // store, a remote SPARQL endpoint and a federated SERVICE clause are all just different sources/
@@ -39,11 +40,11 @@ export function getGeosparqlExtensionFunctions() {
 // applies to shapesGraph/dataGraph/scoresGraph URLs.
 export function fetchWithCorsProxyFallback(corsProxyUrl: string): typeof fetch {
   return async (input, init) => {
-    const direct = await fetch(input, init).catch((error: Error) => error);
+    const direct = await guardedFetch(input, init).catch((error: Error) => error);
     if (direct instanceof Response && direct.ok) return direct;
 
     const url = input instanceof Request ? input.url : input.toString();
-    return fetch(withCorsProxy(url, corsProxyUrl), init);
+    return guardedFetch(withCorsProxy(url, corsProxyUrl), init);
   };
 }
 
@@ -90,17 +91,19 @@ export function dataEndpointSource(dataEndpoint: DataEndpoint): QuerySource {
  * is, which breaks one that already has a query string (default-graph-uri, an API key): it is
  * given the bare URL instead, and every request to it gets the URL's own parameters back.
  */
-export function comunicaContext(endpoint: QueryEndpoint, fetchFn?: typeof fetch) {
-  const withFetch = (sources: unknown[], fetchOverride?: typeof fetch) => ({
+// Every request Comunica makes goes through the request guard (helpers/requestGuard.ts), a SERVICE
+// clause in a query over a local store included: `fetchFn` defaults to guardedFetch.
+export function comunicaContext(endpoint: QueryEndpoint, fetchFn: typeof fetch = guardedFetch) {
+  const withFetch = (sources: unknown[], fetchOverride: typeof fetch) => ({
     sources,
-    ...(fetchOverride ? { fetch: fetchOverride } : {}),
+    fetch: fetchOverride,
   });
   if (endpoint instanceof RdfStore) return withFetch([endpoint], fetchFn);
   const url = new URL(endpoint);
   if (!url.search) return withFetch([{ type: "sparql", value: url.href }], fetchFn);
 
   const base = `${url.origin}${url.pathname}`;
-  const inner = fetchFn ?? ((input, init) => fetch(input, init));
+  const inner = fetchFn;
   return withFetch([{ type: "sparql", value: base }], (input, init) => {
     const request = new URL(input instanceof Request ? input.url : input.toString());
     if (`${request.origin}${request.pathname}` === base) {
@@ -209,6 +212,8 @@ export async function select<Query extends string>(
   );
   const stream = await engine.queryBindings(query, {
     sources: [store],
+    // A SERVICE clause in the query is a request too.
+    fetch: guardedFetch,
     unionDefaultGraph: true,
     initialBindings,
     extensionFunctions: await getGeosparqlExtensionFunctions(),
