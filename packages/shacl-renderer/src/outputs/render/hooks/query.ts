@@ -1,4 +1,5 @@
 import { RdfStore } from "rdf-stores";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import type { Bindings, Literal, NamedNode, Term } from "@rdfjs/types";
 import { queryPrefixes, rdfs, sh } from "@/helpers/namespaces.ts";
 import { factory } from "@/helpers/factory.ts";
@@ -593,9 +594,8 @@ async function resolveRoles(
 }
 
 function queryFetch(corsProxyUrl: string | undefined, signal: AbortSignal | undefined) {
-  const base = corsProxyUrl ? fetchWithCorsProxyFallback(corsProxyUrl) : undefined;
-  if (!signal) return base ? { fetch: base } : {};
-  return { fetch: fetchWithSignal(base ?? ((input, init) => fetch(input, init)), signal) };
+  const base = corsProxyUrl ? fetchWithCorsProxyFallback(corsProxyUrl) : guardedFetch;
+  return { fetch: signal ? fetchWithSignal(base, signal) : base };
 }
 
 /**

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { useQuery } from "@tanstack/react-query";
 import { noRefetch } from "@/helpers/noRefetch.ts";
 import { st } from "@/helpers/namespaces.ts";
@@ -8,7 +9,7 @@ const SEARCH_DEBOUNCE_MS = 200;
 const RESULT_LIMIT = 96;
 
 async function searchIconify(query: string, collections: string[]): Promise<string[]> {
-  const response = await fetch(
+  const response = await guardedFetch(
     `https://api.iconify.design/search?query=${encodeURIComponent(query)}&limit=${RESULT_LIMIT}`,
   );
   if (!response.ok) throw new Error(`Iconify search failed with status ${response.status}`);

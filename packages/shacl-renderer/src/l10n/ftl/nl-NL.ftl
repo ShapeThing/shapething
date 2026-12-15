@@ -374,3 +374,12 @@ focus-node-editor-pattern = Deze IRI voldoet niet aan het patroon dat de shape v
 diff-added = Toegevoegd:
 diff-removed = Verwijderd:
 diff-changed = Gewijzigd:
+request-approval-title = Deze pagina wil inhoud van andere websites laden
+request-approval-description = Die websites kunnen zien dat je deze pagina bekijkt. Sta alleen websites toe die je vertrouwt.
+request-approval-count =
+    { $count ->
+        [one] 1 verzoek
+       *[other] { $count } verzoeken
+    }
+request-approval-allow = Toestaan
+request-approval-deny = Blokkeren

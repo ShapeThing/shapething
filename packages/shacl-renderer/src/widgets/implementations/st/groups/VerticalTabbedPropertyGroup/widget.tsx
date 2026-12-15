@@ -1,4 +1,5 @@
 import { lazy, Suspense, useContext } from "react";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import type { Term } from "@rdfjs/types";
 import clsx from "clsx";
 import EditUIElementChildren from "@/outputs/render/modes/edit/UIElementChildren.tsx";
@@ -27,17 +28,24 @@ function isIconifyIconTerm(term: Term): boolean {
 // Groups load eagerly (see registry.ts), so @iconify/react is pulled in only once a tab actually
 // has an Iconify icon. Iconify fetches the icon's own data asynchronously anyway, so an icon slot
 // already starts out empty - the fallback just keeps it that way a moment longer.
-const Icon = lazy(() => import("@iconify/react").then((module) => ({ default: module.Icon })));
+const Icon = lazy(() =>
+  import("@/helpers/iconify.ts").then((module) => ({ default: module.Icon })),
+);
 
 function TabIcon({ tab }: { tab: GroupUIElement }) {
   const icon = tab.icon();
+  // An image icon only once its origin is allowed, with enableExternalRequestApproval
+  // (helpers/requestGuard.ts).
+  const imageAllowed = useAllowedUrls(icon && !isIconifyIconTerm(icon) ? icon.value : undefined);
   if (!icon) return null;
   return isIconifyIconTerm(icon) ? (
     <Suspense fallback={<span className="st-vertical-tabbed-group-nav__icon" aria-hidden="true" />}>
       <Icon icon={icon.value} className="st-vertical-tabbed-group-nav__icon" aria-hidden="true" />
     </Suspense>
-  ) : (
+  ) : imageAllowed ? (
     <img className="st-vertical-tabbed-group-nav__icon" src={icon.value} alt="" />
+  ) : (
+    <span className="st-vertical-tabbed-group-nav__icon" aria-hidden="true" />
   );
 }
 

@@ -376,3 +376,12 @@ focus-node-editor-pattern = This IRI doesn't match the pattern the shape require
 diff-added = Added:
 diff-removed = Removed:
 diff-changed = Changed:
+request-approval-title = This page wants to load content from other websites
+request-approval-description = Those websites can see that you are viewing this page. Only allow the ones you trust.
+request-approval-count =
+    { $count ->
+        [one] 1 request
+       *[other] { $count } requests
+    }
+request-approval-allow = Allow
+request-approval-deny = Block

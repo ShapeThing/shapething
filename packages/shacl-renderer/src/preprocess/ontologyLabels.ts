@@ -4,6 +4,7 @@ import type { Preprocessor } from "@/preprocess/index.ts";
 import { factory } from "@/helpers/factory.ts";
 import { sh } from "@/helpers/namespaces.ts";
 import { fetchWithCorsProxyFallback, getQueryEngine } from "@/helpers/queryEngine.ts";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { effectiveLabelPredicates } from "@/resolution/label.ts";
 import { writableStore } from "@/preprocess/ownedStores.ts";
 
@@ -81,7 +82,7 @@ async function fetchPropertyLabelBindings(
     `select ?labelPredicate ?label where { ${valuesClause} <${predicate.value}> ?labelPredicate ?label . }`,
     {
       sources: [predicate.value],
-      ...(corsProxyUrl ? { fetch: fetchWithCorsProxyFallback(corsProxyUrl) } : {}),
+      fetch: corsProxyUrl ? fetchWithCorsProxyFallback(corsProxyUrl) : guardedFetch,
     },
   );
   return bindingsStream.toArray();

@@ -51,6 +51,7 @@ export const LIVE_PROPS = [
   "enableFacetSearchForAutocomplete",
   "enableImageResizing",
   "enableImageLightbox",
+  "enableExternalRequestApproval",
   "enableDefaultValuesInViewMode",
   "mapStyleUrl",
   "filterGraph",

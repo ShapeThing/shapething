@@ -1,5 +1,8 @@
 .st-button {
   appearance: none;
+  /* The renderer's font, not the browser's default for buttons. Set rather than inherited: a
+     button outside the fields (the form actions, a panel) has no renderer font around it. */
+  font-family: var(--st-font-family);
   background: none;
   padding: var(--size-2);
   cursor: pointer;

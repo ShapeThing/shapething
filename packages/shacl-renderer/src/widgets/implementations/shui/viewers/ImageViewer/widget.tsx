@@ -7,6 +7,7 @@ import { valueNodeLabel } from "@/resolution/label.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 import Link from "@/outputs/render/components/Link/index.tsx";
 import { openLightbox } from "./lightbox.ts";
+import { decisionIn, useRequestGuard } from "@/helpers/requestGuard.ts";
 import "photoswipe/style.css";
 import "./style.css";
 
@@ -15,7 +16,8 @@ const defaultSize = { width: 1200, height: 600 };
 
 export default function ImageViewer({ shape, term }: WidgetProps) {
   const { activeLanguage } = useContentLanguage();
-  const { enableImageLightbox } = useEnvironment();
+  const environment = useEnvironment();
+  const guard = useRequestGuard();
   const alt = valueNodeLabel({ term, propertyShape: shape, languages: [activeLanguage] }).value;
 
   // st:imageWidth: the shape knows how wide the image is shown, so it loads that width instead.
@@ -26,6 +28,10 @@ export default function ImageViewer({ shape, term }: WidgetProps) {
   // An image that does not load at all is left out (useResizedImage).
   const image = useResizedImage(term.value, size);
   if (!image) return null;
+  // The lightbox loads the original: not while its host isn't allowed (enableExternalRequestApproval,
+  // helpers/requestGuard.ts), when shown resized through wsrv.nl. A click then opens it in a tab.
+  const enableImageLightbox =
+    environment.enableImageLightbox && decisionIn(guard, term.value) === "allow";
 
   // With enableImageLightbox, a plain click opens the image in a lightbox (lightbox.ts), as a
   // gallery of every image on the screen that has one. Clicks with a modifier key still follow the

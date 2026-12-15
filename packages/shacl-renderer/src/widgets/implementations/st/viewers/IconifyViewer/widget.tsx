@@ -1,4 +1,4 @@
-import { Icon } from "@iconify/react";
+import { Icon } from "@/helpers/iconify.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 
 export default function IconifyViewer({ term }: WidgetProps) {

@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useAllowedUrls } from "@/helpers/requestGuard.ts";
+import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
@@ -19,7 +21,7 @@ import "./style.css";
 export async function uploadFiles(uploadUrl: string, files: Iterable<File>): Promise<NamedNode[]> {
   const formData = new FormData();
   for (const file of files) formData.append("files", file);
-  const response = await fetch(uploadUrl, { method: "POST", body: formData });
+  const response = await guardedFetch(uploadUrl, { method: "POST", body: formData });
   if (!response.ok) {
     throw new Error(`st:FileUploadEditor upload failed with status ${response.status}`);
   }
@@ -58,7 +60,7 @@ export default function FileUploadEditor({ shape, labelledBy }: WidgetProps) {
         <ul className="st-file-upload-editor__list">
           {values.map((value) => (
             <li key={value.value} className="st-file-upload-editor__item">
-              <img className="st-file-upload-editor__thumbnail" src={value.value} alt="" />
+              <Thumbnail url={value.value} />
               <a
                 className="st-file-upload-editor__name"
                 href={value.value}
@@ -128,5 +130,16 @@ export default function FileUploadEditor({ shape, labelledBy }: WidgetProps) {
         </Localized>
       )}
     </div>
+  );
+}
+
+// With enableExternalRequestApproval only once its origin is allowed (helpers/requestGuard.ts); an
+// empty thumbnail holds its place meanwhile.
+function Thumbnail({ url }: { url: string }) {
+  const allowed = useAllowedUrls(url);
+  return allowed ? (
+    <img className="st-file-upload-editor__thumbnail" src={url} alt="" />
+  ) : (
+    <span className="st-file-upload-editor__thumbnail" />
   );
 }

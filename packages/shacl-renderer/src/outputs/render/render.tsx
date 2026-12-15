@@ -30,6 +30,8 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { noRefetch } from "@/helpers/noRefetch.ts";
 import { RdfStore } from "rdf-stores";
 import { getReactivity } from "@/helpers/reactiveRdfStore.ts";
+import { activateRequestGuard } from "@/helpers/requestGuard.ts";
+import RequestApprovalPanel from "@/outputs/render/components/RequestApprovalPanel/index.tsx";
 import "@/theme/index.css";
 import "./style.css";
 
@@ -181,6 +183,14 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
   });
   const onDirtyChange = useCallback((dirty: boolean) => onDirtyChangeRef.current?.(dirty), []);
 
+  // Before any effect of the tree below (layout effects run first), so preprocessing's first
+  // request already goes through the guard - see helpers/requestGuard.ts.
+  const guardRequests = environmentProps.enableExternalRequestApproval === true;
+  useLayoutEffect(
+    () => (guardRequests ? activateRequestGuard(baseId) : undefined),
+    [guardRequests, baseId],
+  );
+
   const interfaceLanguage = inputProps.interfaceLanguage ?? defaultEnvironment.interfaceLanguage;
   const interfaceLocales = inputProps.interfaceLocales ?? defaultEnvironment.interfaceLocales;
 
@@ -205,6 +215,7 @@ export default function ShaclRenderer(inputProps: ShaclRendererProps) {
                   <formActionsContext.Provider value={formActions}>
                     <InterfaceLanguageProvider interfaceLanguage={interfaceLanguage}>
                       <L10nProvider interfaceLocales={interfaceLocales}>
+                        {guardRequests && <RequestApprovalPanel rendererId={baseId} />}
                         <EnvironmentContextProvider
                           key={identity}
                           {...environmentProps}
