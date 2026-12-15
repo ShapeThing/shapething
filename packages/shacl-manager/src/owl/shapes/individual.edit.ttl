@@ -1,0 +1,14 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/shacl-manager/owl-individual-meta#>.
+
+# The edit dialog shows the meta shape's groups as vertical tabs.
+meta:general a st:VerticalTabbedPropertyGroup .
+meta:identity a st:VerticalTabbedPropertyGroup .
+meta:annotations a st:VerticalTabbedPropertyGroup .
+meta:other a st:VerticalTabbedPropertyGroup .
+
+# Axioms of their own blank node (axioms.ttl): shown, not edited.
+meta:allDifferent sh:deactivated true .
+meta:negativeAssertions sh:deactivated true .
+meta:annotatedAxioms sh:deactivated true .

@@ -1,0 +1,56 @@
+/* What a class inherits: below its own properties, a section per superclass, set off by a rule and
+   a small heading like the list's own title, its rows muted like imported rows in the sidebar. */
+.st-inherited-properties {
+  margin-block-start: var(--size-3);
+  padding-block-start: var(--size-2);
+  border-block-start: 1px solid var(--st-color-border);
+}
+
+.st-list-detail__tabs > .st-inherited-properties:first-child {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border-block-start: none;
+}
+
+.st-inherited-properties__heading {
+  margin: 0;
+  padding: var(--size-1) var(--size-2);
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-7);
+}
+
+/* The superclass's name: a link in the text, not a row like the list's (layout.css). */
+.st-list-detail__tabs .st-inherited-properties__heading a:not(.st-button) {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  font-weight: 700;
+  /* The class's own name, not shouted like the words around it. */
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--gray-8);
+  text-decoration: underline;
+  text-decoration-color: var(--gray-5);
+  text-underline-offset: 2px;
+}
+
+.st-list-detail__tabs
+  .st-inherited-properties__heading
+  a:not(.st-button):is(:hover, :focus-visible) {
+  background: none;
+  color: var(--st-primary-color);
+  text-decoration-color: currentColor;
+}
+
+.st-inherited-properties .st-tree a:not(.active) {
+  color: var(--st-manager-text-muted);
+}
+
+.st-inherited-properties .st-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

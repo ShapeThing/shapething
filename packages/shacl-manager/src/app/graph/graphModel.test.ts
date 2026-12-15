@@ -66,7 +66,8 @@ test("every node once, the trees' nesting and the properties as few lines", () =
   ]);
 });
 
-test("literals, self references and hidden targets go in the box", () => {
+// Every property is in its box, also one drawn as a line (kennel, formerKennel, resident).
+test("every property goes in the box", () => {
   const { nodes } = buildGraphModel(trees, relations);
   const attributes = (local: string) =>
     nodes
@@ -74,8 +75,11 @@ test("literals, self references and hidden targets go in the box", () => {
       .attributes.map((a) => [name(a.property.value), (a.target ?? a.datatype)?.value]);
   expect(attributes("Dog")).toEqual([
     ["owner", "http://example.org/Person"],
+    ["kennel", "http://example.org/Kennel"],
+    ["formerKennel", "http://example.org/Kennel"],
     ["mother", "http://example.org/Dog"],
   ]);
+  expect(attributes("Kennel")).toEqual([["resident", "http://example.org/Dog"]]);
   expect(attributes("Animal")).toEqual([["name", xsd("string").value]]);
   expect(attributes("DogShape")).toEqual([["chip", xsd("string").value]]);
 });
@@ -88,4 +92,58 @@ test("schema.org's includes only where rdfs says nothing", () => {
       { property: ex("p"), includedRange: ex("C") },
     ]).map((r) => [name(r.subject.value), r.target && name(r.target.value)]),
   ).toEqual([["A", "C"]]);
+});
+
+test("an anonymous class has dotted lines to the classes it is made of", () => {
+  const union = factory.blankNode("union");
+  const { edges } = buildGraphModel(
+    [[node("Cat", "class"), node("Dog", "class"), { term: union, kind: "class", children: [] }]],
+    [],
+    {
+      operands: [
+        { expression: union, operand: ex("Cat") },
+        { expression: union, operand: ex("Dog") },
+        { expression: union, operand: ex("Hidden") },
+      ],
+    },
+  );
+  expect(edges.map((e) => [e.kind, e.from, name(e.to)])).toEqual([
+    ["operand", "BlankNode union", "Cat"],
+    ["operand", "BlankNode union", "Dog"],
+  ]);
+});
+
+test("a subclass line to an anonymous superclass, e.g. a restriction", () => {
+  const restriction = factory.blankNode("restriction");
+  const { edges } = buildGraphModel(
+    [[node("Label", "class"), { term: restriction, kind: "class", children: [] }]],
+    [],
+    {
+      anonymousSuperClasses: [
+        { subClass: ex("Label"), superClass: restriction },
+        { subClass: ex("Hidden"), superClass: restriction },
+      ],
+    },
+  );
+  expect(edges.map((e) => [e.kind, name(e.from), e.to])).toEqual([
+    ["subClassOf", "Label", "BlankNode restriction"],
+  ]);
+});
+
+// StayShape targets the subjects of kennel and formerKennel (domain Dog) and both ends of
+// friend (Dog to Dog): one line to Dog. A class not in the graph (Kennel) gets none.
+test("a shape's targetSubjectsOf and targetObjectsOf: one line to each class they imply", () => {
+  const { edges } = buildGraphModel([[node("Dog", "class"), node("StayShape", "shape")]], [], {
+    propertyTargets: [
+      { shape: ex("StayShape"), cls: ex("Dog"), property: ex("kennel"), side: "subjects" },
+      { shape: ex("StayShape"), cls: ex("Dog"), property: ex("formerKennel"), side: "subjects" },
+      { shape: ex("StayShape"), cls: ex("Dog"), property: ex("friend"), side: "objects" },
+      { shape: ex("StayShape"), cls: ex("Kennel"), property: ex("kennel"), side: "objects" },
+    ],
+  });
+  expect(
+    edges.map((e) => [e.kind, name(e.from), name(e.to), e.forward.map((p) => name(p.value))]),
+  ).toEqual([
+    ["targetSubjectsAndObjectsOf", "StayShape", "Dog", ["kennel", "formerKennel", "friend"]],
+  ]);
 });

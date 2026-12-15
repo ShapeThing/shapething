@@ -60,6 +60,7 @@ new-class = New class
 new-shape = New shape
 new-group = New group
 new-property = New property
+new-individual = New individual
 new-query = New query
 new-rule = New rule
 
@@ -109,12 +110,16 @@ graph-fit =
     .aria-label = Fit the graph
 graph-more-properties = { $count } more
 graph-fewer-properties = fewer
-graph-loose = Without relations
+graph-loose = Not connected in this view
 graph-export =
     .title = Export the graph as SVG
     .aria-label = Export the graph as SVG
 graph-subclass-of = is a subclass of
 graph-targets = targets
+graph-operand = is made of
+graph-subjects-of = subjects of
+graph-objects-of = objects of
+graph-subjects-and-objects-of = subjects and objects of
 sidebar-classes = Classes
 sidebar-shapes = Shapes
 sidebar-classes-and-shapes = Classes and shapes
@@ -148,6 +153,7 @@ resize-aside =
 
 tab-meta = Meta
 tab-properties = Properties
+tab-individuals = Individuals
 tab-queries = Queries
 tab-rules = Rules
 properties-empty = No property shapes.
@@ -168,6 +174,9 @@ rules-no-match = No rules match “{ $query }”.
 complex-path = (complex path)
 class-properties-loading = Loading properties…
 class-properties-empty = No properties with this class as rdfs:domain.
+class-properties-inherited = Inherited from <superclass>{ $class }</superclass>
+class-individuals-loading = Loading individuals…
+class-individuals-empty = No individuals of this class.
 
 ## Saving
 

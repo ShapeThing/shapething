@@ -3,6 +3,9 @@ import type { GraphEdge } from "./graphModel.ts";
 
 // What a node shows, measured: its title and the rows of its box.
 export type BoxSize = { key: string; width: number; height: number };
+// A line's label, measured; laid out at the line's start, by the box it leaves (a shape for a
+// target line), which costs the graph no width the way a label in the line's middle does.
+// ELK leaves a label without text unplaced: `text` is needed.
 export type EdgeLabel = { key: string; text: string; width: number; height: number };
 
 export type Point = { x: number; y: number };
@@ -39,15 +42,18 @@ const graphOptions = {
   "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
   "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
   "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-  "elk.layered.spacing.nodeNodeBetweenLayers": "48",
+  "elk.layered.spacing.nodeNodeBetweenLayers": "64",
   "elk.spacing.nodeNode": "24",
   "elk.spacing.edgeNode": "16",
   "elk.spacing.edgeEdge": "10",
   "elk.layered.spacing.edgeNodeBetweenLayers": "16",
-  "elk.edgeLabels.placement": "CENTER",
   "elk.separateConnectedComponents": "true",
   "elk.spacing.componentComponent": "40",
   "elk.aspectRatio": "1.4",
+  // At most four boxes side by side in a layer: the rest of many siblings (all the shapes of one
+  // class) go a layer further, so the graph grows down rather than only sideways.
+  "elk.layered.layering.strategy": "COFFMAN_GRAHAM",
+  "elk.layered.layering.coffmanGraham.layerBound": "4",
 };
 
 // The hierarchy decides the layers; a property line only where it doesn't cost one.
@@ -66,7 +72,7 @@ export function layoutGraph(
 ): Promise<Layout> {
   const signature = JSON.stringify([
     nodes.map((n) => [n.key, n.width, n.height]),
-    edges.map((e) => [e.key, labels.get(e.key)?.text]),
+    edges.map((e) => [e.key, labels.get(e.key)?.width, labels.get(e.key)?.height]),
   ]);
   let layout = layouts.get(signature);
   if (!layout) {
@@ -101,7 +107,13 @@ async function runLayout(
         layoutOptions: edgeOptions(edge),
         ...(label && {
           labels: [
-            { id: `${edge.key} label`, text: label.text, width: label.width, height: label.height },
+            {
+              id: `${edge.key} label`,
+              text: label.text,
+              width: label.width,
+              height: label.height,
+              layoutOptions: { "elk.edgeLabels.placement": "TAIL" },
+            },
           ],
         }),
       };
