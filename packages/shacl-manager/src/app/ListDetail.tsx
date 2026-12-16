@@ -1,5 +1,5 @@
 import { Localized } from "@fluent/react";
-import { useId, type ReactNode } from "react";
+import { Suspense, useId, type ReactNode } from "react";
 import { Navigate, useOutlet } from "react-router";
 import { useKeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import "./listDetail.css";
@@ -19,51 +19,73 @@ const ListResizer = createResizer({
 // `empty` fills the right column while nothing is selected, e.g. when the list has no items.
 // `title` and `filter.placeholder` are message ids, the latter with .placeholder and .aria-label.
 // `filter`: a search field above the list; the caller filters its children by its text. Its
-// `chips`, such as the Status row, go below it. `search: false` leaves the field out, the chips
-// stay.
+// `chips`, such as the Status row, go below it. `count`: after the title, such as how many items are
+// the subject's own. `titleAbove`: the title in a row of its own right above the list, with the
+// `create` buttons after it, and the search field in the header in its place.
 export function ListDetail({
   title,
+  count,
   actions,
+  titleAbove = false,
+  create,
   empty,
   filter,
   children,
 }: {
   title: string;
+  count?: ReactNode;
   actions?: ReactNode;
+  titleAbove?: boolean;
+  create?: ReactNode;
   empty?: ReactNode;
   filter?: {
     value: string;
     onChange: (value: string) => void;
     placeholder: string;
     chips?: ReactNode;
-    search?: boolean;
   };
   children: ReactNode;
 }) {
   const { outlet, kept } = useKeepAliveOutlet();
   const titleId = useId();
+  const heading = (
+    <h3 id={titleId} className="st-list-detail__title">
+      <Localized id={title} />
+      {count !== undefined && (
+        <Suspense fallback={null}>
+          <span className="st-manager__section-count">{count}</span>
+        </Suspense>
+      )}
+    </h3>
+  );
+  const search = filter && (
+    <Localized id={filter.placeholder} attrs={{ placeholder: true, "aria-label": true }}>
+      <input
+        type="search"
+        className="st-manager__filter-input"
+        value={filter.value}
+        onChange={(event) => filter.onChange(event.target.value)}
+      />
+    </Localized>
+  );
+
   return (
     <div className="st-list-detail">
       <div className="st-list-detail__list">
         <header className="st-list-detail__header">
-          <h3 id={titleId} className="st-list-detail__title">
-            <Localized id={title} />
-          </h3>
+          {titleAbove ? search : heading}
           {actions}
         </header>
-        {filter && (filter.search !== false || filter.chips) && (
+        {filter && (!titleAbove || filter.chips) && (
           <div className="st-list-detail__filter">
-            {filter.search !== false && (
-              <Localized id={filter.placeholder} attrs={{ placeholder: true, "aria-label": true }}>
-                <input
-                  type="search"
-                  className="st-manager__filter-input"
-                  value={filter.value}
-                  onChange={(event) => filter.onChange(event.target.value)}
-                />
-              </Localized>
-            )}
+            {!titleAbove && search}
             {filter.chips && <div className="st-manager__filter-rows">{filter.chips}</div>}
+          </div>
+        )}
+        {titleAbove && (
+          <div className="st-list-detail__create">
+            {heading}
+            {create && <div className="st-list-detail__actions">{create}</div>}
           </div>
         )}
         <nav className="st-list-detail__tabs" aria-labelledby={titleId}>
@@ -83,4 +105,18 @@ export function ListDetail({
 export function SelectFirst({ to }: { to: string | undefined }) {
   const outlet = useOutlet();
   return !outlet && to ? <Navigate to={`./${to}`} replace /> : null;
+}
+
+// After a list's title: its subject's own items, then how many it inherits, if any.
+export function OwnAndInheritedCount({ own, inherited }: { own: number; inherited: number }) {
+  return (
+    <>
+      {own}
+      {inherited > 0 && (
+        <Localized id="list-inherited-count" vars={{ count: inherited }} attrs={{ title: true }}>
+          <span className="st-list-detail__inherited-count">+ {inherited}</span>
+        </Localized>
+      )}
+    </>
+  );
 }

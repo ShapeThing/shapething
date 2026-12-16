@@ -2,9 +2,7 @@ import { sh } from "@shapething/shacl-renderer";
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
 import { MetaPage } from "../app/MetaView.tsx";
-import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
-import { VocabularyOverview } from "../app/VocabularyOverview.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
@@ -99,7 +97,8 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
 
 const originRoute = (origin: "managed" | "imported", title: string) =>
   route(origin, title, [
-    { index: true, element: <OriginIntro perspective="shapes" origin={origin} /> },
+    // No page of its own: an old link lands on the start page.
+    { index: true, element: <Navigate to="/" replace /> },
     subjectRoute("class", "kind-class"),
     subjectRoute("shape", "kind-shape"),
     ...(origin === "managed" ? [newRoute("new/shape")] : []),
@@ -109,7 +108,7 @@ export const shaclRoutes: RouteObject = {
   path: "shapes",
   element: <VocabularyRoute vocabulary="shacl" />,
   children: [
-    { index: true, element: <VocabularyOverview perspective="shapes" /> },
+    { index: true, element: <Navigate to="/" replace /> },
     originRoute("managed", "origin-managed"),
     originRoute("imported", "origin-imported"),
   ],

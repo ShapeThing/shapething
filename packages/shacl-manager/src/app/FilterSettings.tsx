@@ -1,10 +1,10 @@
-import { Localized } from "@fluent/react";
+import { Localized, useLocalization } from "@fluent/react";
+import { Tooltip } from "@shapething/shacl-renderer";
 import { useId } from "react";
 import { useFilters, type SidebarSetting } from "./sidebarFilters.tsx";
 
-// The message id of each setting's label, with its .title.
+// The message id of each setting's label, with its .title: what it does, in a tooltip.
 const labels: Record<SidebarSetting, string> = {
-  search: "filter-setting-search",
   show: "filter-setting-show",
   from: "filter-setting-from",
   profile: "filter-setting-profile",
@@ -65,7 +65,14 @@ function FilterSettings({
   views: SidebarSetting[];
 }) {
   const { settings, setSettings } = useFilters();
+  const { l10n } = useLocalization();
   const id = useId();
+  // What a setting does: its label's .title, shown in the renderer's tooltip.
+  const explanation = (messageId: string) => {
+    const bundle = l10n.getBundle(messageId);
+    const title = bundle?.getMessage(messageId)?.attributes.title;
+    return bundle && title ? bundle.formatPattern(title) : undefined;
+  };
   const checkbox = (setting: SidebarSetting) => (
     <li key={setting}>
       <label>
@@ -77,9 +84,17 @@ function FilterSettings({
             setSettings((current) => ({ ...current, [setting]: checked }));
           }}
         />
-        <Localized id={labels[setting]} attrs={{ title: true }}>
-          <span />
-        </Localized>
+        <Tooltip
+          bare
+          enabled={explanation(labels[setting]) !== undefined}
+          placement="right"
+          className="st-filter-settings__tooltip"
+          tip={explanation(labels[setting])}
+        >
+          <Localized id={labels[setting]}>
+            <span />
+          </Localized>
+        </Tooltip>
       </label>
     </li>
   );

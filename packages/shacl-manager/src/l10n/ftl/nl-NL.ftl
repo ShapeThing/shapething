@@ -22,9 +22,6 @@ sidebar-collapse =
 sidebar-expand =
     .aria-label = Zijbalk tonen
     .title = Zijbalk tonen
-data-model-settings =
-    .aria-label = Instellingen van het datamodel
-    .title = Instellingen van het datamodel
 data-model-loading = Het datamodel laden…
 
 ## Perspectives and origins
@@ -128,8 +125,6 @@ property-settings-description = Wat de eigenschappenlijst van een klasse aanbied
 shape-property-settings-description = Wat de eigenschappenlijst van een shape aanbiedt, in deze browser. Een filter dat niet getoond wordt, filtert ook niet.
 filter-settings-filters = Filters
 filter-settings-views = Weergaven
-filter-setting-search = Zoekveld
-    .title = Filteren op label of IRI
 filter-setting-show = Toon
     .title = Kennis of Shapes, voor een datamodel met beide
 filter-setting-from = Uit
@@ -225,6 +220,8 @@ complex-path = (complex pad)
 class-properties-loading = Eigenschappen laden…
 class-properties-empty = Geen eigenschappen met deze klasse als rdfs:domain.
 class-properties-inherited = Geërfd van <superclass>{ $class }</superclass>
+list-inherited-count =
+    .title = { $count } geërfd
 class-individuals-loading = Individuen laden…
 class-individuals-empty = Geen individuen van deze klasse.
 
@@ -271,34 +268,6 @@ preview-error = Kon geen voorbeeld genereren: { $error }
 
 ## The page an origin opens on
 
-intro-shapes-heading = SHACL-shapes
-intro-shapes = Een SHACL-shape beschrijft hoe data eruit hoort te zien: welke eigenschappen een resource van een klasse heeft, hoeveel waarden elk mag hebben en van welk type. Shapes worden gebruikt om data te valideren en om de formulieren en weergaven van de SHACL-renderer op te bouwen.
-intro-knowledge-heading = Kennis in OWL en RDFS
-intro-knowledge = Een ontologie, geschreven in OWL en RDFS, beschrijft wat dingen betekenen: welke klassen er zijn, welke eigenschappen ertussen bestaan en hoe ze samenhangen via subklassen, domeinen en bereiken. Waar een shape zegt hoe data eruit moet zien, zegt de ontologie wat ze betekent.
-intro-data-model-heading = Wat een datamodel is
-intro-data-model = Een datamodel is één Turtle-bestand: een ontologie (OWL) die zegt wat dingen betekenen, SHACL-shapes die zeggen hoe data eruit moet zien, of allebei. Het kan andere datamodellen importeren; wat die declareren wordt ernaast getoond, maar alleen wat dit datamodel zelf declareert wordt hier bewerkt.
-data-model-details = Naam, prefix en imports van het datamodel
-intro-data-model-untyped = Dit datamodel is nog geen ontologie en geen shapes graph. <link>Beschrijf het datamodel</link> en kies wat het is.
-overview-node-shapes = Node shapes
-overview-property-shapes = Property shapes
-overview-property-groups = Eigenschapsgroepen
-overview-classes = Klassen
-overview-properties = Eigenschappen
-intro-sidebar-heading = In de zijbalk
-intro-sidebar-shapes-hierarchy = <strong>Hiërarchie</strong>: shapes met een <code>sh:targetClass</code>, genest volgens de subklassehiërarchie van de klassen waar ze op gericht zijn.
-intro-sidebar-shapes-other = <strong>Overige shapes</strong>: shapes zonder doelklasse, vaak hergebruikt door andere shapes via <code>sh:node</code>.
-intro-sidebar-knowledge-hierarchy = <strong>Hiërarchie</strong>: klassen met een naam, genest volgens <code>rdfs:subClassOf</code>.
-intro-sidebar-knowledge-anonymous = <strong>Anonieme klassen</strong>: klasse-expressies zonder IRI, zoals restricties en <code>owl:unionOf</code>-lijsten.
-intro-sidebar-pick = Kies een item in de zijbalk om alles te zien wat erover gezegd wordt.
-intro-empty-heading = Een leeg datamodel
-intro-empty = Hier is nog niets gedeclareerd. Begin met <link>het datamodel te beschrijven</link> en de ontologieën en shapes te kiezen die het importeert, of maak een shape of klasse met de knoppen in de zijbalk.
-intro-managed-heading = Wat beheerd betekent
-intro-managed = Beheerd is wat dit datamodel zelf declareert, in zijn eigen graph <code>{ $graph }</code>. Dit is het deel waar je aan werkt: het kan hier bewerkt en aangevuld worden, en elke wijziging wordt aan de applicatie gegeven om op te slaan.
-intro-imported-heading = Wat geïmporteerd betekent
-intro-imported = Geïmporteerd is wat het datamodel uit andere bronnen haalt via <code>owl:imports</code>, zoals gepubliceerde standaarden en applicatieprofielen. Het wordt alleen-lezen getoond: het verandert alleen waar het gepubliceerd is. Imports worden in de browser bewaard, zodat ze de volgende keer snel laden.
-intro-imported-cached = (uit de browsercache)
-intro-imports-none = Dit datamodel importeert niets.
-intro-imports-failed = Deze imports konden niet geladen worden:
 
 ## Turtle
 

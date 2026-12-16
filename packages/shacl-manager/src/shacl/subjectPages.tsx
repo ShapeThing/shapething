@@ -2,7 +2,7 @@ import { Localized, useLocalization } from "@fluent/react";
 import { Suspense, useDeferredValue, useState } from "react";
 import { NavLink } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
-import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
+import { ListDetail, OwnAndInheritedCount, SelectFirst } from "../app/ListDetail.tsx";
 import { ExpansionButtons, ExpansionContext, useExpansion } from "../app/Tree.tsx";
 import { MetaView } from "../app/MetaView.tsx";
 import { ProblemShield } from "../app/ProblemShield.tsx";
@@ -16,12 +16,12 @@ import { termToSegment } from "../data-model/segments.ts";
 import { useCached } from "../data-model/storeCache.ts";
 import { listItems, listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
-import { ShapePropertyChips, ShapePropertyTree } from "./ShapePropertyTree.tsx";
+import { ShapePropertyChips, ShapePropertyTree, useShapeProperties } from "./ShapePropertyTree.tsx";
 import { FilterSettingsButton } from "../app/FilterSettings.tsx";
 import { FiltersScope, useFilterState, type FilterRow } from "../app/sidebarFilters.tsx";
 
 // A class's property filters (ClassProperties), but Profile: every row here is a property shape.
-const shapePropertyFilterRows: FilterRow[] = ["search", "from", "imports", "prefixes", "status"];
+const shapePropertyFilterRows: FilterRow[] = ["from", "imports", "prefixes", "status"];
 import { type Subject, useSubject } from "./useSubject.ts";
 
 // The route of the Properties tab's New group dialog, beside New property's (NEW).
@@ -46,11 +46,34 @@ export function SubjectList({ tab }: { tab: ListTab }) {
   const grouped = tab === listTabs.properties && subject?.kind === "shape";
   const filters = useFilterState("shapeProperties");
   const { settings } = filters;
-  const search = !grouped || settings.search;
-  // A search field the settings hide doesn't filter either.
-  const query = useDeferredValue(search ? text.trim().toLowerCase() : "");
+  const query = useDeferredValue(text.trim().toLowerCase());
   const anyChips = settings.from || settings.imports || settings.prefixes || settings.status;
   const { expansion, expand } = useExpansion(query);
+
+  // Only a shape of the data model's own takes new ones. A group to put the shape's properties in:
+  // the tree offers it to drop one on.
+  const newButtons = subject?.kind === "shape" && origin === "managed" && (
+    <>
+      {tab === listTabs.properties && (
+        <CreateButton
+          {...shaclMeta.shape.edit}
+          label="new-group"
+          kind="group"
+          type={sh("PropertyGroup")}
+          path={NEW_GROUP}
+          to={() => "."}
+        />
+      )}
+      <CreateButton
+        {...tab.shapes.edit}
+        label={create.label}
+        kind={create.kind}
+        type={create.type}
+        links={(node) => [factory.quad(subject.term, create.predicate, node)]}
+        to={(segment) => `./${segment}`}
+      />
+    </>
+  );
 
   return (
     <ListDetail
@@ -59,7 +82,6 @@ export function SubjectList({ tab }: { tab: ListTab }) {
         value: text,
         onChange: setText,
         placeholder: tab.filter,
-        search,
         chips: grouped && subject && anyChips && (
           <FiltersScope value={filters}>
             <Suspense fallback={null}>
@@ -90,31 +112,14 @@ export function SubjectList({ tab }: { tab: ListTab }) {
                 </FiltersScope>
               </div>
             )}
-            {/* Only a shape of the data model's own takes new ones. A group to put the shape's
-                properties in: the tree offers it to drop one on. */}
-            {origin === "managed" && tab === listTabs.properties && (
-              <CreateButton
-                {...shaclMeta.shape.edit}
-                label="new-group"
-                kind="group"
-                type={sh("PropertyGroup")}
-                path={NEW_GROUP}
-                to={() => "."}
-              />
-            )}
-            {origin === "managed" && (
-              <CreateButton
-                {...tab.shapes.edit}
-                label={create.label}
-                kind={create.kind}
-                type={create.type}
-                links={(node) => [factory.quad(subject.term, create.predicate, node)]}
-                to={(segment) => `./${segment}`}
-              />
-            )}
+            {!grouped && newButtons}
           </div>
         )
       }
+      // A shape's properties: the title and New buttons on a line of their own, above the tree.
+      titleAbove={grouped}
+      create={grouped && newButtons}
+      count={grouped && subject && <ShapePropertyCounts subject={subject} origin={origin} />}
     >
       {subject && (
         <Suspense fallback={<Localized id="loading" />}>
@@ -223,6 +228,27 @@ function ItemCount({ tab, subject }: { tab: ListTab; subject: Subject }) {
   return useCached(listItems(dataModel, tab, subject, origin)).length;
 }
 
-export const PropertiesCount = () => <ListCount tab={listTabs.properties} />;
+export const PropertiesCount = () => {
+  const subject = useSubject();
+  if (subject?.kind !== "shape") return <ListCount tab={listTabs.properties} />;
+  return <ShapePropertiesCount subject={subject} />;
+};
+
+// After the list's title: the shape's own property shapes, then the inherited ones.
+function ShapePropertyCounts({ subject, origin }: { subject: Subject; origin: Origin }) {
+  const { properties, inheritedFrom } = useShapeProperties(subject, origin);
+  return (
+    <OwnAndInheritedCount
+      own={properties.length - inheritedFrom.size}
+      inherited={inheritedFrom.size}
+    />
+  );
+}
+
+// A shape's own and its inherited property shapes together, as its tree shows them, as a class's
+// tab counts its inherited properties too (ClassPropertiesCount).
+function ShapePropertiesCount({ subject }: { subject: Subject }) {
+  return useShapeProperties(subject, useOrigin()).properties.length;
+}
 export const QueriesCount = () => <ListCount tab={listTabs.queries} />;
 export const RulesCount = () => <ListCount tab={listTabs.rules} />;

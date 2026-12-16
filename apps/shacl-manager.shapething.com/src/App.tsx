@@ -483,6 +483,8 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
   const [saves, setSaves] = useState(0);
   // The manager keeps the changes of a save that failed, but does not say why.
   const [saveError, setSaveError] = useState<unknown>();
+  // Where the manager puts its search button: in the box of the logo.
+  const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
 
   const select = (next?: Selection) => {
     writeParams({ project, file: next && fileLabel(next.file, project) });
@@ -494,10 +496,13 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
   return (
     <div className="app">
       <header className="app-bar">
-        <span className="app-brand" onClick={onClose}>
-          <img src="/logo.svg" alt="" className="app-logo" />
-          SHACL manager
-        </span>
+        <div className="app-brand-box">
+          <span className="app-brand" onClick={onClose}>
+            <img src="/logo.svg" alt="" className="app-logo" />
+            SHACL manager
+          </span>
+          <span ref={setSearchContainer} className="app-search" />
+        </div>
         <FilePath
           project={project}
           file={selection && fileLabel(selection.file, project)}
@@ -564,6 +569,7 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
                 setSaves((saves) => saves + 1);
               }}
               onSaveFailed={setSaveError}
+              searchContainer={searchContainer}
             />
           </Suspense>
         </ErrorBoundary>
@@ -759,9 +765,17 @@ type ManagerProps = {
   selection: Selection;
   onSaved: () => void;
   onSaveFailed: (error: unknown) => void;
+  searchContainer: HTMLElement | null;
 };
 
-function Manager({ project, modelsPromise, selection, onSaved, onSaveFailed }: ManagerProps) {
+function Manager({
+  project,
+  modelsPromise,
+  selection,
+  onSaved,
+  onSaveFailed,
+  searchContainer,
+}: ManagerProps) {
   const models = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file.
   const model = useMemo(
@@ -777,6 +791,7 @@ function Manager({ project, modelsPromise, selection, onSaved, onSaveFailed }: M
   return (
     <ShaclManager
       dataModelIRI={model.iri}
+      searchContainer={searchContainer}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {

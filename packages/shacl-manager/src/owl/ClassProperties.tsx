@@ -4,7 +4,7 @@ import { Suspense, use, useDeferredValue, useState, type ReactNode } from "react
 import { Link } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { useVisit } from "../app/KeepAliveOutlet.tsx";
-import { ListDetail } from "../app/ListDetail.tsx";
+import { ListDetail, OwnAndInheritedCount } from "../app/ListDetail.tsx";
 import { filterTree, placementOf, type Placement } from "../app/navigation/navigation.ts";
 import { classPath, subjectPath, useOrigin } from "../app/paths.ts";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
@@ -42,14 +42,7 @@ import "./classProperties.css";
 import { useClassPropertyTree, useInheritedPropertyTrees } from "./propertyIndex.ts";
 
 // The sidebar's filter rows, but Show: every row here is a property.
-const propertyFilterRows: FilterRow[] = [
-  "search",
-  "from",
-  "profile",
-  "imports",
-  "prefixes",
-  "status",
-];
+const propertyFilterRows: FilterRow[] = ["from", "profile", "imports", "prefixes", "status"];
 
 export function ClassProperties() {
   const term = useTermParam("class");
@@ -66,7 +59,7 @@ export function ClassProperties() {
     (vocabularies.shacl && settings.profile);
   const [text, setText] = useState("");
   // A search field the settings hide doesn't filter either.
-  const query = useDeferredValue(settings.search ? text.trim().toLowerCase() : "");
+  const query = useDeferredValue(text.trim().toLowerCase());
   // Everything starts closed: a class's own properties show, their sub-properties folded.
   const { expansion, expand } = useExpansion(query, {
     collapseOnClear: true,
@@ -84,11 +77,11 @@ export function ClassProperties() {
   return (
     <ListDetail
       title="tab-properties"
+      count={term && <OwnCount term={term} />}
       filter={{
         value: text,
         onChange: setText,
         placeholder: "properties-filter",
-        search: settings.search,
         chips: term && anyChips && (
           <FiltersScope value={filters}>
             <Suspense fallback={null}>
@@ -428,6 +421,16 @@ function EmptyMessage({ term }: { term: Resource }) {
 export function ClassPropertiesCount() {
   const term = useTermParam("class");
   return term ? <Count term={term} /> : null;
+}
+
+// After the list's title: its own properties, then the inherited ones (the tab counts both together).
+function OwnCount({ term }: { term: Resource }) {
+  const own = countNodes(useClassPropertyTree(term));
+  const inherited = useInheritedPropertyTrees(term).reduce(
+    (sum, { nodes }) => sum + countNodes(nodes),
+    0,
+  );
+  return <OwnAndInheritedCount own={own} inherited={inherited} />;
 }
 
 // Its own and its inherited properties together.

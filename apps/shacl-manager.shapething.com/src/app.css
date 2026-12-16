@@ -5,7 +5,7 @@
   --st-sidebar-width: 22rem;
   /* Room for the logo and the app's name above the sidebar, and for a row of filter chips
      and a class's name without wrapping. */
-  --st-sidebar-min-width: 22rem;
+  --st-sidebar-min-width: 24.5rem;
 }
 
 body {
@@ -44,17 +44,39 @@ body {
   margin-inline-start: var(--size-2);
 }
 
-/* Full height, its border running on into the sidebar's below. */
-.app-brand {
+/* Full height, its border running on into the sidebar's below: the logo and name, the manager's
+   search button at the end (see Manager's searchContainer). */
+.app-brand-box {
   align-self: stretch;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--size-2);
-  padding-inline: var(--size-3);
+  padding-inline: var(--size-3) var(--size-2);
   border-inline-end: 1px solid var(--st-color-border);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
   font-weight: var(--font-weight-6);
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* Outside the manager's root: the muted colour its buttons take there. */
+.app-search {
+  display: flex;
+  color: var(--gray-7);
+}
+
+.app-search > .st-manager__icon-button {
+  color: inherit;
+}
+
+.app-search > .st-manager__icon-button:hover {
+  color: var(--st-color-text);
 }
 
 .app-logo {

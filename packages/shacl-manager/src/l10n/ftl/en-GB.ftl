@@ -22,9 +22,6 @@ sidebar-collapse =
 sidebar-expand =
     .aria-label = Show the sidebar
     .title = Show the sidebar
-data-model-settings =
-    .aria-label = Data model settings
-    .title = Data model settings
 data-model-loading = Loading the data model…
 
 ## Perspectives and origins
@@ -128,8 +125,6 @@ property-settings-description = What the property list of a class offers, in thi
 shape-property-settings-description = What the property list of a shape offers, in this browser. A filter that is not shown does not filter either.
 filter-settings-filters = Filters
 filter-settings-views = Views
-filter-setting-search = Search field
-    .title = Filter by label or IRI
 filter-setting-show = Show
     .title = Knowledge or Shapes, for a data model with both
 filter-setting-from = From
@@ -225,6 +220,8 @@ complex-path = (complex path)
 class-properties-loading = Loading properties…
 class-properties-empty = No properties with this class as rdfs:domain.
 class-properties-inherited = Inherited from <superclass>{ $class }</superclass>
+list-inherited-count =
+    .title = { $count } inherited
 class-individuals-loading = Loading individuals…
 class-individuals-empty = No individuals of this class.
 
@@ -271,34 +268,6 @@ preview-error = Could not generate an example: { $error }
 
 ## The page an origin opens on
 
-intro-shapes-heading = SHACL shapes
-intro-shapes = A SHACL shape describes what data should look like: which properties a resource of a class has, how many values each may have, and of which type. Shapes are used to validate data and to build the forms and views of the SHACL renderer.
-intro-knowledge-heading = OWL and RDFS knowledge
-intro-knowledge = An ontology, written in OWL and RDFS, describes what things mean: the classes there are, the properties between them, and how they relate through subclasses, domains and ranges. Where a shape says what data must look like, the ontology says what it means.
-intro-data-model-heading = What a data model is
-intro-data-model = A data model is one Turtle file: an ontology (OWL) that says what things mean, SHACL shapes that say how data should look, or both. It can import other data models; what they declare is shown alongside, but only what this data model declares itself is edited here.
-data-model-details = Name, prefix and imports of the data model
-intro-data-model-untyped = This data model is neither an ontology nor a shapes graph yet. <link>Describe the data model</link> and choose what it is.
-overview-node-shapes = Node shapes
-overview-property-shapes = Property shapes
-overview-property-groups = Property groups
-overview-classes = Classes
-overview-properties = Properties
-intro-sidebar-heading = In the sidebar
-intro-sidebar-shapes-hierarchy = <strong>Hierarchy</strong>: shapes with an <code>sh:targetClass</code>, nested by the subclass hierarchy of the classes they target.
-intro-sidebar-shapes-other = <strong>Other shapes</strong>: shapes without a target class, often reused by other shapes through <code>sh:node</code>.
-intro-sidebar-knowledge-hierarchy = <strong>Hierarchy</strong>: named classes, nested by <code>rdfs:subClassOf</code>.
-intro-sidebar-knowledge-anonymous = <strong>Anonymous classes</strong>: class expressions without an IRI, such as restrictions and <code>owl:unionOf</code> lists.
-intro-sidebar-pick = Pick an item in the sidebar to see everything that is said about it.
-intro-empty-heading = An empty data model
-intro-empty = Nothing is declared here yet. Start by <link>describing the data model</link> and choosing the ontologies and shapes it imports, or create a shape or class with the buttons in the sidebar.
-intro-managed-heading = What managed means
-intro-managed = Managed is what this data model declares itself, in its own graph <code>{ $graph }</code>. This is the part you work on: it can be edited and added to here, and every change is handed to the application to save.
-intro-imported-heading = What imported means
-intro-imported = Imported is what the data model takes from other sources through <code>owl:imports</code>, such as published standards and application profiles. It is shown read-only: it changes only where it is published. Imports are kept in the browser, so they load fast next time.
-intro-imported-cached = (from the browser cache)
-intro-imports-none = This data model imports nothing.
-intro-imports-failed = These imports could not be loaded:
 
 ## Turtle
 

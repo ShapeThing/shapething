@@ -5,7 +5,7 @@
 .st-manager-root {
   /* Set it above the root to line up chrome around the manager with its columns. */
   --st-manager-sidebar-width: max(
-    var(--st-sidebar-min-width, 22rem),
+    var(--st-sidebar-min-width, 24.5rem),
     var(--st-sidebar-width, 22rem)
   );
   --st-manager-surface: var(--gray-1);
@@ -155,7 +155,7 @@
   user-select: none;
 }
 
-/* The data model's name at the top of the sidebar, with a cog leading to its own page. */
+/* The bar at the top of the sidebar, with the search button on the left. */
 .st-manager__data-model {
   display: flex;
   align-items: center;
@@ -166,10 +166,9 @@
   color: var(--st-color-text);
 }
 
-.st-manager__data-model-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
+/* Nothing left in it when the host shows the search button elsewhere: no empty bar. */
+.st-manager__data-model:empty {
+  display: none;
 }
 
 .st-manager__icon-button {
@@ -225,6 +224,13 @@ button.st-manager__icon-button {
   box-sizing: border-box;
   padding: var(--size-3) var(--size-2) var(--size-2);
   border-block-end: 1px solid var(--st-color-border);
+}
+
+/* The sidebar's search field with its filter settings button after it. */
+.st-manager__filter-search {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
 }
 
 .st-manager__filter-input {
@@ -434,28 +440,6 @@ button.st-manager__icon-button {
 .st-manager__filter-chips > button:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 1px;
-}
-
-.st-manager__data-model-kind {
-  font-size: var(--st-font-size-smallest);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--st-manager-text-muted);
-}
-
-.st-manager__data-model-label {
-  font-weight: 600;
-  color: inherit;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .st-section__tabs {
@@ -880,6 +864,13 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
 }
 
+/* A crumb's mark sits on the text's line, before its label. */
+.st-breadcrumb .st-tree__icon {
+  display: inline-block;
+  margin-inline-end: 0.4em;
+  vertical-align: 0.05em;
+}
+
 /* Knowledge or Shapes: which one the page is in, at a glance. Its colour (OWL's or SHACL's, the
    sidebar's marks) runs along the top of the page, marks the selected row and tab, and the first
    crumb is a chip with the sidebar's mark: a circle for a class, a square for a shape. */
@@ -891,6 +882,12 @@ a.active > .st-manager__tab-count {
 .st-manager[data-perspective="shapes"] {
   --st-perspective-color: var(--st-color-shacl);
   --st-perspective-mark-radius: 1px;
+}
+
+/* The start page, the data model itself, is in neither: its own colour, purple. */
+.st-manager[data-perspective="data-model"] {
+  --st-perspective-color: var(--purple-7);
+  --st-perspective-mark-radius: 30%;
 }
 
 .st-manager[data-perspective] .st-manager__main {
@@ -1214,6 +1211,9 @@ a.active > .st-manager__tab-count {
 }
 
 .st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   padding: 0.125rem var(--size-2);
   border-radius: var(--radius-round);
   background-color: hsl(from var(--color) h s l / 0.1);
@@ -1972,6 +1972,12 @@ a.st-button {
     padding-block: var(--size-1);
     cursor: pointer;
   }
+}
+
+/* What a setting does (FilterSettings), in the renderer's tooltip: at the panel's own size. */
+.st-filter-settings__tooltip .tooltip {
+  font-size: var(--st-font-size-small);
+  line-height: 1.5;
 }
 
 .st-filter-settings__description {

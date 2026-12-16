@@ -5,32 +5,22 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { segmentToTerm, termToSegment } from "../data-model/segments.ts";
-import { useCached } from "../data-model/storeCache.ts";
-import { findTrail, type Sections, type TreeNode } from "../data-model/tree.ts";
-import { classSections } from "../owl/useClassTree.ts";
+import { findTrail, type TreeNode } from "../data-model/tree.ts";
+import { useNavigation } from "./navigation/navigation.ts";
 import { findListTab, type ListTab } from "../shacl/listTabs.ts";
 import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
-import { shapeSections } from "../shacl/useShapeTree.ts";
 import { DATA_MODEL_PATH } from "./DataModelPage.tsx";
 import { NEW } from "./edit/routes.ts";
-import {
-  classPath,
-  originPath,
-  origins,
-  perspectives,
-  subjectPath,
-  type Origin,
-  type SubjectKind,
-} from "./paths.ts";
-import { FilterLink, originFilters, perspectiveFilters } from "./sidebarFilters.tsx";
+import { classPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 
 type Selection = {
   segment: string;
   origin: Origin;
   linkTo: (segment: string) => string;
-  // The sidebar tree it sits in, for its trail of ancestors; without one the crumb stays flat.
-  sections?: (dataModel: DataModel, origin: Origin) => Promise<Sections>;
+  // What the page is of, to find it in the sidebar's tree: a shape row there is a shape (or a class
+  // that is its own shape), a class row a class.
+  kind: "shape" | "class";
   // The open tab (its label a message id), and the item open in it.
   tab?: { path: string; label: string; listTab?: ListTab };
   item?: string;
@@ -56,7 +46,7 @@ function useSelection(): Selection | undefined {
       segment: shapes.segment,
       origin,
       linkTo: (segment) => subjectPath(origin, kind, segment),
-      sections: kind === "shape" ? shapeSections : undefined,
+      kind,
       tab: listTab && { path: shapes.tab!, label: listTab.label, listTab },
       item: notNew(group ? group.group : shapes.item),
       group: !!group,
@@ -69,7 +59,7 @@ function useSelection(): Selection | undefined {
       segment,
       origin,
       linkTo: (segment) => classPath(origin, segment),
-      sections: classSections,
+      kind: "class",
       tab:
         knowledge.tab === "properties"
           ? { path: "properties", label: "tab-properties" }
@@ -80,142 +70,147 @@ function useSelection(): Selection | undefined {
   return undefined;
 }
 
+// Where the page sits in the sidebar's tree: the classes above it, and the shape, then its tab and
+// the item open in it. The start page has its own (DataModelBreadcrumb).
 export function Breadcrumb() {
-  const params = useMatch("/:perspective/:origin/*")?.params;
-  const dataModelPage = useMatch(`${DATA_MODEL_PATH}/*`);
-  const start = useMatch("/");
-  // A perspective's own page (VocabularyOverview), above its origins.
-  const overview = useMatch("/:perspective")?.params;
+  // The start page, the data model's own, and its edit dialog.
+  const atStart = useMatch("/");
+  const editing = useMatch("/edit");
   const selection = useSelection();
-  if (dataModelPage || start) return <DataModelBreadcrumb details={!!dataModelPage} />;
-  const perspective = perspectives.find(
-    (tab) => tab.path === (params?.perspective ?? overview?.perspective),
-  );
-  const origin = origins.find((tab) => tab.path === params?.origin);
-  if (!perspective) return null;
-  if (!origin) {
-    return (
-      <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
-        <nav className="st-breadcrumb">
-          <ol>
-            <li className="st-breadcrumb__perspective">
-              <FilterLink
-                to={`/${perspective.path}`}
-                filters={perspectiveFilters[perspective.path]}
-              >
-                <Localized id={perspective.label} />
-              </FilterLink>
-            </li>
-          </ol>
-        </nav>
-      </Localized>
-    );
-  }
-  const home = originPath(perspective.path, origin.path);
+  if (atStart ?? editing) return <DataModelBreadcrumb />;
+  if (!selection) return null;
 
+  return (
+    <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
+      <nav className="st-breadcrumb">
+        <ol>
+          {/* Keyed by page, not only by subject: a class that is a shape too has the same segment
+              on both, and switching between them must show the flat crumbs while the trail loads,
+              instead of keeping the previous page on screen. */}
+          <Suspense
+            key={`${selection.linkTo(selection.segment)}`}
+            fallback={<Crumbs selection={selection} />}
+          >
+            <TreeTrail selection={selection} />
+          </Suspense>
+        </ol>
+      </nav>
+    </Localized>
+  );
+}
+
+// The start page, the data model's own, in no perspective: a chip as a perspective has.
+function DataModelBreadcrumb() {
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
           <li className="st-breadcrumb__perspective">
-            <FilterLink to={`/${perspective.path}`} filters={perspectiveFilters[perspective.path]}>
-              <Localized id={perspective.label} />
-            </FilterLink>
-          </li>
-          <li>
-            <FilterLink to={home} filters={originFilters(perspective.path, origin.path)}>
-              <Localized id={origin.label} />
-            </FilterLink>
-          </li>
-          {selection && (
-            // Keyed by page, not only by subject: a class that is a shape too has the same segment on
-            // both, and switching between them must show the flat crumbs while the trail loads,
-            // instead of keeping the previous page on screen.
-            <Suspense
-              key={`${home} ${selection.segment}`}
-              fallback={<Crumbs selection={selection} />}
-            >
-              <Trail selection={selection} />
-            </Suspense>
-          )}
-        </ol>
-      </nav>
-    </Localized>
-  );
-}
-
-// The start page, the data model's overview: Data model. Its own page (`details`), which is in no
-// perspective either: Data model / its name.
-function DataModelBreadcrumb({ details }: { details: boolean }) {
-  const { dataModelIRI } = useDataModel();
-  return (
-    <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
-      <nav className="st-breadcrumb">
-        <ol>
-          <li>
-            <Link to="/">
+            <Link to={DATA_MODEL_PATH}>
               <Localized id="data-model" />
             </Link>
           </li>
-          {details && <Crumb term={dataModelIRI} to={DATA_MODEL_PATH} />}
         </ol>
       </nav>
     </Localized>
   );
 }
 
-function Trail({ selection }: { selection: Selection }) {
+function TreeTrail({ selection }: { selection: Selection }) {
   const dataModel = useDataModel();
-  if (!selection.sections) return <Crumbs selection={selection} />;
-  return (
-    <TreeTrail selection={selection} sections={selection.sections(dataModel, selection.origin)} />
-  );
-}
-
-function TreeTrail({
-  selection,
-  sections: loading,
-}: {
-  selection: Selection;
-  sections: Promise<Sections>;
-}) {
-  const dataModel = useDataModel();
-  const sections = useCached(loading);
+  const navigation = useNavigation();
   const selected = segmentToTerm(selection.segment, dataModel);
   // The URL segment arrives decoded, so compare by term, and a blank node by its content id.
   const isTarget = (node: TreeNode) =>
     !!selected &&
+    (selection.kind === "shape"
+      ? node.kind === "shape" || !!node.alsoShape
+      : node.kind === "class") &&
     node.term.termType === selected.termType &&
     (selected.termType === "NamedNode"
       ? node.term.value === selected.value
       : termToSegment(node.term, dataModel) === termToSegment(selected, dataModel));
-  const trail = findTrail(sections.hierarchy, isTarget);
-  return <Crumbs trail={trail?.map((node) => node.term)} selection={selection} />;
+  const trail = findTrail(
+    [...navigation.classes, ...navigation.shapesWithoutClass, ...navigation.anonymousClasses],
+    isTarget,
+  );
+  return <Crumbs trail={trail} selection={selection} />;
 }
 
-function Crumbs({ trail = [], selection }: { trail?: Resource[]; selection: Selection }) {
+// A row's own page, as the sidebar's row links: a shape's (or a class that is its own shape's), a
+// class's in Knowledge; none for a row that only holds others.
+function nodePath(node: TreeNode, dataModel: DataModel): string | undefined {
+  if (node.inert || !node.origin) return undefined;
+  const segment = termToSegment(node.term, dataModel);
+  return node.kind === "shape" || node.alsoShape
+    ? subjectPath(node.origin, "shape", segment)
+    : classPath(node.origin, segment);
+}
+
+// The trail found, or else the page's own crumb alone.
+function Crumbs({ trail = [], selection }: { trail?: TreeNode[]; selection: Selection }) {
   const dataModel = useDataModel();
   const self = segmentToTerm(selection.segment, dataModel);
-  const crumbs = trail.length ? trail : self ? [self] : [];
+  // Each a class or a shape, with the sidebar's mark for it.
+  const crumbs: { term: Resource; to?: string; mark: "class" | "shape" }[] = trail.length
+    ? trail.map((node, index) => ({
+        term: node.term,
+        mark:
+          index === trail.length - 1
+            ? selection.kind
+            : node.kind === "shape" || node.alsoShape
+              ? "shape"
+              : "class",
+        // The last is the page itself: in its own perspective, as the URL has it.
+        to:
+          index === trail.length - 1
+            ? selection.linkTo(termToSegment(node.term, dataModel))
+            : nodePath(node, dataModel),
+      }))
+    : self
+      ? [{ term: self, to: selection.linkTo(termToSegment(self, dataModel)), mark: selection.kind }]
+      : [];
 
   return (
     <>
-      {crumbs.map((term, index) => (
-        <Crumb key={index} term={term} to={selection.linkTo(termToSegment(term, dataModel))} />
+      {crumbs.map(({ term, to, mark }, index) => (
+        <Crumb key={index} term={term} to={to} mark={mark} />
       ))}
       {self && selection.tab && <TabCrumbs self={self} selection={selection} />}
     </>
   );
 }
 
-function Crumb({ term, to, label }: { term: Resource; to: string; label?: string }) {
+// `to`: none for a row without a page of its own, which shows as text. `mark`: the sidebar's mark
+// before it: a circle for a class, a square for a shape.
+function Crumb({
+  term,
+  to,
+  label,
+  mark,
+}: {
+  term: Resource;
+  to?: string;
+  label?: string;
+  mark?: "class" | "shape";
+}) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
+  const text = (
+    <>
+      {mark && <span className={`st-tree__icon st-tree__icon--${mark}`} aria-hidden="true" />}
+      {label ?? termLabel(term)}
+    </>
+  );
   return (
     <li>
-      <Link to={to} title={termTitle(term, dataModel)}>
-        {label ?? termLabel(term)}
-      </Link>
+      {to ? (
+        <Link to={to} title={termTitle(term, dataModel)}>
+          {text}
+        </Link>
+      ) : (
+        <span title={termTitle(term, dataModel)}>{text}</span>
+      )}
     </li>
   );
 }

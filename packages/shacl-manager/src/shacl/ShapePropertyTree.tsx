@@ -105,7 +105,7 @@ function filterNodes(dataModel: DataModel, items: TreeItem[]): Map<string, TreeN
 
 // A shape's property shapes, with those of the shapes it inherits from (inheritedShapes), mixed: a
 // form orders them all by sh:order together. `inheritedFrom`: the shape each inherited one is of.
-function useShapeProperties(subject: Subject, origin: Origin) {
+export function useShapeProperties(subject: Subject, origin: Origin) {
   const dataModel = useDataModel();
   const own = useCached(listItems(dataModel, listTabs.properties, subject, origin));
   const ownKeys = new Set(own.map(termKey));
@@ -242,10 +242,9 @@ export function ShapePropertyTree({
   // with none of those the tree still moves, and its groups still open and close.
   const filtering = !!query || shown.length !== tree.items.length;
   const movable = origin === "managed" && !filtering;
-  // Another shape's property shape, or what isn't the data model's own, stays where its sh:order
-  // puts it: it moves on its own shape's page.
-  const fixed = (term: Quad_Subject) =>
-    inheritedFrom.has(termKey(term)) || !isOwn(dataModel, term as Resource);
+  // What isn't the data model's own stays where its sh:order puts it. An inherited property shape
+  // of its own moves too: its order and group are its shape's as well, so it moves there with it.
+  const fixed = (term: Quad_Subject) => !isOwn(dataModel, term as Resource);
   // A filter shows every match, collapsed or not; a dragged group takes its rows along.
   const hidden = [...(filtering ? [] : collapsed), ...(activeId ? [activeId] : [])];
   const rows = hidden.length ? removeChildrenOf(shown, ...hidden) : shown;

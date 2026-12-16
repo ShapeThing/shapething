@@ -27,18 +27,63 @@
   padding: var(--size-2) var(--size-2) 0 var(--size-4);
 }
 
+/* The search field in the header, beside its buttons: it takes the room they leave. Without
+   filter chips below it (an empty filter area is hidden), the header carries the line that ends
+   the filter area. */
+.st-list-detail__header > .st-manager__filter-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-list-detail__header:has(> .st-manager__filter-input):not(
+    :has(+ .st-list-detail__filter :is(.st-manager__filter-input, .st-manager__filter-rows > *))
+  ) {
+  padding-block-end: var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
 /* The header's buttons together on its right: Expand all, Collapse all, New. */
 .st-list-detail__actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: var(--size-2);
+}
+
+/* A line below it, as below the sidebar's filters (.st-manager__filter), between the filters and
+   the list they filter. */
+/* The title and New buttons on a line of their own, directly above the list. */
+.st-list-detail__create {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2);
+  padding: var(--size-3) var(--size-2) 0 var(--size-4);
+}
+
+/* Room enough above the list's first row, as after the filters. */
+.st-list-detail__create + .st-list-detail__tabs {
+  padding-block-start: var(--size-2);
+}
+
+/* How many it inherits, after its own, in the title's count. */
+.st-list-detail__inherited-count {
+  margin-inline-start: 0.5ch;
+  color: var(--gray-6);
 }
 
 .st-list-detail__filter {
   display: grid;
   flex: none;
   gap: var(--size-2);
-  padding: var(--size-2) var(--size-2) var(--size-1);
+  padding: var(--size-2) var(--size-2) var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
+/* Room below the line too, before the list's first row. */
+.st-list-detail__filter + .st-list-detail__tabs {
+  padding-block-start: var(--size-3);
 }
 
 /* Without a search field and with no chip rows to show (see the sidebar's settings). */

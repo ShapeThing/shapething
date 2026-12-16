@@ -1,6 +1,6 @@
 import { createResizer } from "./Resizer.tsx";
 
-const fallbackMin = 352;
+const fallbackMin = 392;
 
 // The page can ask for a wider minimum in --st-sidebar-min-width, in px or rem; CSS holds to it
 // as well, this keeps the drag from going below it.

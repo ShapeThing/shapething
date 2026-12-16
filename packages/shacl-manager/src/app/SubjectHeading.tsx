@@ -2,7 +2,7 @@ import { Localized } from "@fluent/react";
 import type { ReactLocalization } from "@fluent/react";
 import { useLocalization } from "@fluent/react";
 import type { Quad, Term } from "@rdfjs/types";
-import { prefixedIri, rdf } from "@shapething/shacl-renderer";
+import { owl, prefixedIri, rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { isDeprecated } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -55,6 +55,16 @@ export type HeadingActions = {
   turtle?: TurtleScope;
 };
 
+// The sidebar's mark for a type: a circle for a class, a square for a shape, the group mark for a
+// property group. It says which perspective a page is in, as the sidebar's rows do.
+const marks: Record<string, "class" | "shape" | "group"> = {
+  [owl("Class").value]: "class",
+  [rdfs("Class").value]: "class",
+  [sh("NodeShape").value]: "shape",
+  [sh("PropertyGroup").value]: "group",
+};
+const markOf = (type: Resource) => marks[type.value];
+
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
 // A blank node has no IRI to show. A shape, constraint or rule is struck through when deactivated.
 export function SubjectHeading({
@@ -101,6 +111,12 @@ export function SubjectHeading({
                 className={vocabularyClass("st-chip", vocabularyOf(type))}
                 title={termTitle(type, dataModel)}
               >
+                {markOf(type) && (
+                  <span
+                    className={`st-tree__icon st-tree__icon--${markOf(type)}`}
+                    aria-hidden="true"
+                  />
+                )}
                 {chipLabels[index]}
               </li>
             ),

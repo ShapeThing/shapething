@@ -2,6 +2,7 @@ import { Localized, useLocalization } from "@fluent/react";
 import {
   type KeyboardEvent,
   Suspense,
+  use,
   useDeferredValue,
   useEffect,
   useId,
@@ -9,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
@@ -25,11 +27,14 @@ import {
   textMatches,
   type SearchEntry,
 } from "./searchIndex.ts";
+import { SearchContainerContext } from "./searchContainer.ts";
 import "./search.css";
 
-// A search over the whole data model, opened with its button or Ctrl+K (⌘K on a Mac) anywhere.
+// A search over the whole data model, opened with its button or Ctrl+K (⌘K on a Mac) anywhere. The
+// button is where the host asks for it (SearchContainerContext), else here.
 export function Search() {
   const [open, setOpen] = useState(false);
+  const container = use(SearchContainerContext);
   const dataModel = useDataModel();
 
   // Ready before the first letter: the text index of a large data model takes a while to make.
@@ -54,16 +59,20 @@ export function Search() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const button = (
+    <Localized id="search-open" attrs={{ "aria-label": true, title: true }}>
+      <button type="button" className="st-manager__icon-button" onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+          <path d="M21 21l-6 -6" />
+        </svg>
+      </button>
+    </Localized>
+  );
+
   return (
     <>
-      <Localized id="search-open" attrs={{ "aria-label": true, title: true }}>
-        <button type="button" className="st-manager__icon-button" onClick={() => setOpen(true)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
-            <path d="M21 21l-6 -6" />
-          </svg>
-        </button>
-      </Localized>
+      {container ? createPortal(button, container) : button}
       {open && (
         // The index waits for the sidebar's navigation, which is usually there already.
         <Suspense fallback={null}>

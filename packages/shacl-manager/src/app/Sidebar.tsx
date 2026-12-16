@@ -316,7 +316,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     });
   const [text, setText] = useState("");
   // A search field the settings hide doesn't filter either.
-  const query = useDeferredValue(settings.search ? text.trim().toLowerCase() : "");
+  const query = useDeferredValue(text.trim().toLowerCase());
   // Held here, so Expand all and Collapse all sit beside the tabs, out of the scrolling tree.
   const { expansion: treeExpansion, expand: expandTree } = useExpansion(query);
   const shown = available(toggles, vocabularies);
@@ -371,27 +371,11 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     >
       {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
       <div className="st-manager__sidebar-top">
-        {/* Above the filters: it sets which of them the sidebar shows. */}
-        <DataModelHeader>
-          <FilterSettingsButton
-            label="sidebar-settings-button"
-            description="sidebar-settings-description"
-            filters={filterRows}
-            views={["graph"]}
-          />
-          <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
-            <button
-              type="button"
-              className="st-manager__icon-button"
-              aria-expanded="true"
-              onClick={onCollapse}
-            >
-              <SidebarIcon />
-            </button>
-          </Localized>
-        </DataModelHeader>
+        <DataModelHeader />
         <div className="st-manager__filter">
-          {settings.search && (
+          {/* The search field, then the button that sets which filters the sidebar shows, then the one
+              that hides the sidebar. */}
+          <div className="st-manager__filter-search">
             <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
               <input
                 type="search"
@@ -400,7 +384,23 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
                 onChange={(event) => setText(event.target.value)}
               />
             </Localized>
-          )}
+            <FilterSettingsButton
+              label="sidebar-settings-button"
+              description="sidebar-settings-description"
+              filters={filterRows}
+              views={["graph"]}
+            />
+            <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
+              <button
+                type="button"
+                className="st-manager__icon-button"
+                aria-expanded="true"
+                onClick={onCollapse}
+              >
+                <SidebarIcon />
+              </button>
+            </Localized>
+          </div>
           <Chips
             toggles={toggles}
             onToggle={toggle}
@@ -845,7 +845,7 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
                 kind="class"
                 type={owl("Class")}
                 path="/knowledge/managed/new"
-                back="/knowledge/managed"
+                back="/"
                 to={(segment) => classPath("managed", segment)}
               />
             )}
@@ -856,7 +856,7 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
                 kind="shape"
                 type={sh("NodeShape")}
                 path="/shapes/managed/new/shape"
-                back="/shapes/managed"
+                back="/"
                 to={(segment) => subjectPath("managed", "shape", segment)}
               />
             )}

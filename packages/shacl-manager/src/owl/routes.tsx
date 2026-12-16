@@ -1,9 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
 import { MetaPage } from "../app/MetaView.tsx";
-import { OriginIntro } from "../app/OriginIntro.tsx";
 import { route } from "../app/route.tsx";
-import { VocabularyOverview } from "../app/VocabularyOverview.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { ClassIndividuals, ClassIndividualsCount } from "./ClassIndividuals.tsx";
 import { ClassProperties, ClassPropertiesCount } from "./ClassProperties.tsx";
@@ -77,14 +75,15 @@ export const owlRoutes: RouteObject = {
   path: "knowledge",
   element: <VocabularyRoute vocabulary="owl" />,
   children: [
-    { index: true, element: <VocabularyOverview perspective="knowledge" /> },
+    // No pages of their own, nor its origins: an old link lands on the start page.
+    { index: true, element: <Navigate to="/" replace /> },
     route("managed", "origin-managed", [
-      { index: true, element: <OriginIntro perspective="knowledge" origin="managed" /> },
+      { index: true, element: <Navigate to="/" replace /> },
       classRoute(),
       newRoute(),
     ]),
     route("imported", "origin-imported", [
-      { index: true, element: <OriginIntro perspective="knowledge" origin="imported" /> },
+      { index: true, element: <Navigate to="/" replace /> },
       classRoute(),
     ]),
   ],

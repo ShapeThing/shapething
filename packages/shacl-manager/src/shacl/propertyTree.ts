@@ -250,9 +250,63 @@ function writeOrder(
 }
 
 /**
+ * Gives `nodes[index]` an sh:order that puts it there among its siblings, touching as few of them as
+ * it can: a group is shared by every shape that uses it, so a sibling's order matters elsewhere too.
+ * A missing order counts as 0, as the renderer sorts. Between the sibling above and the one below
+ * if they leave room: a whole number where one fits, else halfway. Without room (ties, such as
+ * siblings without an order), it goes after the one above, and the ones after it move up just as far
+ * as they must to stay after it. False when a fixed one would have to move.
+ */
+function placeOrder(
+  nodes: Quad_Subject[],
+  index: number,
+  graph: RdfStore,
+  own: NamedNode,
+  store: RdfStore,
+  fixed: (node: Quad_Subject) => boolean,
+): boolean {
+  const orders = nodes.map((node) => orderOf(node, store));
+  const above = index > 0 ? orders[index - 1] : undefined;
+  const below = index < nodes.length - 1 ? orders[index + 1] : undefined;
+  const writes = new Map<Quad_Subject, number>();
+
+  if (below === undefined) {
+    // Last: after the one above, or as it is when alone.
+    if (above !== undefined && orders[index] <= above)
+      writes.set(nodes[index], Math.floor(above) + 1);
+  } else if (above === undefined ? below > 0 || orders[index] < below : below > above) {
+    if (above === undefined) {
+      if (orders[index] >= below) writes.set(nodes[index], below - 1);
+    } else {
+      const whole = Math.floor(above) + 1;
+      writes.set(nodes[index], whole < below ? whole : (above + below) / 2);
+    }
+  } else {
+    let previous = above === undefined ? 0 : Math.floor(above) + 1;
+    writes.set(nodes[index], previous);
+    for (let next = index + 1; next < nodes.length && orders[next] <= previous; next++) {
+      if (fixed(nodes[next])) return false;
+      previous += 1;
+      writes.set(nodes[next], previous);
+    }
+  }
+
+  for (const [node, position] of writes) {
+    const current = graph.getQuads(node, sh("order"), null, own);
+    if (current.length === 1 && parseFloat(current[0].object.value) === position) continue;
+    for (const quad of current) graph.removeQuad(quad);
+    const datatype = Number.isInteger(position) ? xsd("integer") : xsd("decimal");
+    graph.addQuad(
+      factory.quad(node, sh("order"), factory.literal(String(position), datatype), own),
+    );
+  }
+  return true;
+}
+
+/**
  * The data model after dropping the row `activeId` on `overId` at `projection`: it moves into the
- * projected parent group (sh:group), and its new siblings there are renumbered 1..n (sh:order) in
- * their new order. `items` is the whole tree, children included.
+ * projected parent group (sh:group), and gets an sh:order between its new neighbours (placeOrder),
+ * which keep theirs. `items` is the whole tree, children included.
  */
 export function moveItem(
   dataModel: DataModel,
@@ -277,13 +331,13 @@ export function moveItem(
 
   return editOwn(dataModel, (graph, own) => {
     setGroup(active.term, parent?.term, graph, own);
-    writeOrder(
-      siblings.map((item) => item.term),
-      graph,
-      own,
-      fixed,
-      dataModel.store,
-    );
+    const nodes = siblings.map((item) => item.term);
+    const index = siblings.findIndex((item) => item.id === activeId);
+    // The moved row, and the ones after it only as far as they must move; all of its siblings only
+    // when a fixed one stands in the way.
+    if (!placeOrder(nodes, index, graph, own, dataModel.store, fixed)) {
+      writeOrder(nodes, graph, own, fixed, dataModel.store);
+    }
   });
 }
 

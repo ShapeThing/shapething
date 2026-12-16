@@ -1,6 +1,4 @@
 import { createContext, use, type ReactNode } from "react";
-import { Link, type LinkProps } from "react-router";
-import type { Origin, Perspective } from "./paths.ts";
 import { useStored } from "./storage.ts";
 
 // What the sidebar shows, each toggled on its own: knowledge (OWL classes) and shapes (SHACL shapes
@@ -33,17 +31,9 @@ const defaultToggles: Toggles = {
 // (owl, shacl), where from (managed, imported), the profile (shaped, unshaped), the status (current,
 // deprecated), the imports and the prefixes. A row that isn't shown doesn't filter either: its
 // toggles take their defaults, and no import or prefix is hidden.
-// The search field counts as one too: hidden, it doesn't filter.
-export type FilterRow = "search" | "show" | "from" | "profile" | "imports" | "prefixes" | "status";
-export const filterRows: FilterRow[] = [
-  "search",
-  "show",
-  "from",
-  "profile",
-  "imports",
-  "prefixes",
-  "status",
-];
+// The search field is always there.
+export type FilterRow = "show" | "from" | "profile" | "imports" | "prefixes" | "status";
+export const filterRows: FilterRow[] = ["show", "from", "profile", "imports", "prefixes", "status"];
 
 const rowToggles: Partial<Record<FilterRow, Toggle[]>> = {
   show: ["owl", "shacl"],
@@ -52,7 +42,7 @@ const rowToggles: Partial<Record<FilterRow, Toggle[]>> = {
   status: ["current", "deprecated"],
 };
 
-// Which filter rows (and the search field) a place shows, and whether the sidebar has the Graph tab
+// Which filter rows a place shows, and whether the sidebar has the Graph tab
 // next to Hierarchy.
 export type SidebarSettings = Record<FilterRow, boolean> & { graph: boolean };
 export type SidebarSetting = keyof SidebarSettings;
@@ -64,7 +54,6 @@ export type FilterScope = "sidebar" | "properties" | "shapeProperties";
 
 const defaultSettings: Record<FilterScope, SidebarSettings> = {
   sidebar: {
-    search: true,
     show: true,
     from: true,
     profile: false,
@@ -74,7 +63,6 @@ const defaultSettings: Record<FilterScope, SidebarSettings> = {
     graph: true,
   },
   properties: {
-    search: true,
     show: false,
     from: false,
     profile: false,
@@ -84,7 +72,6 @@ const defaultSettings: Record<FilterScope, SidebarSettings> = {
     graph: false,
   },
   shapeProperties: {
-    search: true,
     show: false,
     from: false,
     profile: false,
@@ -251,7 +238,7 @@ export function useFilterState(scope: FilterScope): Filters {
   };
 }
 
-// The sidebar's filters, held above it so a page can set them (FilterLink).
+// The sidebar's filters, held above it so a page can set them.
 export function SidebarFiltersProvider({ children }: { children: ReactNode }) {
   return <FiltersContext value={useFilterState("sidebar")}>{children}</FiltersContext>;
 }
@@ -268,39 +255,3 @@ export function useFilters(): Filters {
   if (!filters) throw new Error("useFilters needs a SidebarFiltersProvider");
   return filters;
 }
-
-// A link to a part of the manager that sets the sidebar to show just that part: the toggles in
-// `filters` take the values given there, the others stay as they are. Those of a row the settings
-// hide are set too, but don't filter until it is shown.
-export function FilterLink({
-  filters,
-  onClick,
-  ...props
-}: LinkProps & { filters: Partial<Toggles> }) {
-  const { setToggles } = useFilters();
-  return (
-    <Link
-      {...props}
-      onClick={(event) => {
-        setToggles((current) => ({ ...current, ...filters }));
-        onClick?.(event);
-      }}
-    />
-  );
-}
-
-// The sidebar toggles that show just a perspective's things.
-export const perspectiveFilters: Record<Perspective, Pick<Toggles, "shacl" | "owl">> = {
-  shapes: { shacl: true, owl: false },
-  knowledge: { shacl: false, owl: true },
-};
-
-// The sidebar toggles that show just one origin of a perspective's things.
-export const originFilters = (
-  perspective: Perspective,
-  origin: Origin,
-): Omit<Toggles, "current" | "deprecated" | "shaped" | "unshaped"> => ({
-  ...perspectiveFilters[perspective],
-  managed: origin === "managed",
-  imported: origin === "imported",
-});

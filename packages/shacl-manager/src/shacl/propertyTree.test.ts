@@ -74,7 +74,7 @@ test("nests properties and groups by sh:group, each level by sh:order", () => {
   expect(unusedGroups.map((group) => group.value)).toEqual([ex("unused").value]);
 });
 
-test("a move renumbers every new sibling 1..n, in the data model's own graph", () => {
+test("a move writes the moved row's order only, between its new neighbours", () => {
   const dataModel = dataModelOf(turtle);
   const { items } = tree(dataModel);
   // email onto gender, not dragged sideways: first in general.
@@ -82,10 +82,11 @@ test("a move renumbers every new sibling 1..n, in the data model's own graph", (
   expect(projection.parentId).toBe(idOf("general"));
   const moved = moveItem(dataModel, items, idOf("email"), idOf("gender"), projection);
   expect(summary(tree(moved).items).slice(0, 3)).toEqual(["general", "  email", "  gender"]);
+  // gender 1, naming 3 keep theirs; email goes before gender.
   const orders = ["email", "gender", "naming"].map(
     (local) => moved.store.getQuads(ex(local), sh("order"), null, own)[0].object.value,
   );
-  expect(orders).toEqual(["1", "2", "3"]);
+  expect(orders).toEqual(["0", "1", "3"]);
 });
 
 test("dragged sideways, a row leaves its group", () => {
@@ -169,4 +170,33 @@ test("moving among fixed rows: only the movable ones are numbered, to fit betwee
   expect(order("x")).toEqual(["1"]);
   expect(order("y")).toEqual(["2"]);
   expect(order("b")).toEqual(["1.5"]);
+});
+
+test("without room between its neighbours, a move renumbers the siblings", () => {
+  const dataModel = dataModelOf(`
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix ex: <http://example.org/> .
+    ex:shape sh:property ex:a, ex:b, ex:c .
+    ex:a sh:order 1 .
+    ex:b sh:order 1 .
+    ex:c sh:order 2 .
+  `);
+  const properties = [ex("a"), ex("b"), ex("c")];
+  const { items } = readTree(properties, dataModel.store);
+  const first = items[0].id;
+  const second = items[1].id;
+  // c dropped between the two with order 1.
+  const projection = getProjection(items, idOf("c"), second, 0, 20)!;
+  const moved = moveItem(dataModel, items, idOf("c"), second, projection);
+  expect(readTree(properties, moved.store).items.map((item) => item.id)).toEqual([
+    first,
+    idOf("c"),
+    second,
+  ]);
+  const orders = [first, idOf("c"), second].map(
+    (id) =>
+      moved.store.getQuads(items.find((item) => item.id === id)!.term, sh("order"), null, own)[0]
+        .object.value,
+  );
+  expect(orders).toEqual(["1", "2", "3"]);
 });

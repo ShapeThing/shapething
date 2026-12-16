@@ -15,8 +15,6 @@ export type Perspective = (typeof perspectives)[number]["path"];
 export type Origin = (typeof origins)[number]["path"];
 export type SubjectKind = "shape" | "class";
 
-export const originPath = (perspective: Perspective, origin: Origin) => `/${perspective}/${origin}`;
-
 export const subjectPath = (origin: Origin, kind: SubjectKind, segment: string) =>
   `/shapes/${origin}/${kind}/${segment}`;
 

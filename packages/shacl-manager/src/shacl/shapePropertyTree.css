@@ -11,7 +11,25 @@
   position: relative;
   display: flex;
   align-items: center;
-  padding-inline-start: calc(var(--st-property-tree-depth, 0) * 20px + 1.25rem);
+  padding-inline-start: calc(var(--st-property-tree-depth, 0) * 20px);
+}
+
+/* With groups in the tree, every row keeps a chevron's room before its label box. */
+.st-property-tree:has(.st-property-tree__toggle) {
+  --st-property-tree-chevron: 1rem;
+}
+
+/* The label box holds the handle at its start (see .st-property-tree__handle); as specific as the
+   list's link rule it overrides. */
+.st-list-detail__tabs .st-property-tree__row > a:not(.st-button) {
+  padding-inline-start: calc(1rem + var(--size-1));
+}
+
+/* Over the handle, the box shows as hovered too. */
+.st-list-detail__tabs
+  .st-property-tree__row:has(> .st-property-tree__handle:hover)
+  > a:not(.st-button):not(.active) {
+  background-color: var(--st-manager-row-hover);
 }
 
 /* A group's chevron, as the sidebar's (.st-tree summary::before); a property beside a group keeps
@@ -20,7 +38,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 1.25rem;
+  width: 1rem;
   align-self: stretch;
   padding: 0;
   border: 0;
@@ -49,7 +67,7 @@
 }
 
 .st-property-tree:has(.st-property-tree__toggle) .st-property-tree__row--property > a {
-  margin-inline-start: 1.25rem;
+  margin-inline-start: 1rem;
 }
 
 /* A group heads what is in it. */
@@ -58,21 +76,23 @@
   font-weight: 600;
 }
 
-/* The handle, in the gutter before the row's indentation: there on hover and focus, and while
-   dragging. */
+/* The handle, inside the label box at its start, laid over it (a button can't go in the link):
+   always there, muted until hovered or dragged. */
 .st-property-tree__handle {
   position: absolute;
-  inset-inline-start: calc(var(--st-property-tree-depth, 0) * 20px);
+  z-index: 1;
+  inset-inline-start: calc(
+    var(--st-property-tree-depth, 0) * 20px + var(--st-property-tree-chevron, 0px) + 0.15rem
+  );
   display: grid;
   place-items: center;
-  width: 1.25rem;
+  width: 1rem;
   height: 100%;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--gray-6);
+  color: var(--gray-5);
   cursor: grab;
-  opacity: 0;
   touch-action: none;
 }
 
@@ -83,11 +103,7 @@
   stroke-linecap: round;
 }
 
-.st-property-tree__row:is(:hover, :focus-within) > .st-property-tree__handle,
-.st-property-tree__row[data-dragging] > .st-property-tree__handle {
-  opacity: 1;
-}
-
+.st-property-tree__row[data-dragging] > .st-property-tree__handle,
 .st-property-tree__handle:hover {
   color: var(--st-color-text);
 }
@@ -145,7 +161,7 @@
 }
 
 /* A property shape inherited from another shape: in its place by sh:order, muted, with the shape
-   it comes from after it. It moves on that shape's own page. */
+   it comes from after it. Moved here, it moves in that shape too. */
 .st-list-detail .st-property-tree__row--inherited > a:not(.active) {
   color: var(--st-manager-text-muted);
 }
