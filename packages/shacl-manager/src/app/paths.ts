@@ -13,7 +13,7 @@ export const origins = [
 
 export type Perspective = (typeof perspectives)[number]["path"];
 export type Origin = (typeof origins)[number]["path"];
-export type SubjectKind = "shape" | "class" | "group";
+export type SubjectKind = "shape" | "class";
 
 export const originPath = (perspective: Perspective, origin: Origin) => `/${perspective}/${origin}`;
 
@@ -35,3 +35,9 @@ function usePlace(): { perspective: Perspective; origin: Origin } | undefined {
 
 // Outside of an origin, the data model's own.
 export const useOrigin = (): Origin => usePlace()?.origin ?? "managed";
+
+// The perspective in the route, its own overview page included; undefined outside of both.
+export function usePerspective(): Perspective | undefined {
+  const path = useMatch("/:perspective/*")?.params.perspective;
+  return isPerspective(path) ? path : undefined;
+}

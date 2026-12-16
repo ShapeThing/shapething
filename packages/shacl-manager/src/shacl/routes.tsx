@@ -1,3 +1,4 @@
+import { sh } from "@shapething/shacl-renderer";
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
 import { MetaPage } from "../app/MetaView.tsx";
@@ -13,6 +14,8 @@ import {
   PropertiesCount,
   QueriesCount,
   RulesCount,
+  GROUP,
+  NEW_GROUP,
   SubjectList,
   SubjectMeta,
 } from "./subjectPages.tsx";
@@ -48,6 +51,25 @@ const listRoute = (path: string, tab: ListTab, Count: () => React.ReactNode): Ro
       children: [editRoute],
     },
     newRoute(),
+    // A shape's property groups open beside its properties, in the tree they head (see
+    // ShapePropertyTree). The static segment keeps a group apart from a property.
+    ...(tab === listTabs.properties
+      ? [
+          {
+            path: `${GROUP}/:group`,
+            element: (
+              <MetaPage
+                param="group"
+                shapes={shaclMeta.shape}
+                actions={{ delete: true }}
+                heading={{ type: sh("PropertyGroup") }}
+              />
+            ),
+            children: [editRoute],
+          },
+          newRoute(NEW_GROUP),
+        ]
+      : []),
   ],
 });
 
@@ -75,22 +97,12 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
     },
   );
 
-// A property group gathers property shapes from any shape, so it is a subject of its own.
-const groupRoute = (): RouteObject =>
-  route(
-    "group/:group",
-    "kind-group",
-    [{ index: true, element: <Navigate to="meta" replace /> }, metaRoute, propertiesRoute],
-    { actions: { ...subjectEdit, delete: true } },
-  );
-
 const originRoute = (origin: "managed" | "imported", title: string) =>
   route(origin, title, [
     { index: true, element: <OriginIntro perspective="shapes" origin={origin} /> },
     subjectRoute("class", "kind-class"),
     subjectRoute("shape", "kind-shape"),
-    groupRoute(),
-    ...(origin === "managed" ? [newRoute("new/shape"), newRoute("new/group")] : []),
+    ...(origin === "managed" ? [newRoute("new/shape")] : []),
   ]);
 
 export const shaclRoutes: RouteObject = {

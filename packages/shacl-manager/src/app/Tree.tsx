@@ -4,7 +4,7 @@ import { NavLink, useLocation } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeprecated } from "../data-model/deprecated.ts";
 import { deactivatedClass } from "../data-model/editGraphs.ts";
-import { termKey } from "../data-model/rdf.ts";
+import { termKey, type Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import type { TreeNode } from "../data-model/tree.ts";
 import { markOf } from "./navigation/navigation.ts";
@@ -20,7 +20,28 @@ type TreeProps = {
   // Shown at the end of the node's row, after its link, such as a class property's place in the
   // application profile.
   aside?: (node: TreeNode) => ReactNode;
+  // A branch with the open page below it, which opens whatever the expansion says: when it shows,
+  // and again each time that page becomes the one below it. See revealPath.
+  reveals?: Set<TreeNode>;
 };
+
+// The nodes above the first row (depth first) whose term `target` is, for Tree's reveals: opening
+// them shows that row. Undefined when no row is.
+export function revealPath(
+  nodes: TreeNode[],
+  target: Resource | undefined,
+): Set<TreeNode> | undefined {
+  if (!target) return undefined;
+  const path = new Set<TreeNode>();
+  const find = (nodes: TreeNode[]): boolean =>
+    nodes.some((node) => {
+      if (node.term.equals(target)) return true;
+      if (!find(node.children)) return false;
+      path.add(node);
+      return true;
+    });
+  return find(nodes) ? path : undefined;
+}
 
 // Whether every branch and section is open, and how many times Expand all or Collapse all was
 // pressed or the search changed: each puts the branches in that state, after which each opens and
@@ -92,24 +113,31 @@ function Branch({ nodes, ...props }: TreeProps) {
   );
 }
 
-const kindLabels = { class: "kind-class", shape: "kind-shape", group: "kind-group" };
+const kindLabels = { class: "kind-class", shape: "kind-shape" };
 
 function TreeItem({
   node,
   linkTo,
   alsoActiveAt,
   aside,
+  reveals,
 }: Omit<TreeProps, "nodes"> & { node: TreeNode }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const { pathname } = useLocation();
   const { l10n } = useLocalization();
   const expansion = use(ExpansionContext);
-  const [open, setOpen] = useState(expansion.open);
+  const reveal = !!reveals?.has(node);
+  const [open, setOpen] = useState(expansion.open || reveal);
   const [generation, setGeneration] = useState(expansion.generation);
   if (expansion.generation !== generation) {
     setGeneration(expansion.generation);
     setOpen(expansion.open);
+  }
+  const [revealed, setRevealed] = useState(reveal);
+  if (reveal !== revealed) {
+    setRevealed(reveal);
+    if (reveal) setOpen(true);
   }
   const { term, count, kind, alsoShape, origin, source, context, inert } = node;
 
@@ -191,6 +219,7 @@ function TreeItem({
               linkTo={linkTo}
               alsoActiveAt={alsoActiveAt}
               aside={aside}
+              reveals={reveals}
             />
           )}
         </details>

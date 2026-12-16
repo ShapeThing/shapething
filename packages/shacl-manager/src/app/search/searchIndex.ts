@@ -9,24 +9,54 @@ import { termKey, type Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
 import type { TreeNode } from "../../data-model/tree.ts";
 import { listTabs, type ListTab } from "../../shacl/listTabs.ts";
-import type { Navigation } from "../navigation/navigation.ts";
+import { GROUP } from "../../shacl/subjectPages.tsx";
+import { individualIndex } from "../../owl/ClassIndividuals.tsx";
+import { classPropertyTree, propertyIndex, type PropertyIndex } from "../../owl/propertyIndex.ts";
+import { navigation, placementOf, type Navigation } from "../navigation/navigation.ts";
 import { classPath, subjectPath } from "../paths.ts";
 
-// What the search finds: every node the sidebar has a page for, and the properties, queries and
-// rules of its shapes. `kind` is a message id.
+// What the search finds: everything with a page. Every node the sidebar has a page for, the
+// properties, queries and rules of its shapes, and the properties and individuals of its classes.
+// `kind` is a message id.
 export type SearchEntry = {
   term: Resource;
   kind: string;
   path: string;
   origin: "managed" | "imported";
-  // A property, query or rule: the list tab it is in, for its fallback label, and its shape.
+  // A shape's property, query or rule: the list tab it is in, for its fallback label.
   tab?: ListTab;
-  shape?: Resource;
+  // A member's page is on another's page: a shape's (its property, query or rule) or a class's
+  // (its property or individual).
+  parent?: Resource;
+  // A class's property or individual: RDA has tens of thousands, so their label, path and origin
+  // are only worked out when the query could find them, see Search.
+  ofClass?: true;
 };
+
+// A value worked out on first use, then kept.
+const once = <T>(make: () => T) => {
+  let value: { made: T } | undefined;
+  return () => (value ??= { made: make() }).made;
+};
+
+export type ClassMembers = {
+  properties: PropertyIndex;
+  individuals: Map<string, NamedNode[]>;
+};
+
+// What searchEntries needs besides the navigation, loaded together.
+export const classMembers = (dataModel: DataModel): Promise<ClassMembers> =>
+  cached(dataModel.store, "search-class-members", async () => {
+    const [properties, individuals] = await Promise.all([
+      propertyIndex(dataModel),
+      individualIndex(dataModel),
+    ]);
+    return { properties, individuals };
+  });
 
 const factory = new DataFactory();
 
-const kindLabels = { class: "kind-class", shape: "kind-shape", group: "kind-group" };
+const kindLabels = { class: "kind-class", shape: "kind-shape" };
 
 // The sidebar's link (see Sidebar's linkTo): a class that is its own shape opens as the shape.
 function nodePath(node: TreeNode, segment: string): string {
@@ -62,6 +92,11 @@ const has = (store: RdfStore, { subject, predicate, object, graph }: Quad) =>
 const literalQuads = (store: RdfStore, graph?: NamedNode) =>
   store.getQuads(null, null, null, graph).filter(({ object }) => object.termType === "Literal");
 
+// Word prefixes, not every substring of every word ("full"): RDA's tens of thousands of
+// definitions, in some twenty languages, took seconds that way. A label still matches anywhere in
+// it, see searchMatches.
+const indexOptions = { tokenize: "forward" } as const;
+
 function textStore({ store, dataModelIRI }: DataModel): Promise<TextStore> {
   let texts = textStores.get(store);
   if (texts) return texts;
@@ -79,12 +114,18 @@ function textStore({ store, dataModelIRI }: DataModel): Promise<TextStore> {
     : (async () => {
         const copy = RdfStore.createDefault();
         for (const quad of literalQuads(store)) copy.addQuad(quad);
-        const index = new TextStore({ store: copy });
+        const index = new TextStore({ store: copy, indexOptions });
         await index.reindex();
         return index;
       })();
   textStores.set(store, texts);
   return texts;
+}
+
+// Everything a search needs, made ahead while the browser is idle, so the first letter typed finds
+// it ready. TextStore indexes in slices, so this never holds up the page for long.
+export function prepareSearch(dataModel: DataModel): Promise<unknown> {
+  return Promise.all([navigation(dataModel), classMembers(dataModel), textStore(dataModel)]);
 }
 
 // What the text index finds for the query: per node, the first matching text it has. A blank
@@ -132,8 +173,13 @@ export function textMatches(dataModel: DataModel, query: string): Promise<Map<st
   });
 }
 
-// Each node once, at the first place it is found: the tree's order, then the shapes' members.
-export function searchEntries(dataModel: DataModel, navigation: Navigation): SearchEntry[] {
+// Each node once, at the first place it is found: the tree's order, then the shapes' members, then
+// the classes'.
+export function searchEntries(
+  dataModel: DataModel,
+  navigation: Navigation,
+  { properties, individuals }: ClassMembers,
+): SearchEntry[] {
   const entries = new Map<string, SearchEntry>();
   const add = (entry: SearchEntry) => {
     const key = termKey(entry.term);
@@ -143,7 +189,6 @@ export function searchEntries(dataModel: DataModel, navigation: Navigation): Sea
   const nodes = flatten([
     ...navigation.classes,
     ...navigation.shapesWithoutClass,
-    ...navigation.groups,
     ...navigation.anonymousClasses,
   ]).filter((node) => node.kind && !node.inert);
 
@@ -170,9 +215,74 @@ export function searchEntries(dataModel: DataModel, navigation: Navigation): Sea
           path: `${shapePath}/${path}/${termToSegment(object, dataModel)}`,
           origin: node.origin ?? "imported",
           tab,
-          shape: node.term,
+          parent: node.term,
         });
       }
+    }
+    // The groups its properties are in, and the groups those are in: each on the Properties tab
+    // of the first shape that uses it.
+    const seen = new Set<string>();
+    let groups = dataModel.store
+      .getQuads(node.term, sh("property"))
+      .flatMap(({ object }) => dataModel.store.getQuads(object as Resource, sh("group")));
+    while (groups.length) {
+      const next: Quad[] = [];
+      for (const { object: group } of groups) {
+        if (group.termType !== "NamedNode" && group.termType !== "BlankNode") continue;
+        if (seen.has(termKey(group))) continue;
+        seen.add(termKey(group));
+        add({
+          term: group,
+          kind: "kind-group",
+          path: `${shapePath}/properties/${GROUP}/${termToSegment(group, dataModel)}`,
+          origin: placementOf(dataModel, group).origin ?? "imported",
+          parent: node.term,
+        });
+        next.push(...dataModel.store.getQuads(group, sh("group")));
+      }
+      groups = next;
+    }
+  }
+
+  // A class's properties and individuals, on its page in the Knowledge perspective: each in its
+  // own origin, under the first class that lists it.
+  const member = (
+    term: NamedNode,
+    kind: string,
+    classPage: () => string,
+    tab: string,
+    parent: Resource,
+  ) => {
+    const path = once(() => `${classPage()}/${tab}/${termToSegment(term, dataModel)}`);
+    const origin = once(() => placementOf(dataModel, term).origin ?? "imported");
+    add({
+      term,
+      kind,
+      get path() {
+        return path();
+      },
+      get origin() {
+        return origin();
+      },
+      parent,
+      ofClass: true,
+    });
+  };
+  const classes = nodes
+    .filter((node) => node.kind === "class")
+    .map((node) => ({
+      term: node.term,
+      page: once(() => classPath(node.origin ?? "imported", termToSegment(node.term, dataModel))),
+    }));
+  for (const { term, page } of classes) {
+    for (const property of flatten(classPropertyTree(properties, term))) {
+      if (property.term.termType !== "NamedNode") continue;
+      member(property.term, "kind-property", page, "properties", term);
+    }
+  }
+  for (const { term, page } of classes) {
+    for (const individual of individuals.get(termKey(term)) ?? []) {
+      member(individual, "kind-individual", page, "individuals", term);
     }
   }
 
@@ -183,16 +293,21 @@ export function searchEntries(dataModel: DataModel, navigation: Navigation): Sea
 // (`text`). First those whose label starts with the query, then those whose label has every word,
 // then those whose IRI has them too, then those only a text matches; within each the data model's
 // own first, then the index's order.
+export const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
+
 export function searchMatches<T extends { origin: string }>(
   entries: T[],
   query: string,
-  texts: (entry: T) => { label: string; iri: string; text?: string },
+  // Undefined: the entry can not match, without working out its label.
+  texts: (entry: T, index: number) => { label: string; iri: string; text?: string } | undefined,
   limit = 50,
 ): T[] {
   const words = queryWords(query);
   if (words.length === 0) return [];
   const scored = entries.flatMap((entry, index) => {
-    const { label, iri, text } = texts(entry);
+    const found = texts(entry, index);
+    if (!found) return [];
+    const { label, iri, text } = found;
     const lower = label.toLowerCase();
     const named = `${lower} ${iri.toLowerCase()}`;
     const tier = lower.startsWith(words.join(" "))
@@ -211,8 +326,6 @@ export function searchMatches<T extends { origin: string }>(
   scored.sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]);
   return scored.slice(0, limit).map(({ entry }) => entry);
 }
-
-const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 // The text that matched, to show why an entry was found; none when its label already has every
 // word of the query.

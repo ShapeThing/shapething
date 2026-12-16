@@ -1,0 +1,158 @@
+/* A shape's properties nested by sh:group (ShapePropertyTree): rows like the other trees', one
+   indentation step (20px, its INDENTATION_WIDTH) deeper per level. */
+.st-property-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--st-font-size-small);
+}
+
+.st-property-tree__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline-start: calc(var(--st-property-tree-depth, 0) * 20px + 1.25rem);
+}
+
+/* A group's chevron, as the sidebar's (.st-tree summary::before); a property beside a group keeps
+   its gutter free, so their labels line up. */
+.st-property-tree__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.st-property-tree__toggle::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-inline-end: 1.5px solid var(--st-manager-text-muted);
+  border-block-end: 1.5px solid var(--st-manager-text-muted);
+  rotate: -45deg;
+  transition: rotate 0.15s;
+}
+
+.st-property-tree__toggle[aria-expanded="true"]::before {
+  rotate: 45deg;
+}
+
+.st-property-tree__toggle:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+  border-radius: var(--radius-2);
+}
+
+.st-property-tree:has(.st-property-tree__toggle) .st-property-tree__row--property > a {
+  margin-inline-start: 1.25rem;
+}
+
+/* A group heads what is in it. */
+.st-property-tree__row--group > a {
+  color: var(--st-manager-text-muted);
+  font-weight: 600;
+}
+
+/* The handle, in the gutter before the row's indentation: there on hover and focus, and while
+   dragging. */
+.st-property-tree__handle {
+  position: absolute;
+  inset-inline-start: calc(var(--st-property-tree-depth, 0) * 20px);
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-6);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+}
+
+.st-property-tree__handle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.st-property-tree__row:is(:hover, :focus-within) > .st-property-tree__handle,
+.st-property-tree__row[data-dragging] > .st-property-tree__handle {
+  opacity: 1;
+}
+
+.st-property-tree__handle:hover {
+  color: var(--st-color-text);
+}
+
+.st-property-tree__handle:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+  border-radius: var(--radius-2);
+}
+
+/* The row being dragged stands out from the rest. */
+.st-property-tree__row[data-dragging] {
+  position: relative;
+  z-index: 1;
+}
+
+.st-property-tree__row[data-dragging] > a {
+  background-color: white;
+  box-shadow: var(--shadow-2);
+  cursor: grabbing;
+}
+
+/* The groups the shape doesn't use yet, to drop a property in. */
+.st-property-tree__unused {
+  display: grid;
+  gap: var(--size-1);
+  margin-block-start: var(--size-3);
+  padding-inline: var(--size-2);
+  font-size: var(--st-font-size-small);
+}
+
+.st-property-tree__unused-description {
+  margin: 0;
+  color: var(--st-manager-text-muted);
+  font-size: var(--st-font-size-smallest);
+}
+
+.st-property-tree__unused-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75ch;
+  padding: 0.3rem var(--size-2);
+  border: 1px dashed var(--st-color-border);
+  border-radius: var(--radius-2);
+  color: var(--st-manager-text-muted);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.st-property-tree__unused-group[data-over] {
+  border-color: var(--st-color-shacl);
+  background-color: hsl(from var(--st-color-shacl) h s l / 0.1);
+  color: var(--st-color-text);
+}
+
+/* A property shape inherited from another shape: in its place by sh:order, muted, with the shape
+   it comes from after it. It moves on that shape's own page. */
+.st-list-detail .st-property-tree__row--inherited > a:not(.active) {
+  color: var(--st-manager-text-muted);
+}
+
+.st-property-tree__from {
+  margin-inline-start: var(--size-2);
+  font-size: var(--st-font-size-smallest);
+  color: var(--gray-6);
+  white-space: nowrap;
+}

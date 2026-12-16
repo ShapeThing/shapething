@@ -34,11 +34,7 @@ const perspectiveText: Record<Perspective, ReactNode> = {
 };
 
 const sidebarText: Record<Perspective, string[]> = {
-  shapes: [
-    "intro-sidebar-shapes-hierarchy",
-    "intro-sidebar-shapes-other",
-    "intro-sidebar-shapes-groups",
-  ],
+  shapes: ["intro-sidebar-shapes-hierarchy", "intro-sidebar-shapes-other"],
   knowledge: ["intro-sidebar-knowledge-hierarchy", "intro-sidebar-knowledge-anonymous"],
 };
 

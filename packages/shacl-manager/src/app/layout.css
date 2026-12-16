@@ -37,12 +37,35 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* A button's text stays on one line: a narrow column squeezes what is around it instead. */
+.st-manager-root :is(button, .st-button) {
+  white-space: nowrap;
+}
+
 .st-manager {
   flex: 1;
   display: grid;
   grid-template-columns: var(--st-manager-sidebar-width) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+}
+
+/* The sidebar collapsed (its button in its header): the page takes its room. It stays in the DOM,
+   as it was left, to come back the same. */
+.st-manager[data-sidebar="collapsed"] {
+  --st-manager-sidebar-width: 0px;
+}
+
+/* Still in its grid column (now none wide), so the page keeps its own. */
+.st-manager[data-sidebar="collapsed"] > .st-manager__sidebar {
+  visibility: hidden;
+  overflow: hidden;
+  border: 0;
+}
+
+/* Bringing it back, at the start of the toolbar, where the sidebar's edge was. */
+.st-manager__sidebar-expand {
+  margin-inline-start: calc(var(--size-2) * -1);
 }
 
 /* A third column only on pages whose aside has related shapes to show; without, it is left out. */
@@ -855,6 +878,62 @@ a.active > .st-manager__tab-count {
 .st-breadcrumb li:last-child a {
   color: var(--st-color-text);
   font-weight: 600;
+}
+
+/* Knowledge or Shapes: which one the page is in, at a glance. Its colour (OWL's or SHACL's, the
+   sidebar's marks) runs along the top of the page, marks the selected row and tab, and the first
+   crumb is a chip with the sidebar's mark: a circle for a class, a square for a shape. */
+.st-manager[data-perspective="knowledge"] {
+  --st-perspective-color: var(--st-color-owl);
+  --st-perspective-mark-radius: 50%;
+}
+
+.st-manager[data-perspective="shapes"] {
+  --st-perspective-color: var(--st-color-shacl);
+  --st-perspective-mark-radius: 1px;
+}
+
+.st-manager[data-perspective] .st-manager__main {
+  box-shadow: inset 0 3px var(--st-perspective-color);
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6ch;
+  padding: 0.1em 0.7em;
+  border-radius: var(--radius-round);
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.12);
+  color: var(--st-perspective-color);
+  font-weight: 700;
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--st-perspective-mark-radius);
+  background-color: currentColor;
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a:hover {
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.2);
+}
+
+.st-manager[data-perspective] :is(.st-tree, .st-list-detail__tabs) a:not(.st-button).active {
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.12);
+  color: var(--st-perspective-color);
+}
+
+.st-manager[data-perspective]
+  .st-manager__main
+  .st-section__tabs
+  > :is(a.active, [aria-selected="true"]) {
+  color: var(--st-perspective-color);
+}
+
+.st-manager[data-perspective] .st-manager__main a.active > .st-manager__tab-count {
+  background-color: var(--st-perspective-color);
 }
 
 /* The content language, at the start of the toolbar's right-hand side. */

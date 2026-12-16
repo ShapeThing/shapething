@@ -107,6 +107,18 @@
   border-radius: 50%;
 }
 
+/* A class's property and individual, in OWL's colour: an open circle, a diamond. */
+.st-search__icon--owl-property {
+  border-radius: 50%;
+  color: var(--st-color-owl);
+}
+
+.st-search__icon--individual {
+  color: var(--st-color-owl);
+  background-color: currentColor;
+  transform: rotate(45deg) scale(0.85);
+}
+
 .st-search__text {
   display: flex;
   flex-wrap: wrap;

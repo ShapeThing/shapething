@@ -57,9 +57,10 @@ const rowToggles: Partial<Record<FilterRow, Toggle[]>> = {
 export type SidebarSettings = Record<FilterRow, boolean> & { graph: boolean };
 export type SidebarSetting = keyof SidebarSettings;
 
-// The places with filters, each with its own toggles and settings: the sidebar, and the property
-// list of a class. The property list has no Show row (every row is a property) and no Graph tab.
-export type FilterScope = "sidebar" | "properties";
+// The places with filters, each with its own toggles and settings: the sidebar, the property list
+// of a class and that of a shape. A property list has no Show row (every row is a property) and no
+// Graph tab; a shape's has no Profile row either (every row is a property shape).
+export type FilterScope = "sidebar" | "properties" | "shapeProperties";
 
 const defaultSettings: Record<FilterScope, SidebarSettings> = {
   sidebar: {
@@ -73,6 +74,16 @@ const defaultSettings: Record<FilterScope, SidebarSettings> = {
     graph: true,
   },
   properties: {
+    search: true,
+    show: false,
+    from: false,
+    profile: false,
+    imports: false,
+    prefixes: false,
+    status: true,
+    graph: false,
+  },
+  shapeProperties: {
     search: true,
     show: false,
     from: false,
@@ -105,6 +116,7 @@ const settingsParser =
 const parseSettings: Record<FilterScope, (raw: string | null) => SidebarSettings> = {
   sidebar: settingsParser(defaultSettings.sidebar),
   properties: settingsParser(defaultSettings.properties),
+  shapeProperties: settingsParser(defaultSettings.shapeProperties),
 };
 
 const serializeSettings = (settings: SidebarSettings) => JSON.stringify(settings);
@@ -155,6 +167,7 @@ const togglesParser =
 const parseToggles: Record<FilterScope, (raw: string | null) => Toggles> = {
   sidebar: togglesParser(defaultToggles),
   properties: togglesParser({ ...defaultToggles, imported: true }),
+  shapeProperties: togglesParser({ ...defaultToggles, imported: true }),
 };
 
 const serializeToggles = (toggles: Toggles) => JSON.stringify(toggles);

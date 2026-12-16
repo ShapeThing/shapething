@@ -9,7 +9,7 @@ import { useCached } from "../data-model/storeCache.ts";
 import { findTrail, type Sections, type TreeNode } from "../data-model/tree.ts";
 import { classSections } from "../owl/useClassTree.ts";
 import { findListTab, type ListTab } from "../shacl/listTabs.ts";
-import { useItemLabel } from "../shacl/subjectPages.tsx";
+import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
 import { shapeSections } from "../shacl/useShapeTree.ts";
 import { DATA_MODEL_PATH } from "./DataModelPage.tsx";
 import { NEW } from "./edit/routes.ts";
@@ -34,14 +34,18 @@ type Selection = {
   // The open tab (its label a message id), and the item open in it.
   tab?: { path: string; label: string; listTab?: ListTab };
   item?: string;
+  // The item is a group of the shape's properties, not a property.
+  group?: boolean;
 };
 
 const notNew = (segment: string | undefined) => (segment === NEW ? undefined : segment);
 
-const kinds: readonly string[] = ["shape", "class", "group"] satisfies SubjectKind[];
+const kinds: readonly string[] = ["shape", "class"] satisfies SubjectKind[];
 
 function useSelection(): Selection | undefined {
   const shapes = useMatch("/shapes/:origin/:kind/:segment/:tab?/:item?/*")?.params;
+  // A group of a shape's properties is below the Properties tab, after GROUP.
+  const group = useMatch(`/shapes/:origin/shape/:segment/properties/${GROUP}/:group/*`)?.params;
   const knowledge = useMatch("/knowledge/:origin/:segment/:tab?/:item?/*")?.params;
 
   if (shapes?.kind && kinds.includes(shapes.kind) && shapes.segment) {
@@ -54,7 +58,8 @@ function useSelection(): Selection | undefined {
       linkTo: (segment) => subjectPath(origin, kind, segment),
       sections: kind === "shape" ? shapeSections : undefined,
       tab: listTab && { path: shapes.tab!, label: listTab.label, listTab },
-      item: notNew(shapes.item),
+      item: notNew(group ? group.group : shapes.item),
+      group: !!group,
     };
   }
   const segment = notNew(knowledge?.segment);
@@ -93,7 +98,7 @@ export function Breadcrumb() {
       <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
         <nav className="st-breadcrumb">
           <ol>
-            <li>
+            <li className="st-breadcrumb__perspective">
               <FilterLink
                 to={`/${perspective.path}`}
                 filters={perspectiveFilters[perspective.path]}
@@ -112,7 +117,7 @@ export function Breadcrumb() {
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
-          <li>
+          <li className="st-breadcrumb__perspective">
             <FilterLink to={`/${perspective.path}`} filters={perspectiveFilters[perspective.path]}>
               <Localized id={perspective.label} />
             </FilterLink>
@@ -220,6 +225,7 @@ function TabCrumbs({ self, selection }: { self: Resource; selection: Selection }
   const itemLabel = useItemLabel(selection.tab?.listTab);
   const tabPath = `${selection.linkTo(termToSegment(self, dataModel))}/${selection.tab!.path}`;
   const item = selection.item ? segmentToTerm(selection.item, dataModel) : undefined;
+  const termLabel = useTermLabel();
 
   return (
     <>
@@ -231,8 +237,8 @@ function TabCrumbs({ self, selection }: { self: Resource; selection: Selection }
       {item && (
         <Crumb
           term={item}
-          to={`${tabPath}/${termToSegment(item, dataModel)}`}
-          label={itemLabel(item)}
+          to={`${tabPath}/${selection.group ? `${GROUP}/` : ""}${termToSegment(item, dataModel)}`}
+          label={selection.group ? termLabel(item) : itemLabel(item)}
         />
       )}
     </>

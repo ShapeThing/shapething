@@ -193,12 +193,7 @@ export function usePropertyFilter(trees: TreeNode[]): {
 function SidebarStatusChips({ toggles }: { toggles: Toggles }) {
   const navigation = useNavigation();
   const dataModel = useDataModel();
-  const trees = [
-    navigation.classes,
-    navigation.shapesWithoutClass,
-    navigation.groups,
-    navigation.anonymousClasses,
-  ];
+  const trees = [navigation.classes, navigation.shapesWithoutClass, navigation.anonymousClasses];
   const shown = (node: TreeNode) => matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
   return trees.some((nodes) => hasDeprecated(dataModel, filterTree(nodes, shown))) ? (
     <StatusChips />
@@ -229,11 +224,10 @@ type HiddenImports = string[];
 // An IRI in none of the prefixes' namespaces; no alias contains a "#".
 const OTHER = "#";
 
-// Every tree of the sidebar.
+// Every tree of the sidebar. Property groups are on a shape's Properties tab instead.
 const navigationTrees = (navigation: Navigation): TreeNode[] => [
   ...navigation.classes,
   ...navigation.shapesWithoutClass,
-  ...navigation.groups,
   ...navigation.anonymousClasses,
 ];
 
@@ -309,7 +303,8 @@ function hiddenInUse(hidden: string[], inUse: () => string[]): Set<string> {
 
 // One tree for classes and shapes, from the data model and its imports together. Where something
 // comes from is a marker on its row and a filter, not a separate tab.
-export function Sidebar() {
+// `onCollapse`: hides the sidebar, for more room for the page (Layout).
+export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const vocabularies = useVocabularies();
   const { toggles, setToggles, settings, hidden } = useFilters();
   const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
@@ -376,7 +371,25 @@ export function Sidebar() {
     >
       {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
       <div className="st-manager__sidebar-top">
-        <DataModelHeader />
+        {/* Above the filters: it sets which of them the sidebar shows. */}
+        <DataModelHeader>
+          <FilterSettingsButton
+            label="sidebar-settings-button"
+            description="sidebar-settings-description"
+            filters={filterRows}
+            views={["graph"]}
+          />
+          <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
+            <button
+              type="button"
+              className="st-manager__icon-button"
+              aria-expanded="true"
+              onClick={onCollapse}
+            >
+              <SidebarIcon />
+            </button>
+          </Localized>
+        </DataModelHeader>
         <div className="st-manager__filter">
           {settings.search && (
             <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
@@ -422,17 +435,8 @@ export function Sidebar() {
               ))}
             </nav>
           )}
-          {/* At the end, whatever the settings leave out: they are behind the last button. */}
           <div className="st-manager__sidebar-tools">
             {view === "hierarchy" && <ExpansionButtons expand={expandTree} />}
-            <div className="st-tree__actions">
-              <FilterSettingsButton
-                label="sidebar-settings-button"
-                description="sidebar-settings-description"
-                filters={filterRows}
-                views={["graph"]}
-              />
-            </div>
           </div>
         </div>
         <SidebarResizer />
@@ -752,12 +756,11 @@ function useFilteredNavigation({
   const matchesImport = (node: TreeNode) => !node.source || !hiddenImport.has(node.source.value);
 
   // Only where the data model has both. A shape goes with the classes that have one, so the
-  // shapes under a class don't keep it in view when those are off; a property group is neither.
+  // shapes under a class don't keep it in view when those are off.
   const filterShaped =
     vocabularies.owl && vocabularies.shacl && !(toggles.shaped && toggles.unshaped);
   const matchesShaped = (node: TreeNode) =>
     !filterShaped ||
-    node.kind === "group" ||
     toggles[
       node.kind !== "class" || node.alsoShape || hasShape(dataModel, node.term)
         ? "shaped"
@@ -793,15 +796,14 @@ function useFilteredNavigation({
 
   const classes = filter(navigation.classes);
   const shapesWithoutClass = filter(navigation.shapesWithoutClass);
-  const groups = filter(navigation.groups);
   const anonymousClasses = filter(navigation.anonymousClasses);
-  const empty = [classes, shapesWithoutClass, groups, anonymousClasses].every(
+  const empty = [classes, shapesWithoutClass, anonymousClasses].every(
     (nodes) => nodes.length === 0,
   );
-  return { classes, shapesWithoutClass, groups, anonymousClasses, empty, filtering };
+  return { classes, shapesWithoutClass, anonymousClasses, empty, filtering };
 }
 
-// The classes and shapes (property groups aren't part of it) as a graph.
+// The classes and shapes as a graph.
 function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
   const { classes, shapesWithoutClass, anonymousClasses } = useFilteredNavigation(filters);
   return (
@@ -816,8 +818,8 @@ function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
 }
 
 function Sections({ expansion, ...filters }: Filters & { expansion: Expansion }) {
-  const { toggles, vocabularies } = filters;
-  const { classes, shapesWithoutClass, groups, anonymousClasses, empty, filtering } =
+  const { toggles } = filters;
+  const { classes, shapesWithoutClass, anonymousClasses, empty, filtering } =
     useFilteredNavigation(filters);
 
   return (
@@ -879,24 +881,6 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
         nodes={shapesWithoutClass}
         filtering={filtering}
       />
-      {vocabularies.shacl && (
-        <Section
-          title="sidebar-property-groups"
-          nodes={groups}
-          filtering={filtering}
-          action={
-            <CreateButton
-              {...shaclMeta.shape.edit}
-              label="new-group"
-              kind="group"
-              type={sh("PropertyGroup")}
-              path="/shapes/managed/new/group"
-              back="/shapes/managed"
-              to={(segment) => subjectPath("managed", "group", segment)}
-            />
-          }
-        />
-      )}
       <Section title="sidebar-anonymous-classes" nodes={anonymousClasses} filtering={filtering} />
     </ExpansionContext>
   );
@@ -945,5 +929,16 @@ function Section({
         <Tree nodes={nodes} linkTo={linkTo} />
       </details>
     </section>
+  );
+}
+
+// A panel with its left column: the sidebar, on the button that hides it and the one that brings
+// it back.
+export function SidebarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" />
+      <path d="M9 4v16" />
+    </svg>
   );
 }

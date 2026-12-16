@@ -598,8 +598,10 @@ function FilePath({
   file?: string;
   onProject: () => void;
 }) {
-  // A file outside the base IRI is labeled by its full IRI, which is not split up.
-  const segments = !file ? [] : file.includes("://") ? [file] : file.split("/");
+  // A file outside the base IRI is labeled by its full IRI, which is not split up. A data model
+  // is named without its .ttl: the file format is no part of where you are.
+  const shown = file?.replace(/\.ttl$/i, "");
+  const segments = !shown ? [] : shown.includes("://") ? [shown] : shown.split("/");
   // Its trailing slash is the path's first separator.
   const base = project.baseIri().replace(/\/$/, "");
 
@@ -620,19 +622,20 @@ function FilePath({
               </Localized>
             ) : (
               <span className="app-path__segment" aria-current="page">
-                <span className="app-path__folder">{project.name}</span>
-                <span className="app-path__iri">{base}</span>
+                {base}
               </span>
             )}
           </li>
           {segments.map((segment, index) => (
             <li key={index}>
-              <span
-                className="app-path__segment"
-                aria-current={index === segments.length - 1 ? "page" : undefined}
-              >
-                {segment}
-              </span>
+              {index === segments.length - 1 ? (
+                // The data model itself: back to its start page from anywhere in it.
+                <a className="app-path__segment" href="#/" aria-current="page">
+                  {segment}
+                </a>
+              ) : (
+                <span className="app-path__segment">{segment}</span>
+              )}
             </li>
           ))}
         </ol>

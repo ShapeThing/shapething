@@ -105,7 +105,8 @@ function DirectoryContents({ directory, depth, kind, onOpen }: DirectoryContents
         >
           <span className="file-browser__name">
             <FileIcon />
-            {name}
+            {/* The file format is no part of a data model's name. */}
+            {name.replace(/\.ttl$/i, "")}
           </span>
           <span className="file-browser__model">
             {model.title && <span className="file-browser__title">{model.title}</span>}

@@ -16,7 +16,10 @@ import { useCached } from "../../data-model/storeCache.ts";
 import { markOf, placementOf, useNavigation } from "../navigation/navigation.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "../termLabel.ts";
 import {
+  classMembers,
   matchingText,
+  prepareSearch,
+  queryWords,
   searchEntries,
   searchMatches,
   textMatches,
@@ -27,6 +30,18 @@ import "./search.css";
 // A search over the whole data model, opened with its button or Ctrl+K (⌘K on a Mac) anywhere.
 export function Search() {
   const [open, setOpen] = useState(false);
+  const dataModel = useDataModel();
+
+  // Ready before the first letter: the text index of a large data model takes a while to make.
+  useEffect(() => {
+    const prepare = () => void prepareSearch(dataModel);
+    if (typeof requestIdleCallback === "undefined") {
+      const timeout = setTimeout(prepare, 500);
+      return () => clearTimeout(timeout);
+    }
+    const idle = requestIdleCallback(prepare, { timeout: 5000 });
+    return () => cancelIdleCallback(idle);
+  }, [dataModel]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -76,18 +91,39 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     dialog.current?.showModal();
   }, []);
 
-  const entries = useMemo(() => searchEntries(dataModel, navigation), [dataModel, navigation]);
+  const members = useCached(classMembers(dataModel));
+  const entries = useMemo(
+    () => searchEntries(dataModel, navigation, members),
+    [dataModel, navigation, members],
+  );
   const label = (entry: SearchEntry) =>
     termLabel(
       entry.term,
       entry.tab?.fallbackLabel?.(entry.term, dataModel.store, bestByLanguage, l10n),
     );
+  // Each entry's label and IRI once, and a class's property or individual's only when asked: RDA
+  // has tens of thousands of those.
+  const names = useMemo(() => {
+    const made = new Map<number, { label: string; iri: string }>();
+    return (entry: SearchEntry, index: number) => {
+      let name = made.get(index);
+      if (!name)
+        made.set(index, (name = { label: label(entry), iri: termTitle(entry.term, dataModel) }));
+      return name;
+    };
+  }, [entries, termLabel, bestByLanguage, l10n, dataModel]);
   const texts = useCached(textMatches(dataModel, query.trim()));
-  const results = searchMatches(entries, query, (entry) => ({
-    label: label(entry),
-    iri: termTitle(entry.term, dataModel),
-    text: texts.get(termKey(entry.term)),
-  }));
+  const words = queryWords(query);
+  const results = searchMatches(entries, query, (entry, index) => {
+    const text = texts.get(termKey(entry.term));
+    // A class's property or individual is found by a text of its own (its labels are in the text
+    // index), or else by its IRI.
+    if (entry.ofClass && text === undefined) {
+      const iri = entry.term.value.toLowerCase();
+      if (!words.every((word) => iri.includes(word))) return undefined;
+    }
+    return { ...names(entry, index), text };
+  });
   const current = Math.min(active, results.length - 1);
 
   const open = (entry: SearchEntry | undefined) => {
@@ -167,14 +203,14 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => open(entry)}
                 >
                   <span
-                    className={`st-search__icon st-search__icon--${icons[entry.kind]}`}
+                    className={`st-search__icon st-search__icon--${iconOf(entry)}`}
                     aria-hidden="true"
                   />
                   <span className="st-search__text">
                     <span className="st-search__label">{label(entry)}</span>
-                    {entry.shape && (
+                    {entry.parent && (
                       <span className="st-search__shape">
-                        <Localized id="search-in" vars={{ shape: termLabel(entry.shape) }} />
+                        <Localized id="search-in" vars={{ shape: termLabel(entry.parent) }} />
                       </span>
                     )}
                     {why && <span className="st-search__about">{why}</span>}
@@ -222,4 +258,9 @@ const icons: Record<string, string> = {
   "kind-property": "property",
   "kind-query": "query",
   "kind-rule": "query",
+  "kind-individual": "individual",
 };
+
+// A class's property (no list tab, unlike a shape's) is OWL's.
+const iconOf = (entry: SearchEntry) =>
+  entry.kind === "kind-property" && !entry.tab ? "owl-property" : icons[entry.kind];

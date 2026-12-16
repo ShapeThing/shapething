@@ -20,7 +20,7 @@ const AsideResizer = createResizer({
 export function Aside() {
   const subject = useSubject();
   const origin = useOrigin();
-  if (!subject || subject.kind === "group") return null;
+  if (!subject) return null;
 
   return (
     <aside className="st-manager__aside">

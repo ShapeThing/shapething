@@ -37,15 +37,7 @@ add(iri("ImportedPersonShape"), "targetClass", iri("Person"), imported);
 add(iri("ImportedPersonShape"), "property", nickname, imported);
 add(nickname, "path", iri("nickname"), imported);
 
-// A property group with property shapes from both PersonShape and ImportedPersonShape.
-add(name, "group", iri("NameGroup"), managed);
-add(nickname, "group", iri("NameGroup"), imported);
-
-const rows = async (
-  kind: "class" | "shape" | "group",
-  subject: NamedNode | BlankNode,
-  origin = "managed",
-) =>
+const rows = async (kind: "class" | "shape", subject: NamedNode | BlankNode, origin = "managed") =>
   (
     await select(shapeProperties, store, {
       subject,
@@ -75,12 +67,5 @@ test("class: the property shapes of every shape of the origin targeting it", asy
   ]);
   expect((await rows("class", iri("Person"), "imported")).map((row) => row.path)).toEqual([
     "nickname",
-  ]);
-});
-
-test("group: every property shape in the group, whichever shape and origin it is on", async () => {
-  expect(await rows("group", iri("NameGroup"))).toEqual([
-    { path: "nickname", name: undefined },
-    { path: "name", name: undefined },
   ]);
 });

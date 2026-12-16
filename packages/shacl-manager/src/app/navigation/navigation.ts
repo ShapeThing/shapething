@@ -10,7 +10,6 @@ import { buildTree, countNodes, type TreeNode } from "../../data-model/tree.ts";
 import { classPropertyTree, propertyIndex } from "../../owl/propertyIndex.ts";
 import { vocabulariesOf } from "../../data-model/vocabularies.ts";
 import { classSections } from "../../owl/useClassTree.ts";
-import propertyGroups from "../../shacl/queries/propertyGroups.rq";
 import type { Origin } from "../paths.ts";
 import classesQuery from "./queries/classes.rq";
 import shapesQuery from "./queries/shapes.rq";
@@ -20,7 +19,6 @@ import shapesQuery from "./queries/shapes.rq";
 export type Navigation = {
   classes: TreeNode[];
   shapesWithoutClass: TreeNode[];
-  groups: TreeNode[];
   anonymousClasses: TreeNode[];
 };
 
@@ -151,28 +149,15 @@ const mergeOrigins = (lists: TreeNode[][]): TreeNode[] => {
 };
 
 export function navigation(dataModel: DataModel): Promise<Navigation> {
-  const { store, dataModelIRI } = dataModel;
+  const { store } = dataModel;
   return cached(store, "navigation", async () => {
     const place = (term: Resource) => placementOf(dataModel, term);
     const vocabularies = vocabulariesOf(dataModel);
 
-    const [classRows, shapeRows, index, groupsByOrigin, anonymousByOrigin] = await Promise.all([
+    const [classRows, shapeRows, index, anonymousByOrigin] = await Promise.all([
       select(classesQuery, store),
       vocabularies.shacl ? select(shapesQuery, store) : [],
       propertyIndex(dataModel),
-      Promise.all(
-        (vocabularies.shacl ? origins : []).map(async (origin) => {
-          const rows = await select(propertyGroups, store, {
-            dataModel: dataModelIRI,
-            origin: factory.literal(origin),
-          });
-          return buildTree(rows, (row) => row.group).map((node) => ({
-            ...node,
-            kind: "group" as const,
-            ...place(node.term),
-          }));
-        }),
-      ),
       Promise.all(
         (vocabularies.owl ? origins : []).map(async (origin) =>
           (await classSections(dataModel, origin)).other.map((node) => ({
@@ -194,7 +179,6 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
     return {
       classes: vocabularies.owl ? classes : classesAsContext(classes),
       shapesWithoutClass,
-      groups: mergeOrigins(groupsByOrigin),
       anonymousClasses: mergeOrigins(anonymousByOrigin),
     };
   });

@@ -104,25 +104,20 @@ button.app-path__segment {
   cursor: pointer;
 }
 
-button.app-path__segment:hover {
+a.app-path__segment {
+  text-decoration: none;
+}
+
+:is(button, a).app-path__segment:hover {
   color: var(--st-primary-color);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-button.app-path__segment:focus-visible {
+:is(button, a).app-path__segment:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 2px;
   border-radius: var(--radius-1);
-}
-
-.app-path__folder {
-  margin-inline-end: var(--size-2);
-}
-
-.app-path__iri {
-  color: var(--st-color-text-muted);
-  font-weight: var(--font-weight-4);
 }
 
 .app-path__segment[aria-current="page"] {

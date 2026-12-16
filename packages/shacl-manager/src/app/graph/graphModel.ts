@@ -74,7 +74,6 @@ export function buildGraphModel(
 
   const walk = (list: TreeNode[], parent?: TreeNode) => {
     for (const node of list) {
-      if (node.kind === "group") continue;
       const key = termKey(node.term);
       const known = nodes.get(key);
       // Context in one place and a match in another is a match.

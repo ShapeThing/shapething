@@ -8,7 +8,13 @@ import { ListDetail } from "../app/ListDetail.tsx";
 import { filterTree, placementOf, type Placement } from "../app/navigation/navigation.ts";
 import { classPath, subjectPath, useOrigin } from "../app/paths.ts";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
-import { ExpansionButtons, ExpansionContext, Tree, useExpansion } from "../app/Tree.tsx";
+import {
+  ExpansionButtons,
+  ExpansionContext,
+  revealPath,
+  Tree,
+  useExpansion,
+} from "../app/Tree.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { PropertyFilterChips, usePropertyFilter } from "../app/Sidebar.tsx";
 import { FilterSettingsButton } from "../app/FilterSettings.tsx";
@@ -163,6 +169,7 @@ function Bounded({ nodes, children }: { nodes: TreeNode[]; children: ReactNode }
 // must contain, its super-properties kept around it; empty shows all.
 function PropertyTree({ term, query }: { term: Resource; query: string }) {
   const dataModel = useDataModel();
+  const active = useTermParam("property");
   const termLabel = useTermLabel();
   const { toggles } = useFilters();
   const vocabularies = useVocabularies();
@@ -204,6 +211,13 @@ function PropertyTree({ term, query }: { term: Resource; query: string }) {
   const inherited = allInherited
     .map(({ from, nodes }) => ({ from, nodes: filter(nodes) }))
     .filter(({ nodes }) => nodes.length > 0);
+  // The open property shows: the branches above it open, the first place it is in only (a
+  // sub-property is under each of its super-properties), and its superclass's section if inherited.
+  const ownReveals = revealPath(nodes, active);
+  const revealing = ownReveals
+    ? undefined
+    : inherited.find(({ nodes }) => revealPath(nodes, active));
+  const inheritedReveals = revealing && revealPath(revealing.nodes, active);
 
   if (nodes.length === 0 && inherited.length === 0) {
     return query ? (
@@ -216,7 +230,12 @@ function PropertyTree({ term, query }: { term: Resource; query: string }) {
     <>
       {nodes.length > 0 && (
         <Bounded nodes={nodes}>
-          <Tree nodes={nodes} linkTo={(segment) => `./${segment}`} aside={aside} />
+          <Tree
+            nodes={nodes}
+            linkTo={(segment) => `./${segment}`}
+            aside={aside}
+            reveals={ownReveals}
+          />
         </Bounded>
       )}
       {inherited.map(({ from, nodes }) => (
@@ -226,6 +245,7 @@ function PropertyTree({ term, query }: { term: Resource; query: string }) {
           nodes={nodes}
           filtering={!!query}
           aside={aside}
+          reveals={from === revealing?.from ? inheritedReveals : undefined}
         />
       ))}
     </>
@@ -239,20 +259,29 @@ function InheritedProperties({
   nodes,
   filtering,
   aside,
+  reveals,
 }: {
   from: Resource;
   nodes: TreeNode[];
   filtering: boolean;
   aside?: (node: TreeNode) => ReactNode;
+  // The open property is in this section: it opens, and so do the branches above it (Tree).
+  reveals?: Set<TreeNode>;
 }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const expansion = use(ExpansionContext);
-  const [open, setOpen] = useState(filtering);
+  const reveal = !!reveals;
+  const [open, setOpen] = useState(filtering || reveal);
   const [generation, setGeneration] = useState(expansion.generation);
   if (expansion.generation !== generation) {
     setGeneration(expansion.generation);
     setOpen(expansion.open);
+  }
+  const [revealed, setRevealed] = useState(reveal);
+  if (reveal !== revealed) {
+    setRevealed(reveal);
+    if (reveal) setOpen(true);
   }
   const segment = termToSegment(from, dataModel);
   const origin = placementOf(dataModel, from).origin ?? "imported";
@@ -278,7 +307,12 @@ function InheritedProperties({
         </summary>
         {open && (
           <Bounded nodes={nodes}>
-            <Tree nodes={nodes} linkTo={(segment) => `./${segment}`} aside={aside} />
+            <Tree
+              nodes={nodes}
+              linkTo={(segment) => `./${segment}`}
+              aside={aside}
+              reveals={reveals}
+            />
           </Bounded>
         )}
       </details>

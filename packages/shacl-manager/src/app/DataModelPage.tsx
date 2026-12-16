@@ -1,5 +1,6 @@
 import { Localized } from "@fluent/react";
 import { owl, rdf, sh } from "@shapething/shacl-renderer";
+import type { ReactNode } from "react";
 import { Link, NavLink, type RouteObject } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { factory } from "../data-model/rdf.ts";
@@ -49,8 +50,8 @@ export const dataModelRoute: RouteObject = {
 };
 
 // At the top of the sidebar: the data model's name, leading to its overview, and a pencil on a
-// document leading to its page.
-export function DataModelHeader() {
+// document leading to its page; `children` after it, such as the sidebar's filter settings.
+export function DataModelHeader({ children }: { children?: ReactNode }) {
   const { dataModelIRI } = useDataModel();
   const termLabel = useTermLabel();
   return (
@@ -73,6 +74,7 @@ export function DataModelHeader() {
           </svg>
         </NavLink>
       </Localized>
+      {children}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export type TreeNode = {
   children: TreeNode[];
   // In the sidebar, which mixes them: what the node is, and where it is declared. A class that is
   // only referenced, such as a target class of a shape whose ontology isn't imported, has no origin.
-  kind?: "class" | "shape" | "group";
+  kind?: "class" | "shape";
   // A class that is a shape too, the same IRI (an implicit class target): one row for both, with
   // the shape's count, linking to the shape's page.
   alsoShape?: boolean;

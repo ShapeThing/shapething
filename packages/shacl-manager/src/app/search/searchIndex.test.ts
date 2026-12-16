@@ -18,6 +18,9 @@ const add = (s: NamedNode, p: NamedNode, o: NamedNode) =>
   store.addQuad(factory.quad(s, p, o, managed));
 add(iri("PersonShape"), sh("property"), iri("nameShape"));
 add(iri("PersonShape"), sh("rule"), iri("fullNameRule"));
+// Its property's group, and the group that is in: found on the shape's Properties tab.
+add(iri("nameShape"), sh("group"), iri("Naming"));
+add(iri("Naming"), sh("group"), iri("Contact"));
 // The same property shape in a second shape is found once, at the first.
 add(iri("AgentShape"), sh("property"), iri("nameShape"));
 
@@ -45,19 +48,32 @@ const navigation = {
     node(iri("Thing"), { kind: "class", inert: true }),
   ],
   shapesWithoutClass: [node(iri("AgentShape"), { kind: "shape" })],
-  groups: [node(iri("Contact"), { kind: "group", origin: "imported" })],
   anonymousClasses: [],
 };
 
-test("every page of the sidebar, and the members of its shapes", () => {
-  const entries = searchEntries(dataModel, navigation);
+// Person's own property and individual, on its page in the Knowledge perspective.
+const members = {
+  properties: {
+    byDomain: new Map([[termKey(iri("Person")), [iri("name")]]]),
+    subProperties: new Map([[termKey(iri("name")), [iri("givenName")]]]),
+    superProperties: new Map([[termKey(iri("givenName")), [iri("name")]]]),
+  },
+  individuals: new Map([[termKey(iri("Person")), [iri("alice")]]]),
+};
+
+test("every page: the sidebar's, the members of its shapes, a class's properties and individuals", () => {
+  const entries = searchEntries(dataModel, navigation, members);
   expect(entries.map(({ term, kind, path }) => [term.value.slice(19), kind, path])).toEqual([
     ["Person", "kind-class", "/knowledge/managed/ex:Person"],
     ["PersonShape", "kind-shape", "/shapes/managed/shape/ex:PersonShape"],
     ["AgentShape", "kind-shape", "/shapes/managed/shape/ex:AgentShape"],
-    ["Contact", "kind-group", "/shapes/imported/group/ex:Contact"],
     ["nameShape", "kind-property", "/shapes/managed/shape/ex:PersonShape/properties/ex:nameShape"],
     ["fullNameRule", "kind-rule", "/shapes/managed/shape/ex:PersonShape/rules/ex:fullNameRule"],
+    ["Naming", "kind-group", "/shapes/managed/shape/ex:PersonShape/properties/group/ex:Naming"],
+    ["Contact", "kind-group", "/shapes/managed/shape/ex:PersonShape/properties/group/ex:Contact"],
+    ["name", "kind-property", "/knowledge/managed/ex:Person/properties/ex:name"],
+    ["givenName", "kind-property", "/knowledge/managed/ex:Person/properties/ex:givenName"],
+    ["alice", "kind-individual", "/knowledge/managed/ex:Person/individuals/ex:alice"],
   ]);
 });
 
