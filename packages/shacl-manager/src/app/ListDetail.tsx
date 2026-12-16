@@ -106,17 +106,3 @@ export function SelectFirst({ to }: { to: string | undefined }) {
   const outlet = useOutlet();
   return !outlet && to ? <Navigate to={`./${to}`} replace /> : null;
 }
-
-// After a list's title: its subject's own items, then how many it inherits, if any.
-export function OwnAndInheritedCount({ own, inherited }: { own: number; inherited: number }) {
-  return (
-    <>
-      {own}
-      {inherited > 0 && (
-        <Localized id="list-inherited-count" vars={{ count: inherited }} attrs={{ title: true }}>
-          <span className="st-list-detail__inherited-count">+ {inherited}</span>
-        </Localized>
-      )}
-    </>
-  );
-}

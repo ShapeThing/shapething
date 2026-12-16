@@ -220,8 +220,23 @@ complex-path = (complex pad)
 class-properties-loading = Eigenschappen laden…
 class-properties-empty = Geen eigenschappen met deze klasse als rdfs:domain.
 class-properties-inherited = Geërfd van <superclass>{ $class }</superclass>
-list-inherited-count =
-    .title = { $count } geërfd
+property-count-total = { $count } in totaal, eigen en geërfd.
+property-count-class-own = { $count ->
+    [one] Eén eigen: zijn rdfs:domain is deze klasse.
+   *[other] { $count } eigen: hun rdfs:domain is deze klasse.
+}
+property-count-class-inherited = { $count ->
+    [one] Eén geërfd: zijn domein is een superklasse, dus hij geldt hier ook.
+   *[other] { $count } geërfd: hun domein is een superklasse, dus ze gelden hier ook.
+}
+property-count-shape-own = { $count ->
+    [one] Eén eigen: de sh:property van de shape.
+   *[other] { $count } eigen: de sh:property's van de shape.
+}
+property-count-shape-inherited = { $count ->
+    [one] Eén geërfd: van een shape van een superklasse van de doelklasse, die deze nodes ook valideert. Verplaats je hem hier, dan ook daar.
+   *[other] { $count } geërfd: van shapes van superklassen van de doelklasse, die deze nodes ook valideren. Verplaats je er een hier, dan ook daar.
+}
 class-individuals-loading = Individuen laden…
 class-individuals-empty = Geen individuen van deze klasse.
 

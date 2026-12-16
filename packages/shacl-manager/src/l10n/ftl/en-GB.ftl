@@ -220,8 +220,23 @@ complex-path = (complex path)
 class-properties-loading = Loading properties…
 class-properties-empty = No properties with this class as rdfs:domain.
 class-properties-inherited = Inherited from <superclass>{ $class }</superclass>
-list-inherited-count =
-    .title = { $count } inherited
+property-count-total = { $count } in all, own and inherited.
+property-count-class-own = { $count ->
+    [one] One own: its rdfs:domain is this class.
+   *[other] { $count } own: their rdfs:domain is this class.
+}
+property-count-class-inherited = { $count ->
+    [one] One inherited: its domain is a superclass, so it applies here too.
+   *[other] { $count } inherited: their domain is a superclass, so they apply here too.
+}
+property-count-shape-own = { $count ->
+    [one] One own: the shape's sh:property.
+   *[other] { $count } own: the shape's sh:property.
+}
+property-count-shape-inherited = { $count ->
+    [one] One inherited: from a shape of a superclass of the target class, which validates these nodes too. Moving it here moves it there too.
+   *[other] { $count } inherited: from shapes of superclasses of the target class, which validate these nodes too. Moving one here moves it there too.
+}
 class-individuals-loading = Loading individuals…
 class-individuals-empty = No individuals of this class.
 

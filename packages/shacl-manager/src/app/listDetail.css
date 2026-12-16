@@ -67,12 +67,6 @@
   padding-block-start: var(--size-2);
 }
 
-/* How many it inherits, after its own, in the title's count. */
-.st-list-detail__inherited-count {
-  margin-inline-start: 0.5ch;
-  color: var(--gray-6);
-}
-
 .st-list-detail__filter {
   display: grid;
   flex: none;

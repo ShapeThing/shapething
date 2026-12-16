@@ -2,7 +2,8 @@ import { Localized, useLocalization } from "@fluent/react";
 import { Suspense, useDeferredValue, useState } from "react";
 import { NavLink } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
-import { ListDetail, OwnAndInheritedCount, SelectFirst } from "../app/ListDetail.tsx";
+import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
+import { PropertyCount } from "../app/PropertyCount.tsx";
 import { ExpansionButtons, ExpansionContext, useExpansion } from "../app/Tree.tsx";
 import { MetaView } from "../app/MetaView.tsx";
 import { ProblemShield } from "../app/ProblemShield.tsx";
@@ -238,7 +239,8 @@ export const PropertiesCount = () => {
 function ShapePropertyCounts({ subject, origin }: { subject: Subject; origin: Origin }) {
   const { properties, inheritedFrom } = useShapeProperties(subject, origin);
   return (
-    <OwnAndInheritedCount
+    <PropertyCount
+      kind="shape"
       own={properties.length - inheritedFrom.size}
       inherited={inheritedFrom.size}
     />
@@ -248,7 +250,15 @@ function ShapePropertyCounts({ subject, origin }: { subject: Subject; origin: Or
 // A shape's own and its inherited property shapes together, as its tree shows them, as a class's
 // tab counts its inherited properties too (ClassPropertiesCount).
 function ShapePropertiesCount({ subject }: { subject: Subject }) {
-  return useShapeProperties(subject, useOrigin()).properties.length;
+  const { properties, inheritedFrom } = useShapeProperties(subject, useOrigin());
+  return (
+    <PropertyCount
+      kind="shape"
+      own={properties.length - inheritedFrom.size}
+      inherited={inheritedFrom.size}
+      total
+    />
+  );
 }
 export const QueriesCount = () => <ListCount tab={listTabs.queries} />;
 export const RulesCount = () => <ListCount tab={listTabs.rules} />;

@@ -20,9 +20,9 @@
   --st-manager-row-hover: hsl(from var(--st-primary-color) h s l / 0.1);
   /* A colour per vocabulary: chips of its types, the sidebar's marks and its filter. A
      .vocabulary-* class puts one in the renderer's contextual --color, like .severity-*.
-     Each apart from the primary colour (indigo) and from each other. */
+     Apart from the primary colour (indigo); RDF and RDFS share OWL's green, all of them knowledge. */
   --st-color-owl: var(--green-9);
-  --st-color-rdfs: var(--pink-8);
+  --st-color-rdfs: var(--st-color-owl);
   --st-color-shacl: var(--yellow-10);
 
   /* The viewport's height, not more: every column scrolls on its own, the page never does. */
@@ -1972,6 +1972,31 @@ a.st-button {
     padding-block: var(--size-1);
     cursor: pointer;
   }
+}
+
+/* A count of properties, own + inherited (PropertyCount): the inherited ones muted. Its tooltip
+   reads as text, not as the uppercase title or the tab it sits in. */
+.st-property-count__inherited {
+  margin-inline-start: 0.5ch;
+  color: var(--gray-6);
+}
+
+.st-property-count .tooltip {
+  max-width: 24rem;
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+}
+
+.st-property-count .tooltip p {
+  margin: 0;
+}
+
+.st-property-count .tooltip p + p {
+  margin-block-start: var(--size-2);
 }
 
 /* What a setting does (FilterSettings), in the renderer's tooltip: at the panel's own size. */

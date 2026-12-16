@@ -4,7 +4,8 @@ import { Suspense, use, useDeferredValue, useState, type ReactNode } from "react
 import { Link } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { useVisit } from "../app/KeepAliveOutlet.tsx";
-import { ListDetail, OwnAndInheritedCount } from "../app/ListDetail.tsx";
+import { ListDetail } from "../app/ListDetail.tsx";
+import { PropertyCount } from "../app/PropertyCount.tsx";
 import { filterTree, placementOf, type Placement } from "../app/navigation/navigation.ts";
 import { classPath, subjectPath, useOrigin } from "../app/paths.ts";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
@@ -430,12 +431,15 @@ function OwnCount({ term }: { term: Resource }) {
     (sum, { nodes }) => sum + countNodes(nodes),
     0,
   );
-  return <OwnAndInheritedCount own={own} inherited={inherited} />;
+  return <PropertyCount kind="class" own={own} inherited={inherited} />;
 }
 
 // Its own and its inherited properties together.
 function Count({ term }: { term: Resource }) {
   const own = countNodes(useClassPropertyTree(term));
-  const inherited = useInheritedPropertyTrees(term);
-  return own + inherited.reduce((sum, { nodes }) => sum + countNodes(nodes), 0);
+  const inherited = useInheritedPropertyTrees(term).reduce(
+    (sum, { nodes }) => sum + countNodes(nodes),
+    0,
+  );
+  return <PropertyCount kind="class" own={own} inherited={inherited} total />;
 }
