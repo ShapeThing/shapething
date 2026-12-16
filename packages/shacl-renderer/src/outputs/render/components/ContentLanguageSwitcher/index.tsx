@@ -20,6 +20,7 @@ export default function ContentLanguageSwitcher() {
     languageMode,
     enableContentLanguageCreation,
     enableFullLanguageRemoval,
+    enableContentLanguageSwitcher,
     dataGraph,
   } = useEnvironment();
   const {
@@ -47,7 +48,8 @@ export default function ContentLanguageSwitcher() {
   // language <select> (see TextFieldWithLangEditor/TextAreaWithLangEditor) - there is nothing
   // for a single global switcher to pick between, and nowhere for a newly created language to be
   // shown either, so the whole thing (switcher and creation) stays hidden.
-  const enabled = languageMode !== "individual";
+  // Off too when the embedder picks the content language itself (enableContentLanguageSwitcher).
+  const enabled = languageMode !== "individual" && enableContentLanguageSwitcher !== false;
   // Creating a language is an edit (it adds a new, empty slot to fill in) - view/report modes are
   // read-only, so the "add language" row must not appear there even if the embedder enabled it
   // for edit mode. Without it, a single-language view has nothing to switch to and hides entirely.

@@ -14,7 +14,7 @@ import { canonicalizeBCP47 } from "@/helpers/parseBCP47.ts";
 // A tag outside the subset BCP47 models (a variant like Wikidata's "be-tarask", a private-use
 // tag) is left out: the derived list has to pass validateEnvironment like a configured one, and
 // would otherwise reject the whole environment over one literal. The literal itself still shows.
-function usedLanguages(store: RdfStore, predicates?: NamedNode[]): BCP47[] {
+export function usedLanguages(store: RdfStore, predicates?: NamedNode[]): BCP47[] {
   const seen = new Set<string>();
   // Raw tags already looked at - most literals share a handful of tags, so each one is
   // canonicalized once rather than once per literal.

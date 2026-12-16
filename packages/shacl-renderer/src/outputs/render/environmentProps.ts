@@ -29,6 +29,11 @@ export const LIVE_PROPS = [
   // Read when a widget is resolved, so the latest function is simply merged in.
   "onWidgetReport",
   "interfaceLanguage",
+  // Followed by ContentLanguageProvider; preprocessing only falls back to it when the data has no
+  // language at all (distillLanguages), the same for every value.
+  "contentLanguage",
+  // Read only while rendering (hasViewableContent, the *WithLangEditor widgets, the switchers).
+  "languageMode",
   "viewModeLabelLayout",
   "enableWidgetSwitching",
   "enableLogicalBranchSwitching",
@@ -38,6 +43,7 @@ export const LIVE_PROPS = [
   "enablePropertyShapeSources",
   "enableFullLanguageRemoval",
   "enableInterfaceLanguageSwitcher",
+  "enableContentLanguageSwitcher",
   "enableTitle",
   "enableEditInPlace",
   "enableCreateInPlace",

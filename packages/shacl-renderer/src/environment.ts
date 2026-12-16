@@ -180,6 +180,11 @@ export type Environment = {
   // in) while still keeping several interface locales available. When true (the default), the
   // switcher shows whenever there is more than one interface language to pick from.
   enableInterfaceLanguageSwitcher?: boolean;
+  // When false, the renderer never shows its own content language switcher (languageMode
+  // "switcher") - for an embedder that picks the content language itself (an app-wide picker
+  // passing `contentLanguage` in). Values are still narrowed to that language. When true (the
+  // default), the switcher shows whenever there is a language to switch to.
+  enableContentLanguageSwitcher?: boolean;
   // When true, shows a trash icon inside the content language switcher.
   enableFullLanguageRemoval?: boolean;
   // When true, renders a heading above the form: "Edit {resource label}" / "Create {shape label}"
@@ -452,6 +457,7 @@ export const defaultEnvironment: Environment = {
   enableShPathInLabelTitle: true,
   enableFullLanguageRemoval: true,
   enableInterfaceLanguageSwitcher: true,
+  enableContentLanguageSwitcher: true,
   enableTitle: false,
   enableInterfaceLanguageWithShapesLabelsOnly: true,
   enableEditInPlace: true,
@@ -497,6 +503,7 @@ export const minimalEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableShPathInLabelTitle: false,
   enableFullLanguageRemoval: false,
   enableInterfaceLanguageSwitcher: true,
+  enableContentLanguageSwitcher: true,
   enableTitle: false,
   enableInterfaceLanguageWithShapesLabelsOnly: false,
   enableEditInPlace: false,
@@ -548,6 +555,7 @@ export const testingEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableShPathInLabelTitle: true,
   enableFullLanguageRemoval: true,
   enableInterfaceLanguageSwitcher: true,
+  enableContentLanguageSwitcher: true,
   enableTitle: false,
   enableInterfaceLanguageWithShapesLabelsOnly: true,
   enableEditInPlace: true,

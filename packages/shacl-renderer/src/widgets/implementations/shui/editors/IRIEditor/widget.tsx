@@ -6,7 +6,9 @@ import { factory } from "@/helpers/factory.ts";
 import { Link, Loading } from "@/helpers/icons.tsx";
 import { sh, xsd } from "@/helpers/namespaces.ts";
 import { knownIris } from "@/helpers/knownIris.ts";
+import { bestByLanguage } from "@/helpers/bestByLanguage.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
+import type { BCP47 } from "@/types/BCP47.ts";
 import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.ts";
 import { applyBundle, suggestedIriOptions } from "@/helpers/suggestedValues.ts";
 import { termKey } from "@/helpers/termKey.ts";
@@ -17,6 +19,7 @@ import ResourceEditButton, {
 import { useAutoFocusRef } from "@/outputs/render/hooks/useAutoFocusRef.ts";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { useSuggestedExpressionValues } from "@/outputs/render/hooks/useDerivedValues.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useLovSuggestions, type Suggestion } from "@/outputs/render/hooks/useLovSuggestions.ts";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
@@ -39,10 +42,13 @@ const IMAGE_EXTENSION_PATTERN = /\.(jpg|jpeg|png|gif|bmp|svg|webp|avif)$/i;
 // own), else its prefixedIri() (falling back to its full IRI when no known prefix matches); the
 // already-compact prefixedName lovTermSearch.ts built from the typed prefix for a "lov" one (no
 // local prefix lookup needed for it).
+// A "lov" one is named the same way when the graphs know it, else by the vocabulary file's own
+// label (in the active content language, see bestByLanguage), else by that prefixedName.
 function suggestionDisplay(
   suggestion: Exclude<Suggestion, { kind: "bundle" }>,
   sourcePrefixes: Record<string, string>,
   labelOf: (iri: NamedNode) => string | undefined,
+  languages: BCP47[],
 ): { name: string; iri: string } {
   if (suggestion.kind !== "lov") {
     const iri = suggestion.iri.value;
@@ -51,7 +57,11 @@ function suggestionDisplay(
       iri,
     };
   }
-  return { name: suggestion.term.prefixedName, iri: suggestion.term.uri.value };
+  const { term } = suggestion;
+  return {
+    name: labelOf(term.uri) ?? bestByLanguage(term.labels, languages)?.value ?? term.prefixedName,
+    iri: term.uri.value,
+  };
 }
 
 function suggestionUri(suggestion: Exclude<Suggestion, { kind: "bundle" }>) {
@@ -163,18 +173,51 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   // bundle (several values at once, see helpers/suggestedValues.ts) is left out once every one of
   // its values is already there.
   const existingObjects = useDataGraphObjects(shape);
-  const { values: suggestedValues, bundles: allBundles } = useMemo(
+  const { values: statedValues, bundles: allBundles } = useMemo(
     () => suggestedIriOptions(shape, [activeLanguage]),
     [shape, activeLanguage],
+  );
+  // And what its node expressions give for the focus node, after the stated ones.
+  const derivedValues = useSuggestedExpressionValues(shape);
+  const suggestedValues = useMemo(
+    () =>
+      derivedValues.length
+        ? [
+            ...statedValues,
+            ...derivedValues.filter((iri) => !statedValues.some((v) => v.equals(iri))),
+          ]
+        : statedValues,
+    [statedValues, derivedValues],
   );
   const bundles = allBundles.filter((bundle) =>
     bundle.values.some((value) => !existingObjects.some((object) => object.equals(value))),
   );
+  // A suggestion row's label: the same valueNodeLabel resolution, the data graph first and then the
+  // shapes graph - where an offered value nothing uses yet (st:suggestedValues) can only be named.
+  // Its local-name fallback doesn't count as a label: the row shows the prefixed IRI instead.
+  const suggestionLabel = (iri: NamedNode): string | undefined => {
+    const label = valueNodeLabel({ term: iri, propertyShape: shape, languages: [activeLanguage] });
+    return label.value === (localNameLabel(iri) ?? iri.value) ? undefined : label.value;
+  };
+
+  // Each candidate's label, to match a typed word against too: RDA's classes and properties have
+  // opaque IRIs (C10006) and are only findable by label ("expression"). Built once per search,
+  // like `candidates`; only the ones with a label of their own (suggestionLabel below).
+  const candidateLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const candidate of [...candidates, ...suggestedValues]) {
+      const label = suggestionLabel(candidate);
+      if (label !== undefined) labels.set(candidate.value, label);
+    }
+    return labels;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestionLabel reads these graphs in activeLanguage
+  }, [candidates, suggestedValues, activeLanguage]);
   const { suggestions, isSearchingLov } = useLovSuggestions(candidates, searchQuery, {
     lovTypes,
     enabled: suggestionsOpen,
     suggested: suggestedValues,
     bundles,
+    labels: candidateLabels,
   });
   const dropdownOpen = suggestionsOpen && (suggestions.length > 0 || isSearchingLov);
 
@@ -240,14 +283,6 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
     `iri-editor-label@${term.value}@${activeLanguage}`,
     () => valueNodeLabel({ term, propertyShape: shape, languages: [activeLanguage] }).value,
   );
-
-  // A suggestion row's label: the same valueNodeLabel resolution, the data graph first and then the
-  // shapes graph - where an offered value nothing uses yet (st:suggestedValues) can only be named.
-  // Its local-name fallback doesn't count as a label: the row shows the prefixed IRI instead.
-  const suggestionLabel = (iri: NamedNode): string | undefined => {
-    const label = valueNodeLabel({ term: iri, propertyShape: shape, languages: [activeLanguage] });
-    return label.value === (localNameLabel(iri) ?? iri.value) ? undefined : label.value;
-  };
 
   // Shown muted after displayName in the collapsed value: the compact prefix:localName form
   // (falling back to the full IRI when no known prefix matches).
@@ -415,6 +450,7 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                                 suggestion,
                                 sourcePrefixes,
                                 suggestionLabel,
+                                [activeLanguage],
                               )}
                             />
                           )}

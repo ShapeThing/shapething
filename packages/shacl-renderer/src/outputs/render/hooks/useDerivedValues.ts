@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import type { Term } from "@rdfjs/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { NamedNode, Term } from "@rdfjs/types";
+import { suggestedValuesExpressions } from "@/helpers/suggestedValues.ts";
 import type { RdfStore } from "rdf-stores";
 import { getReactivity } from "@/helpers/reactiveRdfStore.ts";
 import { dataEndpointKey, dataEndpointSource, type QuerySource } from "@/helpers/queryEngine.ts";
@@ -61,7 +62,7 @@ export function useNodeExpressionResults(
     const evaluate = (expression: NodeExpression, source: QuerySource) =>
       evaluateNodeExpression(expression, focusNodes, source, { corsProxyUrl }).catch(
         (error: unknown) => {
-          console.warn("sh:values could not be evaluated:", error);
+          console.warn("A node expression could not be evaluated:", error);
           return new Map<string, Term[]>();
         },
       );
@@ -117,3 +118,23 @@ function signature(values: DerivedValues): string {
     )
     .join("|");
 }
+
+/**
+ * The IRIs the node expressions among this property's st:suggestedValues give for its focus node
+ * (see suggestedValuesExpressions), in order, once each. Empty without one and until they resolve.
+ */
+export function useSuggestedExpressionValues(element: PropertyUIElement): NamedNode[] {
+  const expressions = useMemo(() => suggestedValuesExpressions(element), [element]);
+  const results = useNodeExpressionResults(expressions, [element.focusNode], element.dataGraph);
+  return useMemo(() => {
+    const values = new Map<string, NamedNode>();
+    for (const map of results) {
+      for (const term of map?.get(termKey(element.focusNode)) ?? []) {
+        if (term.termType === "NamedNode") values.set(term.value, term);
+      }
+    }
+    return values.size ? [...values.values()] : NO_IRIS;
+  }, [results, element.focusNode]);
+}
+
+const NO_IRIS: NamedNode[] = [];

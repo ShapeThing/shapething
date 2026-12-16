@@ -32,6 +32,14 @@ export default function ContentLanguageProvider({ children }: { children: ReactN
   // preprocessor chain - see preprocess/languages.ts), so runtime additions from
   // enableContentLanguageCreation live in local state here rather than trying to mutate it.
   const [languages, setLanguages] = useState<BCP47[]>(initialLanguages);
+  // contentLanguage is a live prop (see environmentProps.ts), as interfaceLanguage is: a new value
+  // from the embedder, such as an app-wide language picker, switches the active language, while
+  // the switcher's own pick sticks until then.
+  const [seededFrom, setSeededFrom] = useState(contentLanguage);
+  if (seededFrom !== contentLanguage) {
+    setSeededFrom(contentLanguage);
+    setActiveLanguage(initialActiveLanguage(languages, contentLanguage));
+  }
 
   const addLanguage = useCallback((language: BCP47) => {
     setLanguages((current) => (current.includes(language) ? current : [...current, language]));

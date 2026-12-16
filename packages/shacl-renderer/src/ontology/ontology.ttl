@@ -36,7 +36,7 @@ st:facet
 st:suggestedValues
     a rdf:Property ;
     rdfs:label "suggested values"@en ;
-    rdfs:comment "Values offered first as suggestions, as a dropdown or as the list shown before the user types. Unlike sh:in this is not a constraint. An item of the list may be a bundle: a node with an rdf:value list and an rdfs:label. Picking a bundle adds all of its values at once, skipping those the property already has. Bundles are offered by shui:IRIEditor and shui:AutoCompleteEditor, and only for a property that can hold more than one value."@en ;
+    rdfs:comment "Values offered first as suggestions, as a dropdown or as the list shown before the user types. Unlike sh:in this is not a constraint. An item of the list may be a bundle: a node with an rdf:value list and an rdfs:label. Picking a bundle adds all of its values at once, skipping those the property already has. Bundles are offered by shui:IRIEditor and shui:AutoCompleteEditor, and only for a property that can hold more than one value. An item may also be a SHACL 1.2 node expression, a blank node keyed by a shnex: predicate: shui:IRIEditor and st:PropertyPathEditor offer the IRIs it gives for the focus node, after the stated values."@en ;
     rdfs:domain sh:PropertyShape ;
     rdfs:range rdf:List .
 

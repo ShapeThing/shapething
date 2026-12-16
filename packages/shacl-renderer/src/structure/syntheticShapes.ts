@@ -38,11 +38,16 @@ function syntheticShape(
 
 // IRIEditor reads its constraints from the property shape it's given. This stands in for "a
 // predicate IRI": st:iriType rdf:Property scopes LOV suggestions to properties. Its shapes graph
-// holds only this shape, so "Already in use" comes from the dataGraph.
-export function syntheticPredicateShape(context: SyntheticShapeContext): PropertyUIElement {
+// holds only this shape, so "Already in use" comes from the dataGraph. `suggested`: predicates
+// offered first, as st:suggestedValues.
+export function syntheticPredicateShape(
+  context: SyntheticShapeContext,
+  suggested: NamedNode[] = [],
+): PropertyUIElement {
   return syntheticShape(context, factory.blankNode(), [
     [sh("nodeKind"), sh("IRI")],
     [st("iriType"), rdf("Property")],
+    ...suggested.map((predicate): [NamedNode, NamedNode] => [st("suggestedValues"), predicate]),
   ]);
 }
 

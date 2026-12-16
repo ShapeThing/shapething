@@ -6,6 +6,8 @@ import { useSlotResolution } from "@/outputs/render/hooks/useSlotResolution.tsx"
 import PropertyUIComponentAdd from "@/outputs/render/modes/edit/PropertyUIComponentAdd.tsx";
 import PropertyUIComponentObject from "@/outputs/render/modes/edit/PropertyUIComponentObject.tsx";
 import { filterByContentLanguage } from "@/helpers/filterByContentLanguage.ts";
+import { sortByLanguage } from "@/helpers/sortByLanguage.ts";
+import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { termKey } from "@/helpers/termKey.ts";
 import { shui } from "@/helpers/namespaces.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -61,20 +63,25 @@ import {
  * themselves (so first render is a deterministic alphabetical order rather than whatever the
  * store's iteration order happens to be). An edited value looks identical to "old value removed,
  * new value added" from here, so it still lands at the end unless replaceInOrder() below has
- * already patched previousOrder in place for it.
+ * already patched previousOrder in place for it. `arrange` reorders the added values after that
+ * alphabetical sort, e.g. by language in "individual" mode (sortByLanguage, which keeps the
+ * alphabetical order within a language).
  */
 
 const NOT_A_MEMBER_SHAPE_TABLE = { hideLabels: false, labelledByForColumn: () => undefined };
 function reconcileOrder(
   previousOrder: string[],
   current: Term[],
+  arrange: (added: Term[]) => Term[] = (added) => added,
 ): { order: string[]; objects: Term[] } {
   const byKey = new Map(current.map((term) => [termKey(term), term]));
   const retained = previousOrder.filter((key) => byKey.has(key));
   const retainedKeys = new Set(retained);
-  const added = current
-    .filter((term) => !retainedKeys.has(termKey(term)))
-    .sort((a, b) => a.value.localeCompare(b.value));
+  const added = arrange(
+    current
+      .filter((term) => !retainedKeys.has(termKey(term)))
+      .sort((a, b) => a.value.localeCompare(b.value)),
+  );
   const order = [...retained, ...added.map(termKey)];
   return { order, objects: order.map((key) => byKey.get(key)!) };
 }
@@ -100,17 +107,24 @@ export default function PropertyUIComponentValues({
 }) {
   const { languageMode } = useEnvironment();
   const { activeLanguage } = useContentLanguage();
+  const { activeInterfaceLanguage } = useInterfaceLanguage();
   // Reads this.dataGraph reactively - addObject() below re-renders only this property, not the
   // whole tree, once the write it makes actually lands (see helpers/reactiveRdfStore.ts).
   const existingObjects = useDataGraphObjects(propertyUIElement);
   // Narrows a multi-lingual property (e.g. rdf:langString "Cat"@en / "Kat"@nl) down to the value
   // matching the currently active content language - values with no language tag, and non-literal
   // values, are unaffected. Skipped entirely in "individual" mode, where every translation renders
-  // side by side instead of one at a time.
+  // side by side instead of one at a time - ordered by language there (see reconcileOrder below).
   const unorderedLanguageFilteredObjects =
     languageMode === "individual"
       ? existingObjects
       : filterByContentLanguage(existingObjects, activeLanguage);
+  // The translations side by side go by language: the active content and interface language
+  // first, the rest by language name. reconcileOrder keeps that order while values are edited.
+  const arrangeByLanguage = (added: Term[]) =>
+    languageMode === "individual"
+      ? sortByLanguage(added, [activeLanguage, activeInterfaceLanguage], activeInterfaceLanguage)
+      : added;
   // See reconcileOrder() above - keeps this property's values from reshuffling on every edit.
   // Deliberately a ref, not state: a non-reactive cache from the previous render that
   // replaceInOrder() patches in place, without needing a re-render of its own.
@@ -119,6 +133,7 @@ export default function PropertyUIComponentValues({
     // eslint-disable-next-line react/refs -- see above
     orderRef.current,
     unorderedLanguageFilteredObjects,
+    arrangeByLanguage,
   );
   // eslint-disable-next-line react/refs -- see above
   orderRef.current = order;

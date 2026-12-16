@@ -78,18 +78,21 @@ test("fetches the typed prefix's vocabulary from the mirror and returns the term
       prefixedName: "skos:broadMatch",
       vocabularyPrefix: "skos",
       type: "property",
+      labels: expect.any(Array),
     },
     {
       uri: expect.objectContaining({ value: `${SKOS_NAMESPACE}broader` }),
       prefixedName: "skos:broader",
       vocabularyPrefix: "skos",
       type: "property",
+      labels: expect.any(Array),
     },
     {
       uri: expect.objectContaining({ value: `${SKOS_NAMESPACE}broaderTransitive` }),
       prefixedName: "skos:broaderTransitive",
       vocabularyPrefix: "skos",
       type: "property",
+      labels: expect.any(Array),
     },
   ]);
   expect(fetchedUrls().toSorted()).toEqual([
@@ -219,12 +222,14 @@ test("searchLovTerms reports both classes and properties, each tagged with its o
       prefixedName: "foaf:Agent",
       vocabularyPrefix: "foaf",
       type: "class",
+      labels: [],
     },
     {
       uri: expect.objectContaining({ value: `${FOAF_NAMESPACE}age` }),
       prefixedName: "foaf:age",
       vocabularyPrefix: "foaf",
       type: "property",
+      labels: [],
     },
   ]);
 });
@@ -238,4 +243,20 @@ test("searchLovTerms restricts to the requested kind only", async () => {
   expect((await searchLovProperties("foaf:a")).map((term) => term.prefixedName)).toEqual([
     "foaf:age",
   ]);
+});
+
+test("matches and returns the terms' labels: a word of a label starting with the typed text", async () => {
+  mockMirror({ skos: { namespace: SKOS_NAMESPACE, turtle: SKOS_TURTLE } });
+
+  const terms = await searchLovTerms("skos:conc");
+  expect(terms.map((term) => term.prefixedName)).toEqual(["skos:Concept"]);
+  expect(terms[0].labels.map((label) => `${label.value}@${label.language}`)).toEqual([
+    "Concept@en",
+  ]);
+
+  // "has broader": the second word.
+  const byLabel = await searchLovProperties("skos:broader");
+  expect(byLabel.map((term) => term.prefixedName)).toContain("skos:broader");
+  const byWord = await searchLovProperties("skos:has");
+  expect(byWord.map((term) => term.prefixedName)).toEqual(["skos:broader"]);
 });

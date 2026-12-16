@@ -5,6 +5,8 @@ import { rdf, rdfs, sh, st } from "@/helpers/namespaces.ts";
 import { transact } from "@/helpers/reactiveRdfStore.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { LanguageRange } from "@/types/BCP47.ts";
+import type { NodeExpression } from "@/nodeExpressions/ast.ts";
+import { parseNodeExpression, shnex } from "@/nodeExpressions/parse.ts";
 
 /**
  * A st:suggestedValues item that stands for several values at once, for example every vocabulary
@@ -21,12 +23,40 @@ const isBundle = (item: Term, shape: PropertyUIElement): boolean =>
   (item.termType === "BlankNode" || item.termType === "NamedNode") &&
   shape.shapesGraph.getQuads(item, rdf("value"), null).length > 0;
 
+// A st:suggestedValues item that is a SHACL 1.2 node expression - a blank node keyed by a shnex:
+// predicate, such as `[ shnex:pathValues ( ... ) ]`: the values it gives for the focus node are
+// offered, so the suggestions can follow the data (see suggestedValuesExpressions).
+const isExpression = (item: Term, shape: PropertyUIElement): boolean =>
+  item.termType === "BlankNode" &&
+  shape.shapesGraph
+    .getQuads(item, null, null)
+    .some((quad) => quad.predicate.value.startsWith(shnex("").value));
+
+/**
+ * The node expressions among the st:suggestedValues items, parsed. None with sh:in, which already
+ * says what to offer. One that doesn't parse is left out (warned about).
+ */
+export function suggestedValuesExpressions(shape: PropertyUIElement): NodeExpression[] {
+  if (shape.get(sh("in")).length > 0) return [];
+  return shape.get(st("suggestedValues")).flatMap((item) => {
+    if (!isExpression(item, shape)) return [];
+    try {
+      return [parseNodeExpression(item, shape.shapesGraph)];
+    } catch (error) {
+      console.warn("st:suggestedValues node expression:", error);
+      return [];
+    }
+  });
+}
+
 /**
  * The single st:suggestedValues items, without the bundles - what a widget that only ever picks
  * one value (EnumSelectEditor, the faker generator) offers.
  */
 export function suggestedSingleValues(shape: PropertyUIElement): Term[] {
-  return shape.get(st("suggestedValues")).filter((item) => !isBundle(item, shape));
+  return shape
+    .get(st("suggestedValues"))
+    .filter((item) => !isBundle(item, shape) && !isExpression(item, shape));
 }
 
 /**
@@ -46,6 +76,7 @@ export function suggestedIriOptions(
   const values: NamedNode[] = [];
   const bundles: SuggestedBundle[] = [];
   for (const item of items) {
+    if (isExpression(item, shape)) continue;
     if (!isBundle(item, shape)) {
       if (item.termType === "NamedNode") values.push(item);
       continue;

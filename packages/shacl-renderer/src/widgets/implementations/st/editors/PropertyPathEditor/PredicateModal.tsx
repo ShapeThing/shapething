@@ -7,6 +7,7 @@ import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import IRIEditor from "@/widgets/implementations/shui/editors/IRIEditor/widget.tsx";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import { syntheticPredicateShape } from "@/structure/syntheticShapes.ts";
+import { useSuggestedExpressionValues } from "@/outputs/render/hooks/useDerivedValues.ts";
 
 type Props = {
   shape: PropertyUIElement;
@@ -17,13 +18,19 @@ type Props = {
 };
 
 // Asks for the predicate of a new path step. Reuses IRIEditor as-is, so the suggestions (IRIs
-// already in use + LOV by prefix) are exactly the ones every other IRI field offers. Mounted only
+// already in use + LOV by prefix) are exactly the ones every other IRI field offers, after the
+// path property's own st:suggestedValues node expressions. Mounted only
 // while open, so every add starts from an empty field and every edit from the current predicate.
 export default function PredicateModal({ shape, onClose, onPick, initial }: Props) {
   const [predicate, setPredicate] = useState<Term>(() => initial ?? factory.namedNode(""));
   // The sh:path property's own shape describes the path value, not one predicate inside it - the
-  // dataGraph is where the shapes being edited live.
-  const predicateShape = useMemo(() => syntheticPredicateShape(shape), [shape]);
+  // dataGraph is where the shapes being edited live. What its st:suggestedValues node expressions
+  // give for the path's focus node is offered first, as predicates.
+  const suggested = useSuggestedExpressionValues(shape);
+  const predicateShape = useMemo(
+    () => syntheticPredicateShape(shape, suggested),
+    [shape, suggested],
+  );
   const labelId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
 

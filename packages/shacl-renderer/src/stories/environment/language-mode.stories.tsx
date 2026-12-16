@@ -58,3 +58,41 @@ export const individualMode: Story = {
     expect(canvasElement.querySelector(".st-content-language-switcher")).toBeNull();
   },
 };
+
+// "individual" lists the translations by language: the active content language (and the
+// interface language) first, then the rest by language name in the interface language - here
+// Dutch before German in English, whatever order the data has them in.
+const sortedArgs = {
+  ...baseArgs,
+  dataGraph: `
+    @prefix schema: <http://schema.org/> .
+    @prefix ex: <http://example.org/> .
+    ex:data a schema:Person ; schema:name "Rotschopf"@de, "Roodharige"@nl, "Redhead"@en .
+  `,
+  languageMode: "individual",
+  contentLanguage: "en-GB",
+  interfaceLanguage: "en-GB",
+} as ShaclRendererProps;
+
+export const individualModeSortedByLanguage: Story = {
+  name: '"individual": translations in order - the content language first, then by language name',
+  args: sortedArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByDisplayValue("Rotschopf", {}, { timeout: 5000 });
+    const shown = canvas.getAllByRole("textbox").map((box) => (box as HTMLInputElement).value);
+    expect(shown.filter(Boolean)).toEqual(["Redhead", "Roodharige", "Rotschopf"]);
+  },
+};
+
+export const individualModeSortedByLanguageInView: Story = {
+  name: '"individual" in view mode: the same order',
+  args: { ...sortedArgs, mode: "view" } as ShaclRendererProps,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Rotschopf", {}, { timeout: 5000 });
+    const text = canvasElement.textContent ?? "";
+    expect(text.indexOf("Redhead")).toBeLessThan(text.indexOf("Roodharige"));
+    expect(text.indexOf("Roodharige")).toBeLessThan(text.indexOf("Rotschopf"));
+  },
+};

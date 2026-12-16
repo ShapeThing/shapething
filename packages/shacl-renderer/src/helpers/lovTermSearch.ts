@@ -1,7 +1,7 @@
-import type { NamedNode } from "@rdfjs/types";
+import type { Literal, NamedNode } from "@rdfjs/types";
 import { guardedFetch } from "@/helpers/requestGuard.ts";
 import { factory } from "@/helpers/factory.ts";
-import { owl, rdf, rdfs } from "@/helpers/namespaces.ts";
+import { owl, rdf, rdfs, skos } from "@/helpers/namespaces.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
 
 export type LovTermType = "class" | "property";
@@ -11,7 +11,26 @@ export type LovTerm = {
   prefixedName: string;
   vocabularyPrefix: string;
   type: LovTermType;
+  // Its rdfs:label and skos:prefLabel values from the vocabulary file, in every language it has,
+  // for the row to show (pick one with bestByLanguage) - an opaque local name such as RDA's
+  // "P50001" says nothing on its own.
+  labels: Literal[];
 };
+
+// Whether `label` has a word starting with `query` (both compared case-insensitively): "pro" finds
+// "has profession" as well as "profession". Shared with the local half of the suggestions, see
+// useLovSuggestions.
+export function labelMatches(label: string, query: string): boolean {
+  const lowerQuery = query.toLowerCase();
+  if (!lowerQuery) return false;
+  const lowerLabel = label.toLowerCase();
+  return (
+    lowerLabel.startsWith(lowerQuery) ||
+    lowerLabel.split(/[\s\-_/(),.:;]+/).some((word) => word.startsWith(lowerQuery))
+  );
+}
+
+const LABEL_PREDICATES = [rdfs("label"), skos("prefLabel")];
 
 // A static GitHub Pages mirror of LOV (Linked Open Vocabularies, lov.linkeddata.es): every LOV
 // vocabulary re-published as one plain Turtle file under its LOV prefix, next to a small
@@ -67,7 +86,7 @@ export function isLovSearchable(query: string): boolean {
   return splitCurieQuery(query).prefix !== undefined;
 }
 
-type VocabularyTerm = { localName: string; kinds: ReadonlySet<LovTermType> };
+type VocabularyTerm = { localName: string; kinds: ReadonlySet<LovTermType>; labels: Literal[] };
 // `terms` is sorted by local name (codepoint order, the same as the previous SPARQL ORDER BY) and
 // only holds terms inside the vocabulary's own namespace - some LOV files also type terms from
 // other vocabularies they build on, which would carry the wrong prefix if reported here.
@@ -107,8 +126,19 @@ async function fetchVocabulary(prefix: string): Promise<MirrorVocabulary | undef
     kindsByLocalName.set(localName, (kindsByLocalName.get(localName) ?? new Set()).add(kind));
   }
 
+  const labelsOf = (localName: string): Literal[] =>
+    LABEL_PREDICATES.flatMap((predicate) =>
+      store
+        .getQuads(factory.namedNode(namespace + localName), predicate, null)
+        .map((quad) => quad.object)
+        .filter((object): object is Literal => object.termType === "Literal"),
+    );
   const terms = [...kindsByLocalName]
-    .map(([localName, kinds]): VocabularyTerm => ({ localName, kinds }))
+    .map(([localName, kinds]): VocabularyTerm => ({
+      localName,
+      kinds,
+      labels: labelsOf(localName),
+    }))
     .sort((a, b) => (a.localName < b.localName ? -1 : a.localName > b.localName ? 1 : 0));
   return { namespace, terms };
 }
@@ -138,8 +168,9 @@ export function clearLovVocabularyCache(): void {
   vocabularyCache.clear();
 }
 
-// True prefix (starts-with, case-insensitive) match over the typed local text, reporting each
-// term as the first requested kind it has - so a `types` of just ["property"] never surfaces a
+// True prefix (starts-with, case-insensitive) match over the typed local text - or a word of one
+// of the term's labels starting with it (labelMatches), so "rdac:expr" finds rdac:C10006 "expression".
+// Each term is reported as the first requested kind it has - so a `types` of just ["property"] never surfaces a
 // class, and the default (both) still tags each match with what it actually is.
 function searchVocabulary(
   vocabulary: MirrorVocabulary,
@@ -150,7 +181,12 @@ function searchVocabulary(
   const lowerQuery = localQuery.toLowerCase();
   const matches: LovTerm[] = [];
   for (const term of vocabulary.terms) {
-    if (!term.localName.toLowerCase().startsWith(lowerQuery)) continue;
+    if (
+      !term.localName.toLowerCase().startsWith(lowerQuery) &&
+      !term.labels.some((label) => labelMatches(label.value, localQuery))
+    ) {
+      continue;
+    }
     const type = types.find((candidate) => term.kinds.has(candidate));
     if (!type) continue;
     matches.push({
@@ -158,6 +194,7 @@ function searchVocabulary(
       prefixedName: `${prefix}:${term.localName}`,
       vocabularyPrefix: prefix,
       type,
+      labels: term.labels,
     });
     if (matches.length === PREFIX_MATCH_LIMIT) break;
   }

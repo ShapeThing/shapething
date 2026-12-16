@@ -19,6 +19,7 @@ import MemberShapeList from "@/outputs/render/modes/view/MemberShapeList.tsx";
 import PropertyUIComponentObject from "@/outputs/render/modes/view/PropertyUIComponentObject.tsx";
 import { diffForValues } from "@/outputs/render/modes/view/propertyDiff.ts";
 import { filterByContentLanguage } from "@/helpers/filterByContentLanguage.ts";
+import { sortByLanguage } from "@/helpers/sortByLanguage.ts";
 import { primarySubtag } from "@/helpers/bestByLanguage.ts";
 import { rdf, sh, shui, st } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
@@ -93,14 +94,16 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
       ? existingObjects
       : filterByContentLanguage(existingObjects, activeLanguage);
   // By st:orderBy, and otherwise (and between equal positions) alphabetically by the label each
-  // value is shown with - see sortForView, and why edit mode only sorts by st:orderBy.
+  // value is shown with - see sortForView, and why edit mode only sorts by st:orderBy. In
+  // "individual" mode the translations then go by language: the active content and interface
+  // language first, the rest by language name (sortByLanguage).
   const orderPath = useMemo(() => orderByPath(propertyUIElement), [propertyUIElement]);
   const descending = useMemo(() => orderDescending(propertyUIElement), [propertyUIElement]);
   const languageFilteredObjects = useReactiveRead(
     propertyUIElement.dataGraph,
-    `order-by@${descending}@${activeLanguage}@${listLocale}@${unorderedLanguageFilteredObjects.map(termKey).join("\n")}`,
-    () =>
-      sortForView(
+    `order-by@${descending}@${activeLanguage}@${listLocale}@${languageMode}@${activeInterfaceLanguage}@${unorderedLanguageFilteredObjects.map(termKey).join("\n")}`,
+    () => {
+      const sorted = sortForView(
         unorderedLanguageFilteredObjects,
         orderPath,
         propertyUIElement.dataGraph,
@@ -109,7 +112,11 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
             .value,
         listLocale,
         descending,
-      ),
+      );
+      return languageMode === "individual"
+        ? sortByLanguage(sorted, [activeLanguage, activeInterfaceLanguage], activeInterfaceLanguage)
+        : sorted;
+    },
   );
 
   // st:groupBy: the values in groups by the key st:groupBy (and st:groupTemplate) gives each, in

@@ -48,6 +48,7 @@ const webComponentProps = {
   enablePropertyShapeSources: "boolean",
   enableFullLanguageRemoval: "boolean",
   enableInterfaceLanguageSwitcher: "boolean",
+  enableContentLanguageSwitcher: "boolean",
   enableTitle: "boolean",
   enableInterfaceLanguageWithShapesLabelsOnly: "boolean",
   enableEditInPlace: "boolean",
@@ -150,6 +151,7 @@ function Wrapper(props: WrapperProps) {
     enablePropertyShapeSources: attributes.enablePropertyShapeSources,
     enableFullLanguageRemoval: attributes.enableFullLanguageRemoval,
     enableInterfaceLanguageSwitcher: attributes.enableInterfaceLanguageSwitcher,
+    enableContentLanguageSwitcher: attributes.enableContentLanguageSwitcher,
     enableInterfaceLanguageWithShapesLabelsOnly:
       attributes.enableInterfaceLanguageWithShapesLabelsOnly,
     enableEditInPlace: attributes.enableEditInPlace,

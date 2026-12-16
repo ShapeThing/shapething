@@ -5,6 +5,7 @@ import {
   applyBundle,
   suggestedIriOptions,
   suggestedSingleValues,
+  suggestedValuesExpressions,
 } from "@/helpers/suggestedValues.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import { defaultWidgets } from "@/widgets/registry.ts";
@@ -101,4 +102,24 @@ test("applyBundle - writes nothing when every value is already there", async () 
   const result = applyBundle(shape, ex("a"), () => (called = true), bundles[0].values);
   expect(called).toBe(false);
   expect(result.equals(ex("a"))).toBe(true);
+});
+
+const expressionShape = `
+  PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+  ex:property1 a sh:PropertyShape ; sh:path ex:imports ;
+    st:suggestedValues ( ex:single [ shnex:pathValues ex:knows ] ) .
+`;
+
+test("suggestedValuesExpressions - parses a node expression item, which the other helpers leave out", async () => {
+  const shape = await createShape(expressionShape);
+  expect(suggestedValuesExpressions(shape)).toEqual([
+    { type: "pathValues", path: { type: "predicate", predicate: ex("knows") } },
+  ]);
+  expect(suggestedIriOptions(shape, ["en"]).values).toEqual([ex("single")]);
+  expect(suggestedSingleValues(shape)).toEqual([ex("single")]);
+});
+
+test("suggestedValuesExpressions - none with sh:in", async () => {
+  const shape = await createShape(expressionShape.replace(" .\n", " ; sh:in ( ex:x ) .\n"));
+  expect(suggestedValuesExpressions(shape)).toEqual([]);
 });

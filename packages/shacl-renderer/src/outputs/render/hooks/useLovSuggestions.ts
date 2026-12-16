@@ -6,6 +6,7 @@ import { noRefetch } from "@/helpers/noRefetch.ts";
 import { prefixedIri } from "@/helpers/prefixedIri.ts";
 import {
   isLovSearchable,
+  labelMatches,
   type LovTerm,
   type LovTermType,
   searchLovTerms,
@@ -58,12 +59,15 @@ export function useLovSuggestions(
     enabled?: boolean;
     suggested?: NamedNode[];
     bundles?: SuggestedBundle[];
+    // Each candidate's label by IRI, for matching a typed word against it too (labelMatches):
+    // "expr" finds RDA's C10006 "expression", whose IRI says nothing.
+    labels?: ReadonlyMap<string, string>;
   },
 ): {
   suggestions: Suggestion[];
   isSearchingLov: boolean;
 } {
-  const { lovTypes, enabled = true, suggested = [], bundles = [] } = options ?? {};
+  const { lovTypes, enabled = true, suggested = [], bundles = [], labels } = options ?? {};
   const { sourcePrefixes } = useEnvironment();
   const [debounced, setDebounced] = useState<string>();
 
@@ -99,13 +103,15 @@ export function useLovSuggestions(
   // Prefix (startsWith), not substring - checked against the candidate's local name (what a user
   // normally types, e.g. "alpha" for .../project-alpha), its full IRI (typing/pasting from the
   // very start of the URL), and its prefixed CURIE (typing e.g. "ex:proj") - never a mid-string
-  // match against any of the three.
+  // match against any of the three. With `labels`, also a word of its label (labelMatches).
   const matchesQuery = (candidate: NamedNode) => {
     const lowerQuery = query.toLowerCase();
     if ((localName(candidate) ?? "").toLowerCase().startsWith(lowerQuery)) return true;
     if (candidate.value.toLowerCase().startsWith(lowerQuery)) return true;
     const prefixed = prefixedIri(candidate, sourcePrefixes);
-    return prefixed !== undefined && prefixed.toLowerCase().startsWith(lowerQuery);
+    if (prefixed !== undefined && prefixed.toLowerCase().startsWith(lowerQuery)) return true;
+    const label = labels?.get(candidate.value);
+    return label !== undefined && labelMatches(label, query);
   };
 
   const bundleMatches = query

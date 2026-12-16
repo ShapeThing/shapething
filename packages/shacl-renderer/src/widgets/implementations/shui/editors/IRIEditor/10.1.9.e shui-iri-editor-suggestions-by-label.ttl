@@ -1,0 +1,27 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix ex: <http://example.org/>.
+
+# A vocabulary with opaque IRIs (as RDA's, e.g. .../c/C10006): typing a word of a value's label
+# finds it too, and the suggestion shows that label.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:CreativeWork ;
+    sh:property [
+        sh:name "Kind"@en ;
+        sh:path ex:kind ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+    ] ;
+    .
+
+ex:C10006 a rdfs:Class ; rdfs:label "expression"@en, "expressie"@nl .
+ex:C10007 a rdfs:Class ; rdfs:label "manifestation"@en, "manifestatie"@nl .
+
+<#data>
+    a schema:CreativeWork ;
+    schema:name "Collected poems" ;
+    .

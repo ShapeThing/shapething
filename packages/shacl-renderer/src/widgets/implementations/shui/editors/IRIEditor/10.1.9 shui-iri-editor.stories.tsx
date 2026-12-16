@@ -177,3 +177,29 @@ export const shuiIRIEditorSuggestedValuesBundle: Story = {
     );
   },
 };
+
+export const shuiIRIEditorSuggestionsByLabel: Story = {
+  name: "Autocomplete finds an IRI by a word of its label, and shows that label",
+  args: {
+    ...argsByTestFile("10.1.9.e shui-iri-editor-suggestions-by-label.ttl", import.meta.url),
+    contentLanguage: "en-GB",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("combobox", { name: "Kind" });
+    await userEvent.type(field, "expr");
+
+    const suggestions = await waitFor(() => {
+      const found = canvasElement.querySelectorAll<HTMLElement>('[data-group="local"]');
+      if (found.length === 0) throw new Error("No suggestion for a label match");
+      return [...found];
+    });
+    // Only C10006: "manifestation" has no word starting with "expr".
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0].textContent).toContain("expression");
+    expect(suggestions[0].textContent).toContain("http://example.org/C10006");
+
+    await userEvent.click(suggestions[0]);
+    expect(field).toHaveValue("http://example.org/C10006");
+  },
+};

@@ -33,6 +33,10 @@ export {
 } from "@/resolution/label.ts";
 export { configuredLanguages } from "@/resolution/language.ts";
 export { bestByLanguage } from "@/helpers/bestByLanguage.ts";
+// The content languages a store's literals use, and their names - for an embedder's own content
+// language picker (see enableContentLanguageSwitcher).
+export { usedLanguages } from "@/preprocess/languages.ts";
+export { languageLabels } from "@/helpers/languageLabels.ts";
 export { localNameLabel } from "@/helpers/localNameLabel.ts";
 
 export { dereferenceUrl, resolveRdfSource };
