@@ -79,10 +79,10 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
     `${kind}/:${kind}`,
     title,
     [
-      // Properties first and opened, where the work is; Meta after it.
+      // Meta first, but Properties opens, where the work is.
       { index: true, element: <Navigate to="properties" replace /> },
-      propertiesRoute,
       metaRoute,
+      propertiesRoute,
       listRoute("queries", listTabs.queries, QueriesCount),
       listRoute("rules", listTabs.rules, RulesCount),
     ],

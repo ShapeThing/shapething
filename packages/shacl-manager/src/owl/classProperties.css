@@ -57,9 +57,13 @@
 
 /* A property's place in the application profile, at the end of its row: a check linking to its
    property shape, or a button adding one. The button only shows on the row's hover or focus, so
-   a long list doesn't read as a column of plusses. */
-.st-tree .st-tree__row > a.st-profile-mark,
-.st-tree__row > .st-profile-mark {
+   a long list doesn't read as a column of plusses. Each sits in its tooltip's wrapper. */
+.st-tree__row > .st-profile-mark-tooltip {
+  flex: none;
+}
+
+.st-tree .st-tree__row > .st-profile-mark-tooltip > a.st-profile-mark,
+.st-tree__row > .st-profile-mark-tooltip > .st-profile-mark {
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -69,11 +73,14 @@
   border-radius: var(--radius-2);
 }
 
-.st-tree .st-tree__row > a.st-profile-mark--in {
+.st-tree .st-tree__row > .st-profile-mark-tooltip > a.st-profile-mark--in {
   color: var(--st-color-shacl);
 }
 
-.st-tree .st-tree__row > a.st-profile-mark--in:is(:hover, :focus-visible) {
+.st-tree
+  .st-tree__row
+  > .st-profile-mark-tooltip
+  > a.st-profile-mark--in:is(:hover, :focus-visible) {
   background-color: var(--st-manager-row-hover);
 }
 
@@ -89,7 +96,7 @@
   opacity: 0;
 }
 
-.st-tree__row:is(:hover, :focus-within) > .st-profile-mark--add {
+.st-tree__row:is(:hover, :focus-within) > .st-profile-mark-tooltip > .st-profile-mark--add {
   opacity: 1;
 }
 

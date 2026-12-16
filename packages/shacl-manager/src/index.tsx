@@ -92,7 +92,15 @@ export function ShaclManager({
   return (
     <Suspense fallback={fallback ?? null}>
       <L10nProvider languages={languages} interfaceLocales={interfaceLocales}>
-        <Suspense fallback={fallback ?? <Localized id="loading" />}>
+        <Suspense
+          fallback={
+            fallback ?? (
+              <p className="st-manager-loading">
+                <Localized id="loading" />
+              </p>
+            )
+          }
+        >
           <LanguagesContext value={languages}>
             <SearchContainerContext value={searchContainer}>
               <DataModelView

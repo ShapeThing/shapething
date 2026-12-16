@@ -12,8 +12,14 @@ const classRoute = (): RouteObject =>
     ":class",
     "kind-class",
     [
-      // Properties first and opened, where the work is; Meta after it.
+      // Meta first, but Properties opens, where the work is.
       { index: true, element: <Navigate to="properties" replace /> },
+      {
+        path: "meta",
+        element: <MetaPage param="class" shapes={owlMeta.class} />,
+        handle: { label: "tab-meta" },
+        children: [editRoute],
+      },
       {
         path: "properties",
         element: <ClassProperties />,
@@ -33,12 +39,6 @@ const classRoute = (): RouteObject =>
           },
           newRoute(),
         ],
-      },
-      {
-        path: "meta",
-        element: <MetaPage param="class" shapes={owlMeta.class} />,
-        handle: { label: "tab-meta" },
-        children: [editRoute],
       },
       {
         path: "individuals",

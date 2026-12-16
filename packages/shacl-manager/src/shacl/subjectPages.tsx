@@ -123,7 +123,13 @@ export function SubjectList({ tab }: { tab: ListTab }) {
       count={grouped && subject && <ShapePropertyCounts subject={subject} origin={origin} />}
     >
       {subject && (
-        <Suspense fallback={<Localized id="loading" />}>
+        <Suspense
+          fallback={
+            <p>
+              <Localized id="loading" />
+            </p>
+          }
+        >
           {/* A shape's own properties nest by their groups; a class or group page lists them. */}
           {grouped ? (
             <ExpansionContext value={expansion}>

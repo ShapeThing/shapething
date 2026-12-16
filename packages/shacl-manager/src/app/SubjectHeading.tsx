@@ -17,6 +17,7 @@ import { EditButton } from "./edit/EditButton.tsx";
 import { RenameButton } from "./edit/RenameButton.tsx";
 import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
 import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
+import { markOf as prefixMarkOf, placementOf } from "./navigation/navigation.ts";
 import { ProblemShield } from "./ProblemShield.tsx";
 import { useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
@@ -89,6 +90,9 @@ export function SubjectHeading({
   }
   if (types.size === 0 && fallbacks.type) types.set("fallback", fallbacks.type);
   const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel);
+  // Its prefix, as its row in the sidebar's tree has it: an imported term's from its import.
+  const placement = { origin, ...placementOf(dataModel, term) };
+  const prefix = prefixMarkOf(term, placement, dataModel);
 
   return (
     <header
@@ -98,8 +102,16 @@ export function SubjectHeading({
           : "st-heading"
       }
     >
-      {types.size > 0 && (
+      {(prefix || types.size > 0) && (
         <ul className="st-heading__types">
+          {prefix && (
+            <li
+              className={`st-tree__source${placement.origin === "managed" ? " st-tree__source--own" : ""}`}
+              title={prefix.title}
+            >
+              {prefix.label}
+            </li>
+          )}
           {[...types.entries()].map(([key, type], index) =>
             typeof type === "string" ? (
               <li key={key} className="st-chip">

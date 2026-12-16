@@ -86,6 +86,13 @@
   color: var(--gray-8);
 }
 
+/* While the data model loads, before the manager is there (ShaclManager's default fallback). */
+.st-manager-loading {
+  margin: 0;
+  padding: var(--size-4) var(--size-5);
+  color: var(--gray-7);
+}
+
 /* Empty states and loading text in the side columns. */
 :is(
     .st-manager__sidebar-content,
@@ -366,12 +373,13 @@ button.st-manager__icon-button {
   position: sticky;
   inset-inline-end: 0;
   margin-inline-start: auto;
-  /* A long fade before the button, so the chips under it read as cut off. */
+  /* A long fade before the button, so the chips under it read as cut off: into the background the
+     row sits on, the sidebar's by default (see .st-list-detail__filter). */
   padding-inline-start: var(--size-9);
   background: linear-gradient(
     to right,
     transparent,
-    var(--st-manager-surface) calc(var(--size-9) - var(--size-2))
+    var(--st-chips-background, var(--st-manager-surface)) calc(var(--size-9) - var(--size-2))
   );
   /* The fade lets clicks through to the chips under it; only the button takes them. */
   pointer-events: none;
@@ -1204,6 +1212,7 @@ a.active > .st-manager__tab-count {
 .st-heading__types {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--size-1);
   margin: 0;
   padding: 0;
@@ -1719,6 +1728,11 @@ a.st-button {
   line-height: 1.5;
 }
 
+/* Its prefix first in the heading's line, as in the tree (.st-tree__source). */
+.st-heading__types > .st-tree__source {
+  margin-inline-start: 0;
+}
+
 .st-heading h2 .st-problem svg {
   width: 1.25rem;
   height: 1.25rem;
@@ -1997,6 +2011,13 @@ a.st-button {
 
 .st-property-count .tooltip p + p {
   margin-block-start: var(--size-2);
+}
+
+/* The profile marks' tooltips (ClassProperties' ProfileMark): plain text at the list's size. */
+.st-profile-mark-tooltip .tooltip {
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
 }
 
 /* What a setting does (FilterSettings), in the renderer's tooltip: at the panel's own size. */

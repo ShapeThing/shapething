@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { useVisit } from "../app/KeepAliveOutlet.tsx";
 import { ListDetail } from "../app/ListDetail.tsx";
+import { Tooltip } from "@shapething/shacl-renderer";
 import { PropertyCount } from "../app/PropertyCount.tsx";
 import { filterTree, placementOf, type Placement } from "../app/navigation/navigation.ts";
 import { classPath, subjectPath, useOrigin } from "../app/paths.ts";
@@ -128,7 +129,13 @@ export function ClassProperties() {
       }
     >
       {term && (
-        <Suspense fallback={<Localized id="class-properties-loading" />}>
+        <Suspense
+          fallback={
+            <p>
+              <Localized id="class-properties-loading" />
+            </p>
+          }
+        >
           <ExpansionContext value={expansion}>
             <FiltersScope value={filters}>
               <PropertyTree term={term} query={query} />
@@ -333,16 +340,13 @@ function ProfileMark({ cls, property }: { cls: Resource; property: Resource }) {
       shapes: constraints.map(({ shape }) => termLabel(shape as Resource)).join(", "),
     });
     return (
-      <Link
-        to={to}
-        className="st-profile-mark st-profile-mark--in"
-        title={title}
-        aria-label={title}
-      >
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <path d="M5 12l5 5l10 -10" />
-        </svg>
-      </Link>
+      <Tooltip bare enabled placement="left" className="st-profile-mark-tooltip" tip={title}>
+        <Link to={to} className="st-profile-mark st-profile-mark--in" aria-label={title}>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M5 12l5 5l10 -10" />
+          </svg>
+        </Link>
+      </Tooltip>
     );
   }
 
@@ -351,22 +355,23 @@ function ProfileMark({ cls, property }: { cls: Resource; property: Resource }) {
     ? l10n.getString("profile-add", { shape: termLabel(shape) })
     : l10n.getString("profile-add-new", { class: termLabel(cls) });
   return (
-    <button
-      type="button"
-      className="st-manager__icon-button st-profile-mark st-profile-mark--add"
-      title={title}
-      aria-label={title}
-      onClick={(event) => {
-        // Inside a branch's <summary>: not a toggle of the branch.
-        event.preventDefault();
-        commit(addPropertyToProfile(dataModel, cls, property).dataModel);
-      }}
-    >
-      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-        <path d="M12 5l0 14" />
-        <path d="M5 12l14 0" />
-      </svg>
-    </button>
+    <Tooltip bare enabled placement="left" className="st-profile-mark-tooltip" tip={title}>
+      <button
+        type="button"
+        className="st-manager__icon-button st-profile-mark st-profile-mark--add"
+        aria-label={title}
+        onClick={(event) => {
+          // Inside a branch's <summary>: not a toggle of the branch.
+          event.preventDefault();
+          commit(addPropertyToProfile(dataModel, cls, property).dataModel);
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M12 5l0 14" />
+          <path d="M5 12l14 0" />
+        </svg>
+      </button>
+    </Tooltip>
   );
 }
 

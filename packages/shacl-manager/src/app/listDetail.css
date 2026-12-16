@@ -68,6 +68,8 @@
 }
 
 .st-list-detail__filter {
+  /* The chip rows' fade (.st-manager__chips-more) ends in this white, not the sidebar's grey. */
+  --st-chips-background: white;
   display: grid;
   flex: none;
   gap: var(--size-2);
