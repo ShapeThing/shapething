@@ -77,6 +77,7 @@ meta:shape
         sh:group meta:report ;
         sh:nodeKind sh:IRI ;
         sh:maxCount 1 ;
+        sh:in ( sh:Info sh:Warning sh:Violation ) ;
     ] ;
 
     sh:property [

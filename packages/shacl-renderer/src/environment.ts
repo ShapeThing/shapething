@@ -303,7 +303,10 @@ export type Environment = {
   enableMissingPropertyNameDereferencing?: boolean;
   // When false, owl:imports in the sources are left as they are instead of being dereferenced and
   // merged in. For an embedder that has already loaded the imports into the stores it passes.
-  enableOwlImports?: boolean;
+  // "shapesGraph" follows them in the shapes graph only: for an embedder whose data already holds
+  // its imports, while its shapes import what they need themselves (a vocabulary's terms for a
+  // dropdown, say).
+  enableOwlImports?: boolean | "shapesGraph";
   // Facet mode only. When true, preprocess/shapes.ts's mergeFacetTextSearchProperties folds every
   // sh:property of a facetable root shape (resolution/targets.ts's facetableRootShapes) that
   // declares sh:datatype xsd:string/rdf:langString and has no st:facet of its own into one combined

@@ -5,6 +5,7 @@ import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
 import { useContentLanguage } from "./contentLanguage.tsx";
 import { LanguagesContext } from "./termLabel.ts";
 import { managerWidgets } from "./widgets.ts";
+import { CorsProxyContext } from "./corsProxy.ts";
 import { useClassLink } from "../owl/classLink.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
@@ -36,6 +37,7 @@ export function useRendererSettings() {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const resolveLink = useClassLink();
   const sourcePrefixes = useSourcePrefixes();
+  const corsProxyUrl = use(CorsProxyContext);
   return {
     // The renderer's widgets with the manager's own scoring rules on top, see widgets.ts.
     widgets: managerWidgets,
@@ -47,6 +49,7 @@ export function useRendererSettings() {
     enableContentLanguageSwitcher: false,
     // The data model's store already holds every import, loaded through the host's loadGraph.
     enableOwlImports: false,
+    ...(corsProxyUrl && { corsProxyUrl }),
     enableShPathInLabelTitle: false,
     // The shapes decide each property's widget and branch; the manager offers no switching.
     enableWidgetSwitching: false,

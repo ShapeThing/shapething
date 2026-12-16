@@ -507,14 +507,18 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
   // `@prefix` declarations to the result - see dereferenceUrl's doc comment.
   const sourcePrefixes = new Map<string, string>();
   const { corsProxyUrl } = raw;
-  const followOwlImports = raw.enableOwlImports !== false;
+  // "shapesGraph" follows the shapes graph's owl:imports (also of shapes found through the data's
+  // sh:shape) and leaves every other source's as they are.
+  const followShapesImports = raw.enableOwlImports !== false;
+  const followOwlImports = followShapesImports && raw.enableOwlImports !== "shapesGraph";
   const importedDataGraph = RdfStore.createDefault();
   const resolve = (
     source: RdfSource,
     prefixSink?: Map<string, string>,
     importedSink?: RdfStore,
+    follow = followOwlImports,
   ): Promise<RdfStore> =>
-    resolveRdfSource(source, quadCache, corsProxyUrl, prefixSink, importedSink, followOwlImports);
+    resolveRdfSource(source, quadCache, corsProxyUrl, prefixSink, importedSink, follow);
   const optional = (source: RdfSource | undefined) =>
     source !== undefined ? resolve(source) : undefined;
   // A bare SPARQL endpoint as dataGraph: the focus node's description is fetched from it, guided by
@@ -531,7 +535,7 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
     validationReport,
     dataEndpoint,
   ] = await Promise.all([
-    resolve(raw.shapesGraph, sourcePrefixes),
+    resolve(raw.shapesGraph, sourcePrefixes, undefined, followShapesImports),
     // The live dataGraph of a re-preprocess is taken as it is - see ownedStores.ts's KEPT_DATA_GRAPH.
     kept ??
       (dataGraphEndpoint ? undefined : resolve(raw.dataGraph, sourcePrefixes, importedDataGraph)),
@@ -577,7 +581,7 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
           quadCache,
           corsProxyUrl,
           sourcePrefixes,
-          followOwlImports,
+          followShapesImports,
         )) ?? resolvedShapesGraph)
       : resolvedShapesGraph;
 

@@ -49,7 +49,7 @@ st:orderBy
 st:missingPropertiesGroup
     a rdf:Property ;
     rdfs:label "missing properties group"@en ;
-    rdfs:comment "On a node shape rendered with enableMissingShapesGeneration: the property group the generated properties of the focus node go in, on this shape itself (for example a section with everything the shape does not show otherwise). Without it the generated properties have no group, and go to the first shape that targets the focus node's class. The group is shown in edit mode even while it is empty, so an st:AddPropertyGroup can offer to add a property there. A generated property is there only while the focus node has a value for it: removing its last value removes the property too."@en ;
+    rdfs:comment "On a node shape rendered with enableMissingShapesGeneration: the property group the generated properties of the focus node go in, on this shape itself (for example a section with everything the shape does not show otherwise). Without it the generated properties have no group, and go to the first shape that targets the focus node's class. When the group is an st:AddPropertyGroup it is shown in edit mode even while it is empty, so it can offer to add a property there; any other group shows only once a property is in it. A generated property is there only while the focus node has a value for it: removing its last value removes the property too."@en ;
     rdfs:domain sh:NodeShape .
 
 st:orderDirection

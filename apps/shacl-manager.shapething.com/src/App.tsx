@@ -31,6 +31,7 @@ import {
   sparqlProject,
   type SparqlConnection,
 } from "./sparql.ts";
+import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
@@ -792,6 +793,7 @@ function Manager({
     <ShaclManager
       dataModelIRI={model.iri}
       searchContainer={searchContainer}
+      corsProxyUrl={CORS_PROXY_URL}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {

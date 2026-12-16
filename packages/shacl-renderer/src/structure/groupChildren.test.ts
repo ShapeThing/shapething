@@ -250,7 +250,7 @@ test("a ChoiceElement (sh:or) is never grouped, but still participates in top-le
   expect(grouped.some((element) => element instanceof GroupUIElement)).toBe(true);
 });
 
-test("a node shape's st:missingPropertiesGroup is in the tree while no property is in it yet", async () => {
+test("a node shape's st:AddPropertyGroup missingPropertiesGroup is in the tree while no property is in it yet", async () => {
   const shapesGraph = await parseRdf(
     `
         @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -261,7 +261,7 @@ test("a node shape's st:missingPropertiesGroup is in the tree while no property 
             st:missingPropertiesGroup ex:more ;
             sh:property [ sh:path ex:givenName ] .
 
-        ex:more a sh:PropertyGroup .
+        ex:more a st:AddPropertyGroup, sh:PropertyGroup .
         ex:unused a sh:PropertyGroup .
     `,
     "text/turtle",
@@ -289,4 +289,36 @@ test("a node shape's st:missingPropertiesGroup is in the tree while no property 
       (child) => child.kind === "group",
     ),
   ).toBe(false);
+});
+
+test("a node shape's plain missingPropertiesGroup is left out while no property is in it", async () => {
+  const shapesGraph = await parseRdf(
+    `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix st: <http://shapething.com/> .
+        @prefix ex: <http://example.org/> .
+
+        ex:Person a sh:NodeShape ;
+            st:missingPropertiesGroup ex:more ;
+            sh:property [ sh:path ex:givenName ] .
+
+        ex:more a sh:PropertyGroup .
+    `,
+    "text/turtle",
+  );
+  const dataGraph = await parseRdf("", "text/turtle");
+
+  const elements = childrenForShape(
+    shapesGraph,
+    dataGraph,
+    ex("Person"),
+    ex("Hendrik"),
+    undefined,
+    defaultWidgets,
+  );
+  const grouped = groupChildren(elements, shapesGraph, dataGraph, ex("Hendrik"), defaultWidgets, [
+    ex("Person"),
+  ]);
+
+  expect(grouped.some((child) => child.kind === "group")).toBe(false);
 });

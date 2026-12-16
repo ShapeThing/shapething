@@ -537,3 +537,36 @@ test("enableOwlImports: false leaves owl:imports unresolved", async () => {
   expect(environment.dataGraph.getQuads(ex("b")).length).toBe(0);
   expect(environment.dataGraph.getQuads(ex("a"), owl("imports")).length).toBe(1);
 });
+
+test('enableOwlImports: "shapesGraph" follows the shapes graph\'s owl:imports only', async () => {
+  fixtures["http://example.org/shapes.ttl"] = `
+    @prefix owl: <http://www.w3.org/2002/07/owl#> .
+    @prefix ex: <http://example.org/> .
+    ex:shapes owl:imports <http://example.org/vocabulary.ttl> .
+  `;
+  fixtures["http://example.org/vocabulary.ttl"] = `
+    @prefix ex: <http://example.org/> .
+    ex:High a ex:Level .
+  `;
+  fixtures["http://example.org/data.ttl"] = `
+    @prefix owl: <http://www.w3.org/2002/07/owl#> .
+    @prefix ex: <http://example.org/> .
+    ex:data owl:imports <http://example.org/b.ttl> .
+  `;
+  fixtures["http://example.org/b.ttl"] = `
+    @prefix ex: <http://example.org/> .
+    ex:b ex:name "B" .
+  `;
+
+  const environment = await resolveRdfSources(
+    rawEnvironment({
+      shapesGraph: new URL("http://example.org/shapes.ttl"),
+      dataGraph: new URL("http://example.org/data.ttl"),
+      enableOwlImports: "shapesGraph",
+    }),
+  );
+
+  expect(environment.shapesGraph.getQuads(ex("High")).length).toBe(1);
+  expect(environment.dataGraph.getQuads(ex("b")).length).toBe(0);
+  expect(fetchCalls).not.toContain("http://example.org/b.ttl");
+});

@@ -4,7 +4,7 @@ import { sh, st } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import { GroupUIElement } from "@/structure/GroupUIElement.ts";
-import { isPropertyGroup } from "@/structure/groupTypes.ts";
+import { hasGroupType, isPropertyGroup } from "@/structure/groupTypes.ts";
 import { createIdentityMemo } from "@/structure/memo.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { Widgets } from "@/widgets/types.ts";
@@ -28,10 +28,10 @@ const memo = createIdentityMemo<Child[]>();
  * childrenForShape.ts.
  *
  * A group is otherwise only found through a property in it, so one with no properties yet would
- * never show. The st:missingPropertiesGroup of each of `nodeShapes` is the exception: the shape
- * names that group itself, as the place for properties its data may gain, so it is part of the
- * tree from the start - empty, until there are any (see st:AddPropertyGroup, which lets someone
- * add them).
+ * never show. The st:missingPropertiesGroup of each of `nodeShapes` is the exception when it is an
+ * st:AddPropertyGroup: its button is how someone adds those properties, so it is part of the tree
+ * from the start - empty, until there are any. Any other missing-properties group shows only once
+ * a property is in it, like every other group.
  *
  * Memoized per `elements` array (by identity) - the bucketing reads only shape metadata, and
  * childrenForShape() already hands back the same array for the same inputs, so a render calling
@@ -71,7 +71,9 @@ function buildGroupTree(
   }
   for (const shape of nodeShapes) {
     for (const quad of shapesGraph.getQuads(shape, st("missingPropertiesGroup"))) {
-      frontier.push(quad.object);
+      if (hasGroupType(quad.object, st("AddPropertyGroup"), [shapesGraph])) {
+        frontier.push(quad.object);
+      }
     }
   }
   while (frontier.length) {

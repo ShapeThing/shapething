@@ -86,3 +86,51 @@ index 5f5ce40..f6efe16 100644
      }
  
      for (const shape of shapes) {
+diff --git a/lib/functions/shnex/basic.js b/lib/functions/shnex/basic.js
+index 0c0cd18..2d99dc1 100644
+--- a/lib/functions/shnex/basic.js
++++ b/lib/functions/shnex/basic.js
+@@ -12,7 +12,7 @@ function compileExists (funcContext) {
+   }], async ({ factory, focusNode }, arg) => {
+     const exists = arg.length !== 0
+ 
+-    return focusNode.node(factory.literal(exists.toString(), ns.xsd.boolean))
++    return focusNode.node([factory.literal(exists.toString(), ns.xsd.boolean)])
+   })
+ }
+ 
+diff --git a/lib/functions/shnex/miscellaneous.js b/lib/functions/shnex/miscellaneous.js
+index f5882ca..a018929 100644
+--- a/lib/functions/shnex/miscellaneous.js
++++ b/lib/functions/shnex/miscellaneous.js
+@@ -17,7 +17,7 @@ function compileConformsToShape (funcContext) {
+ 
+     const report = await engine.validate(node, shape)
+ 
+-    return focusNode.node(factory.literal(report.conforms.toString(), ns.xsd.boolean))
++    return focusNode.node([factory.literal(report.conforms.toString(), ns.xsd.boolean)])
+   })
+ }
+ 
+diff --git a/lib/functions/shnex/aggregation.js b/lib/functions/shnex/aggregation.js
+index a86adb5..38ef165 100644
+--- a/lib/functions/shnex/aggregation.js
++++ b/lib/functions/shnex/aggregation.js
+@@ -30,7 +30,7 @@ function compileMax (funcContext) {
+       return focusNode.node([])
+     }
+ 
+-    return focusNode.node(factory.literal(max, ns.xsd.integer))
++    return focusNode.node([factory.literal(max, ns.xsd.integer)])
+   })
+ }
+ 
+@@ -53,7 +53,7 @@ function compileMin (funcContext) {
+       return focusNode.node([])
+     }
+ 
+-    return focusNode.node(factory.literal(min, ns.xsd.integer))
++    return focusNode.node([factory.literal(min, ns.xsd.integer)])
+   })
+ }
+ 
