@@ -6,11 +6,11 @@ import "./listDetail.css";
 import { createResizer } from "./Resizer.tsx";
 
 // One width for every list column, so switching between Properties, Queries and Rules keeps it.
-// The minimum matches the CSS in listDetail.css (12rem at the default font size).
+// The minimum matches the CSS in listDetail.css (22rem at the default font size, as the sidebar).
 const ListResizer = createResizer({
   property: "--st-list-width",
   storageKey: "st-list-width",
-  min: () => 192,
+  min: () => 352,
   max: 560,
   label: "resize-list",
 });
@@ -18,7 +18,9 @@ const ListResizer = createResizer({
 // The list on the left acts as vertical tabs; the selected item's route renders on the right.
 // `empty` fills the right column while nothing is selected, e.g. when the list has no items.
 // `title` and `filter.placeholder` are message ids, the latter with .placeholder and .aria-label.
-// `filter`: a search field above the list; the caller filters its children by its text.
+// `filter`: a search field above the list; the caller filters its children by its text. Its
+// `chips`, such as the Status row, go below it. `search: false` leaves the field out, the chips
+// stay.
 export function ListDetail({
   title,
   actions,
@@ -29,7 +31,13 @@ export function ListDetail({
   title: string;
   actions?: ReactNode;
   empty?: ReactNode;
-  filter?: { value: string; onChange: (value: string) => void; placeholder: string };
+  filter?: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+    chips?: ReactNode;
+    search?: boolean;
+  };
   children: ReactNode;
 }) {
   const { outlet, kept } = useKeepAliveOutlet();
@@ -43,16 +51,19 @@ export function ListDetail({
           </h3>
           {actions}
         </header>
-        {filter && (
+        {filter && (filter.search !== false || filter.chips) && (
           <div className="st-list-detail__filter">
-            <Localized id={filter.placeholder} attrs={{ placeholder: true, "aria-label": true }}>
-              <input
-                type="search"
-                className="st-manager__filter-input"
-                value={filter.value}
-                onChange={(event) => filter.onChange(event.target.value)}
-              />
-            </Localized>
+            {filter.search !== false && (
+              <Localized id={filter.placeholder} attrs={{ placeholder: true, "aria-label": true }}>
+                <input
+                  type="search"
+                  className="st-manager__filter-input"
+                  value={filter.value}
+                  onChange={(event) => filter.onChange(event.target.value)}
+                />
+              </Localized>
+            )}
+            {filter.chips && <div className="st-manager__filter-rows">{filter.chips}</div>}
           </div>
         )}
         <nav className="st-list-detail__tabs" aria-labelledby={titleId}>

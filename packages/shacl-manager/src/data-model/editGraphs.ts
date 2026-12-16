@@ -4,6 +4,7 @@ import { RdfStore } from "rdf-stores";
 import type { DataModel } from "./loadDataModel.ts";
 import { factory, termKey, type Resource } from "./rdf.ts";
 import { replaceStore } from "./storeCache.ts";
+import { isDeprecated } from "./deprecated.ts";
 
 const has = (store: RdfStore, quad: Quad) =>
   store.getQuads(quad.subject, quad.predicate, quad.object, quad.graph).length > 0;
@@ -120,11 +121,16 @@ export function setDeactivated(dataModel: DataModel, term: Resource, value: bool
   return commitEdit(dataModel, own);
 }
 
-// A NavLink's className: "st-deactivated" for a deactivated node, plus the link's own "active".
+// A NavLink's className: "st-deactivated" for a deactivated node, "st-deprecated" for a deprecated
+// one, plus the link's own "active".
 export const deactivatedClass =
   (dataModel: DataModel, term: Resource) =>
   ({ isActive }: { isActive: boolean }): string =>
-    [isDeactivated(dataModel, term) && "st-deactivated", isActive && "active"]
+    [
+      isDeactivated(dataModel, term) && "st-deactivated",
+      isDeprecated(dataModel, term) && "st-deprecated",
+      isActive && "active",
+    ]
       .filter(Boolean)
       .join(" ");
 

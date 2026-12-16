@@ -54,3 +54,47 @@
   padding: 0;
   list-style: none;
 }
+
+/* A property's place in the application profile, at the end of its row: a check linking to its
+   property shape, or a button adding one. The button only shows on the row's hover or focus, so
+   a long list doesn't read as a column of plusses. */
+.st-tree .st-tree__row > a.st-profile-mark,
+.st-tree__row > .st-profile-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: var(--radius-2);
+}
+
+.st-tree .st-tree__row > a.st-profile-mark--in {
+  color: var(--st-color-shacl);
+}
+
+.st-tree .st-tree__row > a.st-profile-mark--in:is(:hover, :focus-visible) {
+  background-color: var(--st-manager-row-hover);
+}
+
+.st-profile-mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-profile-mark--add {
+  opacity: 0;
+}
+
+.st-tree__row:is(:hover, :focus-within) > .st-profile-mark--add {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .st-profile-mark--add {
+    opacity: 1;
+  }
+}

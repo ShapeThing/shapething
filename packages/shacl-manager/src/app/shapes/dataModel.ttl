@@ -122,6 +122,25 @@ meta:dataModel
             <https://www.w3.org/ns/org.ttl>
             <https://www.w3.org/2006/vcard/ns.ttl>
             <https://schema.org/version/latest/schemaorg-current-https.ttl>
+            # The RDA Agent properties and every RDA element set they refer to.
+            [
+                rdfs:label "RDA Agent properties" ;
+                rdf:value (
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/a.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/a/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/a/datatype.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/c.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/e/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/i/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/m/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/n/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/p/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/t/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/w/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/x/object.nt>
+                    <https://raw.githubusercontent.com/RDARegistry/RDA-Vocabularies/master/nt/Elements/x/datatype.nt>
+                ) ;
+            ]
         ) ;
     ] ;
 

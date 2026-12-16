@@ -33,7 +33,7 @@ export type ShapeRow = {
   ruleCount: { value: string };
 };
 
-type Placement = Pick<TreeNode, "origin" | "source">;
+export type Placement = Pick<TreeNode, "origin" | "source">;
 
 // Managed when the data model's own graph says anything about it, even about an imported term: that
 // is the part that can be edited. A sh:deactivated override alone doesn't make it managed (isOwn).
@@ -214,7 +214,18 @@ export function ownLabel({ store, dataModelIRI }: DataModel): string | undefined
 
 // A short name for an import: the prefix the data model uses for it, otherwise the last part of
 // its IRI without an extension, such as "dcat-ap-nl-SHACL".
+// Per prefix map, by graph IRI: asked for each row of the sidebar's trees.
+const sourceLabels = new WeakMap<Record<string, string>, Map<string, string>>();
+
 export function sourceLabel(graph: NamedNode, prefixes: Record<string, string>): string {
+  let known = sourceLabels.get(prefixes);
+  if (!known) sourceLabels.set(prefixes, (known = new Map()));
+  let label = known.get(graph.value);
+  if (label === undefined) known.set(graph.value, (label = computeSourceLabel(graph, prefixes)));
+  return label;
+}
+
+function computeSourceLabel(graph: NamedNode, prefixes: Record<string, string>): string {
   const iri = graph.value;
   const alias = Object.entries(prefixes).find(
     ([, namespace]) => namespace === iri || namespace === `${iri}#` || namespace === `${iri}/`,

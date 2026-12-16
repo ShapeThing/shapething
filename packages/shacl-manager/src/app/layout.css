@@ -5,7 +5,7 @@
 .st-manager-root {
   /* Set it above the root to line up chrome around the manager with its columns. */
   --st-manager-sidebar-width: max(
-    var(--st-sidebar-min-width, 14rem),
+    var(--st-sidebar-min-width, 22rem),
     var(--st-sidebar-width, 22rem)
   );
   --st-manager-surface: var(--gray-1);
@@ -200,7 +200,6 @@ button.st-manager__icon-button {
   gap: var(--size-2);
   align-content: center;
   box-sizing: border-box;
-  min-height: var(--st-manager-header-height);
   padding: var(--size-3) var(--size-2) var(--size-2);
   border-block-end: 1px solid var(--st-color-border);
 }
@@ -224,6 +223,15 @@ button.st-manager__icon-button {
 
 /* A row of chips per question, its label in front; the labels share a column so the chips line up.
    A label sits on the baseline of its first line of chips, also when they wrap. */
+/* Nothing to filter with (see the sidebar's settings): no empty band either. */
+.st-manager__filter:not(:has(.st-manager__filter-input, .st-manager__filter-rows > *)) {
+  display: none;
+}
+
+.st-manager__filter-rows:empty {
+  display: none;
+}
+
 .st-manager__filter-rows {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -288,6 +296,25 @@ button.st-manager__icon-button {
   color: var(--color);
   border-color: currentColor;
   background-color: color-mix(in srgb, var(--color) 8%, white);
+}
+
+/* A checkbox before the label, so a chip reads as something to switch on and off: an empty box
+   while it is off, a filled one with a tick while it is on. */
+.st-manager__filter-chips > button[aria-pressed]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.st-manager__filter-chips > button[aria-pressed="true"]::before {
+  background: currentColor
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3l4.7 -4.7' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
 }
 
 /* Imports and prefixes can be many: one row that scrolls sideways, which the button at its end
@@ -561,7 +588,32 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
 }
 
-/* Expand all and Collapse all, above a tree with branches. */
+/* The sidebar's Hierarchy and Graph tabs, with Expand all and Collapse all at their end: a row
+   that stays put while the tree scrolls. */
+.st-manager__sidebar-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--size-2);
+  padding-inline-end: var(--size-2);
+  border-block-end: 1px solid var(--st-color-border);
+
+  & > .st-section__tabs {
+    flex: 1;
+    min-width: 0;
+    border-block-end: none;
+  }
+}
+
+/* Expand all, Collapse all and the sidebar's settings: at the end, with or without the tabs. */
+.st-manager__sidebar-tools {
+  display: flex;
+  gap: var(--size-1);
+  margin-inline-start: auto;
+  padding-block: var(--size-1);
+}
+
+/* Expand all and Collapse all, in a row that doesn't scroll with the tree. */
 .st-tree__actions {
   display: flex;
   justify-content: flex-end;
@@ -615,9 +667,18 @@ a.active > .st-manager__tab-count {
 }
 
 /* Only a flat top level goes without the gutter. */
-.st-tree:has(> li > details) > li > :is(a:not(.st-button), .st-tree__inert),
-.st-tree .st-tree > li > :is(a:not(.st-button), .st-tree__inert) {
+.st-tree:has(> li > details) > li > :is(a:not(.st-button), .st-tree__inert, .st-tree__row),
+.st-tree .st-tree > li > :is(a:not(.st-button), .st-tree__inert, .st-tree__row) {
   margin-inline-start: 1.25rem;
+}
+
+/* A row with something after its link (Tree's aside): the link takes the room that is left. */
+.st-tree__row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--size-1);
+  min-width: 0;
 }
 
 /* The sidebar mixes classes, shapes and groups: a small mark says which. A class is a filled
@@ -726,7 +787,7 @@ a.active > .st-manager__tab-count {
   display: none;
 }
 
-.st-manager__collapsible > summary > h3::before {
+.st-manager__collapsible > summary > :is(h3, h4)::before {
   content: "";
   display: inline-block;
   width: 0.35rem;
@@ -739,7 +800,7 @@ a.active > .st-manager__tab-count {
   transition: rotate 0.15s;
 }
 
-.st-manager__collapsible[open] > summary > h3::before {
+.st-manager__collapsible[open] > summary > :is(h3, h4)::before {
   rotate: 45deg;
 }
 
@@ -796,11 +857,106 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
 }
 
+/* The content language, at the start of the toolbar's right-hand side. */
+/* The content language: one box like the toolbar's buttons, a globe, the language, a chevron. The
+   select fills the box, so all of it opens the list. */
+.st-manager__content-language {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--gray-8);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+
+  &:hover,
+  &:focus-within {
+    color: var(--st-primary-color);
+    outline: 2px solid var(--st-primary-color);
+  }
+
+  & > svg {
+    position: absolute;
+    inset-inline-start: var(--size-2);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    pointer-events: none;
+  }
+
+  & select {
+    appearance: none;
+    padding-block: var(--size-1);
+    padding-inline: calc(var(--size-2) + 16px + var(--size-2))
+      calc(var(--size-2) + 12px + var(--size-2));
+    font-family: var(--st-font-family);
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+    color: inherit;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E")
+      right var(--size-2) center / 12px no-repeat;
+    border: 0;
+    outline: none;
+    cursor: pointer;
+  }
+}
+
+/* Where the browser lets the list be styled too (customizable select): the manager's own font,
+   a border and shadow like its menus, and the chosen language marked. */
+@supports (appearance: base-select) {
+  .st-manager__content-language select,
+  .st-manager__content-language select::picker(select) {
+    appearance: base-select;
+  }
+
+  .st-manager__content-language select::picker-icon {
+    display: none;
+  }
+
+  .st-manager__content-language select::picker(select) {
+    margin-block-start: var(--size-1);
+    padding: var(--size-1);
+    max-height: 60vh;
+    font-family: var(--st-font-family);
+    font-size: var(--st-font-size-small);
+    color: var(--st-color-text);
+    background: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-3);
+  }
+
+  .st-manager__content-language option {
+    padding: var(--size-1) var(--size-2);
+    border-radius: var(--radius-1);
+    cursor: pointer;
+
+    &:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--st-primary-color) 8%, white);
+    }
+
+    &:checked {
+      font-weight: 600;
+      color: var(--st-primary-color);
+    }
+
+    &::checkmark {
+      display: none;
+    }
+  }
+}
+
 .st-manager__save-area {
   display: flex;
   align-items: center;
   gap: var(--size-3);
   margin-inline-start: auto;
+}
+
+.st-manager__content-language + .st-manager__save-area {
+  margin-inline-start: 0;
 }
 
 .st-manager__status {
@@ -872,7 +1028,7 @@ a.active > .st-manager__tab-count {
 .st-section > .st-heading {
   align-content: center;
   box-sizing: border-box;
-  /* With the tabs below it, as tall as the sidebar's filter. */
+  /* With the tabs below it, a steady height from page to page. */
   min-height: calc(var(--st-manager-header-height) - var(--st-manager-tabs-height));
   padding: var(--size-5) var(--st-manager-gutter) var(--size-3);
 }
@@ -955,6 +1111,18 @@ a.active > .st-manager__tab-count {
 .st-heading--deactivated h2 {
   color: var(--st-manager-text-muted);
   text-decoration: line-through;
+}
+
+/* After a deprecated term's name. */
+.st-heading__deprecated {
+  margin-inline-start: var(--size-2);
+  padding: 1px var(--size-2);
+  vertical-align: middle;
+  font-size: var(--st-font-size-small);
+  font-weight: 600;
+  color: var(--st-manager-text-muted);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-round);
 }
 
 .st-heading__types {
@@ -1202,11 +1370,14 @@ a.st-button {
 
 /* A sh:deactivated shape, constraint or rule, wherever it is linked. The selected one keeps the
    selection's colour. */
-:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes) a.st-deactivated {
+/* A deprecated term (owl:deprecated, or the registry status Deprecated) looks the same. */
+:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes)
+  a:is(.st-deactivated, .st-deprecated) {
   text-decoration: line-through;
 }
 
-:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes) a.st-deactivated:not(.active) {
+:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes)
+  a:is(.st-deactivated, .st-deprecated):not(.active) {
   color: var(--st-manager-text-muted);
 }
 
@@ -1694,4 +1865,46 @@ a.st-button {
   width: var(--st-manager-sidebar-width);
   background-color: var(--st-manager-surface);
   border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* Which filters a place shows (FilterSettingsButton): a popover under its button. */
+.st-filter-settings {
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: var(--size-1) 0;
+  inline-size: 16rem;
+  padding: var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+  font-size: var(--st-font-size-small);
+
+  & ul {
+    margin: 0 0 var(--size-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  & label {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    padding-block: var(--size-1);
+    cursor: pointer;
+  }
+}
+
+.st-filter-settings__description {
+  margin: 0;
+  color: var(--st-manager-text-muted);
+}
+
+.st-filter-settings__heading {
+  margin: 0 0 var(--size-1);
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-7);
 }

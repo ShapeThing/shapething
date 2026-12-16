@@ -3,8 +3,9 @@
   --app-gutter: var(--size-3, 1rem);
   /* Shared with the manager, so the bar's columns line up with its sidebar and page. */
   --st-sidebar-width: 22rem;
-  /* Room for the logo and the app's name above the sidebar. */
-  --st-sidebar-min-width: 18rem;
+  /* Room for the logo and the app's name above the sidebar, and for a row of filter chips
+     and a class's name without wrapping. */
+  --st-sidebar-min-width: 22rem;
 }
 
 body {

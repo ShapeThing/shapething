@@ -59,10 +59,34 @@ export async function loadPropertyIndex({
 export const propertyIndex = (dataModel: IndexSource): Promise<PropertyIndex> =>
   cached(dataModel.store, "propertyIndex", () => loadPropertyIndex(dataModel));
 
+// Per index and class, so typing in a filter or re-rendering doesn't rebuild them: RDA's classes
+// have tens of thousands of rows. An edit makes a new store, so a new index.
+const treeCache = new WeakMap<PropertyIndex, Map<string, TreeNode[]>>();
+const inheritedCache = new WeakMap<
+  RdfStore,
+  WeakMap<PropertyIndex, Map<string, InheritedProperties[]>>
+>();
+
+const memo = <K extends WeakKey, T>(
+  cache: WeakMap<K, Map<string, T>>,
+  owner: K,
+  key: string,
+  build: () => T,
+): T => {
+  let map = cache.get(owner);
+  if (!map) cache.set(owner, (map = new Map()));
+  if (!map.has(key)) map.set(key, build());
+  return map.get(key)!;
+};
+
 // The properties with rdfs:domain `cls`, or a union with `cls` in it (or an imported
 // schema:domainIncludes, see above), with their sub-properties nested below them: under RDFS a
 // sub-property has its super-property's domain too. Siblings sort by IRI.
 export function classPropertyTree(index: PropertyIndex, cls: Resource): TreeNode[] {
+  return memo(treeCache, index, termKey(cls), () => buildClassPropertyTree(index, cls));
+}
+
+function buildClassPropertyTree(index: PropertyIndex, cls: Resource): TreeNode[] {
   const reached = new Map<string, NamedNode>();
   const queue = [...(index.byDomain.get(termKey(cls)) ?? [])];
   while (queue.length > 0) {
@@ -94,6 +118,16 @@ export function useClassPropertyTree(cls: Resource): TreeNode[] {
 export type InheritedProperties = { from: Resource; nodes: TreeNode[] };
 
 export function inheritedPropertyTrees(
+  index: PropertyIndex,
+  store: RdfStore,
+  cls: Resource,
+): InheritedProperties[] {
+  let byIndex = inheritedCache.get(store);
+  if (!byIndex) inheritedCache.set(store, (byIndex = new WeakMap()));
+  return memo(byIndex, index, termKey(cls), () => buildInheritedPropertyTrees(index, store, cls));
+}
+
+function buildInheritedPropertyTrees(
   index: PropertyIndex,
   store: RdfStore,
   cls: Resource,

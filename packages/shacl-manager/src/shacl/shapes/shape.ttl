@@ -93,6 +93,8 @@ meta:shape
         sh:order 0 ;
         sh:name "Target class"@en, "Doelklasse"@nl ;
         sh:path sh:targetClass ;
+        # Online suggestions: classes only.
+        st:iriType rdfs:Class ;
         sh:group meta:targets ;
         sh:nodeKind sh:IRI ;
     ] ;

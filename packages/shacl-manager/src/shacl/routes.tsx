@@ -65,12 +65,13 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
       listRoute("queries", listTabs.queries, QueriesCount),
       listRoute("rules", listTabs.rules, RulesCount),
     ],
-    // A class page gathers what several shapes say: nothing of its own to edit or delete.
+    // A class page gathers what several shapes say: nothing of its own to edit or delete, but a
+    // shape of the data model's own can be made for it.
     {
       actions:
         kind === "shape"
           ? { ...subjectEdit, delete: true, deactivate: true, specialise: true, preview: "shape" }
-          : {},
+          : { createShape: true },
     },
   );
 

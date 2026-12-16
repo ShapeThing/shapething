@@ -4,6 +4,7 @@ import type { DataModel } from "../../data-model/loadDataModel.ts";
 import { factory, termKey, type Resource } from "../../data-model/rdf.ts";
 import { rdfListItems, unionMembers } from "../../data-model/rdfList.ts";
 import { cached } from "../../data-model/storeCache.ts";
+import { schemaDatatypes } from "../../data-model/vocabularyConventions.ts";
 import graphRelationsQuery from "./queries/graphRelations.rq";
 
 // A property of a class (by its rdfs:domain) or of a shape (by its sh:property), with what its
@@ -22,24 +23,7 @@ const literalTypes = new Set([
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML",
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#XMLLiteral",
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON",
-  "http://schema.org/Text",
-  "https://schema.org/Text",
-  "http://schema.org/Boolean",
-  "https://schema.org/Boolean",
-  "http://schema.org/Number",
-  "https://schema.org/Number",
-  "http://schema.org/Integer",
-  "https://schema.org/Integer",
-  "http://schema.org/Float",
-  "https://schema.org/Float",
-  "http://schema.org/Date",
-  "https://schema.org/Date",
-  "http://schema.org/DateTime",
-  "https://schema.org/DateTime",
-  "http://schema.org/Time",
-  "https://schema.org/Time",
-  "http://schema.org/URL",
-  "https://schema.org/URL",
+  ...schemaDatatypes,
 ]);
 
 // Whether a range is a kind of literal, not a class of resources.

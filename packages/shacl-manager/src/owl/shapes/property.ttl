@@ -47,6 +47,8 @@ meta:property
         sh:order 0 ;
         sh:name "Domain"@en, "Domein"@nl ;
         sh:path rdfs:domain ;
+        # Online suggestions: classes only.
+        st:iriType rdfs:Class ;
         sh:group meta:domainRange ;
         sh:nodeKind sh:BlankNodeOrIRI ;
         sh:node expr:classExpression ;
@@ -71,6 +73,8 @@ meta:property
         sh:order 0 ;
         sh:name "Subproperty of"@en, "Subeigenschap van"@nl ;
         sh:path rdfs:subPropertyOf ;
+        # Online suggestions: properties only.
+        st:iriType rdf:Property ;
         sh:group meta:hierarchy ;
         sh:nodeKind sh:IRI ;
     ] ;
@@ -79,6 +83,8 @@ meta:property
         sh:order 1 ;
         sh:name "Superproperty of"@en, "Supereigenschap van"@nl ;
         sh:path [ sh:inversePath rdfs:subPropertyOf ] ;
+        # Online suggestions: properties only.
+        st:iriType rdf:Property ;
         sh:group meta:hierarchy ;
         sh:nodeKind sh:IRI ;
     ] ;
@@ -89,6 +95,8 @@ meta:property
         sh:order 0 ;
         sh:name "Inverse of"@en, "Inverse van"@nl ;
         sh:path owl:inverseOf ;
+        # Online suggestions: properties only.
+        st:iriType rdf:Property ;
         sh:group meta:axioms ;
         sh:nodeKind sh:IRI ;
     ] ;
@@ -97,6 +105,8 @@ meta:property
         sh:order 1 ;
         sh:name "Equivalent property"@en, "Equivalente eigenschap"@nl ;
         sh:path owl:equivalentProperty ;
+        # Online suggestions: properties only.
+        st:iriType rdf:Property ;
         sh:group meta:axioms ;
         sh:nodeKind sh:IRI ;
     ] ;
@@ -105,6 +115,8 @@ meta:property
         sh:order 2 ;
         sh:name "Disjoint with"@en, "Disjunct met"@nl ;
         sh:path owl:propertyDisjointWith ;
+        # Online suggestions: properties only.
+        st:iriType rdf:Property ;
         sh:group meta:axioms ;
         sh:nodeKind sh:IRI ;
     ] ;

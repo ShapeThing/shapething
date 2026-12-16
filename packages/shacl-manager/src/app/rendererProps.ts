@@ -2,6 +2,7 @@ import type { NamedNode } from "@rdfjs/types";
 import type { ShaclRendererProps } from "@shapething/shacl-renderer";
 import { use, useMemo } from "react";
 import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
+import { useContentLanguage } from "./contentLanguage.tsx";
 import { LanguagesContext } from "./termLabel.ts";
 import { managerWidgets } from "./widgets.ts";
 import { useClassLink } from "../owl/classLink.ts";
@@ -30,7 +31,8 @@ export function useRendererProps({ shapesGraph, nodeShape }: ShapeSource) {
 
 // The settings without the shapes, for a renderer whose shapes come from elsewhere.
 export function useRendererSettings() {
-  const [language] = use(LanguagesContext);
+  const { language } = useContentLanguage();
+  const [preferred] = use(LanguagesContext);
   const interfaceLanguage = use(InterfaceLanguageContext);
   const resolveLink = useClassLink();
   const sourcePrefixes = useSourcePrefixes();
@@ -39,8 +41,10 @@ export function useRendererSettings() {
     widgets: managerWidgets,
     enableMissingShapesGeneration: true,
     enableInterfaceLanguageSwitcher: false,
-    // Show every translation side by side instead of one at a time behind a content language switcher.
-    languageMode: "individual",
+    // The toolbar's content language (contentLanguage.tsx): one translation at a time, without the
+    // form's own switcher, or every translation side by side for "All languages".
+    languageMode: language === "all" ? "individual" : "switcher",
+    enableContentLanguageSwitcher: false,
     // The data model's store already holds every import, loaded through the host's loadGraph.
     enableOwlImports: false,
     enableShPathInLabelTitle: false,
@@ -55,7 +59,10 @@ export function useRendererSettings() {
     // The renderer reads prefixes from Turtle text, and gets parsed stores: these are the ones a
     // typed "abc:Thing" expands with and an IRI is shown prefixed by.
     sourcePrefixes,
-    ...(language && { contentLanguage: language }),
+    // For "All languages", the preferred one, which then lists first.
+    ...((language !== "all" ? language : preferred) && {
+      contentLanguage: language !== "all" ? language : preferred,
+    }),
   } satisfies Partial<ShaclRendererProps>;
 }
 

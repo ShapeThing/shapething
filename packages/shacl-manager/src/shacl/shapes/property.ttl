@@ -4,6 +4,8 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
 @prefix st: <http://shapething.com/>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>.
 @prefix meta: <http://shapething.com/shacl-manager/property-meta#>.
 
 # How a property shape is shown. Predicates not declared here are generated into meta:other.
@@ -36,6 +38,25 @@ meta:shape
         sh:path sh:path ;
         sh:group meta:general ;
         sh:maxCount 1 ;
+        # Offered first: the properties of the class the shape targets (or is) and its superclasses,
+        # by rdfs:domain, a union's members too.
+        st:suggestedValues (
+            [ shnex:pathValues (
+                [ sh:inversePath sh:property ]
+                [ sh:zeroOrOnePath sh:targetClass ]
+                [ sh:zeroOrMorePath rdfs:subClassOf ]
+                [ sh:inversePath rdfs:domain ]
+            ) ]
+            [ shnex:pathValues (
+                [ sh:inversePath sh:property ]
+                [ sh:zeroOrOnePath sh:targetClass ]
+                [ sh:zeroOrMorePath rdfs:subClassOf ]
+                [ sh:inversePath rdf:first ]
+                [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ]
+                [ sh:inversePath owl:unionOf ]
+                [ sh:inversePath rdfs:domain ]
+            ) ]
+        ) ;
     ] ;
 
     sh:property [

@@ -1,8 +1,9 @@
 .st-list-detail {
   flex: 1;
   display: grid;
-  /* The list's width is dragged (--st-list-width, see ListDetail.tsx), within these bounds. */
-  grid-template-columns: clamp(12rem, var(--st-list-width, 18rem), 35rem) minmax(0, 1fr);
+  /* The list's width is dragged (--st-list-width, see ListDetail.tsx), within these bounds: at
+     least the sidebar's, so its chip rows fit the same. */
+  grid-template-columns: clamp(22rem, var(--st-list-width, 22rem), 35rem) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
@@ -26,9 +27,23 @@
   padding: var(--size-2) var(--size-2) 0 var(--size-4);
 }
 
+/* The header's buttons together on its right: Expand all, Collapse all, New. */
+.st-list-detail__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+}
+
 .st-list-detail__filter {
+  display: grid;
   flex: none;
+  gap: var(--size-2);
   padding: var(--size-2) var(--size-2) var(--size-1);
+}
+
+/* Without a search field and with no chip rows to show (see the sidebar's settings). */
+.st-list-detail__filter:not(:has(.st-manager__filter-input, .st-manager__filter-rows > *)) {
+  display: none;
 }
 
 .st-list-detail__tabs {

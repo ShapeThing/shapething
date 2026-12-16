@@ -71,6 +71,30 @@ test("undeclared classes and properties, only for an ontology", () => {
   });
 });
 
+test("a path that is another class's property, only for an ontology", () => {
+  const model = dataModel(
+    `
+    <http://example.org/model#> a owl:Ontology, sh:ShapesGraph .
+    ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Employee ;
+      sh:property ex:nameShape, ex:salaryShape, ex:wheelsShape, ex:noteShape .
+    ex:nameShape sh:path ex:name .
+    ex:salaryShape sh:path ex:salary .
+    ex:wheelsShape sh:path ex:wheels .
+    ex:noteShape sh:path ex:note .
+    `,
+    `
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    ex:Person a owl:Class . ex:Car a owl:Class .
+    ex:Employee a owl:Class ; rdfs:subClassOf ex:Person .
+    ex:name rdfs:domain ex:Person .
+    ex:salary rdfs:subPropertyOf ex:name .
+    ex:wheels rdfs:domain [ owl:unionOf ( ex:Car ex:Bike ) ] .
+    ex:note a rdf:Property .
+    `,
+  );
+  expect(outline(model)).toEqual({ wheelsShape: ["problem-path-not-of-class Employee"] });
+});
+
 test("groups and shapes nothing uses", () => {
   const model = dataModel(`
     ex:Empty a sh:PropertyGroup .

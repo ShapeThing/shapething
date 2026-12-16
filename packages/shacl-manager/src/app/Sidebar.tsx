@@ -10,7 +10,9 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { hasDeprecated, matchesStatus } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { hasShape } from "../data-model/fromOntology.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.ts";
 import type { TreeNode } from "../data-model/tree.ts";
@@ -29,11 +31,18 @@ import {
 import { classPath, subjectPath } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 import { SidebarResizer } from "./SidebarResizer.tsx";
+import { FilterSettingsButton } from "./FilterSettings.tsx";
 import { vocabularyClass } from "./vocabulary.ts";
-import { useSidebarFilters, type Toggle, type Toggles } from "./sidebarFilters.tsx";
+import {
+  filterRows,
+  useFilters,
+  type SidebarSettings,
+  type Toggle,
+  type Toggles,
+} from "./sidebarFilters.tsx";
 import { DataModelGraph } from "./graph/DataModelGraph.tsx";
 import { useStored } from "./storage.ts";
-import { ExpansionButtons, ExpansionContext, Tree, useExpansion } from "./Tree.tsx";
+import { ExpansionButtons, ExpansionContext, Tree, useExpansion, type Expansion } from "./Tree.tsx";
 
 // The sidebar's two views of what the filters leave: the class and shape tree, and a graph.
 type View = "hierarchy" | "graph";
@@ -80,6 +89,122 @@ const chipRows: { label: string; chips: Chip[] }[] = [
   },
 ];
 
+// Current and deprecated terms; the row is only there when something is deprecated.
+const statusRow: { label: string; chips: Chip[] } = {
+  label: "sidebar-status",
+  chips: [
+    { value: "current", label: "sidebar-chip-current" },
+    { value: "deprecated", label: "sidebar-chip-deprecated" },
+  ],
+};
+
+// Classes with a shape targeting them and those without, when the data model has both.
+const profileRow: { label: string; chips: Chip[] } = {
+  label: "sidebar-profile",
+  chips: [
+    { value: "shaped", label: "sidebar-chip-shaped" },
+    { value: "unshaped", label: "sidebar-chip-unshaped" },
+  ],
+};
+
+// The Status chip row, for the sidebar and a class's property list: the same toggles for both.
+export function StatusChips() {
+  const { toggles, setToggles } = useFilters();
+  const id = useId();
+  const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
+  const toggleAll = (keys: Toggle[]) =>
+    setToggles((current) => {
+      const on = !keys.every((key) => current[key]);
+      return { ...current, ...Object.fromEntries(keys.map((key) => [key, on])) };
+    });
+  return (
+    <ChipRow id={id} row={statusRow} toggles={toggles} onToggle={toggle} onToggleAll={toggleAll} />
+  );
+}
+
+// The chip rows of a class's property list, built like the sidebar's but with the list's own
+// toggles and settings (its FiltersScope), each where those settings show it: From, Profile (for a data model with shapes), Import, Prefix,
+// and Status when a property is deprecated. Not Show: every row is a property. `trees`: the
+// properties, own and inherited, with their origin and source (see placed).
+export function PropertyFilterChips({ trees }: { trees: TreeNode[] }) {
+  const { toggles, setToggles, settings } = useFilters();
+  const vocabularies = useVocabularies();
+  const dataModel = useDataModel();
+  const id = useId();
+  const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
+  const toggleAll = (keys: Toggle[]) =>
+    setToggles((current) => {
+      const on = !keys.every((key) => current[key]);
+      return { ...current, ...Object.fromEntries(keys.map((key) => [key, on])) };
+    });
+  const shown = matchesOrigin(toggles);
+  const rows = [
+    settings.from && chipRows[1],
+    vocabularies.shacl && settings.profile && profileRow,
+    settings.status && hasDeprecated(dataModel, filterTree(trees, shown)) && statusRow,
+  ].filter((row) => !!row);
+  // In the sidebar's order: Import and Prefix before Status.
+  const status = rows.at(-1) === statusRow ? rows.pop() : undefined;
+  const chipRow = (row: (typeof chipRows)[number]) => (
+    <ChipRow
+      key={row.label}
+      id={`${id}-${row.label}`}
+      row={row}
+      toggles={toggles}
+      onToggle={toggle}
+      onToggleAll={toggleAll}
+    />
+  );
+  return (
+    <>
+      {rows.map(chipRow)}
+      {settings.imports && <ImportChips trees={trees} shown={shown} />}
+      {settings.prefixes && <PrefixChips trees={trees} shown={shown} />}
+      {status && chipRow(status)}
+    </>
+  );
+}
+
+// Whether a class's property list shows a property, by the chips above it: From, Import and
+// Prefix, as in the sidebar (an import or prefix only counts while it has a chip). Status and
+// Profile the list checks itself.
+export function usePropertyFilter(trees: TreeNode[]): {
+  filtering: boolean;
+  matches: (node: TreeNode) => boolean;
+} {
+  const { toggles, hidden } = useFilters();
+  const dataModel = useDataModel();
+  const shown = matchesOrigin(toggles);
+  const hiddenPrefix = hiddenInUse(hidden.prefixes, () => prefixesInUse(trees, shown, dataModel));
+  const hiddenImport = hiddenInUse(hidden.imports, () => [
+    ...importsInUse(trees, shown, dataModel).keys(),
+  ]);
+  return {
+    filtering:
+      !toggles.managed || !toggles.imported || hiddenPrefix.size > 0 || hiddenImport.size > 0,
+    matches: (node) =>
+      shown(node) &&
+      (hiddenPrefix.size === 0 || !hiddenPrefix.has(prefixOf(node, dataModel))) &&
+      (!node.source || !hiddenImport.has(node.source.value)),
+  };
+}
+
+// Only when the tree has deprecated terms to show or hide.
+function SidebarStatusChips({ toggles }: { toggles: Toggles }) {
+  const navigation = useNavigation();
+  const dataModel = useDataModel();
+  const trees = [
+    navigation.classes,
+    navigation.shapesWithoutClass,
+    navigation.groups,
+    navigation.anonymousClasses,
+  ];
+  const shown = (node: TreeNode) => matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
+  return trees.some((nodes) => hasDeprecated(dataModel, filterTree(nodes, shown))) ? (
+    <StatusChips />
+  ) : null;
+}
+
 // A class that is its own shape is both, and shows with either on.
 const kindsOf = (node: TreeNode): ("owl" | "shacl")[] =>
   node.kind !== "class" ? ["shacl"] : node.alsoShape ? ["owl", "shacl"] : ["owl"];
@@ -98,49 +223,30 @@ function available(toggles: Toggles, vocabularies: Vocabularies): Toggles {
   return toggles;
 }
 
-// The prefixes turned off, by mark key, and the imports turned off, by graph IRI: what isn't
-// stored shows, so a new prefix or import starts on.
 type HiddenPrefixes = string[];
 type HiddenImports = string[];
 
 // An IRI in none of the prefixes' namespaces; no alias contains a "#".
 const OTHER = "#";
 
-function parseHidden(raw: string | null): string[] {
-  try {
-    const stored: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(stored) ? stored.filter((item) => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
+// Every tree of the sidebar.
+const navigationTrees = (navigation: Navigation): TreeNode[] => [
+  ...navigation.classes,
+  ...navigation.shapesWithoutClass,
+  ...navigation.groups,
+  ...navigation.anonymousClasses,
+];
 
-const serializeHidden = (hidden: string[]) => JSON.stringify(hidden);
-
-// A list of hidden chips kept per browser and data model, a toggle for one of them, and one for all
-// of them: all on when any is off, otherwise all off.
-function useHidden(name: string): [string[], (item: string) => void, (items: string[]) => void] {
-  const [hidden, setHidden] = useStored(name, parseHidden, serializeHidden);
-  const toggle = (item: string) =>
-    setHidden((current) =>
-      current.includes(item) ? current.filter((other) => other !== item) : [...current, item],
-    );
-  const toggleAll = (items: string[]) =>
-    setHidden((current) =>
-      items.some((item) => current.includes(item))
-        ? current.filter((item) => !items.includes(item))
-        : [...new Set([...current, ...items])],
-    );
-  return [hidden, toggle, toggleAll];
-}
+// What the From and Show chips leave of a tree's rows.
+const shownBy = (toggles: Toggles) => (node: TreeNode) =>
+  matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
 
 // The imports of what the other chips show, by graph IRI, with their label, sorted by label.
 function importsInUse(
-  navigation: Navigation,
-  toggles: Toggles,
+  trees: TreeNode[],
+  shown: (node: TreeNode) => boolean,
   dataModel: DataModel,
 ): Map<string, string> {
-  const shown = (node: TreeNode) => matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
   const used = new Map<string, string>();
   const walk = (nodes: TreeNode[]) => {
     for (const node of nodes) {
@@ -150,31 +256,29 @@ function importsInUse(
       walk(node.children);
     }
   };
-  walk([
-    ...navigation.classes,
-    ...navigation.shapesWithoutClass,
-    ...navigation.groups,
-    ...navigation.anonymousClasses,
-  ]);
+  walk(trees);
   return new Map([...used].sort(([, a], [, b]) => a.localeCompare(b)));
 }
 
 // The prefix chip a node goes with: the key of its row's mark, OTHER without one.
-const prefixOf = (node: TreeNode, dataModel: DataModel): string =>
+export const prefixOf = (node: TreeNode, dataModel: DataModel): string =>
   markOf(node.term, node, dataModel)?.key ?? OTHER;
 
 // The prefixes of what the other chips show, sorted, the IRIs in none of them last.
-function prefixesInUse(navigation: Navigation, toggles: Toggles, dataModel: DataModel): string[] {
-  return [...marksInUse(navigation, toggles, dataModel).keys()];
+function prefixesInUse(
+  trees: TreeNode[],
+  shown: (node: TreeNode) => boolean,
+  dataModel: DataModel,
+): string[] {
+  return [...marksInUse(trees, shown, dataModel).keys()];
 }
 
 // The marks of what the other chips show by key, sorted by label, the rows without one (OTHER) last.
 function marksInUse(
-  navigation: Navigation,
-  toggles: Toggles,
+  trees: TreeNode[],
+  shown: (node: TreeNode) => boolean,
   dataModel: DataModel,
 ): Map<string, Mark | undefined> {
-  const shown = (node: TreeNode) => matchesOrigin(toggles)(node) && matchesKind(toggles)(node);
   const used = new Map<string, Mark | undefined>();
   const walk = (nodes: TreeNode[]) => {
     for (const node of nodes) {
@@ -185,12 +289,7 @@ function marksInUse(
       walk(node.children);
     }
   };
-  walk([
-    ...navigation.classes,
-    ...navigation.shapesWithoutClass,
-    ...navigation.groups,
-    ...navigation.anonymousClasses,
-  ]);
+  walk(trees);
   const marks = [...used.values()]
     .filter((mark) => mark !== undefined)
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -201,15 +300,18 @@ function marksInUse(
 }
 
 // The prefixes (or imports) hidden among those in use. With one prefix there are no chips to choose with.
-function hiddenInUse(hidden: string[], inUse: string[]): Set<string> {
-  return new Set(inUse.length < 2 ? [] : inUse.filter((item) => hidden.includes(item)));
+// `inUse` only runs when something is hidden: it walks every row (RDA's run to tens of thousands).
+function hiddenInUse(hidden: string[], inUse: () => string[]): Set<string> {
+  if (hidden.length === 0) return new Set();
+  const used = inUse();
+  return new Set(used.length < 2 ? [] : used.filter((item) => hidden.includes(item)));
 }
 
 // One tree for classes and shapes, from the data model and its imports together. Where something
 // comes from is a marker on its row and a filter, not a separate tab.
 export function Sidebar() {
   const vocabularies = useVocabularies();
-  const { toggles, setToggles } = useSidebarFilters();
+  const { toggles, setToggles, settings, hidden } = useFilters();
   const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
   // A row's label: all its chips on, or off when they all are on already.
   const toggleAll = (keys: Toggle[]) =>
@@ -217,12 +319,15 @@ export function Sidebar() {
       const on = !keys.every((key) => current[key]);
       return { ...current, ...Object.fromEntries(keys.map((key) => [key, on])) };
     });
-  const [hiddenPrefixes, togglePrefix, toggleAllPrefixes] = useHidden("st-sidebar-hidden-prefixes");
-  const [hiddenImports, toggleImport, toggleAllImports] = useHidden("st-sidebar-hidden-imports");
   const [text, setText] = useState("");
-  const query = useDeferredValue(text.trim().toLowerCase());
+  // A search field the settings hide doesn't filter either.
+  const query = useDeferredValue(settings.search ? text.trim().toLowerCase() : "");
+  // Held here, so Expand all and Collapse all sit beside the tabs, out of the scrolling tree.
+  const { expansion: treeExpansion, expand: expandTree } = useExpansion(query);
   const shown = available(toggles, vocabularies);
-  const [view, setView] = useStoredChoice("st-sidebar-view", viewValues);
+  const [storedView, setView] = useStoredChoice("st-sidebar-view", viewValues);
+  // Without the Graph tab (see SidebarSettings), only the hierarchy.
+  const view: View = settings.graph ? storedView : "hierarchy";
   // The graph over the main page as well; only in the Graph view.
   const [expansion, setExpansion] = useStoredChoice("st-sidebar-graph", expansionValues);
   const expanded = expansion === "expanded";
@@ -246,7 +351,13 @@ export function Sidebar() {
     }
   };
   const id = useId();
-  const filters = { toggles: shown, hiddenPrefixes, hiddenImports, vocabularies, query };
+  const filters = {
+    toggles: shown,
+    hiddenPrefixes: hidden.prefixes,
+    hiddenImports: hidden.imports,
+    vocabularies,
+    query,
+  };
   const loading = (
     <p>
       <Localized id="data-model-loading" />
@@ -267,63 +378,74 @@ export function Sidebar() {
       <div className="st-manager__sidebar-top">
         <DataModelHeader />
         <div className="st-manager__filter">
-          <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
-            <input
-              type="search"
-              className="st-manager__filter-input"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </Localized>
+          {settings.search && (
+            <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
+              <input
+                type="search"
+                className="st-manager__filter-input"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+            </Localized>
+          )}
           <Chips
             toggles={toggles}
             onToggle={toggle}
             onToggleAll={toggleAll}
             vocabularies={vocabularies}
+            settings={settings}
           >
             {/* The imports and prefixes come with the tree: until it is there, their rows are too. */}
             <Suspense fallback={null}>
-              <ImportChips
-                toggles={shown}
-                hidden={hiddenImports}
-                onToggle={toggleImport}
-                onToggleAll={toggleAllImports}
-              />
-              <PrefixChips
-                toggles={shown}
-                hidden={hiddenPrefixes}
-                onToggle={togglePrefix}
-                onToggleAll={toggleAllPrefixes}
-              />
+              {settings.imports && <SidebarImportChips toggles={shown} />}
+              {settings.prefixes && <SidebarPrefixChips toggles={shown} />}
+              {settings.status && <SidebarStatusChips toggles={shown} />}
             </Suspense>
           </Chips>
         </div>
-        <nav className="st-section__tabs" role="tablist">
-          {views.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`${id}-${value}`}
-              aria-controls={`${id}-panel`}
-              aria-selected={view === value}
-              onClick={() => setView(value)}
-            >
-              <Localized id={label} />
-            </button>
-          ))}
-        </nav>
+        <div className="st-manager__sidebar-tabs">
+          {/* Hierarchy alone is no choice: no tabs then. */}
+          {settings.graph && (
+            <nav className="st-section__tabs" role="tablist">
+              {views.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  id={`${id}-${value}`}
+                  aria-controls={`${id}-panel`}
+                  aria-selected={view === value}
+                  onClick={() => setView(value)}
+                >
+                  <Localized id={label} />
+                </button>
+              ))}
+            </nav>
+          )}
+          {/* At the end, whatever the settings leave out: they are behind the last button. */}
+          <div className="st-manager__sidebar-tools">
+            {view === "hierarchy" && <ExpansionButtons expand={expandTree} />}
+            <div className="st-tree__actions">
+              <FilterSettingsButton
+                label="sidebar-settings-button"
+                description="sidebar-settings-description"
+                filters={filterRows}
+                views={["graph"]}
+              />
+            </div>
+          </div>
+        </div>
         <SidebarResizer />
       </div>
       {view === "hierarchy" ? (
         <div
           id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${view}`}
+          role={settings.graph ? "tabpanel" : undefined}
+          aria-labelledby={settings.graph ? `${id}-${view}` : undefined}
           className="st-manager__sidebar-content"
         >
           <Suspense fallback={loading}>
-            <Sections {...filters} />
+            <Sections {...filters} expansion={treeExpansion} />
           </Suspense>
         </div>
       ) : (
@@ -359,22 +481,30 @@ export function Sidebar() {
   );
 }
 
-// Only a choice between what the data model is: one kind alone needs no chips.
+// The rows the settings show. What kind and the profile only for a data model that is both: one
+// kind alone needs no chips.
 function Chips({
   toggles,
   onToggle,
   onToggleAll,
   vocabularies,
+  settings,
   children,
 }: {
   toggles: Toggles;
   onToggle: (key: Toggle) => void;
   onToggleAll: (keys: Toggle[]) => void;
   vocabularies: Vocabularies;
+  settings: SidebarSettings;
   children?: ReactNode;
 }) {
   const id = useId();
-  const rows = vocabularies.owl && vocabularies.shacl ? chipRows : chipRows.slice(1);
+  const both = vocabularies.owl && vocabularies.shacl;
+  const rows = [
+    both && settings.show && chipRows[0],
+    settings.from && chipRows[1],
+    both && settings.profile && profileRow,
+  ].filter((row) => !!row);
   return (
     <div className="st-manager__filter-rows">
       {rows.map((row) => (
@@ -394,21 +524,19 @@ function Chips({
 
 // One chip per import of what the tree shows, named like its file, its IRI as its title. With one
 // import there is nothing to choose.
-function ImportChips({
-  toggles,
-  hidden,
-  onToggle,
-  onToggleAll,
-}: {
-  toggles: Toggles;
-  hidden: HiddenImports;
-  onToggle: (graph: string) => void;
-  onToggleAll: (graphs: string[]) => void;
-}) {
+function SidebarImportChips({ toggles }: { toggles: Toggles }) {
+  return <ImportChips trees={navigationTrees(useNavigation())} shown={shownBy(toggles)} />;
+}
+
+// `shown`: the rows the other chips leave, whose imports get a chip.
+function ImportChips({ trees, shown }: { trees: TreeNode[]; shown: (node: TreeNode) => boolean }) {
   const id = useId();
-  const navigation = useNavigation();
   const dataModel = useDataModel();
-  const inUse = importsInUse(navigation, toggles, dataModel);
+  const { hidden: allHidden, toggleHidden, toggleAllHidden } = useFilters();
+  const hidden = allHidden.imports;
+  const onToggle = (graph: string) => toggleHidden("imports", graph);
+  const onToggleAll = (graphs: string[]) => toggleAllHidden("imports", graphs);
+  const inUse = importsInUse(trees, shown, dataModel);
   if (inUse.size < 2) return null;
 
   return (
@@ -488,21 +616,19 @@ function OneRowChips({ labelledBy, children }: { labelledBy: string; children: R
 
 // One chip per prefix of what the tree shows, its namespace as its title. A row with a single
 // prefix has nothing to choose and is left out.
-function PrefixChips({
-  toggles,
-  hidden,
-  onToggle,
-  onToggleAll,
-}: {
-  toggles: Toggles;
-  hidden: HiddenPrefixes;
-  onToggle: (alias: string) => void;
-  onToggleAll: (aliases: string[]) => void;
-}) {
+function SidebarPrefixChips({ toggles }: { toggles: Toggles }) {
+  return <PrefixChips trees={navigationTrees(useNavigation())} shown={shownBy(toggles)} />;
+}
+
+// `shown`: the rows the other chips leave, whose prefixes get a chip.
+function PrefixChips({ trees, shown }: { trees: TreeNode[]; shown: (node: TreeNode) => boolean }) {
   const id = useId();
-  const navigation = useNavigation();
   const dataModel = useDataModel();
-  const inUse = marksInUse(navigation, toggles, dataModel);
+  const { hidden: allHidden, toggleHidden, toggleAllHidden } = useFilters();
+  const hidden = allHidden.prefixes;
+  const onToggle = (alias: string) => toggleHidden("prefixes", alias);
+  const onToggleAll = (aliases: string[]) => toggleAllHidden("prefixes", aliases);
+  const inUse = marksInUse(trees, shown, dataModel);
   if (inUse.size < 2) return null;
 
   return (
@@ -613,19 +739,38 @@ function useFilteredNavigation({
   const navigation = useNavigation();
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
-  const hidden = hiddenInUse(hiddenPrefixes, prefixesInUse(navigation, toggles, dataModel));
-  const matchesPrefix = (node: TreeNode) => !hidden.has(prefixOf(node, dataModel));
-  const hiddenImport = hiddenInUse(hiddenImports, [
-    ...importsInUse(navigation, toggles, dataModel).keys(),
+  const trees = navigationTrees(navigation);
+  const hidden = hiddenInUse(hiddenPrefixes, () =>
+    prefixesInUse(trees, shownBy(toggles), dataModel),
+  );
+  const matchesPrefix = (node: TreeNode) =>
+    hidden.size === 0 || !hidden.has(prefixOf(node, dataModel));
+  const hiddenImport = hiddenInUse(hiddenImports, () => [
+    ...importsInUse(trees, shownBy(toggles), dataModel).keys(),
   ]);
   // What comes from no import, such as the data model's own, is not filtered by one.
   const matchesImport = (node: TreeNode) => !node.source || !hiddenImport.has(node.source.value);
 
+  // Only where the data model has both. A shape goes with the classes that have one, so the
+  // shapes under a class don't keep it in view when those are off; a property group is neither.
+  const filterShaped =
+    vocabularies.owl && vocabularies.shacl && !(toggles.shaped && toggles.unshaped);
+  const matchesShaped = (node: TreeNode) =>
+    !filterShaped ||
+    node.kind === "group" ||
+    toggles[
+      node.kind !== "class" || node.alsoShape || hasShape(dataModel, node.term)
+        ? "shaped"
+        : "unshaped"
+    ];
+
   const matches = (node: TreeNode) =>
     matchesOrigin(toggles)(node) &&
     matchesKind(toggles)(node) &&
+    matchesShaped(node) &&
     matchesPrefix(node) &&
     matchesImport(node) &&
+    matchesStatus(dataModel, toggles, node.term) &&
     (!query ||
       termLabel(node.term).toLowerCase().includes(query) ||
       termTitle(node.term, dataModel).toLowerCase().includes(query));
@@ -637,8 +782,14 @@ function useFilteredNavigation({
     toggles.shacl !== vocabularies.shacl ||
     hidden.size > 0 ||
     hiddenImport.size > 0 ||
+    filterShaped ||
+    !toggles.current ||
     !!query;
-  const filter = (nodes: TreeNode[]) => (filtering ? filterTree(nodes, matches) : nodes);
+  // Hiding deprecated terms, on by default, isn't counted as a filter either: it would open every
+  // collapsed section. Hiding the current ones is.
+  const filterStatus = !toggles.current || !toggles.deprecated;
+  const filter = (nodes: TreeNode[]) =>
+    filtering || filterStatus ? filterTree(nodes, matches) : nodes;
 
   const classes = filter(navigation.classes);
   const shapesWithoutClass = filter(navigation.shapesWithoutClass);
@@ -664,11 +815,10 @@ function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
   );
 }
 
-function Sections(filters: Filters) {
-  const { toggles, vocabularies, query } = filters;
+function Sections({ expansion, ...filters }: Filters & { expansion: Expansion }) {
+  const { toggles, vocabularies } = filters;
   const { classes, shapesWithoutClass, groups, anonymousClasses, empty, filtering } =
     useFilteredNavigation(filters);
-  const { expansion, expand } = useExpansion(query);
 
   return (
     <ExpansionContext value={expansion}>
@@ -710,8 +860,6 @@ function Sections(filters: Filters) {
             )}
           </div>
         </header>
-        {/* For the tree below and the sections after it. */}
-        {!empty && <ExpansionButtons expand={expand} />}
         {empty && filtering ? (
           <p>
             <Localized id="sidebar-no-match" />

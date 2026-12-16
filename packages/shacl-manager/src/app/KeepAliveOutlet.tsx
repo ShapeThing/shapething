@@ -9,6 +9,11 @@ const KEPT = 8;
 // router's matches are another page's by then.
 const Shown = createContext(true);
 
+// Which showing of the page this is: it changes each time the page, or a page around it, comes
+// back on screen, so a page can start over instead of showing how it was left.
+const Visit = createContext("");
+export const useVisit = (): string => use(Visit);
+
 type Page = { key: string; element: ReactNode; used: number };
 type Kept = { active?: string; pages: Page[]; clock: number };
 
@@ -22,6 +27,7 @@ export function useKeepAliveOutlet(): { outlet: ReactNode; kept: ReactNode } {
   const { matches } = use(UNSAFE_RouteContext);
   const child = useMatches()[matches.length];
   const shown = use(Shown);
+  const visit = use(Visit);
   const [state, setState] = useState<Kept>({ pages: [], clock: 0 });
 
   // An edit or create form renders nothing of its own and isn't worth keeping.
@@ -48,7 +54,9 @@ export function useKeepAliveOutlet(): { outlet: ReactNode; kept: ReactNode } {
     const active = page.key === key;
     return (
       <Activity key={page.key} mode={active ? "visible" : "hidden"}>
-        <Shown value={shown && active}>{active ? outlet : page.element}</Shown>
+        <Shown value={shown && active}>
+          <Visit value={`${visit}/${page.used}`}>{active ? outlet : page.element}</Visit>
+        </Shown>
       </Activity>
     );
   });

@@ -1,5 +1,4 @@
 .st-origin-intro {
-  max-width: 46rem;
   padding: var(--size-2) var(--st-manager-gutter) var(--size-8);
   overflow: auto;
   color: var(--gray-8);

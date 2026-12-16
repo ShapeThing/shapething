@@ -31,12 +31,24 @@ export function segmentToIri(segment: string, prefixes: Record<string, string>):
   return factory.namedNode(segment);
 }
 
+// Per prefix map: its namespaces longest first, and what each IRI asked about got. The sidebar and
+// the property lists ask for every row, tens of thousands for RDA, each time they render.
+const aliasCaches = new WeakMap<
+  Record<string, string>,
+  { byLength: [alias: string, namespace: string][]; known: Map<string, string | undefined> }
+>();
+
 // The alias of the longest namespace an IRI is in, whatever follows it; undefined when it is in none.
 export function namespaceAlias(iri: string, prefixes: Record<string, string>): string | undefined {
-  let best: [alias: string, namespace: string] | undefined;
-  for (const [alias, namespace] of Object.entries(prefixes)) {
-    if (!namespace || !iri.startsWith(namespace)) continue;
-    if (!best || namespace.length > best[1].length) best = [alias, namespace];
+  let cache = aliasCaches.get(prefixes);
+  if (!cache) {
+    const byLength = Object.entries(prefixes)
+      .filter(([, namespace]) => !!namespace)
+      .sort(([, a], [, b]) => b.length - a.length);
+    aliasCaches.set(prefixes, (cache = { byLength, known: new Map() }));
   }
-  return best?.[0];
+  if (cache.known.has(iri)) return cache.known.get(iri);
+  const alias = cache.byLength.find(([, namespace]) => iri.startsWith(namespace))?.[0];
+  cache.known.set(iri, alias);
+  return alias;
 }

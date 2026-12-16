@@ -1,5 +1,6 @@
 import type { Quad, Term } from "@rdfjs/types";
 import { owl, rdf, rdfs, sh } from "@shapething/shacl-renderer";
+import { appliesTo } from "./fromOntology.ts";
 import type { DataModel } from "./loadDataModel.ts";
 import { termKey, type Resource } from "./rdf.ts";
 import { cached } from "./storeCache.ts";
@@ -94,8 +95,23 @@ export function findProblems(dataModel: DataModel): Problems {
       }
     }
     for (const { subject, object } of own(sh("path"))) {
-      if (object.termType === "NamedNode" && !isProperty(object)) {
+      if (object.termType !== "NamedNode") continue;
+      if (!isProperty(object)) {
         add(subject, { message: "problem-path-undeclared", term: object });
+        continue;
+      }
+      // A property of another class than the one its shape targets.
+      for (const { subject: shape } of store.getQuads(null, sh("property"), subject)) {
+        const classes: Term[] = store
+          .getQuads(shape, sh("targetClass"))
+          .map(({ object }) => object)
+          .filter((cls) => cls.termType === "NamedNode");
+        if (shape.termType === "NamedNode" && isClass(shape)) classes.push(shape);
+        for (const cls of classes) {
+          if (!appliesTo(dataModel, object, cls as Resource)) {
+            add(subject, { message: "problem-path-not-of-class", term: cls });
+          }
+        }
       }
     }
   }

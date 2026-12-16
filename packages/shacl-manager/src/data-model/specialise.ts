@@ -19,11 +19,15 @@ const isClass = (store: RdfStore, term: Term) =>
   store.countQuads(term, rdf("type"), owl("Class"), null) > 0 ||
   store.countQuads(term, rdf("type"), rdfs("Class"), null) > 0;
 
-// An IRI in the data model's namespace with the original's local name, numbered when taken.
-function freeIri(dataModel: DataModel, original: NamedNode, taken: Set<string>): NamedNode {
+// An IRI in the data model's namespace with local name `name`, numbered when taken: used anywhere
+// in the data model, or in `taken` (where it is added).
+export function freeIri(
+  dataModel: DataModel,
+  name: string,
+  taken: Set<string> = new Set(),
+): NamedNode {
   const { dataModelIRI, store } = dataModel;
   const base = /[#/]$/.test(dataModelIRI.value) ? dataModelIRI.value : `${dataModelIRI.value}#`;
-  const name = localName(original) || "shape";
   for (let number = 1; ; number++) {
     const iri = factory.namedNode(`${base}${name}${number > 1 ? `-${number}` : ""}`);
     const used =
@@ -54,12 +58,15 @@ export function specialiseShape(
   const taken = new Set<string>();
   // Each original with an IRI, by its key, and the IRI of its copy.
   const renamed = new Map<string, { original: NamedNode; iri: NamedNode }>();
-  const copy = freeIri(dataModel, shape, taken);
+  const copy = freeIri(dataModel, localName(shape) || "shape", taken);
   renamed.set(termKey(shape), { original: shape, iri: copy });
   for (const member of members) {
     for (const { object } of imported(shape).filter((quad) => quad.predicate.equals(member))) {
       if (object.termType === "NamedNode" && !renamed.has(termKey(object))) {
-        renamed.set(termKey(object), { original: object, iri: freeIri(dataModel, object, taken) });
+        renamed.set(termKey(object), {
+          original: object,
+          iri: freeIri(dataModel, localName(object) || "shape", taken),
+        });
       }
     }
   }

@@ -9,6 +9,7 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { factory } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
+import { domainIncludes } from "../data-model/vocabularyConventions.ts";
 
 // A named class the Knowledge perspective has a page for: declared the ways classHierarchy.rq
 // lists a class, in the data model or one of its imports.
@@ -23,9 +24,7 @@ function isClass(store: RdfStore, iri: string): boolean {
   );
 }
 
-const domainIncludes = ["http", "https"].map((scheme) =>
-  factory.namedNode(`${scheme}://schema.org/domainIncludes`),
-);
+const domainIncludePredicates = domainIncludes.map((iri) => factory.namedNode(iri));
 
 // The class a property's page is under: its rdfs:domain, or else an imported schema:domainIncludes,
 // or else a super-property's, as propertyIndex.ts lists a property.
@@ -38,7 +37,7 @@ function domainOf({ store, dataModelIRI }: DataModel, iri: string): NamedNode | 
     seen.add(property);
     const term = factory.namedNode(property);
     const domains = store.getQuads(term, rdfs("domain"), null, null);
-    const included = domainIncludes.flatMap((predicate) =>
+    const included = domainIncludePredicates.flatMap((predicate) =>
       store
         .getQuads(term, predicate, null, null)
         .filter(({ graph }) => !graph.equals(dataModelIRI)),

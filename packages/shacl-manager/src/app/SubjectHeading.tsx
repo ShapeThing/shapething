@@ -4,11 +4,13 @@ import { useLocalization } from "@fluent/react";
 import type { Quad, Term } from "@rdfjs/types";
 import { prefixedIri, rdf } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
+import { isDeprecated } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { ActionsMenu } from "./ActionsMenu.tsx";
+import { CreateShapeButton } from "./edit/CreateShapeButton.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton } from "./edit/EditButton.tsx";
@@ -47,6 +49,8 @@ export type HeadingActions = {
   preview?: "class" | "shape";
   // An imported shape can be replaced by an editable copy in the data model.
   specialise?: boolean;
+  // A class can get a node shape in the data model that targets it.
+  createShape?: boolean;
   // The Turtle button's scope: the node by default, or the data model's whole own graph.
   turtle?: TurtleScope;
 };
@@ -105,6 +109,11 @@ export function SubjectHeading({
       )}
       <h2>
         {termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}
+        {isDeprecated(dataModel, term) && (
+          <Localized id="term-deprecated">
+            <span className="st-heading__deprecated" />
+          </Localized>
+        )}
         <ProblemShield term={term} withMembers />
       </h2>
       <div className="st-heading__actions">
@@ -117,6 +126,7 @@ export function SubjectHeading({
           />
         )}
         {origin === "imported" && actions.deactivate && <DeactivateButton term={term} />}
+        {actions.createShape && <CreateShapeButton term={term} />}
         {/* Delete last, under a line: see .st-actions-menu. */}
         <ActionsMenu>
           {origin === "managed" && actions.delete && term.termType === "NamedNode" && (

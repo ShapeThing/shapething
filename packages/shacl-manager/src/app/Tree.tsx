@@ -1,7 +1,8 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { createContext, use, useState } from "react";
+import { createContext, use, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { isDeprecated } from "../data-model/deprecated.ts";
 import { deactivatedClass } from "../data-model/editGraphs.ts";
 import { termKey } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
@@ -16,24 +17,32 @@ type TreeProps = {
   linkTo: (segment: string, node: TreeNode) => string;
   // Another page the node's row is selected on, e.g. the class page of a class that is a shape.
   alsoActiveAt?: (segment: string, node: TreeNode) => string | undefined;
+  // Shown at the end of the node's row, after its link, such as a class property's place in the
+  // application profile.
+  aside?: (node: TreeNode) => ReactNode;
 };
 
 // Whether every branch and section is open, and how many times Expand all or Collapse all was
-// pressed or the search changed: each remounts the branches in that state, after which each opens
-// and closes on its own again. The sidebar holds it for all its trees and sections (useExpansion).
+// pressed or the search changed: each puts the branches in that state, after which each opens and
+// closes on its own again. The sidebar holds it for all its trees and sections (useExpansion).
 export type Expansion = { open: boolean; generation: number };
 export const ExpansionContext = createContext<Expansion>({ open: true, generation: 0 });
 
 // The expansion, how to set it, and its search: every change to that opens everything, so the
-// matches show.
-export function useExpansion(search: string) {
-  const [expansion, setExpansion] = useState<Expansion>({ open: true, generation: 0 });
+// matches show. `collapseOnClear`: clearing the search closes everything again, rather than
+// leaving all the search opened. `initiallyOpen`: whether everything starts open.
+export function useExpansion(
+  search: string,
+  { collapseOnClear = false, initiallyOpen = true } = {},
+) {
+  const [expansion, setExpansion] = useState<Expansion>({ open: initiallyOpen, generation: 0 });
   const expand = (open: boolean) =>
     setExpansion(({ generation }) => ({ open, generation: generation + 1 }));
   const [searched, setSearched] = useState(search);
   if (search !== searched) {
     setSearched(search);
     if (search) expand(true);
+    else if (collapseOnClear) expand(false);
   }
   return { expansion, expand };
 }
@@ -85,12 +94,23 @@ function Branch({ nodes, ...props }: TreeProps) {
 
 const kindLabels = { class: "kind-class", shape: "kind-shape", group: "kind-group" };
 
-function TreeItem({ node, linkTo, alsoActiveAt }: Omit<TreeProps, "nodes"> & { node: TreeNode }) {
+function TreeItem({
+  node,
+  linkTo,
+  alsoActiveAt,
+  aside,
+}: Omit<TreeProps, "nodes"> & { node: TreeNode }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const { pathname } = useLocation();
   const { l10n } = useLocalization();
   const expansion = use(ExpansionContext);
+  const [open, setOpen] = useState(expansion.open);
+  const [generation, setGeneration] = useState(expansion.generation);
+  if (expansion.generation !== generation) {
+    setGeneration(expansion.generation);
+    setOpen(expansion.open);
+  }
   const { term, count, kind, alsoShape, origin, source, context, inert } = node;
 
   // Its prefix, the same as its prefix chip in the sidebar.
@@ -105,6 +125,7 @@ function TreeItem({ node, linkTo, alsoActiveAt }: Omit<TreeProps, "nodes"> & { n
   const title = [
     kind && l10n.getString(alsoShape ? "kind-class-and-shape" : kindLabels[kind]),
     termTitle(term, dataModel),
+    isDeprecated(dataModel, term) && l10n.getString("term-deprecated"),
     source && l10n.getString("tree-from", { source: source.value }),
   ]
     .filter(Boolean)
@@ -140,20 +161,38 @@ function TreeItem({ node, linkTo, alsoActiveAt }: Omit<TreeProps, "nodes"> & { n
     </>
   );
   // Looks like the other rows, but there is nothing to open.
-  const entry = inert ? (
+  const link = inert ? (
     <span className={`st-tree__inert ${className({ isActive: false })}`}>{content}</span>
   ) : (
     <NavLink to={page} className={className}>
       {content}
     </NavLink>
   );
+  const extra = aside?.(node);
+  const entry = extra ? (
+    <span className="st-tree__row">
+      {link}
+      {extra}
+    </span>
+  ) : (
+    link
+  );
 
   return (
     <li>
       {node.children.length > 0 ? (
-        <details key={expansion.generation} open={expansion.open}>
+        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
           <summary>{entry}</summary>
-          <Branch nodes={node.children} linkTo={linkTo} alsoActiveAt={alsoActiveAt} />
+          {/* Only while open: a large hierarchy, such as RDA's properties, would otherwise build
+              every row below a closed branch too. */}
+          {open && (
+            <Branch
+              nodes={node.children}
+              linkTo={linkTo}
+              alsoActiveAt={alsoActiveAt}
+              aside={aside}
+            />
+          )}
         </details>
       ) : (
         entry
