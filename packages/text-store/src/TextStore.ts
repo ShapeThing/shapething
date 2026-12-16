@@ -38,6 +38,14 @@ const termKey = (term: RDF.Term): string =>
     ? `Literal\u0000${literalKey(term)}`
     : `${term.termType}\u0000${term.value}`;
 
+const INDEX_SLICE_MS = 8;
+
+// Back to the event loop, so input and rendering go first: scheduler.yield() where there is one.
+const yieldToThread = (): Promise<void> => {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return scheduler?.yield ? scheduler.yield() : new Promise((resolve) => setTimeout(resolve));
+};
+
 type QuadTermName = "subject" | "predicate" | "object" | "graph";
 
 /**
@@ -60,6 +68,7 @@ type QuadPattern = [
 type StoreCapabilities = {
   addQuad?: (quad: RDF.Quad) => unknown;
   removeQuad?: (quad: RDF.Quad) => unknown;
+  getQuads?: (...pattern: QuadPattern) => RDF.Quad[];
   countQuads?: (...pattern: QuadPattern) => number;
   features?: { indexDistinctTerms?: boolean };
   countDistinctTerms?: (termNames: QuadTermName[], filters?: (RDF.Term | undefined)[]) => number;
@@ -98,7 +107,16 @@ export class TextStore implements RDF.Source {
     this.#indexing = (async () => {
       const quads = await streamToArray(this.#store.match());
       this.#resetIndex();
-      for (const quad of quads) this.#indexLiteral(quad.object);
+      // In slices of a few milliseconds, handing the thread back in between: indexing a large
+      // store takes seconds, and the page should stay responsive meanwhile.
+      let sliceStart = performance.now();
+      for (const quad of quads) {
+        this.#indexLiteral(quad.object);
+        if (performance.now() - sliceStart > INDEX_SLICE_MS) {
+          await yieldToThread();
+          sliceStart = performance.now();
+        }
+      }
     })();
     return this.#indexing;
   }
@@ -217,7 +235,11 @@ export class TextStore implements RDF.Source {
         for (const literalId of literalIds) {
           const literal = this.#literals.get(literalId);
           if (!literal) continue;
-          const quads = await streamToArray(this.#store.match(subject, null, literal, graph));
+          // A store that can answer at once (an RdfStore) does, instead of a stream per literal:
+          // a short search text matches thousands of them.
+          const quads = this.#store.getQuads
+            ? this.#store.getQuads(subject, null, literal, graph)
+            : await streamToArray(this.#store.match(subject, null, literal, graph));
           for (const quad of quads) stream.push(quad);
         }
         stream.push(null);
