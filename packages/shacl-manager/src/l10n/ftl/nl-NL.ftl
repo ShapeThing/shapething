@@ -151,6 +151,15 @@ graph-zoom-in =
 graph-zoom-out =
     .title = Uitzoomen
     .aria-label = Uitzoomen
+graph-move =
+    .title = Sleep om te verplaatsen
+    .aria-label = Sleep om te verplaatsen
+graph-open =
+    .title = Openen
+    .aria-label = Openen
+graph-unpin =
+    .title = Terug naar de automatische indeling
+    .aria-label = Terug naar de automatische indeling
 graph-fit =
     .title = De graaf passend maken
     .aria-label = De graaf passend maken
@@ -189,9 +198,6 @@ resize-sidebar =
     .title = { -resize-hint }
 resize-list =
     .aria-label = Breedte van de lijst aanpassen
-    .title = { -resize-hint }
-resize-aside =
-    .aria-label = Breedte van het zijpaneel aanpassen
     .title = { -resize-hint }
 
 ## Tabs and lists
@@ -264,7 +270,6 @@ disable = Uitschakelen
 ## Related nodes
 
 related-shapes = Verwante shapes
-related-shapes-loading = Verwante shapes laden…
 related-properties = Verwante eigenschappen
 used-in = Gebruikt in
 also-used-in = Ook gebruikt in
@@ -274,7 +279,20 @@ targeted-class-named = Doelklasse: { $label }
 ## Preview
 
 preview-all = Voorbeeld met alle passende shapes
-preview-shape-only = Voorbeeld met alleen deze shape
+preview-shape = Voorbeeld
+preview-scope-shape = Alleen deze shape
+preview-scope-form = Het hele formulier
+preview-scope-shape-description = Een formulier voor de klasse heeft ook { $count ->
+    [one] 1 andere shape
+   *[other] { $count } andere shapes
+}:
+preview-scope-form-description = Zoals een formulier voor de klasse het toont: deze shape samengevoegd met
+form-link = Het hele formulier
+    .title = Wat een formulier voor de instanties toont: deze shapes samengevoegd
+form-chip = Formulier
+form-title = Formulier voor { $label }
+form-intro = Een formulier voor een { $label } voegt deze { $count } shapes samen. Hun eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape waar hij vandaan komt.
+form-empty = Geen van deze shapes heeft eigenschappen.
 preview-title = Voorbeeld van { $label }
 preview-view = Bekijken
 preview-edit = Bewerken

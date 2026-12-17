@@ -34,7 +34,8 @@ export type ShapeRow = {
 export type Placement = Pick<TreeNode, "origin" | "source">;
 
 // Managed when the data model's own graph says anything about it, even about an imported term: that
-// is the part that can be edited. A sh:deactivated override alone doesn't make it managed (isOwn).
+// is the part that can be edited. An override alone (sh:deactivated, a graph position) doesn't make
+// it managed (isOwn).
 // Otherwise the first import that declares it.
 export function placementOf(dataModel: DataModel, term: Resource): Placement {
   const { store, importedGraphIRIs } = dataModel;

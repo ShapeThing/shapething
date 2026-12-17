@@ -6,6 +6,7 @@ import { route } from "../app/route.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
 import { listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
+import { FormPage } from "./FormPage.tsx";
 import { RelatedProperties } from "./RelatedProperties.tsx";
 import { ShapeUsage } from "./ShapeUsage.tsx";
 import {
@@ -112,5 +113,7 @@ export const shaclRoutes: RouteObject = {
     { index: true, element: <Navigate to="/" replace /> },
     originRoute("managed", "origin-managed"),
     originRoute("imported", "origin-imported"),
+    // Across origins: a form merges the shapes of both.
+    { path: "form/:class", element: <FormPage /> },
   ],
 };

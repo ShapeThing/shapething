@@ -34,9 +34,19 @@ type MetaViewProps = {
   heading?: boolean | HeadingFallbacks;
   // Shown beside the view, when it renders anything.
   aside?: ReactNode;
+  // Shown below the view.
+  below?: ReactNode;
 };
 
-export function MetaView({ term, shapes, actions, children, heading, aside }: MetaViewProps) {
+export function MetaView({
+  term,
+  shapes,
+  actions,
+  children,
+  heading,
+  aside,
+  below,
+}: MetaViewProps) {
   const { store } = useDataModel();
   const rendererProps = useRendererProps(shapes.view);
 
@@ -60,6 +70,7 @@ export function MetaView({ term, shapes, actions, children, heading, aside }: Me
         />
         {aside}
       </div>
+      {below}
     </div>
   );
 }

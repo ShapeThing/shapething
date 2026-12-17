@@ -134,12 +134,70 @@ export const deactivatedClass =
       .filter(Boolean)
       .join(" ");
 
+// Where a node was moved to in the graph view (st:graphX, st:graphY): in the data model's own
+// graph, an imported node's too. Only the data model's own say: another model's layout is its own.
+const graphX = factory.namedNode("http://shapething.com/graphX");
+const graphY = factory.namedNode("http://shapething.com/graphY");
+
+export function graphPosition(
+  { store, dataModelIRI }: DataModel,
+  term: Resource,
+): { x: number; y: number } | undefined {
+  const coordinate = (predicate: NamedNode) => {
+    const value = Number(store.getQuads(term, predicate, null, dataModelIRI)[0]?.object.value);
+    return Number.isFinite(value) ? value : undefined;
+  };
+  const x = coordinate(graphX);
+  const y = coordinate(graphY);
+  return x === undefined || y === undefined ? undefined : { x, y };
+}
+
+// The data model with `term` moved to `position` in the graph view, or without its position.
+export function setGraphPosition(
+  dataModel: DataModel,
+  term: Resource,
+  position: { x: number; y: number } | undefined,
+): DataModel {
+  const { dataModelIRI } = dataModel;
+  const own = RdfStore.createDefault();
+  for (const quad of ownQuads(dataModel)) {
+    if (
+      !(
+        quad.subject.equals(term) &&
+        (quad.predicate.equals(graphX) || quad.predicate.equals(graphY))
+      )
+    ) {
+      own.addQuad(quad);
+    }
+  }
+  if (position) {
+    for (const [predicate, value] of [
+      [graphX, position.x],
+      [graphY, position.y],
+    ] as const) {
+      own.addQuad(
+        factory.quad(
+          term,
+          predicate,
+          factory.literal(String(Math.round(value)), xsd("decimal")),
+          dataModelIRI,
+        ),
+      );
+    }
+  }
+  return commitEdit(dataModel, own);
+}
+
+// What the data model's own graph says about an imported node without making it its own: switching
+// it off, and where the graph view shows it.
+const overrides = [deactivated, graphX, graphY];
+
 // Whether the data model's own graph says anything about `term`, so there is something to delete.
-// A sh:deactivated override alone doesn't count: it switches an import off, the term stays imported.
+// An override alone doesn't count (see overrides): the term stays imported.
 export const isOwn = ({ store, dataModelIRI }: DataModel, term: Resource): boolean =>
   store
     .getQuads(term, null, null, dataModelIRI)
-    .some((quad) => !quad.predicate.equals(deactivated));
+    .some((quad) => !overrides.some((predicate) => quad.predicate.equals(predicate)));
 
 // The data model without `term`: what its own graph says about it, the blank nodes only it uses
 // (a shape's property shapes, an rdf:List...), and the triples pointing to it - but not an RDF

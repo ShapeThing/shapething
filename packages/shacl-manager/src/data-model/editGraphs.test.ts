@@ -7,6 +7,7 @@ import {
   commitEdit,
   deleteNode,
   editDataGraph,
+  graphPosition,
   importedQuads,
   importedReferences,
   isDeactivated,
@@ -18,6 +19,7 @@ import {
   ownQuads,
   renameNode,
   setDeactivated,
+  setGraphPosition,
   withChanges,
 } from "./editGraphs.ts";
 import type { DataModel } from "./loadDataModel.ts";
@@ -150,6 +152,18 @@ test("a sh:deactivated override alone doesn't make an imported shape the data mo
   expect(isOwn(model, importedOnly)).toBe(false);
   expect(isOwn(setDeactivated(model, importedOnly, true), importedOnly)).toBe(false);
   expect(isOwn(model, iri("shape"))).toBe(true);
+});
+
+test("a graph position is saved in the own graph, an imported node stays imported", () => {
+  const term = iri("importedClass");
+  const model = dataModel();
+  model.store.addQuad(factory.quad(term, label, factory.literal("Imported class"), imported));
+  const moved = setGraphPosition(model, term, { x: 120.4, y: -40 });
+  expect(graphPosition(moved, term)).toEqual({ x: 120, y: -40 });
+  expect(isOwn(moved, term)).toBe(false);
+  const reset = setGraphPosition(moved, term, undefined);
+  expect(graphPosition(reset, term)).toBeUndefined();
+  expect(ownQuads(reset).some((quad) => quad.subject.equals(term))).toBe(false);
 });
 
 test("deleteNode removes a node, the blank nodes only it uses and the references to it", () => {

@@ -260,3 +260,56 @@
 .st-graph__edge-label.is-hovered .st-graph__label {
   fill: var(--st-primary-color);
 }
+
+/* A box's toolbar (its handle, its page, back to the layout): above it, on hover or focus, and
+   while it is dragged. */
+.st-graph__toolbar,
+.st-graph__toolbar-bridge {
+  visibility: hidden;
+}
+
+.st-graph__toolbar-bridge {
+  fill: transparent;
+}
+
+.st-graph__node:is(:hover, :focus-within, .is-dragging)
+  :is(.st-graph__toolbar, .st-graph__toolbar-bridge) {
+  visibility: visible;
+}
+
+.st-graph__tools {
+  display: flex;
+  justify-content: flex-end;
+  height: 100%;
+  align-items: flex-start;
+
+  & > .st-manager__icon-button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--st-manager-text-muted);
+    background-color: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+  }
+
+  & > .st-manager__icon-button:hover {
+    color: var(--st-color-text);
+    border-color: var(--gray-6);
+  }
+
+  & > * + * {
+    margin-inline-start: 2px;
+  }
+}
+
+.st-graph__handle {
+  cursor: move;
+  touch-action: none;
+}
+
+.st-graph__node.is-dragging .st-graph__box {
+  stroke: var(--gray-6);
+}

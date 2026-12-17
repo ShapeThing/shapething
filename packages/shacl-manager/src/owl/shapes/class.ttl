@@ -14,8 +14,10 @@ meta:class
     st:missingPropertiesGroup meta:other ;
 
     # What a class's shape page shows (shacl/shapes/shape.ttl and its tabs): a class that is a node
-    # shape too has those there, under Shapes, not here among the other properties.
+    # shape too has those there, under Shapes, not here among the other properties. Nor where the
+    # graph view shows it: the graph itself shows that.
     sh:ignoredProperties (
+        st:graphX st:graphY
         sh:name sh:description sh:order sh:group sh:deactivated sh:severity sh:message
         sh:targetClass sh:targetNode sh:targetSubjectsOf sh:targetObjectsOf sh:targetWhere
         sh:closed sh:ignoredProperties

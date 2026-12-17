@@ -17,6 +17,7 @@ import { termToSegment } from "../data-model/segments.ts";
 import { useCached } from "../data-model/storeCache.ts";
 import { listItems, listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
+import { RelatedShapesSection } from "./RelatedShapes.tsx";
 import { ShapePropertyChips, ShapePropertyTree, useShapeProperties } from "./ShapePropertyTree.tsx";
 import { FilterSettingsButton } from "../app/FilterSettings.tsx";
 import { FiltersScope, useFilterState, type FilterRow } from "../app/sidebarFilters.tsx";
@@ -33,8 +34,15 @@ export const GROUP = "group";
 // Its Edit button is in the section's heading (see routes.tsx).
 export function SubjectMeta() {
   const subject = useSubject();
+  const origin = useOrigin();
   if (!subject) return null;
-  return <MetaView term={subject.term} shapes={shaclMeta.shape} />;
+  return (
+    <MetaView
+      term={subject.term}
+      shapes={shaclMeta.shape}
+      below={<RelatedShapesSection subject={subject} origin={origin} />}
+    />
+  );
 }
 
 export function SubjectList({ tab }: { tab: ListTab }) {

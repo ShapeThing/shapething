@@ -1,5 +1,8 @@
 import { Localized } from "@fluent/react";
 import { owl, sh } from "@shapething/shacl-renderer";
+import { NavLink } from "react-router";
+import type { Resource } from "../data-model/rdf.ts";
+import { termToSegment } from "../data-model/segments.ts";
 import {
   Suspense,
   use,
@@ -28,7 +31,7 @@ import {
   type Mark,
   type Navigation,
 } from "./navigation/navigation.ts";
-import { classPath, subjectPath } from "./paths.ts";
+import { classPath, formPath, subjectPath } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 import { SidebarResizer } from "./SidebarResizer.tsx";
 import { FilterSettingsButton } from "./FilterSettings.tsx";
@@ -41,6 +44,7 @@ import {
   type Toggles,
 } from "./sidebarFilters.tsx";
 import { DataModelGraph } from "./graph/DataModelGraph.tsx";
+import { SaveButton } from "./SaveButton.tsx";
 import { useStored } from "./storage.ts";
 import { ExpansionButtons, ExpansionContext, Tree, useExpansion, type Expansion } from "./Tree.tsx";
 
@@ -464,6 +468,12 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           <Suspense fallback={loading}>
             <SidebarGraph {...filters} moving={!!moving} />
           </Suspense>
+          {/* The page, with its save button, is hidden behind the expanded graph: the graph has it. */}
+          {expanded && !moving && (
+            <div className="st-manager__graph-save">
+              <SaveButton />
+            </div>
+          )}
           <Localized
             id={expanded ? "graph-collapse" : "graph-expand"}
             attrs={{ title: true, "aria-label": true }}
@@ -719,6 +729,20 @@ const linkTo = (segment: string, node: TreeNode) => {
   return subjectPath(origin, node.kind ?? "shape", segment);
 };
 
+// Below a class's shapes: the form they make together for its instances (FormPage).
+function formLink(node: TreeNode) {
+  return node.kind === "class" ? <FormLink term={node.term} /> : null;
+}
+
+function FormLink({ term }: { term: Resource }) {
+  const dataModel = useDataModel();
+  return (
+    <Localized id="form-link" attrs={{ title: true }}>
+      <NavLink to={formPath(termToSegment(term, dataModel))} />
+    </Localized>
+  );
+}
+
 // ...and its row stays selected on the class's page as well.
 const alsoActiveAt = (segment: string, node: TreeNode) =>
   node.alsoShape ? classPath(node.origin ?? "imported", segment) : undefined;
@@ -806,9 +830,11 @@ function useFilteredNavigation({
 // The classes and shapes as a graph.
 function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
   const { classes, shapesWithoutClass, anonymousClasses } = useFilteredNavigation(filters);
+  const navigation = useNavigation();
   return (
     <DataModelGraph
       trees={[classes, shapesWithoutClass, anonymousClasses]}
+      allTrees={[navigation.classes, navigation.shapesWithoutClass, navigation.anonymousClasses]}
       propertyTargets={filters.toggles.owl && filters.toggles.shacl}
       moving={moving}
       linkTo={linkTo}
@@ -867,7 +893,7 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
             <Localized id="sidebar-no-match" />
           </p>
         ) : classes.length ? (
-          <Tree nodes={classes} linkTo={linkTo} alsoActiveAt={alsoActiveAt} />
+          <Tree nodes={classes} linkTo={linkTo} alsoActiveAt={alsoActiveAt} bundleLink={formLink} />
         ) : (
           !filtering && (
             <p>

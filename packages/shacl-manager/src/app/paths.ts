@@ -20,6 +20,9 @@ export const subjectPath = (origin: Origin, kind: SubjectKind, segment: string) 
 
 export const classPath = (origin: Origin, segment: string) => `/knowledge/${origin}/${segment}`;
 
+// The form for a class's instances: every shape that applies to it, merged (FormPage).
+export const formPath = (segment: string) => `/shapes/form/${segment}`;
+
 const isPerspective = (path?: string): path is Perspective =>
   perspectives.some((tab) => tab.path === path);
 const isOrigin = (path?: string): path is Origin => origins.some((tab) => tab.path === path);

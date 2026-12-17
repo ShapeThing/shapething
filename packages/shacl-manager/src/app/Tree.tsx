@@ -1,5 +1,5 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { createContext, use, useState, type ReactNode } from "react";
+import { createContext, Fragment, use, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeprecated } from "../data-model/deprecated.ts";
@@ -8,6 +8,7 @@ import { termKey, type Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import type { TreeNode } from "../data-model/tree.ts";
 import { markOf } from "./navigation/navigation.ts";
+import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 
@@ -23,6 +24,9 @@ type TreeProps = {
   // A branch with the open page below it, which opens whatever the expansion says: when it shows,
   // and again each time that page becomes the one below it. See revealPath.
   reveals?: Set<TreeNode>;
+  // Below a node's shapes, when it has more than one: a link for what they make together, such as
+  // the form for a class's instances. A line joins the shapes and it (see .st-tree [data-bundle]).
+  bundleLink?: (node: TreeNode) => ReactNode;
 };
 
 // The nodes above the first row (depth first) whose term `target` is, for Tree's reveals: opening
@@ -97,17 +101,31 @@ export function Tree(props: TreeProps) {
   return <Branch {...props} />;
 }
 
-function Branch({ nodes, ...props }: TreeProps) {
+function Branch({ nodes, parent, ...props }: TreeProps & { parent?: TreeNode }) {
   // Keyed by term, so a filter that hides rows above leaves the rest, open or closed, as they are.
   // A term listed twice here is told apart by how many times it came before.
   const seen = new Map<string, number>();
+  // The node's shapes, which come first among its children: bundled when there are several.
+  let shapes = 0;
+  while (nodes[shapes]?.kind === "shape") shapes++;
+  const link = parent && shapes > 1 ? props.bundleLink?.(parent) : undefined;
+  const bundled = !!link;
   return (
     <ul className="st-tree">
-      {nodes.map((node) => {
+      {nodes.map((node, index) => {
         const term = termKey(node.term);
         const occurrence = seen.get(term) ?? 0;
         seen.set(term, occurrence + 1);
-        return <TreeItem key={`${term} ${occurrence}`} node={node} {...props} />;
+        return (
+          <Fragment key={`${term} ${occurrence}`}>
+            <TreeItem node={node} bundled={bundled && index < shapes} {...props} />
+            {bundled && index === shapes - 1 && (
+              <li data-bundle="" className="st-tree__bundle-link">
+                {link}
+              </li>
+            )}
+          </Fragment>
+        );
       })}
     </ul>
   );
@@ -121,7 +139,9 @@ function TreeItem({
   alsoActiveAt,
   aside,
   reveals,
-}: Omit<TreeProps, "nodes"> & { node: TreeNode }) {
+  bundleLink,
+  bundled,
+}: Omit<TreeProps, "nodes"> & { node: TreeNode; bundled?: boolean }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const { pathname } = useLocation();
@@ -177,14 +197,7 @@ function TreeItem({
         {termLabel(term)}
       </span>
       <ProblemShield term={term} withMembers={kind === "shape" || alsoShape} />
-      {mark && (
-        <span
-          className={`st-tree__source${origin === "managed" ? " st-tree__source--own" : ""}`}
-          title={mark.title}
-        >
-          {mark.label}
-        </span>
-      )}
+      {mark && <PrefixChip mark={mark} own={origin === "managed"} />}
       {count !== undefined && <span className="st-tree__count">{count}</span>}
     </>
   );
@@ -207,7 +220,7 @@ function TreeItem({
   );
 
   return (
-    <li>
+    <li data-bundle={bundled ? "" : undefined}>
       {node.children.length > 0 ? (
         <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
           <summary>{entry}</summary>
@@ -220,6 +233,8 @@ function TreeItem({
               alsoActiveAt={alsoActiveAt}
               aside={aside}
               reveals={reveals}
+              bundleLink={bundleLink}
+              parent={node}
             />
           )}
         </details>

@@ -68,15 +68,8 @@
   margin-inline-start: calc(var(--size-2) * -1);
 }
 
-/* A third column only on pages whose aside has related shapes to show; without, it is left out. */
-.st-manager:has(> .st-manager__aside .st-related) {
-  grid-template-columns:
-    var(--st-manager-sidebar-width) minmax(0, 1fr)
-    clamp(12rem, var(--st-aside-width, 17rem), 40rem);
-}
-
-/* Small uppercase labels above the lists in the sidebar, the aside and a list column. */
-:is(.st-manager__sidebar-content, .st-manager__aside) h3,
+/* Small uppercase labels above the lists in the sidebar and a list column. */
+.st-manager__sidebar-content h3,
 .st-list-detail__title {
   margin: 0;
   font-size: var(--st-font-size-smallest);
@@ -94,13 +87,7 @@
 }
 
 /* Empty states and loading text in the side columns. */
-:is(
-    .st-manager__sidebar-content,
-    .st-manager__graph-panel,
-    .st-manager__aside,
-    .st-list-detail__tabs
-  )
-  p {
+:is(.st-manager__sidebar-content, .st-manager__graph-panel, .st-list-detail__tabs) p {
   margin: 0;
   padding: var(--size-1) var(--size-2);
   font-size: var(--st-font-size-small);
@@ -539,8 +526,7 @@ a.active > .st-manager__tab-count {
   margin-block-start: var(--size-4);
 }
 
-.st-manager__sidebar-content h3,
-.st-manager__aside h3 {
+.st-manager__sidebar-content h3 {
   padding: var(--size-2);
 }
 
@@ -687,6 +673,54 @@ a.active > .st-manager__tab-count {
   margin-inline-start: 1.25rem;
 }
 
+/* The shapes under a class that a form for its instances merges, and the link to that form below
+   them (Tree's bundleLink): a line in the gutter joins them, with a tick to each. */
+.st-tree > li[data-bundle] {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.55rem;
+    background-color: var(--st-color-shacl);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* The line: from the first row's middle to the last row's. */
+  &::before {
+    inset-block: 0;
+    width: 1.5px;
+  }
+
+  &:not(li[data-bundle] + *)::before {
+    inset-block-start: 50%;
+  }
+
+  &:not(:has(+ li[data-bundle]))::before {
+    inset-block-end: 50%;
+  }
+
+  /* The tick to the row. */
+  &::after {
+    inset-block-start: calc(50% - 0.75px);
+    width: 0.5rem;
+    height: 1.5px;
+  }
+}
+
+/* The link to what the bundled shapes make together: quieter than the rows it sums up. */
+.st-tree > li.st-tree__bundle-link > a {
+  font-style: italic;
+  color: var(--gray-6);
+
+  &:hover,
+  &.active {
+    color: var(--st-manager-text-muted);
+  }
+}
+
 /* A row with something after its link (Tree's aside): the link takes the room that is left. */
 .st-tree__row {
   display: flex;
@@ -771,7 +805,42 @@ a.active > .st-manager__tab-count {
   background-color: var(--st-primary-color);
 }
 
-.st-tree__source + .st-tree__count {
+/* The tooltip's wrapper (PrefixChip) stands where the chip did: at the row's end. */
+.st-prefix-chip {
+  flex: none;
+  align-self: center;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.st-prefix-chip > .st-tree__source {
+  margin-inline-start: 0;
+}
+
+/* The vocabulary's label over its IRI, plain text at the list's size. */
+.st-prefix-chip .tooltip {
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.st-prefix-chip__label {
+  font-weight: 600;
+}
+
+.st-prefix-chip__iri {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-size-smallest);
+}
+
+.st-prefix-chip + .st-tree__count {
   margin-inline-start: 0;
 }
 
@@ -1233,6 +1302,11 @@ a.active > .st-manager__tab-count {
   line-height: 1.5;
 }
 
+/* A chip's mark takes the chip's colour, its vocabulary's. */
+.st-chip > .st-tree__icon {
+  color: inherit;
+}
+
 .st-heading__iri {
   flex-basis: 100%;
   margin: 0;
@@ -1433,27 +1507,23 @@ a.st-button {
   padding-left: 0;
 }
 
-/* Aside */
-
-.st-manager__aside:not(:has(.st-related)) {
-  display: none;
+/* Below a shape's Meta (RelatedShapesSection): headed as the renderer heads its groups. */
+.st-related-shapes {
+  margin-block-start: var(--size-5);
 }
 
-.st-manager__aside {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background-color: var(--st-manager-surface);
-  border-inline-start: 1px solid var(--st-color-border);
+.st-related-shapes__title {
+  margin: 0 0 var(--size-5);
+  padding-block: var(--size-3);
+  border-bottom: 1px solid var(--st-color-text-muted);
+  font-size: var(--st-font-size-big);
+  font-weight: 600;
+  color: var(--st-primary-color);
 }
 
-/* Scrolls inside the aside, so the resizer on its border stays in place. */
-.st-manager__aside-content {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--size-3) var(--size-2);
+.st-related-shapes > .st-related {
+  border-left: 1px solid var(--st-primary-color-lighter);
+  padding-left: var(--size-5);
 }
 
 /* A sh:deactivated shape, constraint or rule, wherever it is linked. The selected one keeps the
@@ -1534,6 +1604,58 @@ a.st-button {
 
 .st-preview-dialog .st-section__tabs {
   padding-inline: 0;
+}
+
+/* A shape's preview: this shape alone, or the whole form it is merged into, and which shapes that
+   form has (ShapePreviewButton). */
+.st-preview-dialog__scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-2) var(--size-3);
+  margin-block-end: var(--size-3);
+
+  & > p {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+  }
+
+  & > p a {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-preview-dialog__switch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: var(--size-1) var(--size-3);
+    border: none;
+    background: white;
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+    cursor: pointer;
+  }
+
+  & > button + button {
+    border-inline-start: 1px solid var(--st-color-border);
+  }
+
+  & > button[aria-pressed="true"] {
+    color: var(--st-primary-color);
+    background-color: var(--st-primary-color-lighter);
+    font-weight: 600;
+  }
 }
 
 .st-preview-dialog__panel {
@@ -1729,8 +1851,8 @@ a.st-button {
 }
 
 /* Its prefix first in the heading's line, as in the tree (.st-tree__source). */
-.st-heading__types > .st-tree__source {
-  margin-inline-start: 0;
+.st-heading__prefix {
+  display: flex;
 }
 
 .st-heading h2 .st-problem svg {
@@ -1843,13 +1965,15 @@ a.st-button {
   background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
 }
 
-/* Expanded, the sidebar takes the whole width: the page and the aside wait behind it. */
-.st-manager:has(> .st-manager__sidebar.is-graph-expanded) {
+/* Expanded, the sidebar takes the whole width: the page waits behind it. */
+/* Only with the sidebar shown: a hidden sidebar's expanded graph would hide the page, and show
+   nothing in its place. */
+.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded) {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.st-manager:has(> .st-manager__sidebar.is-graph-expanded)
-  > :is(.st-manager__main, .st-manager__aside) {
+.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
+  > .st-manager__main {
   display: none;
 }
 
@@ -1858,6 +1982,18 @@ a.st-button {
 .st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
   position: absolute;
   inset: 0;
+}
+
+/* The save button, where the page's toolbar has it: at the top right, over the graph. */
+.st-manager__graph-save {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--size-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: var(--st-manager-tabs-height);
+  margin-block-start: var(--size-2);
 }
 
 /* Collapsing or expanding (Sidebar.tsx), the page is laid out as collapsed, and the graph lies over
@@ -1874,8 +2010,7 @@ a.st-button {
 
 /* ...and nothing on the page comes over it, not the sticky property group titles either: the page
    is a layer of its own meanwhile. */
-.st-manager:has(> .st-manager__sidebar.is-graph-moving)
-  > :is(.st-manager__main, .st-manager__aside) {
+.st-manager:has(> .st-manager__sidebar.is-graph-moving) > .st-manager__main {
   isolation: isolate;
 }
 
@@ -2038,4 +2173,76 @@ a.st-button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--gray-7);
+}
+
+/* The form for a class: its shapes merged (FormPage). */
+.st-form__body {
+  padding: 0 var(--st-manager-gutter) var(--size-6);
+  max-width: 60rem;
+}
+
+.st-form__intro {
+  margin-block: 0 var(--size-2);
+  color: var(--st-manager-text-muted);
+}
+
+.st-form__shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2);
+  margin: 0 0 var(--size-5);
+  padding: 0;
+  list-style: none;
+}
+
+.st-form__shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-form__shapes .st-form__shape {
+  padding: var(--size-1) var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+.st-form__properties {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--st-color-border);
+}
+
+.st-form__properties > li {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+  padding: var(--size-1) 0 var(--size-1) calc(var(--depth, 0) * var(--size-5));
+  min-height: 2rem;
+  border-bottom: 1px solid var(--st-color-border);
+}
+
+.st-form__properties > .st-form__group {
+  gap: 0.5em;
+  padding-block-start: var(--size-3);
+  font-weight: 600;
+  color: var(--st-primary-color);
+}
+
+.st-form__property > a:first-child {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+}
+
+.st-form__property .st-form__shape {
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
 }

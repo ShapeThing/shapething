@@ -8,7 +8,7 @@ export type Subject = { kind: SubjectKind; term: Resource };
 
 const kinds: readonly string[] = ["shape", "class"] satisfies SubjectKind[];
 
-// Matched against the whole URL, not the route's params, so the layout's aside can use it too.
+// Matched against the whole URL, not the route's params, so it works anywhere on the page.
 export function useSubject(): Subject | undefined {
   const params = useMatch("/shapes/:origin/:kind/:segment/*")?.params;
   const dataModel = useDataModel();

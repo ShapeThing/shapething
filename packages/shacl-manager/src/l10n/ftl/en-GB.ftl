@@ -151,6 +151,15 @@ graph-zoom-in =
 graph-zoom-out =
     .title = Zoom out
     .aria-label = Zoom out
+graph-move =
+    .title = Drag to move
+    .aria-label = Drag to move
+graph-open =
+    .title = Open
+    .aria-label = Open
+graph-unpin =
+    .title = Back to the automatic layout
+    .aria-label = Back to the automatic layout
 graph-fit =
     .title = Fit the graph
     .aria-label = Fit the graph
@@ -189,9 +198,6 @@ resize-sidebar =
     .title = { -resize-hint }
 resize-list =
     .aria-label = Resize the list
-    .title = { -resize-hint }
-resize-aside =
-    .aria-label = Resize the side panel
     .title = { -resize-hint }
 
 ## Tabs and lists
@@ -264,7 +270,6 @@ disable = Disable
 ## Related nodes
 
 related-shapes = Related shapes
-related-shapes-loading = Loading related shapes…
 related-properties = Related properties
 used-in = Used in
 also-used-in = Also used in
@@ -274,7 +279,20 @@ targeted-class-named = Targeted class: { $label }
 ## Preview
 
 preview-all = Preview with all matching Shapes
-preview-shape-only = Preview this Shape only
+preview-shape = Preview
+preview-scope-shape = This shape only
+preview-scope-form = The whole form
+preview-scope-shape-description = A form for its class also has { $count ->
+    [one] 1 other shape
+   *[other] { $count } other shapes
+}:
+preview-scope-form-description = As a form for its class shows it: this shape merged with
+form-link = The whole form
+    .title = What a form for its instances shows: these shapes merged
+form-chip = Form
+form-title = Form for { $label }
+form-intro = A form for a { $label } merges these { $count } shapes. Their properties below are grouped and ordered as the form shows them; each opens in the shape it comes from.
+form-empty = None of these shapes has properties.
 preview-title = Preview of { $label }
 preview-view = View
 preview-edit = Edit

@@ -16,6 +16,9 @@ export type LaidOutEdge = {
   label?: { x: number; y: number; width: number; height: number };
 };
 export type Layout = {
+  // The graph's extent: from (left, top), 0 unless a box was moved further out (pinLayout).
+  left?: number;
+  top?: number;
   width: number;
   height: number;
   // Where the boxes without any line start, under their heading, if there are any.
@@ -192,5 +195,89 @@ async function runLayout(
     ...(looseAt && { loose: looseAt }),
     nodes: laidOutNodes,
     edges: laidOutEdges,
+  };
+}
+
+// The layout with the boxes in `pinned` moved to where the user put them (st:graphX, st:graphY).
+// ELK can't lay the rest out around them, so the others stay where it put them; the lines of a
+// moved box run straight between the boxes' edges, their labels by the box they leave.
+export function pinLayout(layout: Layout, edges: GraphEdge[], pinned: Map<string, Point>): Layout {
+  if (!pinned.size) return layout;
+  const nodes = new Map(layout.nodes);
+  for (const [key, at] of pinned) {
+    const node = nodes.get(key);
+    if (node) nodes.set(key, { ...node, x: at.x, y: at.y });
+  }
+  const laidOutEdges = new Map(layout.edges);
+  for (const edge of edges) {
+    const laidOut = layout.edges.get(edge.key);
+    const from = nodes.get(edge.from);
+    const to = nodes.get(edge.to);
+    if (!laidOut || !from || !to || !(pinned.has(edge.from) || pinned.has(edge.to))) continue;
+    const points = orthogonalRoute(from, to);
+    const label = laidOut.label && {
+      ...laidOut.label,
+      ...labelAt(points[0]!, points[1]!, laidOut.label),
+    };
+    laidOutEdges.set(edge.key, { key: edge.key, points, ...(label && { label }) });
+  }
+  const boxes = [...nodes.values()];
+  const left = Math.min(layout.left ?? 0, ...boxes.map((node) => node.x - PADDING));
+  const top = Math.min(layout.top ?? 0, ...boxes.map((node) => node.y - PADDING));
+  const right = Math.max(
+    (layout.left ?? 0) + layout.width,
+    ...boxes.map((node) => node.x + node.width + PADDING),
+  );
+  const bottom = Math.max(
+    (layout.top ?? 0) + layout.height,
+    ...boxes.map((node) => node.y + node.height + PADDING),
+  );
+  return {
+    ...layout,
+    left,
+    top,
+    width: right - left,
+    height: bottom - top,
+    nodes,
+    edges: laidOutEdges,
+  };
+}
+
+const center = (node: LaidOutNode): Point => ({
+  x: node.x + node.width / 2,
+  y: node.y + node.height / 2,
+});
+
+// A line between two boxes in right angles, as ELK draws its own (pathOf rounds the corners):
+// out of the facing sides, across halfway between them. Stacked boxes connect top to bottom,
+// boxes side by side left to right; overlapping ones by their centres' nearest sides.
+function orthogonalRoute(from: LaidOutNode, to: LaidOutNode): Point[] {
+  const a = center(from);
+  const b = center(to);
+  const gapY = Math.max(to.y - (from.y + from.height), from.y - (to.y + to.height));
+  const gapX = Math.max(to.x - (from.x + from.width), from.x - (to.x + to.width));
+  if (gapY >= gapX) {
+    const down = b.y > a.y;
+    const start = { x: a.x, y: down ? from.y + from.height : from.y };
+    const end = { x: b.x, y: down ? to.y : to.y + to.height };
+    if (Math.abs(start.x - end.x) < 1) return [start, { x: start.x, y: end.y }];
+    const middle = (start.y + end.y) / 2;
+    return [start, { x: start.x, y: middle }, { x: end.x, y: middle }, end];
+  }
+  const right = b.x > a.x;
+  const start = { x: right ? from.x + from.width : from.x, y: a.y };
+  const end = { x: right ? to.x : to.x + to.width, y: b.y };
+  if (Math.abs(start.y - end.y) < 1) return [start, { x: end.x, y: start.y }];
+  const middle = (start.x + end.x) / 2;
+  return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+}
+
+// A line's label next to its start, along the line, as ELK puts it (TAIL).
+function labelAt(start: Point, end: Point, size: { width: number; height: number }): Point {
+  const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+  const along = Math.min(length / 2, Math.hypot(size.width, size.height) / 2 + 6);
+  return {
+    x: start.x + ((end.x - start.x) / length) * along - size.width / 2,
+    y: start.y + ((end.y - start.y) / length) * along - size.height / 2,
   };
 }

@@ -21,7 +21,7 @@ const properties = [
 // The whole graph, not the part in view, as a standalone SVG file on the given background.
 export function graphSvg(
   svg: SVGSVGElement,
-  size: { width: number; height: number },
+  size: { left?: number; top?: number; width: number; height: number },
   background: string,
 ): string {
   const copy = svg.cloneNode(true) as SVGSVGElement;
@@ -36,17 +36,23 @@ export function graphSvg(
     );
     element.removeAttribute("class");
   });
+  // The boxes' toolbars (shown on hover) are no part of the picture.
+  originals.forEach((original, index) => {
+    if (original.matches(".st-graph__toolbar, .st-graph__toolbar-bridge")) copies[index]!.remove();
+  });
 
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  copy.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
+  copy.setAttribute("viewBox", `${size.left ?? 0} ${size.top ?? 0} ${size.width} ${size.height}`);
   copy.setAttribute("width", String(size.width));
   copy.setAttribute("height", String(size.height));
   // The pan and zoom aren't part of it.
   const viewport = copy.querySelector(":scope > g");
   if (viewport instanceof SVGElement) viewport.style.removeProperty("transform");
   const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-  rect.setAttribute("width", "100%");
-  rect.setAttribute("height", "100%");
+  rect.setAttribute("x", String(size.left ?? 0));
+  rect.setAttribute("y", String(size.top ?? 0));
+  rect.setAttribute("width", String(size.width));
+  rect.setAttribute("height", String(size.height));
   rect.setAttribute("fill", background);
   copy.insertBefore(rect, copy.firstChild);
   return new XMLSerializer().serializeToString(copy);

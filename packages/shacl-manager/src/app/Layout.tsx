@@ -1,4 +1,3 @@
-import { Aside } from "./Aside.tsx";
 import { Breadcrumb } from "./Breadcrumb.tsx";
 import { ContentLanguageProvider, ContentLanguageSelect } from "./contentLanguage.tsx";
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
@@ -48,7 +47,6 @@ export function Layout() {
             </div>
             <KeepAliveOutlet />
           </main>
-          <Aside />
         </div>
       </SidebarFiltersProvider>
     </ContentLanguageProvider>

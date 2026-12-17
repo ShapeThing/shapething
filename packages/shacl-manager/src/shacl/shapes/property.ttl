@@ -424,6 +424,7 @@ meta:shape
         sh:maxCount 1 ;
         # A dropdown of every property group the data model and its imports declare.
         sh:class sh:PropertyGroup ;
+        sh:node meta:groupLabel ;
         shui:editor shui:InstancesSelectEditor ;
     ] ;
 
@@ -464,6 +465,15 @@ meta:shape
     ] ;
 
     .
+
+# A group's label, as the tree reads it: rdfs:label, then sh:name. Without it, the group's value
+# reads as its IRI's local name, as sh:name is no label of a value.
+meta:groupLabel
+    a sh:NodeShape ;
+    sh:property [
+        sh:path [ sh:alternativePath ( rdfs:label sh:name ) ] ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
 
 meta:general
     a sh:PropertyGroup ;

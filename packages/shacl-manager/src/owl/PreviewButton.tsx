@@ -1,13 +1,17 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
-import { rdf, sh, ShaclRenderer } from "@shapething/shacl-renderer";
+import { owl, rdf, rdfs, sh, ShaclRenderer } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { use, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, use, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { useVocabularies } from "../data-model/vocabularies.ts";
-import { factory, type Resource } from "../data-model/rdf.ts";
+import { factory, termKey, type Resource } from "../data-model/rdf.ts";
 import { useRendererSettings } from "../app/rendererProps.ts";
-import { LanguagesContext, useTermLabel } from "../app/termLabel.ts";
+import { LanguagesContext, termTitle, useTermLabel } from "../app/termLabel.ts";
+import { placementOf } from "../app/navigation/navigation.ts";
+import { subjectPath } from "../app/paths.ts";
+import { termToSegment } from "../data-model/segments.ts";
 import { classShapes } from "./classShapes.ts";
 
 type Tab = "view" | "edit";
@@ -37,14 +41,48 @@ export function PreviewButton({ term }: { term: Resource }) {
   );
 }
 
-// Opens an example instance generated from this shape alone. Only shown when the shape has property
-// shapes, since without them there is nothing to generate.
+// Opens an example instance of this shape. A form for an instance of its class merges every shape
+// that applies to it (classShapes): when there are others, the dialog switches between this shape
+// alone and that whole form, on the same example. Only shown when the shape has property shapes,
+// since without them there is nothing to generate.
 export function ShapePreviewButton({ term }: { term: Resource }) {
   const { store } = useDataModel();
   const only = useMemo(() => [term], [term]);
+  const form = useMemo(() => formOf(store, term), [store, term]);
   if (!store.getQuads(term, sh("property")).length) return null;
-  return <PreviewDialogButton term={term} nodeShapes={only} label="preview-shape-only" />;
+  return (
+    <PreviewDialogButton
+      term={term}
+      nodeShapes={only}
+      label="preview-shape"
+      {...(form.nodeShapes.length > 1 && { form })}
+    />
+  );
 }
+
+// The classes the shape targets (sh:targetClass, or itself when it is a class too) and every shape
+// a form for their instances merges, this one first.
+function formOf(store: RdfStore, shape: Resource): Form {
+  const targets = store.getQuads(shape, sh("targetClass")).map(({ object }) => object);
+  const isClass =
+    store.getQuads(shape, rdf("type"), owl("Class")).length > 0 ||
+    store.getQuads(shape, rdf("type"), rdfs("Class")).length > 0;
+  if (isClass) targets.push(shape);
+  const shapes = new Map<string, Quad_Subject>([[termKey(shape), shape]]);
+  for (const target of targets) {
+    for (const other of classShapes(store, target)) shapes.set(termKey(other), other);
+  }
+  const [type] = targets;
+  return {
+    nodeShapes: [...shapes.values()],
+    ...(targets.length === 1 && (type.termType === "NamedNode" || type.termType === "BlankNode")
+      ? { type: type as Resource }
+      : {}),
+  };
+}
+
+// The whole form a shape is part of: its shapes, and the class its example is an instance of.
+type Form = { nodeShapes: Quad_Subject[]; type?: Resource };
 
 type PreviewDialogButtonProps = {
   term: Resource;
@@ -55,9 +93,18 @@ type PreviewDialogButtonProps = {
   label: string;
   // Shown after the label, like a tab's count: how many shapes the preview is generated from.
   count?: number;
+  // The whole form `nodeShapes` are part of, to switch to (ShapePreviewButton).
+  form?: Form;
 };
 
-function PreviewDialogButton({ term, nodeShapes, type, label, count }: PreviewDialogButtonProps) {
+function PreviewDialogButton({
+  term,
+  nodeShapes,
+  type,
+  label,
+  count,
+  form,
+}: PreviewDialogButtonProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -75,6 +122,7 @@ function PreviewDialogButton({ term, nodeShapes, type, label, count }: PreviewDi
           term={term}
           nodeShapes={nodeShapes}
           type={type}
+          form={form}
           onClose={() => setOpen(false)}
         />
       )}
@@ -86,18 +134,24 @@ type PreviewDialogProps = Omit<PreviewDialogButtonProps, "label" | "count"> & {
   onClose: () => void;
 };
 
-function PreviewDialog({ term, nodeShapes, type, onClose }: PreviewDialogProps) {
+function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const termLabel = useTermLabel();
   const id = useId();
   const [tab, setTab] = useState<Tab>("view");
-  const generated = useGenerated(nodeShapes, type);
+  // This shape alone, or the whole form it is part of.
+  const [whole, setWhole] = useState(false);
+  const shown = form && whole ? form.nodeShapes : nodeShapes;
+  // One example for both: generated from the whole form, so switching shows what the other shapes
+  // add to it.
+  const generated = useGenerated(form?.nodeShapes ?? nodeShapes, form ? form.type : type);
   const preview = generated && "focusNode" in generated ? generated : undefined;
   // An edit replaces the generated data, so the View tab shows it too.
   const [edited, setEdited] = useState<RdfStore>();
   const dataGraph = edited ?? preview?.dataGraph;
 
-  const { store } = useDataModel();
+  const dataModel = useDataModel();
+  const { store } = dataModel;
   const settings = useRendererSettings();
 
   useEffect(() => {
@@ -125,6 +179,44 @@ function PreviewDialog({ term, nodeShapes, type, onClose }: PreviewDialogProps) 
             </button>
           </Localized>
         </header>
+        {form && (
+          <div className="st-preview-dialog__scope">
+            <div className="st-preview-dialog__switch" role="group">
+              <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>
+                <Localized id="preview-scope-shape" />
+              </button>
+              <button type="button" aria-pressed={whole} onClick={() => setWhole(true)}>
+                <Localized id="preview-scope-form" />{" "}
+                <span className="st-manager__tab-count">{form.nodeShapes.length}</span>
+              </button>
+            </div>
+            <p>
+              <Localized
+                id={whole ? "preview-scope-form-description" : "preview-scope-shape-description"}
+                vars={{ count: form.nodeShapes.length - 1 }}
+              />{" "}
+              {form.nodeShapes
+                .filter((shape) => !shape.equals(term))
+                .map((shape, index) => (
+                  <Fragment key={termKey(shape)}>
+                    {index > 0 && ", "}
+                    <Link
+                      to={subjectPath(
+                        placementOf(dataModel, shape as Resource).origin ?? "imported",
+                        "shape",
+                        termToSegment(shape as Resource, dataModel),
+                      )}
+                      title={termTitle(shape as Resource, dataModel)}
+                      onClick={onClose}
+                    >
+                      {termLabel(shape as Resource)}
+                    </Link>
+                  </Fragment>
+                ))}
+              .
+            </p>
+          </div>
+        )}
         <nav className="st-section__tabs" role="tablist">
           {tabs.map(({ value, label }) => (
             <button
@@ -156,10 +248,13 @@ function PreviewDialog({ term, nodeShapes, type, onClose }: PreviewDialogProps) 
             </p>
           ) : (
             <ShaclRenderer
-              key={tab}
+              key={`${tab} ${whole}`}
               {...settings}
+              // What the shapes show, not what else the example holds: the other shapes' values
+              // would show without them otherwise.
+              enableMissingShapesGeneration={false}
               shapesGraph={store}
-              nodeShapes={nodeShapes}
+              nodeShapes={shown}
               dataGraph={dataGraph}
               focusNode={preview.focusNode}
               {...(tab === "view"

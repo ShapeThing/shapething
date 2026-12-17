@@ -26,6 +26,9 @@ type Selection = {
   item?: string;
   // The item is a group of the shape's properties, not a property.
   group?: boolean;
+  // The item's mark: a property shape's square, an OWL property's circle, a group's mark. Other
+  // tabs' items (queries, rules) have none.
+  itemMark?: "class" | "shape" | "group";
 };
 
 const notNew = (segment: string | undefined) => (segment === NEW ? undefined : segment);
@@ -50,6 +53,7 @@ function useSelection(): Selection | undefined {
       tab: listTab && { path: shapes.tab!, label: listTab.label, listTab },
       item: notNew(group ? group.group : shapes.item),
       group: !!group,
+      itemMark: group ? "group" : shapes.tab === "properties" ? "shape" : undefined,
     };
   }
   const segment = notNew(knowledge?.segment);
@@ -65,6 +69,7 @@ function useSelection(): Selection | undefined {
           ? { path: "properties", label: "tab-properties" }
           : undefined,
       item: notNew(knowledge.item),
+      itemMark: knowledge.tab === "properties" ? "class" : undefined,
     };
   }
   return undefined;
@@ -182,7 +187,7 @@ function Crumbs({ trail = [], selection }: { trail?: TreeNode[]; selection: Sele
 }
 
 // `to`: none for a row without a page of its own, which shows as text. `mark`: the sidebar's mark
-// before it: a circle for a class, a square for a shape.
+// before it: a circle for a class or property, a square for a shape, the group mark for a group.
 function Crumb({
   term,
   to,
@@ -192,7 +197,7 @@ function Crumb({
   term: Resource;
   to?: string;
   label?: string;
-  mark?: "class" | "shape";
+  mark?: "class" | "shape" | "group";
 }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
@@ -234,6 +239,7 @@ function TabCrumbs({ self, selection }: { self: Resource; selection: Selection }
           term={item}
           to={`${tabPath}/${selection.group ? `${GROUP}/` : ""}${termToSegment(item, dataModel)}`}
           label={selection.group ? termLabel(item) : itemLabel(item)}
+          mark={selection.itemMark}
         />
       )}
     </>

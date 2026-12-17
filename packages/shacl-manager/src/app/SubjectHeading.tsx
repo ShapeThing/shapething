@@ -18,6 +18,7 @@ import { RenameButton } from "./edit/RenameButton.tsx";
 import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
 import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
 import { markOf as prefixMarkOf, placementOf } from "./navigation/navigation.ts";
+import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
 import { useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
@@ -56,12 +57,31 @@ export type HeadingActions = {
   turtle?: TurtleScope;
 };
 
-// The sidebar's mark for a type: a circle for a class, a square for a shape, the group mark for a
-// property group. It says which perspective a page is in, as the sidebar's rows do.
+// The sidebar's mark for a type: a circle for a class or property (knowledge), a square for a
+// shape, the group mark for a property group. It says which perspective a page is in, as the
+// sidebar's rows do.
 const marks: Record<string, "class" | "shape" | "group"> = {
   [owl("Class").value]: "class",
   [rdfs("Class").value]: "class",
+  [rdf("Property").value]: "class",
+  ...Object.fromEntries(
+    [
+      "ObjectProperty",
+      "DatatypeProperty",
+      "AnnotationProperty",
+      "OntologyProperty",
+      "FunctionalProperty",
+      "InverseFunctionalProperty",
+      "TransitiveProperty",
+      "SymmetricProperty",
+      "AsymmetricProperty",
+      "ReflexiveProperty",
+      "IrreflexiveProperty",
+    ].map((name) => [owl(name).value, "class" as const]),
+  ),
   [sh("NodeShape").value]: "shape",
+  [sh("PropertyShape").value]: "shape",
+  [sh("Shape").value]: "shape",
   [sh("PropertyGroup").value]: "group",
 };
 const markOf = (type: Resource) => marks[type.value];
@@ -105,11 +125,8 @@ export function SubjectHeading({
       {(prefix || types.size > 0) && (
         <ul className="st-heading__types">
           {prefix && (
-            <li
-              className={`st-tree__source${placement.origin === "managed" ? " st-tree__source--own" : ""}`}
-              title={prefix.title}
-            >
-              {prefix.label}
+            <li className="st-heading__prefix">
+              <PrefixChip mark={prefix} own={placement.origin === "managed"} />
             </li>
           )}
           {[...types.entries()].map(([key, type], index) =>

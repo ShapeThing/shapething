@@ -113,6 +113,7 @@ meta:dataModel
         st:suggestedValues (
             <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl>
             <https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl>
+            <https://raw.githubusercontent.com/NationaalArchief/MDTO-RDF/refs/heads/master/shacl/mdto-rdf-1.0-shacl.ttl>
             <https://www.w3.org/2009/08/skos-reference/skos.rdf>
             <https://www.w3.org/ns/dcat.ttl>
             <https://www.w3.org/ns/prov-o.ttl>
@@ -187,6 +188,7 @@ meta:other
 # Names for the suggested imports.
 <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl> rdfs:label "NL-SBB (SKOS-AP-NL)" .
 <https://raw.githubusercontent.com/Geonovum/DCAT-AP-NL30/refs/heads/main/shapes/dcat-ap-nl-SHACL.ttl> rdfs:label "DCAT-AP-NL 3.0 (SHACL)" .
+<https://raw.githubusercontent.com/NationaalArchief/MDTO-RDF/refs/heads/master/shacl/mdto-rdf-1.0-shacl.ttl> rdfs:label "MDTO 1.0 (SHACL)" .
 <https://www.w3.org/2009/08/skos-reference/skos.rdf> rdfs:label "SKOS" .
 <https://www.w3.org/ns/dcat.ttl> rdfs:label "DCAT" .
 <https://www.w3.org/ns/prov-o.ttl> rdfs:label "PROV-O" .

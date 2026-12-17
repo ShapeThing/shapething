@@ -1,4 +1,6 @@
+import { Localized } from "@fluent/react";
 import { select } from "@shapething/shacl-renderer";
+import { Suspense } from "react";
 import { NavLink } from "react-router";
 import { subjectPath, type Origin } from "../app/paths.ts";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
@@ -32,28 +34,42 @@ function loadRelatedShapes(dataModel: DataModel, subject: Subject, origin: Origi
   });
 }
 
+// Below a shape's Meta, headed as its groups are: the shapes that also apply to its focus nodes.
+// Nothing while they load, nor when there are none.
+export function RelatedShapesSection({ subject, origin }: { subject: Subject; origin: Origin }) {
+  return (
+    <Suspense key={`${origin} ${subject.kind} ${termKey(subject.term)}`} fallback={null}>
+      <RelatedShapes subject={subject} origin={origin} />
+    </Suspense>
+  );
+}
+
 // The shapes that also apply to the subject's focus nodes, through a target other than
 // sh:targetClass.
-export function RelatedShapes({ subject, origin }: { subject: Subject; origin: Origin }) {
+function RelatedShapes({ subject, origin }: { subject: Subject; origin: Origin }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const related = useCached(loadRelatedShapes(dataModel, subject, origin));
-  // None: nothing, and the aside is left out with it (see .st-manager__aside in layout.css).
   if (related.length === 0) return null;
 
   return (
-    <ul className="st-related">
-      {related.map(({ shape, origin }) => (
-        <li key={termKey(shape)}>
-          <NavLink
-            to={subjectPath(origin, "shape", termToSegment(shape, dataModel))}
-            title={termTitle(shape, dataModel)}
-            className={deactivatedClass(dataModel, shape)}
-          >
-            {termLabel(shape)}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
+    <section className="st-related-shapes">
+      <h3 className="st-related-shapes__title">
+        <Localized id="related-shapes" />
+      </h3>
+      <ul className="st-related">
+        {related.map(({ shape, origin }) => (
+          <li key={termKey(shape)}>
+            <NavLink
+              to={subjectPath(origin, "shape", termToSegment(shape, dataModel))}
+              title={termTitle(shape, dataModel)}
+              className={deactivatedClass(dataModel, shape)}
+            >
+              {termLabel(shape)}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

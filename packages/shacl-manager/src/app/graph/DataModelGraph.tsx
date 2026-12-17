@@ -9,7 +9,8 @@ import {
   type PointerEvent,
 } from "react";
 import { Link, useLocation } from "react-router";
-import { useDataModel } from "../../data-model/dataModelContext.ts";
+import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
+import { graphPosition, setGraphPosition } from "../../data-model/editGraphs.ts";
 import type { DataModel } from "../../data-model/loadDataModel.ts";
 import type { Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
@@ -25,7 +26,7 @@ import {
   graphPropertyTargets,
   graphRelations,
 } from "./graphRelations.ts";
-import { layoutGraph, type BoxSize, type Layout, type Point } from "./layout.ts";
+import { layoutGraph, pinLayout, type BoxSize, type Layout, type Point } from "./layout.ts";
 import "./graph.css";
 
 // A node's box: a header with its kind, label and prefix, then its listed properties.
@@ -39,6 +40,11 @@ const MAX_WIDTH = 260;
 const ICON = 14;
 const LABEL_LINE = 13;
 const LABEL_PAD = 3;
+// Around the boxes that show, for fitting them in view and exporting them.
+const BOUNDS_PADDING = 12;
+// The toolbar above a box: its height, and the width of each of its buttons.
+const TOOLBAR = 26;
+const TOOL = 26;
 
 // A line's label, one or more lines of text, laid out at the line's start (layout.ts).
 type EdgeLabel = { key: string; text: string; lines: string[]; width: number; height: number };
@@ -117,24 +123,37 @@ const targetLabels = {
 // that implies (the properties' domain or range); only when knowledge and shapes are both shown.
 export function DataModelGraph({
   trees,
+  allTrees,
   propertyTargets: showTargets,
   moving = false,
   ...links
 }: {
   trees: TreeNode[][];
+  // The trees without the sidebar's filters: the graph is laid out from these, so every box keeps
+  // its place whatever the filters leave of it, and a moved box's position means the same in all.
+  allTrees: TreeNode[][];
   propertyTargets?: boolean;
   // The panel it is in is growing or shrinking: the graph holds still, and only moves to the active
   // node once that is done.
   moving?: boolean;
 } & LinkProps) {
   const dataModel = useDataModel();
+  const commit = useCommit();
   const relations = useCached(graphRelations(dataModel));
   const termLabel = useTermLabel();
   const { l10n } = useLocalization();
-  const model = buildGraphModel(trees, relations, {
+  const extras = {
     operands: graphOperands(dataModel),
     anonymousSuperClasses: graphAnonymousSuperClasses(dataModel),
+  };
+  // What the filters leave, drawn; and everything, laid out.
+  const model = buildGraphModel(trees, relations, {
+    ...extras,
     propertyTargets: showTargets ? graphPropertyTargets(dataModel) : [],
+  });
+  const fullModel = buildGraphModel(allTrees, relations, {
+    ...extras,
+    propertyTargets: graphPropertyTargets(dataModel),
   });
   const font = fonts();
   // The boxes whose long list of properties is opened.
@@ -154,8 +173,8 @@ export function DataModelGraph({
     const value = attribute.target ?? attribute.datatype;
     return value && termLabel(value);
   };
-  const boxes = new Map<string, Box>();
-  for (const graphNode of model.nodes) {
+  const allBoxes = new Map<string, Box>();
+  for (const graphNode of fullModel.nodes) {
     const { node } = graphNode;
     const mark = markOf(node.term, node, dataModel);
     const attributes = [...graphNode.attributes].sort((a, b) =>
@@ -184,7 +203,7 @@ export function DataModelGraph({
     const width = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, contentWidth + 2 * PAD_X)));
     const inner = width - 2 * PAD_X;
     const rowCount = rows.length + (more ? 1 : 0);
-    boxes.set(graphNode.key, {
+    allBoxes.set(graphNode.key, {
       key: graphNode.key,
       width,
       height: HEADER + (rowCount ? rowCount * ROW + ROWS_PAD * 2 : 0),
@@ -209,7 +228,7 @@ export function DataModelGraph({
   }
 
   const labels = new Map<string, EdgeLabel>();
-  for (const edge of model.edges) {
+  for (const edge of fullModel.edges) {
     // A target line says which end of the property: its subjects or its objects.
     // A property line has no label: its box lists the properties by name, the line only connects.
     if (edge.kind === "property") continue;
@@ -239,7 +258,24 @@ export function DataModelGraph({
     );
   }
 
-  const layout = use(layoutGraph([...boxes.values()], model.edges, labels));
+  const layout = use(layoutGraph([...allBoxes.values()], fullModel.edges, labels));
+  // The boxes the filters leave, as laid out with all of them; as the filtered trees have them (a
+  // class only there for its subclasses is context).
+  const boxes = new Map<string, Box>();
+  for (const graphNode of model.nodes) {
+    const box = allBoxes.get(graphNode.key);
+    if (box) boxes.set(graphNode.key, { ...box, graphNode });
+  }
+  // Where the user moved boxes to, saved on their nodes. A blank node has no lasting identity to
+  // save it on: it stays where the layout puts it.
+  const saved = new Map<string, Point>();
+  for (const box of boxes.values()) {
+    const { term } = box.graphNode.node;
+    const at = term.termType === "NamedNode" ? graphPosition(dataModel, term) : undefined;
+    if (at) saved.set(box.key, at);
+  }
+  const move = (key: string, at: Point | undefined) =>
+    commit(setGraphPosition(dataModel, boxes.get(key)!.graphNode.node.term, at));
   const edgeTitle = (edge: GraphEdge) => {
     const name = (key: string) => termLabel(boxes.get(key)!.graphNode.node.term);
     const list = (properties: Resource[]) => properties.map((p) => termLabel(p)).join(", ");
@@ -255,7 +291,9 @@ export function DataModelGraph({
 
   return (
     <GraphView
-      layout={layout}
+      baseLayout={layout}
+      saved={saved}
+      onMove={move}
       boxes={boxes}
       edges={model.edges}
       labels={labels}
@@ -304,7 +342,9 @@ function pathOf(points: Point[]): string {
 }
 
 function GraphView({
-  layout,
+  baseLayout,
+  saved,
+  onMove,
   boxes,
   edges,
   labels,
@@ -315,7 +355,10 @@ function GraphView({
   linkTo,
   alsoActiveAt,
 }: {
-  layout: Layout;
+  // As ELK laid it out; shown with the moved boxes where they were put (pinLayout).
+  baseLayout: Layout;
+  saved: Map<string, Point>;
+  onMove: (key: string, at: Point | undefined) => void;
   boxes: Map<string, Box>;
   edges: GraphEdge[];
   labels: Map<string, EdgeLabel>;
@@ -325,6 +368,21 @@ function GraphView({
   moving: boolean;
 } & LinkProps) {
   const { pathname } = useLocation();
+  // The box being dragged by its handle, and where to.
+  const [dragging, setDragging] = useState<{ key: string; at: Point }>();
+  const pinned = new Map(saved);
+  if (dragging) pinned.set(dragging.key, dragging.at);
+  const layout = pinLayout(baseLayout, edges, pinned);
+  // What shows of the graph: the boxes the filters leave, with a margin.
+  const shown = [...boxes.keys()].flatMap((key) => layout.nodes.get(key) ?? []);
+  const left = Math.min(...shown.map((node) => node.x)) - BOUNDS_PADDING;
+  const top = Math.min(...shown.map((node) => node.y)) - BOUNDS_PADDING;
+  const bounds = {
+    left,
+    top,
+    width: Math.max(...shown.map((node) => node.x + node.width)) + BOUNDS_PADDING - left,
+    height: Math.max(...shown.map((node) => node.y + node.height)) + BOUNDS_PADDING - top,
+  };
   const wrapper = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
@@ -354,13 +412,13 @@ function GraphView({
     const margin = 16;
     const scale = Math.min(
       1,
-      (width - 2 * margin) / Math.max(layout.width, 1),
-      (height - 2 * margin) / Math.max(layout.height, 1),
+      (width - 2 * margin) / Math.max(bounds.width, 1),
+      (height - 2 * margin) / Math.max(bounds.height, 1),
     );
     setView({
       scale,
-      x: (width - layout.width * scale) / 2,
-      y: Math.max(margin, (height - layout.height * scale) / 2),
+      x: (width - bounds.width * scale) / 2 - bounds.left * scale,
+      y: Math.max(margin, (height - bounds.height * scale) / 2) - bounds.top * scale,
     });
   };
 
@@ -372,8 +430,8 @@ function GraphView({
     const { width, height } = element.getBoundingClientRect();
     const margin = 16;
     const fits = Math.min(
-      (width - 2 * margin) / Math.max(layout.width, 1),
-      (height - 2 * margin) / Math.max(layout.height, 1),
+      (width - 2 * margin) / Math.max(bounds.width, 1),
+      (height - 2 * margin) / Math.max(bounds.height, 1),
     );
     if (fits >= READABLE) return fitView();
     const active = activeKey ? layout.nodes.get(activeKey) : undefined;
@@ -384,7 +442,11 @@ function GraphView({
             x: width / 2 - (active.x + active.width / 2) * READABLE,
             y: height / 2 - (active.y + active.height / 2) * READABLE,
           }
-        : { scale: READABLE, x: width / 2 - (layout.width / 2) * READABLE, y: margin },
+        : {
+            scale: READABLE,
+            x: width / 2 - (bounds.left + bounds.width / 2) * READABLE,
+            y: margin - bounds.top * READABLE,
+          },
     );
   };
 
@@ -441,8 +503,21 @@ function GraphView({
     const observer = new ResizeObserver(keepPlace);
     observer.observe(element);
     return () => observer.disconnect();
+    // Not on moving a box: the rest of the graph stays as it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout]);
+  }, [baseLayout]);
+
+  // The filters leave other boxes: they keep their places, and come into view as the graph would
+  // first show them.
+  const shownKeys = [...boxes.keys()].join("\n");
+  const previousShown = useRef(shownKeys);
+  useLayoutEffect(() => {
+    if (previousShown.current === shownKeys) return;
+    previousShown.current = shownKeys;
+    touched.current = false;
+    startView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKeys]);
 
   // When another node becomes active, it moves to the middle, at the same zoom; while the panel is
   // growing or shrinking, once it is done, in the size it has then. Once the panel is done, the
@@ -469,7 +544,8 @@ function GraphView({
       }));
     });
     return () => cancelAnimationFrame(frame);
-  }, [activeKey, layout, moving]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, baseLayout, moving]);
 
   const zoomAt = (factor: number, cx: number, cy: number) => {
     touched.current = true;
@@ -529,6 +605,39 @@ function GraphView({
   };
   const onPointerUp = () => {
     drag.current = null;
+  };
+
+  // Dragging a box by its handle; dropped, it stays there (st:graphX, st:graphY).
+  const nodeDrag = useRef<{ key: string; pointer: Point; from: Point } | null>(null);
+  const onHandleDown = (key: string, event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const laidOut = layout.nodes.get(key);
+    if (!laidOut) return;
+    // Not a pan of the graph.
+    event.stopPropagation();
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    setGliding(false);
+    nodeDrag.current = {
+      key,
+      pointer: { x: event.clientX, y: event.clientY },
+      from: { x: laidOut.x, y: laidOut.y },
+    };
+  };
+  const onHandleMove = (event: PointerEvent) => {
+    const start = nodeDrag.current;
+    if (!start) return;
+    setDragging({
+      key: start.key,
+      at: {
+        x: start.from.x + (event.clientX - start.pointer.x) / view.scale,
+        y: start.from.y + (event.clientY - start.pointer.y) / view.scale,
+      },
+    });
+  };
+  const onHandleUp = () => {
+    nodeDrag.current = null;
+    if (dragging) onMove(dragging.key, dragging.at);
+    setDragging(undefined);
   };
 
   // Hovering a box: it, its lines and the boxes at their other ends stay; the rest steps back.
@@ -637,7 +746,8 @@ function GraphView({
               </g>
             );
           })}
-          {layout.loose && (
+          {/* Only when any of the boxes without a line shows. */}
+          {layout.loose && shown.some((node) => node.y > layout.loose!.y) && (
             <Localized id="graph-loose">
               <text className="st-graph__loose-heading" x={layout.loose.x} y={layout.loose.y + 8} />
             </Localized>
@@ -652,6 +762,13 @@ function GraphView({
                 x={laidOut.x}
                 y={laidOut.y}
                 active={box.key === activeKey}
+                movable={box.graphNode.node.term.termType === "NamedNode"}
+                pinned={saved.has(box.key)}
+                dragging={dragging?.key === box.key}
+                onHandleDown={(event) => onHandleDown(box.key, event)}
+                onHandleMove={onHandleMove}
+                onHandleUp={onHandleUp}
+                onUnpin={() => onMove(box.key, undefined)}
                 dataModel={dataModel}
                 dimmed={dimmedBox(box.key)}
                 onHover={(on) => setHovered(on ? box.key : undefined)}
@@ -733,7 +850,7 @@ function GraphView({
                 .getPropertyValue("--st-manager-surface")
                 .trim();
               download(
-                graphSvg(svg.current, layout, background || "white"),
+                graphSvg(svg.current, bounds, background || "white"),
                 "image/svg+xml",
                 `${ownLabel(dataModel) ?? "data-model"}-graph.svg`,
               );
@@ -754,6 +871,13 @@ function GraphBox({
   x,
   y,
   active,
+  movable,
+  pinned,
+  dragging,
+  onHandleDown,
+  onHandleMove,
+  onHandleUp,
+  onUnpin,
   dataModel,
   dimmed,
   onHover,
@@ -764,6 +888,13 @@ function GraphBox({
   x: number;
   y: number;
   active: boolean;
+  movable: boolean;
+  pinned: boolean;
+  dragging: boolean;
+  onHandleDown: (event: PointerEvent) => void;
+  onHandleMove: (event: PointerEvent) => void;
+  onHandleUp: () => void;
+  onUnpin: () => void;
   dataModel: DataModel;
   dimmed: boolean;
   onHover: (on: boolean) => void;
@@ -781,6 +912,7 @@ function GraphBox({
     node.context && "st-graph__node--context",
     active && "is-active",
     dimmed && "is-dimmed",
+    dragging && "is-dragging",
   ]
     .filter(Boolean)
     .join(" ");
@@ -842,7 +974,62 @@ function GraphBox({
       ))}
     </>
   );
-  // Outside the link: it opens the list, not the page.
+  // On hover or focus, above the box: its handle, its page and, once moved, back to the layout.
+  // Opening the page is a button of its own, not a click on the box: dragging the box pans the
+  // graph, and its handle moves it.
+  const buttons = (movable ? 1 : 0) + (node.inert ? 0 : 1) + (movable && pinned ? 1 : 0);
+  const toolbar = buttons > 0 && (
+    <>
+      {/* Keeps the box hovered on the way up to its toolbar. */}
+      <rect className="st-graph__toolbar-bridge" y={-TOOLBAR} width={box.width} height={TOOLBAR} />
+      <foreignObject
+        className="st-graph__toolbar"
+        x={box.width - buttons * TOOL}
+        y={-TOOLBAR}
+        width={buttons * TOOL}
+        height={TOOLBAR}
+      >
+        <div className="st-graph__tools">
+          {movable && (
+            <Localized id="graph-move" attrs={{ title: true, "aria-label": true }}>
+              <button
+                type="button"
+                className="st-manager__icon-button st-graph__handle"
+                onPointerDown={onHandleDown}
+                onPointerMove={onHandleMove}
+                onPointerUp={onHandleUp}
+                onPointerCancel={onHandleUp}
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M12 3v18M3 12h18M9 6l3 -3l3 3M9 18l3 3l3 -3M6 9l-3 3l3 3M18 9l3 3l-3 3" />
+                </svg>
+              </button>
+            </Localized>
+          )}
+          {!node.inert && (
+            <Localized id="graph-open" attrs={{ title: true, "aria-label": true }}>
+              <Link to={page} className="st-manager__icon-button">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5" />
+                </svg>
+              </Link>
+            </Localized>
+          )}
+          {movable && pinned && (
+            <Localized id="graph-unpin" attrs={{ title: true, "aria-label": true }}>
+              <button type="button" className="st-manager__icon-button" onClick={onUnpin}>
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M3 3l18 18M15 4.5l-3.249 3.249m-2.57 1.433l-2.181 .818l-1.5 1.5l7 7l1.5 -1.5l.82 -2.186m1.43 -2.563l3.25 -3.251M9 15l-4.5 4.5M14.5 4l5.5 5.5" />
+                </svg>
+              </button>
+            </Localized>
+          )}
+        </div>
+      </foreignObject>
+    </>
+  );
+
+  // Outside the box's content: it opens the list.
   const more = box.more > 0 && (
     <g
       className="st-graph__more"
@@ -874,8 +1061,9 @@ function GraphBox({
       onPointerEnter={() => onHover(true)}
       onPointerLeave={() => onHover(false)}
     >
-      {node.inert ? content : <Link to={page}>{content}</Link>}
+      {content}
       {more}
+      {toolbar}
     </g>
   );
 }

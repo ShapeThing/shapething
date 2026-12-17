@@ -17,9 +17,11 @@ meta:shape
 
     # The other tabs show these: properties, queries and rules. They are not generated here. Nor is
     # what only a class's own page shows (owl/shapes/class.ttl): a class that is a node shape too
-    # has its labels, deprecation and class axioms there, under Knowledge.
+    # has its labels, deprecation and class axioms there, under Knowledge. Nor where the graph
+    # view shows it: the graph itself shows that.
     sh:ignoredProperties (
         sh:property sh:sparql sh:rule
+        st:graphX st:graphY
         skos:prefLabel skos:definition owl:deprecated
         owl:equivalentClass owl:disjointWith owl:unionOf owl:intersectionOf owl:complementOf
         owl:oneOf owl:disjointUnionOf owl:hasKey

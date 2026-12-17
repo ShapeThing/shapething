@@ -56,8 +56,7 @@
 }
 
 /* A property's place in the application profile, at the end of its row: a check linking to its
-   property shape, or a button adding one. The button only shows on the row's hover or focus, so
-   a long list doesn't read as a column of plusses. Each sits in its tooltip's wrapper. */
+   property shape, or a button adding one, always in view. Each sits in its tooltip's wrapper. */
 .st-tree__row > .st-profile-mark-tooltip {
   flex: none;
 }
@@ -90,18 +89,4 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.st-profile-mark--add {
-  opacity: 0;
-}
-
-.st-tree__row:is(:hover, :focus-within) > .st-profile-mark-tooltip > .st-profile-mark--add {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .st-profile-mark--add {
-    opacity: 1;
-  }
 }
