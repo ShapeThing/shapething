@@ -9,9 +9,8 @@ import {
   type ProjectGraphs,
 } from "./project.ts";
 
-// A graph in the browser: a data model, or a data graph that is linked to no data model (a linked
-// one is listed under its data models instead).
-type Entry = { kind: "model"; graph: DataModelFile } | { kind: "data"; graph: DataGraphFile };
+// A graph in the browser, once: a data model, a data graph, or both.
+type Entry = { file: NamedNode; model?: DataModelFile; data?: DataGraphFile };
 
 // A folder in the browser: its subfolders and the graphs directly in it.
 type Directory = {
@@ -21,18 +20,24 @@ type Directory = {
   files: { name: string; entry: Entry }[];
 };
 
+function entriesOf({ models, dataGraphs }: ProjectGraphs): Entry[] {
+  const entries = new Map<string, Entry>();
+  const entry = (file: NamedNode) => {
+    let found = entries.get(file.value);
+    if (!found) entries.set(file.value, (found = { file }));
+    return found;
+  };
+  for (const model of models) entry(model.file).model = model;
+  for (const data of dataGraphs) entry(data.file).data = data;
+  return [...entries.values()];
+}
+
 // The graphs are named by their path in the project, a/b/model.ttl; the tree is rebuilt from
 // those.
-function buildTree({ models, dataGraphs }: ProjectGraphs, project: Project): Directory {
+function buildTree(graphs: ProjectGraphs, project: Project): Directory {
   const root: Directory = { name: project.name, path: "", directories: new Map(), files: [] };
-  const entries: Entry[] = [
-    ...models.map((graph) => ({ kind: "model", graph }) as const),
-    ...dataGraphs
-      .filter(({ shapesGraphs }) => shapesGraphs.length === 0)
-      .map((graph) => ({ kind: "data", graph }) as const),
-  ];
-  for (const entry of entries) {
-    const segments = fileLabel(entry.graph.file, project).split("/");
+  for (const entry of entriesOf(graphs)) {
+    const segments = fileLabel(entry.file, project).split("/");
     const name = segments.pop()!;
     let directory = root;
     for (const segment of segments) {
@@ -55,6 +60,10 @@ const count = (directory: Directory): number =>
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
+// The file format is no part of a graph's name.
+const graphName = (file: NamedNode, project: Project) =>
+  fileLabel(file, project).replace(/\.ttl$/i, "");
+
 type FileBrowserProps = {
   project: Project;
   graphs: ProjectGraphs;
@@ -72,16 +81,10 @@ export function FileBrowser({ project, graphs, onOpen }: FileBrowserProps) {
             <Localized id="file-browser-name" />
           </span>
           <span>
-            <Localized id="file-browser-model" />
+            <Localized id="file-browser-contents" />
           </span>
         </div>
-        <DirectoryContents
-          directory={root}
-          depth={0}
-          project={project}
-          graphs={graphs}
-          onOpen={onOpen}
-        />
+        <DirectoryContents directory={root} depth={0} project={project} onOpen={onOpen} />
       </div>
     </Localized>
   );
@@ -91,13 +94,11 @@ type DirectoryContentsProps = {
   directory: Directory;
   depth: number;
   project: Project;
-  graphs: ProjectGraphs;
   onOpen: (file: NamedNode) => void;
 };
 
-function DirectoryContents({ directory, depth, project, graphs, onOpen }: DirectoryContentsProps) {
+function DirectoryContents({ directory, depth, project, onOpen }: DirectoryContentsProps) {
   const indent = { "--depth": depth } as CSSProperties;
-  const kind = project.kind;
 
   return (
     <>
@@ -110,7 +111,10 @@ function DirectoryContents({ directory, depth, project, graphs, onOpen }: Direct
               {child.name}
             </span>
             <span className="file-browser__meta">
-              <Localized id="file-browser-count" vars={{ count: count(child), kind }} />
+              <Localized
+                id="file-browser-count"
+                vars={{ count: count(child), kind: project.kind }}
+              />
             </span>
           </summary>
           <div role="group">
@@ -118,122 +122,78 @@ function DirectoryContents({ directory, depth, project, graphs, onOpen }: Direct
               directory={child}
               depth={depth + 1}
               project={project}
-              graphs={graphs}
               onOpen={onOpen}
             />
           </div>
         </details>
       ))}
-      {directory.files
-        .sort(byName)
-        .map(({ name, entry }) =>
-          entry.kind === "model" ? (
-            <ModelRow
-              key={entry.graph.file.value}
-              name={name}
-              model={entry.graph}
-              depth={depth}
-              project={project}
-              graphs={graphs}
-              onOpen={onOpen}
-            />
-          ) : (
-            <DataGraphRow
-              key={entry.graph.file.value}
-              name={name}
-              graph={entry.graph}
-              depth={depth}
-            />
-          ),
-        )}
-    </>
-  );
-}
-
-// The file format is no part of a graph's name.
-const withoutExtension = (name: string) => name.replace(/\.ttl$/i, "");
-
-type ModelRowProps = {
-  name: string;
-  model: DataModelFile;
-  depth: number;
-  project: Project;
-  graphs: ProjectGraphs;
-  onOpen: (file: NamedNode) => void;
-};
-
-// A data model, and under it the data graphs linked to it, by their path in the project: they can
-// be in another folder.
-function ModelRow({ name, model, depth, project, graphs, onOpen }: ModelRowProps) {
-  const indent = { "--depth": depth } as CSSProperties;
-  const dataGraphs = model.dataGraphs
-    .map((file) => graphs.dataGraphs.find((graph) => graph.file.equals(file)))
-    .filter((graph) => !!graph);
-  return (
-    <>
-      <button
-        type="button"
-        role="treeitem"
-        className="file-browser__row file-browser__file"
-        style={indent}
-        onClick={() => onOpen(model.file)}
-      >
-        <span className="file-browser__name">
-          <FileIcon />
-          {withoutExtension(name)}
-        </span>
-        <GraphDescription graph={model} />
-      </button>
-      {dataGraphs.map((graph) => (
-        <DataGraphRow
-          key={graph.file.value}
-          name={fileLabel(graph.file, project)}
-          graph={graph}
-          depth={depth + 1}
-        />
+      {directory.files.sort(byName).map(({ name, entry }) => (
+        <button
+          key={entry.file.value}
+          type="button"
+          role="treeitem"
+          className="file-browser__row file-browser__file"
+          style={indent}
+          onClick={() => onOpen(entry.file)}
+        >
+          <span className="file-browser__name">
+            {entry.model ? <FileIcon /> : <DataIcon />}
+            {name.replace(/\.ttl$/i, "")}
+          </span>
+          <Contents entry={entry} project={project} />
+        </button>
       ))}
     </>
   );
 }
 
-// A data graph: it has no page yet, the lenses that show one are still to come.
-function DataGraphRow({
-  name,
-  graph,
-  depth,
-}: {
-  name: string;
-  graph: DataGraphFile;
-  depth: number;
-}) {
+// What a graph is and holds: its roles, its title or IRI, a data graph's contents, and the graphs
+// it is linked to.
+function Contents({ entry: { model, data }, project }: { entry: Entry; project: Project }) {
+  const declared = model ?? data;
+  const linked = [...(model?.dataGraphs ?? []), ...(data?.shapesGraphs ?? [])];
   return (
-    <div
-      role="treeitem"
-      className="file-browser__row file-browser__data"
-      style={{ "--depth": depth } as CSSProperties}
-    >
-      <span className="file-browser__name">
-        <DataIcon />
-        {withoutExtension(name)}
-      </span>
-      <span className="file-browser__model">
-        <span className="file-browser__kind">
-          <Localized id="file-browser-data-graph" />
+    <span className="file-browser__model">
+      {model && (
+        <span className="file-browser__role file-browser__role--model">
+          <Localized id="file-browser-data-model" />
         </span>
-        <GraphDescription graph={graph} />
-      </span>
-    </div>
+      )}
+      {data && (
+        <span className="file-browser__role file-browser__role--data">
+          <Localized id="file-browser-data" />
+        </span>
+      )}
+      {declared?.title && <span className="file-browser__title">{declared.title}</span>}
+      {data && <GraphContentsText data={data} />}
+      {declared && !declared.iri.equals(declared.file) && (
+        <span className="file-browser__iri" title={declared.iri.value}>
+          {declared.iri.value}
+        </span>
+      )}
+      {linked.length > 0 && (
+        <span className="file-browser__meta">
+          <Localized
+            id="file-browser-linked"
+            vars={{
+              graphs: linked.map((file) => graphName(file, project)).join(", "),
+            }}
+          />
+        </span>
+      )}
+    </span>
   );
 }
 
-function GraphDescription({ graph }: { graph: DataModelFile | DataGraphFile }) {
+// A data graph's size, or its concepts when it is a SKOS thesaurus.
+function GraphContentsText({ data }: { data: DataGraphFile }) {
+  const { triples, concepts, conceptSchemes } = data.contents;
   return (
-    <span className="file-browser__model">
-      {graph.title && <span className="file-browser__title">{graph.title}</span>}
-      {!graph.iri.equals(graph.file) && (
-        <span className="file-browser__iri" title={graph.iri.value}>
-          {graph.iri.value}
-        </span>
+    <span className="file-browser__meta">
+      {concepts > 0 ? (
+        <Localized id="graph-contents-concepts" vars={{ concepts, schemes: conceptSchemes }} />
+      ) : (
+        <Localized id="graph-contents-triples" vars={{ triples }} />
       )}
     </span>
   );

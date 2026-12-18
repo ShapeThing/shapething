@@ -22,6 +22,10 @@ sidebar-collapse =
 sidebar-expand =
     .aria-label = Show the sidebar
     .title = Show the sidebar
+named-graph = Named graph
+data-graph = Data graph
+data-sidebar-title = Data
+data-sidebar-no-lens = There is no lens for this data yet. The SKOS lens, for concept schemes and their hierarchy, comes first.
 data-model-loading = Loading the data model…
 
 ## Perspectives and origins

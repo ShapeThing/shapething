@@ -444,15 +444,24 @@ a.app-path__segment {
   width: 100%;
 }
 
-/* A data graph has no page to open yet. */
-.file-browser__data {
-  cursor: default;
+/* What a graph is: a data model, a data graph or both. Chips like the manager's own Data model
+   chip: purple for a data model, as the manager shows one, teal for a data graph. */
+.file-browser__role {
+  flex: none;
+  padding: 0 0.7em;
+  border-radius: var(--radius-round);
+  background-color: hsl(from var(--role-color) h s l / 0.12);
+  color: var(--role-color);
+  font-size: var(--st-font-size-small);
+  font-weight: 700;
 }
 
-.file-browser__kind {
-  flex: none;
-  color: var(--st-color-text-muted);
-  font-size: var(--st-font-size-small);
+.file-browser__role--model {
+  --role-color: var(--purple-7);
+}
+
+.file-browser__role--data {
+  --role-color: var(--teal-7);
 }
 
 /* The chevron hangs in the gutter before a folder's icon, so files (which have none) and folders

@@ -9,7 +9,8 @@ import { findTrail, type TreeNode } from "../data-model/tree.ts";
 import { useNavigation } from "./navigation/navigation.ts";
 import { findListTab, type ListTab } from "../shacl/listTabs.ts";
 import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
-import { DATA_MODEL_PATH } from "./DataModelPage.tsx";
+import { useGraphTypes } from "./graphTypes.ts";
+import { NAMED_GRAPH_PATH } from "./NamedGraphPage.tsx";
 import { NEW } from "./edit/routes.ts";
 import { classPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
@@ -78,11 +79,11 @@ function useSelection(): Selection | undefined {
 // Where the page sits in the sidebar's tree: the classes above it, and the shape, then its tab and
 // the item open in it. The start page has its own (DataModelBreadcrumb).
 export function Breadcrumb() {
-  // The start page, the data model's own, and its edit dialog.
+  // The start page, the named graph's own, and its edit dialog.
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   const selection = useSelection();
-  if (atStart ?? editing) return <DataModelBreadcrumb />;
+  if (atStart ?? editing) return <NamedGraphBreadcrumb />;
   if (!selection) return null;
 
   return (
@@ -105,14 +106,16 @@ export function Breadcrumb() {
 }
 
 // The start page, the data model's own, in no perspective: a chip as a perspective has.
-function DataModelBreadcrumb() {
+// Named after what the graph opens as: a data model, or a data graph.
+function NamedGraphBreadcrumb() {
+  const { lens } = useGraphTypes();
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
           <li className="st-breadcrumb__perspective">
-            <Link to={DATA_MODEL_PATH}>
-              <Localized id="data-model" />
+            <Link to={NAMED_GRAPH_PATH}>
+              <Localized id={lens === "data" ? "data-graph" : "data-model"} />
             </Link>
           </li>
         </ol>

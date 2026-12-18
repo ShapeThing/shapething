@@ -8,11 +8,11 @@
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
 @prefix st: <http://shapething.com/>.
 @prefix prefixes: <http://shapething.com/shacl-manager/prefixes-meta#>.
-@prefix meta: <http://shapething.com/shacl-manager/data-model-meta#>.
+@prefix meta: <http://shapething.com/shacl-manager/named-graph-meta#>.
 
-# How the data model itself is shown: the subject of its own graph, an owl:Ontology and
-# sh:ShapesGraph. Predicates not declared here are generated into meta:other.
-meta:dataModel
+# How a named graph itself is shown: the subject of its own graph, such as an owl:Ontology, a
+# sh:ShapesGraph or a sh:DataGraph. Predicates not declared here are generated into meta:other.
+meta:namedGraph
     a sh:NodeShape ;
     st:missingPropertiesGroup meta:other ;
 
@@ -66,6 +66,8 @@ meta:dataModel
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
+        # What a graph can be: an ontology, a shapes graph, a data graph (SHACL 1.2), or several.
+        st:suggestedValues ( owl:Ontology sh:ShapesGraph sh:DataGraph ) ;
     ] ;
 
     # Versions: this version's own IRI and how it relates to earlier ones

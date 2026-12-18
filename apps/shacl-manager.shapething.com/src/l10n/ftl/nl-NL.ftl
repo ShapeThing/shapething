@@ -52,7 +52,7 @@ no-models = { $kind ->
     [sparql] Er zijn nog geen named graphs onder deze basis-IRI.
    *[folder] Er staan nog geen Turtle-bestanden (.ttl) in deze map.
 }
-data-models = Datamodellen
+data-models = Graphs
 new-model = Nieuw datamodel
 new-model-hint = { $kind ->
     [sparql] Begint leeg. De graph wordt op het endpoint aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
@@ -63,10 +63,25 @@ new-model-file = { $kind ->
    *[folder] Bestand
 }
 file-browser =
-    .aria-label = Datamodellen in { $project }
+    .aria-label = Graphs in { $project }
 file-browser-name = Naam
-file-browser-model = Datamodel
+file-browser-contents = Inhoud
+file-browser-data-model = Datamodel
+file-browser-data = Data
 file-browser-data-graph = Datagraph
+file-browser-linked = gekoppeld aan { $graphs }
+graph-contents-concepts = { $concepts ->
+    [one] 1 begrip
+   *[other] { $concepts } begrippen
+}{ $schemes ->
+    [0] {""}
+    [one] {" "}in 1 begrippenkader
+   *[other] {" "}in { $schemes } begrippenkaders
+}
+graph-contents-triples = { $triples ->
+    [one] 1 triple
+   *[other] { $triples } triples
+}
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph

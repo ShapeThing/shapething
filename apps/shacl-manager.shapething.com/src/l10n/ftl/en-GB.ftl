@@ -52,7 +52,7 @@ no-models = { $kind ->
     [sparql] There are no named graphs under this base IRI yet.
    *[folder] There are no Turtle (.ttl) files in this folder yet.
 }
-data-models = Data models
+data-models = Graphs
 new-model = New data model
 new-model-hint = { $kind ->
     [sparql] Starts empty. The graph is created at the endpoint when you first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
@@ -63,10 +63,25 @@ new-model-file = { $kind ->
    *[folder] File
 }
 file-browser =
-    .aria-label = Data models in { $project }
+    .aria-label = Graphs in { $project }
 file-browser-name = Name
-file-browser-model = Data model
+file-browser-contents = Contents
+file-browser-data-model = Data model
+file-browser-data = Data
 file-browser-data-graph = Data graph
+file-browser-linked = linked to { $graphs }
+graph-contents-concepts = { $concepts ->
+    [one] 1 concept
+   *[other] { $concepts } concepts
+}{ $schemes ->
+    [0] {""}
+    [one] {" "}in 1 concept scheme
+   *[other] {" "}in { $schemes } concept schemes
+}
+graph-contents-triples = { $triples ->
+    [one] 1 triple
+   *[other] { $triples } triples
+}
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph

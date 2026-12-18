@@ -22,6 +22,10 @@ sidebar-collapse =
 sidebar-expand =
     .aria-label = Zijbalk tonen
     .title = Zijbalk tonen
+named-graph = Named graph
+data-graph = Datagraph
+data-sidebar-title = Data
+data-sidebar-no-lens = Er is nog geen lens voor deze data. De SKOS-lens, voor begrippenkaders en hun hiërarchie, komt als eerste.
 data-model-loading = Het datamodel laden…
 
 ## Perspectives and origins

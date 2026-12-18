@@ -19,6 +19,7 @@ import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { LanguagesContext } from "./app/termLabel.ts";
 import { SearchContainerContext } from "./app/search/searchContainer.ts";
 import { CorsProxyContext } from "./app/corsProxy.ts";
+import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
   changesSince,
@@ -39,6 +40,7 @@ export type { LoadGraph, DataModel } from "./data-model/loadDataModel.ts";
 export type { Changes } from "./data-model/editGraphs.ts";
 export { clearImportCache } from "./data-model/importCache.ts";
 export { graphRoles, type GraphRoles, type ProjectGraph } from "./data-model/graphRoles.ts";
+export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 
 // For a host that asks for the changes itself, e.g. from its own save button.
@@ -50,7 +52,12 @@ export type ShaclManagerHandle = {
 };
 
 export type ShaclManagerProps = {
+  // The named graph to open: a data model, a data graph, or both.
   dataModelIRI: NamedNode;
+  // The types the graph has by its links to other graphs, which it need not say itself, such as
+  // sh:DataGraph for a graph a shapes graph names with sh:dataGraph. With the types the graph
+  // declares, they decide the sidebar.
+  linkedGraphTypes?: NamedNode[];
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
@@ -74,6 +81,7 @@ export type ShaclManagerProps = {
 
 export function ShaclManager({
   dataModelIRI,
+  linkedGraphTypes = noTypes,
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
@@ -110,13 +118,15 @@ export function ShaclManager({
           <LanguagesContext value={languages}>
             <SearchContainerContext value={searchContainer}>
               <CorsProxyContext value={corsProxyUrl}>
-                <DataModelView
-                  key={load.dataModelIRI.value}
-                  dataModelPromise={load.promise}
-                  loadGraph={load.loadGraph}
-                  onSubmit={onSubmit}
-                  handle={ref}
-                />
+                <LinkedGraphTypesContext value={linkedGraphTypes}>
+                  <DataModelView
+                    key={load.dataModelIRI.value}
+                    dataModelPromise={load.promise}
+                    loadGraph={load.loadGraph}
+                    onSubmit={onSubmit}
+                    handle={ref}
+                  />
+                </LinkedGraphTypesContext>
               </CorsProxyContext>
             </SearchContainerContext>
           </LanguagesContext>
@@ -125,6 +135,8 @@ export function ShaclManager({
     </Suspense>
   );
 }
+
+const noTypes: NamedNode[] = [];
 
 const navigatorLanguages = (): BCP47[] =>
   typeof navigator === "undefined" ? [] : (navigator.languages as BCP47[]);

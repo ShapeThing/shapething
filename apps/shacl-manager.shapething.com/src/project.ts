@@ -1,5 +1,5 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { graphRoles, type LoadGraph } from "./manager/index.tsx";
+import { graphContents, graphRoles, type GraphContents, type LoadGraph } from "./manager/index.tsx";
 import { type BCP47, dereferenceUrl, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory, Store } from "n3";
 import { RdfStore } from "rdf-stores";
@@ -60,12 +60,14 @@ export type DataModelFile = {
   dataGraphs: NamedNode[];
 };
 
-// A graph that holds data, with the data models (by graph) it is linked to: see graphRoles.
+// A graph that holds data, with the data models (by graph) it is linked to (see graphRoles) and
+// what it holds.
 export type DataGraphFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
   shapesGraphs: NamedNode[];
+  contents: GraphContents;
 };
 
 export type ProjectGraphs = { models: DataModelFile[]; dataGraphs: DataGraphFile[] };
@@ -87,12 +89,13 @@ export async function listProjectGraphs(project: Project): Promise<ProjectGraphs
     files.map(async (file) => ({ file, quads: await project.readGraph(file).catch(() => []) })),
   );
   const quadsOf = new Map(graphs.map(({ file, quads }) => [file.value, quads]));
-  // Without a declared IRI the label would only be the file name again. At an endpoint the
-  // declared IRI is often the graph's own name.
+  // Without anything said about the graph the label would only be the file name again. A graph
+  // that declares itself as <> has the file's own name as its IRI, as an endpoint's often does.
   const title = (file: NamedNode, iri: NamedNode) => {
-    if (iri.equals(file)) return undefined;
+    const quads = quadsOf.get(file.value) ?? [];
+    if (iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri))) return undefined;
     try {
-      return titleOf(quadsOf.get(file.value) ?? [], iri);
+      return titleOf(quads, iri);
     } catch {
       // Listed by its file name.
     }
@@ -105,7 +108,11 @@ export async function listProjectGraphs(project: Project): Promise<ProjectGraphs
       .map((model) => ({ ...model, title: title(model.file, model.iri) }))
       .sort(byFile),
     dataGraphs: roles.dataGraphs
-      .map((data) => ({ ...data, title: title(data.file, data.iri) }))
+      .map((data) => ({
+        ...data,
+        title: title(data.file, data.iri),
+        contents: graphContents(quadsOf.get(data.file.value) ?? []),
+      }))
       .sort(byFile),
   };
 }

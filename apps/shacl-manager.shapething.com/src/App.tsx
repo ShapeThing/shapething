@@ -1,7 +1,7 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { ShaclManager } from "./manager/index.tsx";
-import type { BCP47 } from "@shapething/shacl-renderer";
+import { sh, type BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   foldersSupported,
@@ -778,22 +778,27 @@ function Manager({
   onSaveFailed,
   searchContainer,
 }: ManagerProps) {
-  const { models } = use(modelsPromise);
-  // An existing file decides its own IRI; a new one is named after its file.
+  const { models, dataGraphs } = use(modelsPromise);
+  // An existing file decides its own IRI; a new one is named after its file. A data graph opens
+  // in the manager too, by the IRI it declares.
+  const data = dataGraphs.find(({ file }) => file.equals(selection.file));
   const model = useMemo(
     () =>
       models.find(({ file }) => file.equals(selection.file)) ?? {
         file: selection.file,
-        iri: selection.file,
+        iri: data?.iri ?? selection.file,
         dataGraphs: [],
       },
-    [models, selection],
+    [models, data, selection],
   );
   const source = sourceOf(project, model, models);
+  // A graph a shapes graph names, or that names one, is a data graph whether it says so or not.
+  const linkedGraphTypes = useMemo(() => (data ? [sh("DataGraph")] : []), [data]);
 
   return (
     <ShaclManager
       dataModelIRI={model.iri}
+      linkedGraphTypes={linkedGraphTypes}
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
       loadGraph={source.loadGraph}

@@ -5,7 +5,7 @@
 @prefix prefixes: <http://shapething.com/shacl-manager/prefixes-meta#>.
 
 # Prefix declarations (sh:declare), each a prefix and its namespace. Loaded with the data model
-# shape and the SPARQL query and rule shapes (DataModelPage.tsx, shacl/metaShapes.ts): the data
+# shape and the SPARQL query and rule shapes (NamedGraphPage.tsx, shacl/metaShapes.ts): the data
 # model declares them itself, a query or rule through the node its sh:prefixes points to.
 prefixes:declarations
     a sh:NodeShape ;

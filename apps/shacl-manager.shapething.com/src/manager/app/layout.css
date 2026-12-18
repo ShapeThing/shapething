@@ -150,7 +150,7 @@
 }
 
 /* The bar at the top of the sidebar, with the search button on the left. */
-.st-manager__data-model {
+.st-manager__named-graph {
   display: flex;
   align-items: center;
   gap: var(--size-2);
@@ -161,7 +161,7 @@
 }
 
 /* Nothing left in it when the host shows the search button elsewhere: no empty bar. */
-.st-manager__data-model:empty {
+.st-manager__named-graph:empty {
   display: none;
 }
 
@@ -227,6 +227,17 @@ button.st-manager__icon-button {
   gap: var(--size-2);
 }
 
+/* A data graph's sidebar: the lens's name where the data model's has its search field. */
+.st-manager__lens-title {
+  flex: 1;
+  font-weight: var(--font-weight-6);
+}
+
+.st-manager__lens-empty {
+  margin: var(--size-3);
+  color: var(--st-color-text-muted);
+}
+
 .st-manager__filter-input {
   width: 100%;
   box-sizing: border-box;
@@ -247,7 +258,9 @@ button.st-manager__icon-button {
 /* A row of chips per question, its label in front; the labels share a column so the chips line up.
    A label sits on the baseline of its first line of chips, also when they wrap. */
 /* Nothing to filter with (see the sidebar's settings): no empty band either. */
-.st-manager__filter:not(:has(.st-manager__filter-input, .st-manager__filter-rows > *)) {
+.st-manager__filter:not(
+  :has(.st-manager__filter-input, .st-manager__lens-title, .st-manager__filter-rows > *)
+) {
   display: none;
 }
 
@@ -961,9 +974,15 @@ a.active > .st-manager__tab-count {
   --st-perspective-mark-radius: 1px;
 }
 
-/* The start page, the data model itself, is in neither: its own colour, purple. */
-.st-manager[data-perspective="data-model"] {
+/* The start page, the named graph itself, is in neither: its own colour, purple. */
+.st-manager[data-perspective="named-graph"] {
   --st-perspective-color: var(--purple-7);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* A data graph's start page: teal, as the app's list marks data. */
+.st-manager[data-perspective="data-graph"] {
+  --st-perspective-color: var(--teal-7);
   --st-perspective-mark-radius: 30%;
 }
 

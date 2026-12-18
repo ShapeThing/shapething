@@ -21,7 +21,7 @@ import { useVocabularies, type Vocabularies } from "../data-model/vocabularies.t
 import type { TreeNode } from "../data-model/tree.ts";
 import { owlMeta } from "../owl/metaShapes.ts";
 import { shaclMeta } from "../shacl/metaShapes.ts";
-import { DataModelHeader } from "./DataModelPage.tsx";
+import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { CreateButton } from "./edit/CreateButton.tsx";
 import {
   filterTree,
@@ -375,7 +375,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
     >
       {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
       <div className="st-manager__sidebar-top">
-        <DataModelHeader />
+        <SidebarHeader />
         <div className="st-manager__filter">
           {/* The search field, then the button that sets which filters the sidebar shows, then the one
               that hides the sidebar. */}

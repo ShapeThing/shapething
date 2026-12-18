@@ -3,6 +3,8 @@ import { ContentLanguageProvider, ContentLanguageSelect } from "./contentLanguag
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import { usePerspective } from "./paths.ts";
 import { SaveButton } from "./SaveButton.tsx";
+import { DataSidebar } from "./DataSidebar.tsx";
+import { useGraphTypes } from "./graphTypes.ts";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
 import { Localized } from "@fluent/react";
@@ -12,10 +14,15 @@ import "./layout.css";
 
 export function Layout() {
   // Knowledge or Shapes: the page and the sidebar take its colour, see layout.css.
-  // The start page, the data model's own, has a colour of its own.
+  // The start page, the named graph's own, has a colour of its own.
+  // The sidebar and the start page's colour follow what the graph is (its rdf:type, see
+  // useGraphTypes).
+  const { lens } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
-  const perspective = usePerspective() ?? (atStart || editing ? "data-model" : undefined);
+  const perspective =
+    usePerspective() ??
+    (atStart || editing ? (lens === "data" ? "data-graph" : "named-graph") : undefined);
   // Hidden for more room for the page, as last left in this browser. It stays rendered, as it was.
   const [collapsed, setCollapsed] = useStored("st-sidebar-collapsed", parseCollapsed, String);
   return (
@@ -26,7 +33,11 @@ export function Layout() {
           data-perspective={perspective}
           data-sidebar={collapsed ? "collapsed" : undefined}
         >
-          <Sidebar onCollapse={() => setCollapsed(true)} />
+          {lens === "data" ? (
+            <DataSidebar onCollapse={() => setCollapsed(true)} />
+          ) : (
+            <Sidebar onCollapse={() => setCollapsed(true)} />
+          )}
           <main className="st-manager__main">
             <div className="st-manager__toolbar">
               {collapsed && (

@@ -1,5 +1,5 @@
 @prefix st: <http://shapething.com/>.
-@prefix meta: <http://shapething.com/shacl-manager/data-model-meta#>.
+@prefix meta: <http://shapething.com/shacl-manager/named-graph-meta#>.
 
 # The edit dialog shows the meta shape's groups as vertical tabs.
 meta:general a st:VerticalTabbedPropertyGroup .
