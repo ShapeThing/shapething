@@ -232,6 +232,7 @@ export async function instancesMatchingFilterShape(
   if (candidates.length === 0) return [];
   const filter = compileFilter(filterShape, {
     classGraphs: source.kind === "local" ? [shapesGraph, source.store] : [shapesGraph],
+    ...(source.kind === "local" && { localStore: source.store }),
   });
   if (filter === "") return candidates;
   const query = matchingInstancesQuery({ targets: "", filter }, candidates);

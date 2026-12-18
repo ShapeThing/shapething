@@ -5,7 +5,7 @@ import { geof, rdf, rdfs, sh, st } from "@/helpers/namespaces.ts";
 import { escapeSparqlLiteral, termToSparql } from "@/helpers/sparqlLiteral.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { descendantClasses } from "@/resolution/targets.ts";
-import { parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
+import { parsePropertyPath, type PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import {
   classClosure,
@@ -33,6 +33,11 @@ export type CompileOptions = {
   // when it's the query source (mirroring resolution/targets.ts's descendantClasses), an endpoint's
   // own ontology isn't (it's inlined as a VALUES list, not walked with rdfs:subClassOf*).
   classGraphs: RdfStore[];
+  // The local data the patterns will run on, when they run on a local store: a text constraint
+  // (sh:pattern) on a path of predicates is then matched here, in JavaScript, and compiled to the
+  // instances it matches (VALUES ?this). Comunica spends most of a second filtering a few tens of
+  // thousands of literals, for each query the filter is part of; this takes milliseconds.
+  localStore?: RdfStore;
 };
 
 /**
@@ -118,7 +123,14 @@ export function compileFilter(
     if (!path) return [];
     const pathSparql = toSparql(path);
     if (options.excludePath !== undefined && pathSparql === options.excludePath) return [];
-    const pattern = compileConstraint(filterShape, node, pathSparql, `filter${index}`, options);
+    const pattern = compileConstraint(
+      filterShape,
+      node,
+      path,
+      pathSparql,
+      `filter${index}`,
+      options,
+    );
     return pattern ? [pattern] : [];
   });
   return [...rootPattern, ...constraintPatterns].join("\n");
@@ -133,6 +145,7 @@ export function compileFilter(
 function compileConstraint(
   filterShape: FilterShape,
   node: Quad_Subject,
+  path: PropertyPath,
   pathSparql: string,
   prefix: string,
   options: CompileOptions,
@@ -143,11 +156,15 @@ function compileConstraint(
   const conditions: string[] = [];
   const extraPatterns: string[] = [];
 
+  // A VALUES block rather than FILTER(IN): Comunica then starts from the chosen values and walks
+  // the path back to ?this, rather than walking every instance's values.
   if (hasFilterConstraint(filterShape, node, sh("in"))) {
     const members = read(sh("in"))
       .map(termToSparql)
       .filter((term): term is string => term !== undefined);
-    conditions.push(members.length > 0 ? `${value} IN (${members.join(", ")})` : "false");
+    extraPatterns.push(
+      members.length > 0 ? `VALUES ${value} { ${members.join(" ")} }` : "FILTER(false)",
+    );
   }
 
   const pattern = read(sh("pattern"))[0];
@@ -206,17 +223,33 @@ function compileConstraint(
 
   if (conditions.length === 0 && extraPatterns.length === 0) return countPattern;
 
+  // Only a text pattern, on local data: matched here (see CompileOptions.localStore).
+  if (options.localStore && pattern && conditions.length === 1 && extraPatterns.length === 0) {
+    const matching = textMatches(
+      path,
+      options.localStore,
+      pattern.value,
+      read(sh("flags"))[0]?.value ?? "",
+    );
+    if (matching) {
+      const values =
+        matching.length > 0 ? `VALUES ?this { ${matching.join(" ")} }` : "FILTER(false)";
+      return countPattern ? `${values}\n${countPattern}` : values;
+    }
+  }
+
   const body = [
     `?this ${pathSparql} ${value} .`,
     ...extraPatterns,
     ...(conditions.length > 0 ? [`FILTER(${conditions.map((c) => `(${c})`).join(" && ")})`] : []),
   ].join(" ");
 
-  // Comunica evaluates a FILTER EXISTS containing an extension function (geof:sfWithin) against the
-  // wrong outer binding, so an area constraint is a plain join instead: it can repeat ?this once per
-  // matching value, which every query built on these patterns absorbs (COUNT(DISTINCT ?this),
-  // SELECT DISTINCT ?this, MIN/MAX).
-  const valuePattern = areaSparql ? `{ ${body} }` : `FILTER EXISTS { ${body} }`;
+  // A plain join, not FILTER EXISTS: Comunica evaluates an EXISTS once per candidate, which on a
+  // few thousand instances takes seconds where the join takes milliseconds (and it evaluates one
+  // containing an extension function, geof:sfWithin, against the wrong outer binding). The join can
+  // repeat ?this once per matching value, which every query built on these patterns absorbs
+  // (COUNT(DISTINCT ?this), SELECT DISTINCT ?this, MIN/MAX).
+  const valuePattern = `{ ${body} }`;
   return countPattern ? `${valuePattern}\n${countPattern}` : valuePattern;
 }
 
@@ -252,4 +285,41 @@ function compileValueCount(
 // color constraints (or a color facet's own bucket query) never correlate through a shared name.
 export function prefixBucketVariables(filter: string, prefix: string): string {
   return filter.replace(/\?(hue|sat|light)\b/g, `?${prefix}$1`);
+}
+
+/**
+ * The instances with a literal on `path` that `pattern` (with SPARQL REGEX `flags`) matches, as
+ * SPARQL terms, read straight from `store` - for a path of predicates and alternatives of them;
+ * undefined for any other path, a pattern JavaScript can't run the same way, or a blank node among
+ * the matches (it has no SPARQL term to name it by), which leave the constraint to SPARQL.
+ */
+function textMatches(
+  path: PropertyPath,
+  store: RdfStore,
+  pattern: string,
+  flags: string,
+): string[] | undefined {
+  if (/[^ims]/.test(flags)) return undefined;
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern, flags);
+  } catch {
+    return undefined;
+  }
+  const predicates: Term[] = [];
+  const collect = (part: PropertyPath): boolean => {
+    if (part.type === "predicate") return predicates.push(part.predicate) > 0;
+    return part.type === "alternative" && part.items.every(collect);
+  };
+  if (!collect(path)) return undefined;
+  const matching = new Set<string>();
+  for (const predicate of predicates) {
+    for (const { subject, object } of store.readQuads(null, predicate, null, null)) {
+      if (object.termType !== "Literal" || !regex.test(object.value)) continue;
+      const term = termToSparql(subject);
+      if (term === undefined) return undefined;
+      matching.add(term);
+    }
+  }
+  return [...matching];
 }

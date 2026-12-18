@@ -256,3 +256,52 @@ describe.each(sources)("facet queries (%s)", (kind, makeSource) => {
     });
   }
 });
+
+describe("a text constraint on local data", () => {
+  const TEXT_SHAPES = `${queryPrefixes}
+ex:BookShape a sh:NodeShape ; sh:targetClass ex:Book ; sh:property ex:searchProperty .
+ex:searchProperty sh:path [ sh:alternativePath ( ex:title ex:subtitle ) ] .
+`;
+  const TEXT_DATA = `${queryPrefixes}
+ex:atlas a ex:Book ; ex:title "Atlas of Rivers"@en .
+ex:guide a ex:Book ; ex:title "Walking guide" ; ex:subtitle "Along the river" .
+ex:poems a ex:Book ; ex:title "Poems" .
+`;
+
+  async function matching(pattern: string, localStore: boolean) {
+    const shapesGraph = await parseRdf(TEXT_SHAPES, "text/turtle");
+    const dataGraph = await parseRdf(TEXT_DATA, "text/turtle");
+    const property = new PropertyUIElement({
+      widgetRegistry: defaultWidgets,
+      shapesGraph,
+      dataGraph,
+      focusNode: ex("unused"),
+      propertyShapes: [ex("searchProperty")],
+    });
+    const filterShape = createFilterShape();
+    setFilterConstraintForProperty(filterShape, property, sh("pattern"), factory.literal(pattern));
+    setFilterConstraintForProperty(filterShape, property, sh("flags"), factory.literal("i"));
+    const classGraphs = [shapesGraph, dataGraph];
+    const filter = compileFilter(filterShape, {
+      classGraphs,
+      ...(localStore && { localStore: dataGraph }),
+    });
+    const targets = compileTargets([ex("BookShape") as Quad_Subject], shapesGraph, { classGraphs });
+    const run = facetQueryRunner({ kind: "local", store: dataGraph });
+    const instances = parseInstances(await run(matchingInstancesQuery({ targets, filter })));
+    return { filter, values: instances.map((term) => term.value).sort() };
+  }
+
+  test("is matched in JavaScript, to the same instances SPARQL finds", async () => {
+    const local = await matching("river", true);
+    expect(local.filter).toMatch(/^VALUES \?this/);
+    expect(local.values).toEqual((await matching("river", false)).values);
+    expect(local.values).toEqual([ex("atlas").value, ex("guide").value].sort());
+  });
+
+  test("matching nothing matches no instance", async () => {
+    const { filter, values } = await matching("desert", true);
+    expect(filter).toBe("FILTER(false)");
+    expect(values).toEqual([]);
+  });
+});

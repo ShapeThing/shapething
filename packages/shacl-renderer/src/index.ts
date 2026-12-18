@@ -52,6 +52,10 @@ export { default as Tooltip } from "@/outputs/render/components/Tooltip/index.ts
 // Which property shapes the renderer combines into one property: every property shape reachable
 // from the applicable shapes (through sh:node and sh:and), grouped by canonical path.
 export { groupShapesByPath, walkShapeComposition } from "@/structure/shapeComposition.ts";
+// What facet mode's filter shape (its onSubmit dataGraph) lets through, as a SPARQL pattern over
+// ?this: the same one the facets' own counts run, for a tool to filter its own queries by.
+export { compileFilter, type CompileOptions } from "@/facets/compileFilter.ts";
+export type { FilterShape } from "@/facets/filterShape.ts";
 
 // A live store: passed as dataGraph (or shapesGraph) the renderer uses it in place and follows
 // every write to it, instead of copying it - see RawEnvironment.dataGraph.

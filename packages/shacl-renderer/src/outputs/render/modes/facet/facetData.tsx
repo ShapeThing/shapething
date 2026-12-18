@@ -95,6 +95,7 @@ export function useFacetSourceValue({
       run: facetQueryRunner(source, { corsProxyUrl }),
       compileOptions: {
         classGraphs: source.kind === "local" ? [shapesGraph, source.store] : [shapesGraph],
+        ...(source.kind === "local" && { localStore: source.store }),
       },
     };
   }, [dataGraph, shapesGraph, dataEndpoint, corsProxyUrl]);
