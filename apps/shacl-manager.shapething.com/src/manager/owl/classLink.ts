@@ -1,8 +1,9 @@
 import { owl, rdf, rdfs, type ShaclRendererProps } from "@shapething/shacl-renderer";
 import type { NamedNode } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
-import { useCallback } from "react";
+import { use, useCallback, type MouseEvent } from "react";
 import { useHref, useNavigate } from "react-router";
+import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
 import { classPath } from "../app/paths.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -64,9 +65,11 @@ function knowledgePath(dataModel: DataModel, href: string): string | undefined {
 }
 
 // The renderer's resolveLink for the manager: a link to a class's or property's IRI opens its page
-// in the Knowledge perspective instead of the IRI in a new tab.
+// in the Knowledge perspective instead of the IRI in a new tab, and a link to another graph of the
+// host's opens that graph (see GraphLink).
 export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
   const dataModel = useDataModel();
+  const graphLink = use(GraphLinkContext);
   const navigate = useNavigate();
   // The router's own prefix ("#/" for the hash router), so a modifier click opens the page too.
   const root = useHref("/");
@@ -74,27 +77,39 @@ export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
   return useCallback(
     (href: string) => {
       const path = knowledgePath(dataModel, href);
-      if (!path) return undefined;
+      if (!path) return graphLink && hostGraphLink(href, graphLink);
       return {
         href: `${root.replace(/\/$/, "")}${path}`,
         target: undefined,
         rel: undefined,
         title: href,
         onClick: (event) => {
-          // A modifier or middle click follows the href, in a new tab or window.
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return;
+          if (opensElsewhere(event)) return;
           event.preventDefault();
           navigate(path);
         },
       };
     },
-    [dataModel, navigate, root],
+    [dataModel, navigate, root, graphLink],
   );
+}
+
+// A modifier or middle click follows the href, in a new tab or window.
+const opensElsewhere = (event: MouseEvent) =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+function hostGraphLink(href: string, graphLink: GraphLink) {
+  const link = graphLink(href);
+  if (!link) return undefined;
+  return {
+    href: link.href,
+    target: undefined,
+    rel: undefined,
+    title: href,
+    onClick: (event: MouseEvent) => {
+      if (opensElsewhere(event)) return;
+      event.preventDefault();
+      link.open();
+    },
+  };
 }

@@ -1,6 +1,6 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { ShaclManager } from "./manager/index.tsx";
+import { ShaclManager, type GraphLink } from "./manager/index.tsx";
 import { sh, type BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -44,12 +44,18 @@ const readParam = (name: string) => new URLSearchParams(location.search).get(nam
 
 // file is the path of the data model in the project, not its graph name, so it follows the base
 // IRI.
-function writeParams(params: { project?: Project; file?: string }) {
+const paramsQuery = (params: { project?: Project; file?: string }) => {
   const search = new URLSearchParams();
   if (params.project) search.set("project", projectParam(params.project));
   if (params.file) search.set("file", params.file);
-  const query = search.size ? `?${search}` : "";
-  history.replaceState(null, "", `${location.pathname}${query}${params.file ? location.hash : ""}`);
+  return search.size ? `?${search}` : "";
+};
+
+// The manager's page (the hash) is kept for the same file, as on a reload; another graph opens on
+// its start page.
+function writeParams(params: { project?: Project; file?: string }, { keepPage = true } = {}) {
+  const hash = params.file && keepPage ? location.hash : "";
+  history.replaceState(null, "", `${location.pathname}${paramsQuery(params)}${hash}`);
 }
 
 // project=folder:{name} or project=sparql:{id}.
@@ -488,8 +494,8 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
   // Where the manager puts its search button: in the box of the logo.
   const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
 
-  const select = (next?: Selection) => {
-    writeParams({ project, file: next && fileLabel(next.file, project) });
+  const select = (next?: Selection, { keepPage = true } = {}) => {
+    writeParams({ project, file: next && fileLabel(next.file, project) }, { keepPage });
     // Back at the list: data models may have been added or declare another IRI by now.
     if (!next) setModelsPromise(modelsOf(project, { fresh: true }));
     setSelection(next);
@@ -564,6 +570,7 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
           >
             <Manager
               project={project}
+              onOpenGraph={(file) => select({ file }, { keepPage: false })}
               modelsPromise={modelsPromise}
               selection={selection}
               onSaved={() => {
@@ -763,6 +770,8 @@ function sourceOf(project: Project, model: DataModelFile, models: DataModelFile[
 
 type ManagerProps = {
   project: Project;
+  // Opens another graph of the project, from a link in the manager.
+  onOpenGraph: (file: NamedNode) => void;
   modelsPromise: Promise<ProjectGraphs>;
   selection: Selection;
   onSaved: () => void;
@@ -772,6 +781,7 @@ type ManagerProps = {
 
 function Manager({
   project,
+  onOpenGraph,
   modelsPromise,
   selection,
   onSaved,
@@ -792,6 +802,20 @@ function Manager({
     [models, data, selection],
   );
   const source = sourceOf(project, model, models);
+  // A link to a graph of the project, by its name or the IRI it declares, opens it here.
+  const graphLink = useMemo<GraphLink>(
+    () => (iri) => {
+      const graph = [...models, ...dataGraphs].find(
+        ({ file, iri: declared }) => file.value === iri || declared.value === iri,
+      );
+      if (!graph || graph.file.equals(model.file)) return undefined;
+      return {
+        href: paramsQuery({ project, file: fileLabel(graph.file, project) }),
+        open: () => onOpenGraph(graph.file),
+      };
+    },
+    [models, dataGraphs, model, project, onOpenGraph],
+  );
   // A graph a shapes graph names, or that names one, is a data graph whether it says so or not.
   const linkedGraphTypes = useMemo(() => (data ? [sh("DataGraph")] : []), [data]);
 
@@ -799,6 +823,7 @@ function Manager({
     <ShaclManager
       dataModelIRI={model.iri}
       linkedGraphTypes={linkedGraphTypes}
+      graphLink={graphLink}
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
       loadGraph={source.loadGraph}

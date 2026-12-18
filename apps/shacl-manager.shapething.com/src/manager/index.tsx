@@ -19,6 +19,7 @@ import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { LanguagesContext } from "./app/termLabel.ts";
 import { SearchContainerContext } from "./app/search/searchContainer.ts";
 import { CorsProxyContext } from "./app/corsProxy.ts";
+import { GraphLinkContext, type GraphLink } from "./app/graphLink.ts";
 import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
@@ -41,6 +42,7 @@ export type { Changes } from "./data-model/editGraphs.ts";
 export { clearImportCache } from "./data-model/importCache.ts";
 export { graphRoles, type GraphRoles, type ProjectGraph } from "./data-model/graphRoles.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
+export type { GraphLink } from "./app/graphLink.ts";
 export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 
 // For a host that asks for the changes itself, e.g. from its own save button.
@@ -58,6 +60,9 @@ export type ShaclManagerProps = {
   // sh:DataGraph for a graph a shapes graph names with sh:dataGraph. With the types the graph
   // declares, they decide the sidebar.
   linkedGraphTypes?: NamedNode[];
+  // A link to another graph of the host's, such as a data graph the data model names: the
+  // manager's links to its IRI open it through the host instead of the IRI on the web.
+  graphLink?: GraphLink;
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
@@ -82,6 +87,7 @@ export type ShaclManagerProps = {
 export function ShaclManager({
   dataModelIRI,
   linkedGraphTypes = noTypes,
+  graphLink,
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
@@ -119,13 +125,15 @@ export function ShaclManager({
             <SearchContainerContext value={searchContainer}>
               <CorsProxyContext value={corsProxyUrl}>
                 <LinkedGraphTypesContext value={linkedGraphTypes}>
-                  <DataModelView
-                    key={load.dataModelIRI.value}
-                    dataModelPromise={load.promise}
-                    loadGraph={load.loadGraph}
-                    onSubmit={onSubmit}
-                    handle={ref}
-                  />
+                  <GraphLinkContext value={graphLink}>
+                    <DataModelView
+                      key={load.dataModelIRI.value}
+                      dataModelPromise={load.promise}
+                      loadGraph={load.loadGraph}
+                      onSubmit={onSubmit}
+                      handle={ref}
+                    />
+                  </GraphLinkContext>
                 </LinkedGraphTypesContext>
               </CorsProxyContext>
             </SearchContainerContext>
