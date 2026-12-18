@@ -151,6 +151,28 @@ meta:namedGraph
         ) ;
     ] ;
 
+    # Linked graphs: which shapes graph validates which data graph (SHACL 1.2), written on either side
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Data graphs"@en, "Datagraphs"@nl ;
+        sh:description "Data graphs this shapes graph validates, by their IRI. Linked here, a data graph needs to say nothing about itself."@en,
+            "Datagraphs die deze shapes graph valideert, op hun IRI. Hier gekoppeld hoeft een datagraph niets over zichzelf te zeggen."@nl ;
+        sh:path sh:dataGraph ;
+        sh:group meta:graphs ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Shapes graphs"@en, "Shapes graphs"@nl ;
+        sh:description "Shapes graphs that validate this data graph, by their IRI."@en,
+            "Shapes graphs die deze datagraph valideren, op hun IRI."@nl ;
+        sh:path sh:shapesGraph ;
+        sh:group meta:graphs ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
     # Prefixes
 
     sh:property [
@@ -180,6 +202,11 @@ meta:imports
     a sh:PropertyGroup ;
     sh:name "Imports"@en, "Importen"@nl ;
     sh:order 1 .
+
+meta:graphs
+    a sh:PropertyGroup ;
+    sh:name "Linked graphs"@en, "Gekoppelde graphs"@nl ;
+    sh:order 1.5 .
 
 meta:prefixes
     a sh:PropertyGroup ;
