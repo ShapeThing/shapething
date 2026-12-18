@@ -709,6 +709,15 @@ importers:
 
   apps/shacl-manager.shapething.com:
     dependencies:
+      '@dnd-kit/core':
+        specifier: ^6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: ^10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: ^3.2.2
+        version: 3.2.2(react@19.3.1)
       '@fluent/bundle':
         specifier: ^0.19.1
         version: 0.19.1
@@ -721,15 +730,21 @@ importers:
       '@shapething/localstore':
         specifier: workspace:*
         version: link:../../packages/local-store
-      '@shapething/shacl-manager':
-        specifier: workspace:*
-        version: link:../../packages/shacl-manager
       '@shapething/shacl-renderer':
         specifier: workspace:*
         version: link:../../packages/shacl-renderer
+      '@shapething/textstore':
+        specifier: workspace:*
+        version: link:../../packages/text-store
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
+      elkjs:
+        specifier: ^0.12.2
+        version: 0.12.2
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       isomorphic-git:
         specifier: ^1.44.17
         version: 1.45.0
@@ -748,13 +763,28 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: ^8.5.3
+        version: 8.5.3(patch_hash=e832e5752dede591d6c970e2a2ad769f59ed37ce6b63bdf0f1c0e5825c3b7da4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@shapething/typed-sparql':
+        specifier: workspace:*
+        version: link:../../packages/typed-sparql
+      '@storybook/addon-a11y':
+        specifier: ^10.6.7
+        version: 10.6.10(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))
+      '@storybook/addon-docs':
+        specifier: ^10.6.7
+        version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))
+      '@storybook/react-vite':
+        specifier: ^10.6.7
+        version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.69.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
       '@types/n3':
         specifier: ^1.26.6
         version: 1.26.6
       '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.4
+        specifier: ^26.6.6
+        version: 26.6.11
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.3
@@ -766,16 +796,25 @@ importers:
         version: 2023.10.7
       '@vitejs/plugin-react':
         specifier: ^5.2.0
-        version: 5.2.0(supports-color@8.1.1)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
+        version: 5.2.0(supports-color@8.1.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
+      fake-indexeddb:
+        specifier: ^6.2.8
+        version: 6.2.8
+      storybook:
+        specifier: ^10.6.7
+        version: 10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))
       typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-      vite:
-        specifier: ^8.3.8
-        version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite-plus:
+        specifier: ^0.3.3
+        version: 0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)
+      vitest:
+        specifier: 4.1.11
+        version: 4.1.11(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/browser-preview@4.1.11)(@vitest/coverage-v8@4.1.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
 
   apps/shacl-renderer.shapething.com:
     dependencies:
@@ -1065,97 +1104,6 @@ importers:
       vitest:
         specifier: 5.0.1
         version: 5.0.1(@types/node@22.20.7)(@vitest/browser-playwright@4.1.11)(@vitest/browser-preview@5.0.1)(@vitest/coverage-v8@4.1.11)(@vitest/ui@5.0.1)(vite@6.4.6(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
-
-  packages/shacl-manager:
-    dependencies:
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.3.1)
-      '@fluent/bundle':
-        specifier: ^0.19.1
-        version: 0.19.1
-      '@fluent/react':
-        specifier: ^0.15.2
-        version: 0.15.2(@fluent/bundle@0.19.1)(react@19.3.1)
-      '@rdfjs/types':
-        specifier: ^2.0.1
-        version: 2.0.1
-      '@shapething/shacl-renderer':
-        specifier: workspace:*
-        version: link:../shacl-renderer
-      '@shapething/textstore':
-        specifier: workspace:*
-        version: link:../text-store
-      elkjs:
-        specifier: ^0.12.2
-        version: 0.12.2
-      idb-keyval:
-        specifier: ^6.3.0
-        version: 6.3.0
-      n3:
-        specifier: ^2.13.12
-        version: 2.13.12
-      rdf-data-factory:
-        specifier: ^2.1.0
-        version: 2.1.0
-      rdf-stores:
-        specifier: ^2.10.3
-        version: 2.10.3
-      react-router:
-        specifier: ^8.5.3
-        version: 8.5.3(patch_hash=e832e5752dede591d6c970e2a2ad769f59ed37ce6b63bdf0f1c0e5825c3b7da4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-    devDependencies:
-      '@shapething/typed-sparql':
-        specifier: workspace:*
-        version: link:../typed-sparql
-      '@storybook/addon-a11y':
-        specifier: ^10.6.7
-        version: 10.6.10(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))
-      '@storybook/addon-docs':
-        specifier: ^10.6.7
-        version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))
-      '@storybook/react-vite':
-        specifier: ^10.6.7
-        version: 10.6.10(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.69.3)(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)))(supports-color@8.1.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
-      '@types/n3':
-        specifier: ^1.26.6
-        version: 1.26.6
-      '@types/node':
-        specifier: ^26.6.6
-        version: 26.6.11
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      fake-indexeddb:
-        specifier: ^6.2.8
-        version: 6.2.8
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      storybook:
-        specifier: ^10.6.7
-        version: 10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)(vite-plus@0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vite-plus:
-        specifier: ^0.3.3
-        version: 0.3.3(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/coverage-v8@4.1.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)
-      vitest:
-        specifier: 4.1.11
-        version: 4.1.11(@types/node@26.6.11)(@vitest/browser-playwright@4.1.11)(@vitest/browser-preview@4.1.11)(@vitest/coverage-v8@4.1.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))
 
   packages/shacl-renderer:
     dependencies:
@@ -8373,6 +8321,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.0.5:
     resolution: {integrity: sha512-56P1ofdOmXz0iTJ0AmrTK6CoR3Gf49Vo3SPaX85trAEhSIVsVc9oEQIkPWhcLZ/G4DZNg4wlXxG9JCz0LbaLjA==}
@@ -19995,6 +19944,18 @@ snapshots:
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
       vite: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - supports-color
+
+  '@vitejs/plugin-react@5.2.0(supports-color@8.1.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1))':
+    dependencies:
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.17(supports-color@8.1.1))
+      '@babel/plugin-transform-react-jsx-source': 7.29.7(@babel/core@7.29.17(supports-color@8.1.1))
+      '@rolldown/pluginutils': 1.0.0-rc.3
+      '@types/babel__core': 7.20.5
+      react-refresh: 0.18.0
+      vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 

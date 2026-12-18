@@ -1,5 +1,5 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import type { LoadGraph } from "@shapething/shacl-manager";
+import type { LoadGraph } from "./manager/index.tsx";
 import { type BCP47, dereferenceUrl, owl, rdf, sh, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory, Store } from "n3";
 import { RdfStore } from "rdf-stores";

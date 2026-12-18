@@ -1,6 +1,6 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { ShaclManager } from "@shapething/shacl-manager";
+import { ShaclManager } from "./manager/index.tsx";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {

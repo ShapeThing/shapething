@@ -134,7 +134,7 @@ const people = defineCollection({
 ### Building on the renderer
 
 Tools that show RDF next to the renderer can use its building blocks, so they behave the same way.
-The SHACL manager (`@shapething/shacl-manager`) is built on these.
+The SHACL manager (`apps/shacl-manager.shapething.com`) is built on these.
 
 **Labels.** `termLabel({ term, shapesGraph, languages })` resolves a node's label with the same
 rules a form uses: `shui:labelPreference`, `shui:languagePreference` and the given languages. It

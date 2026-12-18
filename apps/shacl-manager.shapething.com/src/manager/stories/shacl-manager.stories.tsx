@@ -4,7 +4,7 @@ import { DataFactory } from "rdf-data-factory";
 import { fn } from "storybook/test";
 import { dereferenceUrl } from "@shapething/shacl-renderer";
 import { ShaclManager, type LoadGraph } from "../index.tsx";
-import { CORS_PROXY_PATH } from "../../.storybook/corsProxy.ts";
+import { CORS_PROXY_PATH } from "../../../.storybook/corsProxy.ts";
 
 const factory = new DataFactory();
 

@@ -4,12 +4,15 @@ title: Contributing
 
 ```
 src/
-  index.tsx        The ShaclManager component
-  app/             The shell: layout, sidebar, breadcrumb, routing, the meta view, editing
-  data-model/      Loading, the import cache, URL segments, edits, the query cache
-  shacl/           The Shapes perspective: routes, list tabs, queries/ and shapes/
-  owl/             The Knowledge perspective: routes, the property index, queries/ and shapes/
-  examples/        Example data models used by the stories
+  App.tsx            The website: projects (a folder or a SPARQL endpoint), the start screen, git
+  project.ts         A project's graphs: listing them, their roles, loading and saving
+  manager/
+    index.tsx        The ShaclManager component, the editor of one data model
+    app/             The shell: layout, sidebar, breadcrumb, routing, the meta view, editing
+    data-model/      Loading, graph roles, the import cache, URL segments, edits, the query cache
+    shacl/           The Shapes perspective: routes, list tabs, queries/ and shapes/
+    owl/             The Knowledge perspective: routes, the property index, queries/ and shapes/
+    examples/        Example data models used by the stories
 ```
 
 Some conventions:

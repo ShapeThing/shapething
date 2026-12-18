@@ -42,7 +42,7 @@ export const apps: App[] = [
     directory: "shacl-manager.shapething.com",
     summary: "Edit SHACL shapes and OWL ontologies.",
     description:
-      "Works on a folder of Turtle files on your computer or on the named graphs of a SPARQL endpoint. A folder that is a git repository can be committed and pushed from the browser. The editor is the @shapething/shacl-manager React component, and its forms are themselves made from shapes.",
+      "Works on a folder of Turtle files on your computer or on the named graphs of a SPARQL endpoint. A folder that is a git repository can be committed and pushed from the browser. Its forms are themselves made from shapes.",
     screenshot: shaclManager,
     gallery: [
       {

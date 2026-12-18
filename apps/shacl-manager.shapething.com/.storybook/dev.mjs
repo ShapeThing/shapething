@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const managerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const rendererDir = path.resolve(managerDir, "../shacl-renderer");
+const rendererDir = path.resolve(managerDir, "../../packages/shacl-renderer");
 
 const watcher = spawn("vp", ["pack", "--watch", "--no-clean"], {
   cwd: rendererDir,
