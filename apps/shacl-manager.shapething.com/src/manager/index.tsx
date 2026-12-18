@@ -21,6 +21,7 @@ import { SearchContainerContext } from "./app/search/searchContainer.ts";
 import { CorsProxyContext } from "./app/corsProxy.ts";
 import { GraphLinkContext, type GraphLink } from "./app/graphLink.ts";
 import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
+import { loadShapesGraphs, ShapesGraphsContext } from "./hierarchy/shapesGraphs.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
   changesSince,
@@ -60,6 +61,9 @@ export type ShaclManagerProps = {
   // sh:DataGraph for a graph a shapes graph names with sh:dataGraph. With the types the graph
   // declares, they decide the sidebar.
   linkedGraphTypes?: NamedNode[];
+  // The shapes graphs of a data graph, the ones that name it with sh:dataGraph or that it names
+  // with sh:shapesGraph: their shapes' roles, such as st:ParentRole, decide how its data shows.
+  shapesGraphIRIs?: NamedNode[];
   // A link to another graph of the host's, such as a data graph the data model names: the
   // manager's links to its IRI open it through the host instead of the IRI on the web.
   graphLink?: GraphLink;
@@ -87,6 +91,7 @@ export type ShaclManagerProps = {
 export function ShaclManager({
   dataModelIRI,
   linkedGraphTypes = noTypes,
+  shapesGraphIRIs = noTypes,
   graphLink,
   loadGraph,
   fallback,
@@ -107,6 +112,19 @@ export function ShaclManager({
   if (load.dataModelIRI.value !== dataModelIRI.value || load.loadGraph !== loadGraph) {
     setLoad({ dataModelIRI, loadGraph, promise: loadDataModel(dataModelIRI, loadGraph) });
   }
+  const shapesKey = shapesGraphIRIs.map(({ value }) => value).join(" ");
+  const [shapes, setShapes] = useState(() => ({
+    key: shapesKey,
+    loadGraph,
+    promise: shapesKey ? loadShapesGraphs(shapesGraphIRIs, loadGraph) : undefined,
+  }));
+  if (shapes.key !== shapesKey || shapes.loadGraph !== loadGraph) {
+    setShapes({
+      key: shapesKey,
+      loadGraph,
+      promise: shapesKey ? loadShapesGraphs(shapesGraphIRIs, loadGraph) : undefined,
+    });
+  }
 
   // The outer boundary only while the interface's bundles load, which the built-in ones do at once.
   return (
@@ -126,13 +144,15 @@ export function ShaclManager({
               <CorsProxyContext value={corsProxyUrl}>
                 <LinkedGraphTypesContext value={linkedGraphTypes}>
                   <GraphLinkContext value={graphLink}>
-                    <DataModelView
-                      key={load.dataModelIRI.value}
-                      dataModelPromise={load.promise}
-                      loadGraph={load.loadGraph}
-                      onSubmit={onSubmit}
-                      handle={ref}
-                    />
+                    <ShapesGraphsContext value={shapes.promise}>
+                      <DataModelView
+                        key={load.dataModelIRI.value}
+                        dataModelPromise={load.promise}
+                        loadGraph={load.loadGraph}
+                        onSubmit={onSubmit}
+                        handle={ref}
+                      />
+                    </ShapesGraphsContext>
                   </GraphLinkContext>
                 </LinkedGraphTypesContext>
               </CorsProxyContext>

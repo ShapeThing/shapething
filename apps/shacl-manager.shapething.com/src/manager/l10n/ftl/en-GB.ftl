@@ -25,7 +25,9 @@ sidebar-expand =
 named-graph = Named graph
 data-graph = Data graph
 data-sidebar-title = Data
-data-sidebar-no-lens = There is no lens for this data yet. The SKOS lens, for concept schemes and their hierarchy, comes first.
+data-sidebar-no-shapes = No shapes graph describes this data. Link one with sh:dataGraph in a data model, or with sh:shapesGraph here.
+data-sidebar-no-hierarchy = The shapes graph has no hierarchy for this data: give a property shape the role st:ParentRole or st:ChildRole, such as skos:broader on skos:Concept.
+hierarchy-failed = Could not load this level.
 data-model-loading = Loading the data model…
 
 ## Perspectives and origins

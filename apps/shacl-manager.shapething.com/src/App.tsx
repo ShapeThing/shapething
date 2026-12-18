@@ -818,11 +818,20 @@ function Manager({
   );
   // A graph a shapes graph names, or that names one, is a data graph whether it says so or not.
   const linkedGraphTypes = useMemo(() => (data ? [sh("DataGraph")] : []), [data]);
+  // Its shapes graphs, by the IRI each declares.
+  const shapesGraphIRIs = useMemo(
+    () =>
+      (data?.shapesGraphs ?? []).map(
+        (file) => models.find((model) => model.file.equals(file))?.iri ?? file,
+      ),
+    [data, models],
+  );
 
   return (
     <ShaclManager
       dataModelIRI={model.iri}
       linkedGraphTypes={linkedGraphTypes}
+      shapesGraphIRIs={shapesGraphIRIs}
       graphLink={graphLink}
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}

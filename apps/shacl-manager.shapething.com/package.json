@@ -22,6 +22,7 @@
     "@shapething/localstore": "workspace:*",
     "@shapething/shacl-renderer": "workspace:*",
     "@shapething/textstore": "workspace:*",
+    "@tanstack/react-virtual": "^3.14.32",
     "buffer": "^6.0.3",
     "elkjs": "^0.12.2",
     "idb-keyval": "^6.3.0",

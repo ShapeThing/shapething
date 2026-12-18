@@ -1,9 +1,12 @@
 import { Localized } from "@fluent/react";
+import { Suspense, use } from "react";
+import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
+import { hierarchiesOfShapes, ShapesGraphsContext } from "../hierarchy/shapesGraphs.ts";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SidebarIcon } from "./Sidebar.tsx";
 
-// The sidebar of a data graph: the lenses that show its data. None is there yet; the SKOS lens
-// (concept schemes and their hierarchy) comes first.
+// The sidebar of a data graph: its data in the hierarchy its shapes graphs describe with property
+// roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   return (
     <aside className="st-manager__sidebar">
@@ -27,9 +30,29 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
           </div>
         </div>
       </div>
-      <p className="st-manager__lens-empty">
-        <Localized id="data-sidebar-no-lens" />
-      </p>
+      <Suspense
+        fallback={
+          <p className="st-manager__lens-empty">
+            <Localized id="loading" />
+          </p>
+        }
+      >
+        <Hierarchies />
+      </Suspense>
     </aside>
   );
+}
+
+function Hierarchies() {
+  const shapes = use(ShapesGraphsContext);
+  const store = shapes && use(shapes);
+  const [hierarchy] = store ? hierarchiesOfShapes(store) : [];
+  if (!hierarchy) {
+    return (
+      <p className="st-manager__lens-empty">
+        <Localized id={store ? "data-sidebar-no-hierarchy" : "data-sidebar-no-shapes"} />
+      </p>
+    );
+  }
+  return <HierarchyTree hierarchy={hierarchy} />;
 }

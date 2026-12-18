@@ -233,6 +233,84 @@ button.st-manager__icon-button {
   font-weight: var(--font-weight-6);
 }
 
+/* A data graph's hierarchy: only the rows on screen are built, placed in a space as tall as all
+   of them (HierarchyTree). */
+.st-hierarchy {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--size-1);
+  font-size: var(--st-font-size-small);
+}
+
+.st-hierarchy__space {
+  position: relative;
+}
+
+.st-hierarchy__line {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  padding-inline-start: calc(var(--depth) * 1.25rem);
+}
+
+.st-hierarchy__line--status {
+  padding-block: 0.3rem;
+  padding-inline-start: calc(var(--depth) * 1.25rem + 1.25rem + var(--size-2));
+  color: var(--st-manager-text-muted);
+}
+
+.st-hierarchy__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75ch;
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem var(--size-2) 0.3rem 0;
+  border: none;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--st-color-text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* The disclosure chevron, as the other trees have it, in a gutter leaf rows keep free too. */
+.st-hierarchy__item::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline: 0.4rem 0.45rem;
+}
+
+button.st-hierarchy__item {
+  cursor: pointer;
+
+  &::before {
+    border-inline-end: 1.5px solid var(--st-manager-text-muted);
+    border-block-end: 1.5px solid var(--st-manager-text-muted);
+    rotate: -45deg;
+    transition: rotate 0.15s;
+  }
+
+  &[aria-expanded="true"]::before {
+    rotate: 45deg;
+  }
+
+  &:hover {
+    background-color: var(--st-manager-row-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+}
+
 .st-manager__lens-empty {
   margin: var(--size-3);
   color: var(--st-color-text-muted);
