@@ -1,0 +1,104 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix schema: <https://schema.org/>.
+@prefix graph: <http://shapething.com/manager/new-graph#>.
+
+# A new graph in a dataset, as the create dialog asks for it: the path it is written under, and the
+# rdf:type(s) it starts with (SHACL 1.2's graph kinds: an owl:Ontology, a sh:ShapesGraph, a
+# sh:DataGraph). A graph that declares no type at all is written on the first save.
+
+graph:file
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "File"@en, "Bestand"@nl ;
+    # sh:description "Its path in the dataset."@en, "Het pad in de dataset."@nl ;
+    sh:path graph:file ;
+    sh:datatype xsd:string ;
+    sh:defaultValue "model" ;
+    sh:pattern "^([A-Za-z0-9_.]|/|-)+$" ;
+    sh:message "Letters, digits, \"-\", \"_\" and \"/\"."@en,
+        "Letters, cijfers, \"-\", \"_\" en \"/\"."@nl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 .
+
+graph:path
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Path"@en, "Pad"@nl ;
+    # sh:description "Its path in the dataset."@en, "Het pad in de dataset."@nl ;
+    sh:path graph:file ;
+    sh:datatype xsd:string ;
+    sh:defaultValue "model" ;
+    sh:pattern "^([A-Za-z0-9_.]|/|-)+$" ;
+    sh:message "Letters, digits, \"-\", \"_\" and \"/\"."@en,
+        "Letters, cijfers, \"-\", \"_\" en \"/\"."@nl ;
+    sh:minCount 1 ;
+    sh:maxCount 1 .
+
+graph:type
+    a sh:PropertyShape ;
+    sh:order 1 ;
+    sh:name "Type"@en, "Type"@nl ;
+    # sh:description "What the graph is: knowledge (an owl:Ontology), a shapes graph, a data graph, or several."@en,
+    #     "Wat de graph is: kennis (een owl:Ontologie), een shapes graph, een datagraph, of meerdere."@nl ;
+    sh:path rdf:type ;
+    sh:class graph:Kind ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    shui:editor st:RadiosCheckboxesEditor .
+
+# The kinds a graph can be, each checked like a topping: the form lists the graph:Kind instances
+# below, named by the rdfs:label and drawn by the schema:image each declares (an inline SVG, the
+# same mark the manager's own TypeMark draws: a circle for an ontology, a square for a shapes
+# graph, a triangle for a data graph).
+graph:Kind a rdfs:Class .
+
+graph:kindShape
+    a sh:NodeShape ;
+    sh:targetClass graph:Kind ;
+    sh:property [
+        sh:path rdfs:label ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:path schema:image ;
+        shui:propertyRole shui:DepictionRole ;
+    ] .
+
+# The graphs of a folder are files, of an endpoint named graphs: the same fields, under the word
+# each is known by.
+graph:folder
+    a sh:NodeShape ;
+    sh:property graph:file, graph:type .
+
+graph:sparql
+    a sh:NodeShape ;
+    sh:property graph:path, graph:type .
+
+# The data the form starts from, in this same file: the focus node is a data model to begin with
+# (an ontology and a shapes graph), and the three kinds the form offers, each a graph:Kind
+# instance with the name it is read by and the mark it is drawn with.
+<urn:manager:new-graph> a owl:Ontology, sh:ShapesGraph .
+
+owl:Ontology
+    a graph:Kind ;
+    rdfs:label "Ontology"@en, "Ontologie"@nl ;
+    schema:image
+        <data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Ccircle%20cx%3D'32'%20cy%3D'32'%20r%3D'30'%20fill%3D'%232b8a3e'%2F%3E%3C%2Fsvg%3E> .
+
+sh:ShapesGraph
+    a graph:Kind ;
+    rdfs:label "Shapes graph"@en, "Shapes graph"@nl ;
+    schema:image
+        <data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20x%3D'4'%20y%3D'4'%20width%3D'56'%20height%3D'56'%20rx%3D'12'%20fill%3D'%23b35c00'%2F%3E%3C%2Fsvg%3E> .
+
+sh:DataGraph
+    a graph:Kind ;
+    rdfs:label "Data graph"@en, "Datagraph"@nl ;
+    schema:image
+        <data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Cpolygon%20points%3D'32%2C6%2058%2C58%206%2C58'%20fill%3D'%231c7ed6'%2F%3E%3C%2Fsvg%3E> .

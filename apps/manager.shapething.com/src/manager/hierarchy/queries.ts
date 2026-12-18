@@ -211,6 +211,45 @@ export function levelOf(
   });
 }
 
+// The path from a root of the hierarchy down to `node`: its ancestors, top first, excluding the
+// node itself. Empty for a node the hierarchy does not hold, or one with nothing above it (a root
+// of its own, shown on its page alone). One parent is followed when a node has several.
+export function ancestorsOf(
+  store: RdfStore,
+  hierarchy: Hierarchy,
+  node: Resource,
+): Promise<Resource[]> {
+  return cached(
+    store,
+    `hierarchy ancestors ${hierarchyKey(hierarchy)} ${termKey(node)}`,
+    async () => {
+      // A flat list has nothing above anything.
+      if (hierarchy.up === undefined) return [];
+      const index = await indexOf(store, hierarchy, "");
+      const nodeKey = termKey(node);
+      if (!index.nodes.has(nodeKey)) return [];
+      // The first parent of each node, so a node with several parents still has one path.
+      const above = new Map<string, Resource>();
+      for (const link of index.links) {
+        const key = termKey(link.node);
+        if (!above.has(key)) above.set(key, link.above);
+      }
+      const path: Resource[] = [node];
+      const seen = new Set([nodeKey]);
+      for (let key = nodeKey; ;) {
+        const parent = above.get(key);
+        if (!parent) break;
+        const parentKey = termKey(parent);
+        if (seen.has(parentKey)) break;
+        seen.add(parentKey);
+        path.unshift(parent);
+        key = parentKey;
+      }
+      return path.length > 1 ? path.slice(0, -1) : [];
+    },
+  );
+}
+
 // Every resource of the hierarchy's classes, in the data graph: what its Resources tree shows, each
 // with a page of its own (the search lists them all, see searchIndex's resourceEntries). Loaded once
 // per store and hierarchy.

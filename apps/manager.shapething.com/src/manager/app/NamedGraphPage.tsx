@@ -23,7 +23,7 @@ function NamedGraphPage() {
   const { dataModelIRI } = useDataModel();
   const graphs = useGraphSuggestions();
   const { l10n } = useLocalization();
-  const heading = l10n.getString("named-graph-project-graphs");
+  const heading = l10n.getString("named-graph-dataset-graphs");
   const shapes = useMemo(
     () =>
       metaShapes(

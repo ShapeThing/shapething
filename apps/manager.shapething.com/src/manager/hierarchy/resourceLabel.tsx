@@ -4,12 +4,12 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { useRowDetails } from "./details.ts";
 import type { Hierarchy } from "./roles.ts";
-import { hierarchiesOfShapes, ShapesGraphsContext } from "./shapesGraphs.ts";
+import { hierarchiesOfShapes, useShapesGraphs } from "./shapesGraphs.ts";
 
 // The hierarchy of the open data graph, if its shapes graphs describe one; suspends while they
 // load.
 export function useHierarchy(): Hierarchy | undefined {
-  const shapes = use(ShapesGraphsContext);
+  const shapes = useShapesGraphs();
   const store = shapes && use(shapes);
   return store ? hierarchiesOfShapes(store)[0] : undefined;
 }

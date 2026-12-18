@@ -1,14 +1,17 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
+import { sh } from "@shapething/shacl-renderer";
 import type { CSSProperties } from "react";
+import { GraphTypeChips } from "./manager/index.tsx";
 import {
   fileLabel,
   type DataGraphFile,
   type DataModelFile,
+  type GraphType,
   type PlainGraphFile,
-  type Project,
-  type ProjectGraphs,
-} from "./project.ts";
+  type Dataset,
+  type DatasetGraphs,
+} from "./dataset.ts";
 
 // A graph in the browser, once: a data model, a data graph, both, or neither (a graph with no role).
 type Entry = {
@@ -26,7 +29,7 @@ type Directory = {
   files: { name: string; entry: Entry }[];
 };
 
-function entriesOf({ models, dataGraphs, plain }: ProjectGraphs): Entry[] {
+function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
   const entries = new Map<string, Entry>();
   const entry = (file: NamedNode) => {
     let found = entries.get(file.value);
@@ -39,12 +42,12 @@ function entriesOf({ models, dataGraphs, plain }: ProjectGraphs): Entry[] {
   return [...entries.values()];
 }
 
-// The graphs are named by their path in the project, a/b/model.ttl; the tree is rebuilt from
+// The graphs are named by their path in the dataset, a/b/model.ttl; the tree is rebuilt from
 // those.
-function buildTree(graphs: ProjectGraphs, project: Project): Directory {
-  const root: Directory = { name: project.name, path: "", directories: new Map(), files: [] };
+function buildTree(graphs: DatasetGraphs, dataset: Dataset): Directory {
+  const root: Directory = { name: dataset.name, path: "", directories: new Map(), files: [] };
   for (const entry of entriesOf(graphs)) {
-    const segments = fileLabel(entry.file, project).split("/");
+    const segments = fileLabel(entry.file, dataset).split("/");
     const name = segments.pop()!;
     let directory = root;
     for (const segment of segments) {
@@ -67,21 +70,17 @@ const count = (directory: Directory): number =>
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
-// The file format is no part of a graph's name.
-const graphName = (file: NamedNode, project: Project) =>
-  fileLabel(file, project).replace(/\.ttl$/i, "");
-
 type FileBrowserProps = {
-  project: Project;
-  graphs: ProjectGraphs;
+  dataset: Dataset;
+  graphs: DatasetGraphs;
   onOpen: (file: NamedNode) => void;
 };
 
-export function FileBrowser({ project, graphs, onOpen }: FileBrowserProps) {
-  const root = buildTree(graphs, project);
+export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
+  const root = buildTree(graphs, dataset);
 
   return (
-    <Localized id="file-browser" vars={{ project: project.name }} attrs={{ "aria-label": true }}>
+    <Localized id="file-browser" vars={{ dataset: dataset.name }} attrs={{ "aria-label": true }}>
       <div className="file-browser" role="tree">
         <div className="file-browser__head" aria-hidden="true">
           <span>
@@ -91,7 +90,7 @@ export function FileBrowser({ project, graphs, onOpen }: FileBrowserProps) {
             <Localized id="file-browser-contents" />
           </span>
         </div>
-        <DirectoryContents directory={root} depth={0} project={project} onOpen={onOpen} />
+        <DirectoryContents directory={root} depth={0} dataset={dataset} onOpen={onOpen} />
       </div>
     </Localized>
   );
@@ -100,11 +99,11 @@ export function FileBrowser({ project, graphs, onOpen }: FileBrowserProps) {
 type DirectoryContentsProps = {
   directory: Directory;
   depth: number;
-  project: Project;
+  dataset: Dataset;
   onOpen: (file: NamedNode) => void;
 };
 
-function DirectoryContents({ directory, depth, project, onOpen }: DirectoryContentsProps) {
+function DirectoryContents({ directory, depth, dataset, onOpen }: DirectoryContentsProps) {
   const indent = { "--depth": depth } as CSSProperties;
 
   return (
@@ -114,13 +113,12 @@ function DirectoryContents({ directory, depth, project, onOpen }: DirectoryConte
           <summary className="file-browser__row" style={indent}>
             <span className="file-browser__name">
               <Chevron />
-              <FolderIcon />
               {child.name}
             </span>
             <span className="file-browser__meta">
               <Localized
                 id="file-browser-count"
-                vars={{ count: count(child), kind: project.kind }}
+                vars={{ count: count(child), kind: dataset.kind }}
               />
             </span>
           </summary>
@@ -128,7 +126,7 @@ function DirectoryContents({ directory, depth, project, onOpen }: DirectoryConte
             <DirectoryContents
               directory={child}
               depth={depth + 1}
-              project={project}
+              dataset={dataset}
               onOpen={onOpen}
             />
           </div>
@@ -143,67 +141,43 @@ function DirectoryContents({ directory, depth, project, onOpen }: DirectoryConte
           style={indent}
           onClick={() => onOpen(entry.file)}
         >
-          <span className="file-browser__name">
-            {entry.model || entry.plain ? <FileIcon /> : <DataIcon />}
-            {name.replace(/\.ttl$/i, "")}
-          </span>
-          <Contents entry={entry} project={project} />
+          <span className="file-browser__name">{name.replace(/\.ttl$/i, "")}</span>
+          <Contents entry={entry} />
         </button>
       ))}
     </>
   );
 }
 
-// What a graph is and holds: its roles, its title or IRI, a data graph's contents, and the graphs
-// it is linked to.
-function Contents({ entry: { model, data, plain }, project }: { entry: Entry; project: Project }) {
-  const declared = model ?? data ?? plain;
-  const linked = [...(model?.dataGraphs ?? []), ...(data?.shapesGraphs ?? [])];
+// What a graph is: the label it declares, its IRI, and its own rdf:type(s) as chips, as the data
+// model page's heading shows them. A graph that says nothing about itself has no label of its own.
+function Contents({ entry }: { entry: Entry }) {
+  const declared = entry.model ?? entry.data ?? entry.plain;
   return (
     <span className="file-browser__model">
-      {model && (
-        <span className="file-browser__role file-browser__role--model">
-          <Localized id="file-browser-data-model" />
-        </span>
-      )}
-      {data && (
-        <span className="file-browser__role file-browser__role--data">
-          <Localized id="file-browser-data" />
-        </span>
-      )}
       {declared?.title && <span className="file-browser__title">{declared.title}</span>}
-      {data && <GraphContentsText data={data} />}
-      {declared && !declared.iri.equals(declared.file) && (
+      {declared && (
         <span className="file-browser__iri" title={declared.iri.value}>
           {declared.iri.value}
         </span>
       )}
-      {linked.length > 0 && (
-        <span className="file-browser__meta">
-          <Localized
-            id="file-browser-linked"
-            vars={{
-              graphs: linked.map((file) => graphName(file, project)).join(", "),
-            }}
-          />
-        </span>
-      )}
+      <GraphTypeChips
+        types={typesOf(entry)}
+        fallback="named-graph"
+        className="file-browser__types"
+      />
     </span>
   );
 }
 
-// A data graph's size, or its concepts when it is a SKOS thesaurus.
-function GraphContentsText({ data }: { data: DataGraphFile }) {
-  const { triples, concepts, conceptSchemes } = data.contents;
-  return (
-    <span className="file-browser__meta">
-      {concepts > 0 ? (
-        <Localized id="graph-contents-concepts" vars={{ concepts, schemes: conceptSchemes }} />
-      ) : (
-        <Localized id="graph-contents-triples" vars={{ triples }} />
-      )}
-    </span>
-  );
+// A graph's own rdf:type(s), as the data model page's heading shows them for the graph itself. A
+// graph that is a data graph by a link (sh:dataGraph) is one too, and says so on its page.
+function typesOf({ model, data, plain }: Entry): GraphType[] {
+  const declared = model?.types ?? data?.types ?? plain?.types ?? [];
+  if (!data) return declared;
+  return declared.some(({ type }) => type.equals(sh("DataGraph")))
+    ? declared
+    : [...declared, { type: sh("DataGraph") }];
 }
 
 const iconProps = {
@@ -220,26 +194,5 @@ const iconProps = {
 const Chevron = () => (
   <svg {...iconProps} className="file-browser__chevron">
     <path d="M6 4l4 4-4 4" strokeLinecap="round" />
-  </svg>
-);
-
-const FolderIcon = () => (
-  <svg {...iconProps} className="file-browser__icon file-browser__icon--folder">
-    <path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z" />
-  </svg>
-);
-
-const FileIcon = () => (
-  <svg {...iconProps} className="file-browser__icon">
-    <path d="M3.5 1.5h6l3 3v10h-9z" />
-    <path d="M9.5 1.5v3h3" />
-  </svg>
-);
-
-// Rows of records: a data graph.
-const DataIcon = () => (
-  <svg {...iconProps} className="file-browser__icon">
-    <path d="M2.5 3.5h11v9h-11z" />
-    <path d="M2.5 6.5h11M2.5 9.5h11" />
   </svg>
 );

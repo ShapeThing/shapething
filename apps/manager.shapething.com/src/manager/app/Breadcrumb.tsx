@@ -1,20 +1,21 @@
-import { Localized } from "@fluent/react";
+import { Localized, useLocalization } from "@fluent/react";
 import { Suspense } from "react";
 import { Link, useMatch } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useCached } from "../data-model/storeCache.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { segmentToTerm, termToSegment } from "../data-model/segments.ts";
 import { findTrail, type TreeNode } from "../data-model/tree.ts";
-import { useNavigation } from "./navigation/navigation.ts";
-import { findListTab, type ListTab } from "../shacl/listTabs.ts";
+import { placementOf, useNavigation } from "./navigation/navigation.ts";
+import { listTabs, type ListTab } from "../shacl/listTabs.ts";
 import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
-import { graphKindMessage, useGraphTypes } from "./graphTypes.ts";
 import { NAMED_GRAPH_PATH } from "./NamedGraphPage.tsx";
 import { resourcePath } from "../hierarchy/ResourcePage.tsx";
-import { ResourceLabel } from "../hierarchy/resourceLabel.tsx";
+import { ancestorsOf } from "../hierarchy/queries.ts";
+import { ResourceLabel, useHierarchy } from "../hierarchy/resourceLabel.tsx";
 import { NEW } from "./edit/routes.ts";
-import { classPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
+import { classPath, formPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 
 type Selection = {
@@ -24,13 +25,14 @@ type Selection = {
   // What the page is of, to find it in the sidebar's tree: a shape row there is a shape (or a class
   // that is its own shape), a class row a class.
   kind: "shape" | "class";
-  // The open tab (its label a message id), and the item open in it.
-  tab?: { path: string; label: string; listTab?: ListTab };
+  // The open tab: where it leads, the label it reads by (a message id), and - for a tab whose items
+  // are listed by a query - that list's tab, which says how an item without a label reads.
+  tab?: { to: string; label: string; listTab?: ListTab };
   item?: string;
   // The item is a group of the shape's properties, not a property.
   group?: boolean;
   // The item's mark: a property shape's square, an OWL property's circle, a group's mark. Other
-  // tabs' items (queries, rules) have none.
+  // tabs' items (an individual, a query, a rule) have none.
   itemMark?: "class" | "shape" | "group";
 };
 
@@ -38,119 +40,174 @@ const notNew = (segment: string | undefined) => (segment === NEW ? undefined : s
 
 const kinds: readonly string[] = ["shape", "class"] satisfies SubjectKind[];
 
+// A tab of a subject's page, as its route declares it (see shacl/routes.tsx and owl/routes.tsx):
+// the label it reads by (a message id), the mark before an item open in it, and - for a tab whose
+// items are listed by a query - that list's tab, which says how an item without a label reads.
+// Every tab of a page is here, so each one shows in the trail: a tab the breadcrumb did not know
+// would leave its item hanging under the subject, as if the page had no tabs at all.
+type TabCrumb = { label: string; listTab?: ListTab; itemMark?: "class" | "shape" };
+
+const shapeTabs: Record<string, TabCrumb> = {
+  meta: { label: "tab-meta" },
+  properties: { label: "tab-properties", listTab: listTabs.properties, itemMark: "shape" },
+  queries: { label: "tab-queries", listTab: listTabs.queries },
+  rules: { label: "tab-rules", listTab: listTabs.rules },
+};
+
+const knowledgeTabs: Record<string, TabCrumb> = {
+  meta: { label: "tab-meta" },
+  // An OWL property is a circle in the sidebar, as its class is.
+  properties: { label: "tab-properties", itemMark: "class" },
+  individuals: { label: "tab-individuals" },
+};
+
+const findTab = (tabs: Record<string, TabCrumb>, path: string | undefined) =>
+  path && Object.hasOwn(tabs, path) ? { path, ...tabs[path]! } : undefined;
+
 function useSelection(): Selection | undefined {
   const shapes = useMatch("/shapes/:origin/:kind/:segment/:tab?/:item?/*")?.params;
   // A group of a shape's properties is below the Properties tab, after GROUP.
   const group = useMatch(`/shapes/:origin/shape/:segment/properties/${GROUP}/:group/*`)?.params;
   const knowledge = useMatch("/knowledge/:origin/:segment/:tab?/:item?/*")?.params;
+  // A form for a class's instances, across the origins: the class, then the form, as a tab reads.
+  const form = useMatch("/shapes/form/:class")?.params.class;
+  const dataModel = useDataModel();
+
+  // The form itself is the page, below the class it is for: its crumb is the last one, as a tab's
+  // is on a subject's page.
+  if (form) {
+    const term = segmentToTerm(form, dataModel);
+    const origin = (term && placementOf(dataModel, term).origin) ?? "managed";
+    return {
+      segment: form,
+      origin,
+      linkTo: (segment) => subjectPath(origin, "class", segment),
+      kind: "class",
+      tab: { to: formPath(form), label: "form-chip" },
+    };
+  }
 
   if (shapes?.kind && kinds.includes(shapes.kind) && shapes.segment) {
     const origin = shapes.origin as Origin;
     const kind = shapes.kind as SubjectKind;
-    const listTab = findListTab(shapes.tab);
+    const tab = findTab(shapeTabs, shapes.tab);
+    const linkTo = (segment: string) => subjectPath(origin, kind, segment);
     return {
       segment: shapes.segment,
       origin,
-      linkTo: (segment) => subjectPath(origin, kind, segment),
+      linkTo,
       kind,
-      tab: listTab && { path: shapes.tab!, label: listTab.label, listTab },
+      tab: tab && { ...tab, to: `${linkTo(shapes.segment)}/${tab.path}` },
       item: notNew(group ? group.group : shapes.item),
       group: !!group,
-      itemMark: group ? "group" : shapes.tab === "properties" ? "shape" : undefined,
+      itemMark: group ? "group" : tab?.itemMark,
     };
   }
   const segment = notNew(knowledge?.segment);
   if (knowledge && segment) {
     const origin = knowledge.origin as Origin;
+    const tab = findTab(knowledgeTabs, knowledge.tab);
+    const linkTo = (segment: string) => classPath(origin, segment);
     return {
       segment,
       origin,
-      linkTo: (segment) => classPath(origin, segment),
+      linkTo,
       kind: "class",
-      tab:
-        knowledge.tab === "properties"
-          ? { path: "properties", label: "tab-properties" }
-          : undefined,
+      tab: tab && { ...tab, to: `${linkTo(segment)}/${tab.path}` },
       item: notNew(knowledge.item),
-      itemMark: knowledge.tab === "properties" ? "class" : undefined,
+      itemMark: tab?.itemMark,
     };
   }
   return undefined;
 }
 
-// Where the page sits in the sidebar's tree: the classes above it, and the shape, then its tab and
-// the item open in it. The start page has its own (DataModelBreadcrumb).
+// Where you are, always read the same way: the graph you have open, then the trail down to the
+// page inside it, then what is open on the page. What the trail is made of is the only difference
+// between a data model and a data graph - the classes above a shape in the sidebar's tree, or a
+// resource's place in the hierarchy - so every page builds one list, from one component.
 export function Breadcrumb() {
-  // The start page, the named graph's own, and its edit dialog.
-  const atStart = useMatch("/");
-  const editing = useMatch("/edit");
   const selection = useSelection();
+  // A resource of a data graph, a concept say.
   const resource = notNew(useMatch("/data/:resource/*")?.params.resource);
-  if (atStart ?? editing) return <NamedGraphBreadcrumb />;
-  if (resource) return <NamedGraphBreadcrumb resource={resource} />;
-  if (!selection) return null;
-
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
-          {/* Keyed by page, not only by subject: a class that is a shape too has the same segment
-              on both, and switching between them must show the flat crumbs while the trail loads,
-              instead of keeping the previous page on screen. */}
-          <Suspense
-            key={`${selection.linkTo(selection.segment)}`}
-            fallback={<Crumbs selection={selection} />}
-          >
-            <TreeTrail selection={selection} />
-          </Suspense>
+          <GraphCrumb />
+          {resource ? (
+            <ResourceCrumbs resource={resource} />
+          ) : selection ? (
+            /* Keyed by page, not only by subject: a class that is a shape too has the same segment
+               on both, and switching between them must show the flat crumbs while the trail loads,
+               instead of keeping the previous page on screen. */
+            <Suspense
+              key={`${selection.linkTo(selection.segment)}`}
+              fallback={<Crumbs selection={selection} />}
+            >
+              <TreeTrail selection={selection} />
+            </Suspense>
+          ) : null}
         </ol>
       </nav>
     </Localized>
   );
 }
 
-function GraphTypeCrumb({ type }: { type: Resource }) {
+// The graph itself, at the head of every trail: by its own label, or the word for a graph when it
+// declares none. It leads to the start page, the graph's own, as the app path above leads to the
+// dataset's graphs.
+function GraphCrumb() {
+  const { dataModelIRI } = useDataModel();
   const termLabel = useTermLabel();
-  const kind = graphKindMessage(type);
-  return kind ? <Localized id={kind} /> : termLabel(type);
+  const { l10n } = useLocalization();
+  return (
+    <Crumb
+      term={dataModelIRI}
+      to={NAMED_GRAPH_PATH}
+      label={termLabel(dataModelIRI, l10n.getString("named-graph"))}
+    />
+  );
 }
 
-// The start page, the graph's own, in no perspective: a chip as a perspective has. Named after
-// what the graph is, its rdf:type (each of them, as the heading below shows), or a named graph when
-// it declares none yet. On a resource's page, such as a concept's, the resource after it.
-function NamedGraphBreadcrumb({ resource }: { resource?: string }) {
-  const { types } = useGraphTypes();
+// A resource of a data graph: its place in the hierarchy, then the resource, under the graph's own
+// crumb. The resource alone while the hierarchy loads, so the trail only grows.
+function ResourceCrumbs({ resource }: { resource: string }) {
   const dataModel = useDataModel();
-  const term = resource ? segmentToTerm(resource, dataModel) : undefined;
+  const term = segmentToTerm(resource, dataModel);
+  if (!term) return null;
   return (
-    <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
-      <nav className="st-breadcrumb">
-        <ol>
-          {types.length === 0 ? (
-            <li className="st-breadcrumb__perspective">
-              <Link to={NAMED_GRAPH_PATH}>
-                <Localized id="named-graph" />
-              </Link>
-            </li>
-          ) : (
-            types.map((type) => (
-              <li key={type.value} className="st-breadcrumb__perspective">
-                <Link to={NAMED_GRAPH_PATH} title={termTitle(type, dataModel)}>
-                  <GraphTypeCrumb type={type} />
-                </Link>
-              </li>
-            ))
-          )}
-          {term && (
-            <Suspense fallback={<Crumb term={term} to={resourcePath(resource!)} />}>
-              <ResourceLabel term={term}>
-                {(label) => <Crumb term={term} to={resourcePath(resource!)} label={label} />}
-              </ResourceLabel>
-            </Suspense>
-          )}
-        </ol>
-      </nav>
-    </Localized>
+    <Suspense fallback={<Crumb term={term} to={resourcePath(resource)} />}>
+      <ResourceTrail term={term} resource={resource} />
+    </Suspense>
+  );
+}
+
+// No hierarchy, no ancestors: one shared promise, so a render never suspends anew on an empty path.
+const noAncestors: Promise<never[]> = Promise.resolve([]);
+
+// A resource of a data graph, such as a concept, under the graph's own crumb: the path to it in the
+// graph's hierarchy, when its shapes graphs describe one and it sits below a root, then the
+// resource itself, labelled as its row in the tree is.
+function ResourceTrail({ term, resource }: { term: Resource; resource: string }) {
+  const dataModel = useDataModel();
+  const hierarchy = useHierarchy();
+  const ancestors = useCached(
+    hierarchy ? ancestorsOf(dataModel.store, hierarchy, term) : noAncestors,
+  );
+  return (
+    <>
+      {ancestors.map((ancestor) => {
+        const to = resourcePath(termToSegment(ancestor, dataModel));
+        return (
+          <ResourceLabel key={to} term={ancestor}>
+            {(label) => <Crumb term={ancestor} to={to} label={label} />}
+          </ResourceLabel>
+        );
+      })}
+      <ResourceLabel term={term}>
+        {(label) => <Crumb term={term} to={resourcePath(resource)} label={label} />}
+      </ResourceLabel>
+    </>
   );
 }
 
@@ -214,7 +271,7 @@ function Crumbs({ trail = [], selection }: { trail?: TreeNode[]; selection: Sele
       {crumbs.map(({ term, to, mark }, index) => (
         <Crumb key={index} term={term} to={to} mark={mark} />
       ))}
-      {self && selection.tab && <TabCrumbs self={self} selection={selection} />}
+      {selection.tab && <TabCrumbs selection={selection} />}
     </>
   );
 }
@@ -253,10 +310,10 @@ function Crumb({
   );
 }
 
-function TabCrumbs({ self, selection }: { self: Resource; selection: Selection }) {
+function TabCrumbs({ selection }: { selection: Selection }) {
   const dataModel = useDataModel();
   const itemLabel = useItemLabel(selection.tab?.listTab);
-  const tabPath = `${selection.linkTo(termToSegment(self, dataModel))}/${selection.tab!.path}`;
+  const tabPath = selection.tab!.to;
   const item = selection.item ? segmentToTerm(selection.item, dataModel) : undefined;
   const termLabel = useTermLabel();
 

@@ -2,7 +2,7 @@ import { Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { factory, termKey } from "../data-model/rdf.ts";
-import { detailsOf, graphOf, levelOf } from "./queries.ts";
+import { detailsOf, ancestorsOf, graphOf, levelOf } from "./queries.ts";
 import { hierarchiesOf } from "./roles.ts";
 
 const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -98,4 +98,42 @@ test("levelOf() lists a flat hierarchy's members on one level, none below anothe
     [ex("ai").value, false],
     [ex("cs").value, false],
   ]);
+});
+
+test("ancestorsOf() gives the path to a node, root first, without the node itself", async () => {
+  const data = parse(`
+    ex:cs a skos:Concept ; skos:prefLabel "Computer science"@en .
+    ex:ai a skos:Concept ; skos:prefLabel "AI"@en ; skos:broader ex:cs .
+    ex:ml a skos:Concept ; skos:prefLabel "ML"@en ; skos:broader ex:ai .`);
+
+  const path = await ancestorsOf(data, hierarchy!, ex("ml"));
+
+  expect(path.map((term) => term.value)).toEqual([ex("cs").value, ex("ai").value]);
+});
+
+test("ancestorsOf() is empty for a root, a node outside the hierarchy and a flat hierarchy", async () => {
+  const data = parse(`
+    ex:cs a skos:Concept ; skos:prefLabel "Computer science"@en .
+    ex:other a ex:Thing .`);
+  const [flat] = hierarchiesOf(
+    parse(`
+      ex:ConceptShape sh:targetClass skos:Concept ; sh:property ex:conceptLabel .
+      ex:conceptLabel sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole .`),
+  );
+
+  expect(await ancestorsOf(data, hierarchy!, ex("cs"))).toEqual([]);
+  expect(await ancestorsOf(data, hierarchy!, ex("other"))).toEqual([]);
+  expect(await ancestorsOf(data, flat!, ex("cs"))).toEqual([]);
+});
+
+test("ancestorsOf() follows one parent when a node has several", async () => {
+  const data = parse(`
+    ex:a a skos:Concept ; skos:prefLabel "A"@en .
+    ex:b a skos:Concept ; skos:prefLabel "B"@en .
+    ex:x a skos:Concept ; skos:prefLabel "X"@en ; skos:broader ex:a, ex:b .`);
+
+  const path = await ancestorsOf(data, hierarchy!, ex("x"));
+
+  expect(path).toHaveLength(1);
+  expect([ex("a").value, ex("b").value]).toContain(path[0]!.value);
 });

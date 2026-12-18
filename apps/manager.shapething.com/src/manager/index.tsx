@@ -42,7 +42,13 @@ import {
 export type { LoadGraph, DataModel } from "./data-model/loadDataModel.ts";
 export type { Changes } from "./data-model/editGraphs.ts";
 export { clearImportCache } from "./data-model/importCache.ts";
-export { graphRoles, type GraphRoles, type ProjectGraph } from "./data-model/graphRoles.ts";
+export {
+  changesRoles,
+  graphRoles,
+  type GraphRoles,
+  type DatasetGraph,
+} from "./data-model/graphRoles.ts";
+export { GraphTypeChips } from "./app/SubjectHeading.tsx";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";
@@ -64,12 +70,14 @@ export type ShaclManagerProps = {
   // declares, they decide the sidebar.
   linkedGraphTypes?: NamedNode[];
   // The shapes graphs of a data graph, the ones that name it with sh:dataGraph or that it names
-  // with sh:shapesGraph: their shapes' roles, such as st:ParentRole, decide how its data shows.
+  // with sh:shapesGraph: their shapes' roles, such as st:ParentRole, decide how its data shows. The
+  // graph itself may be among them (a graph that is a shapes graph as well as a data graph is its
+  // own); it is not loaded again, its own shapes are read live, see useShapesGraphs.
   shapesGraphIRIs?: NamedNode[];
   // A link to another graph of the host's, such as a data graph the data model names: the
   // manager's links to its IRI open it through the host instead of the IRI on the web.
   graphLink?: GraphLink;
-  // The graphs of the host's project, each with the label to show it by: offered as suggestions on
+  // The graphs of the host's dataset, each with the label to show it by: offered as suggestions on
   // the fields that name one, such as a data model's sh:dataGraph and sh:shapesGraph.
   graphs?: GraphSuggestion[];
   loadGraph: LoadGraph;
@@ -118,17 +126,23 @@ export function ShaclManager({
   if (load.dataModelIRI.value !== dataModelIRI.value || load.loadGraph !== loadGraph) {
     setLoad({ dataModelIRI, loadGraph, promise: loadDataModel(dataModelIRI, loadGraph) });
   }
-  const shapesKey = shapesGraphIRIs.map(({ value }) => value).join(" ");
+  // The graph's own shapes come from the data model loaded above, as it is now (useShapesGraphs):
+  // only the other shapes graphs are loaded here.
+  const otherShapesGraphs = useMemo(
+    () => shapesGraphIRIs.filter((iri) => !iri.equals(dataModelIRI)),
+    [shapesGraphIRIs, dataModelIRI],
+  );
+  const shapesKey = otherShapesGraphs.map(({ value }) => value).join(" ");
   const [shapes, setShapes] = useState(() => ({
     key: shapesKey,
     loadGraph,
-    promise: shapesKey ? loadShapesGraphs(shapesGraphIRIs, loadGraph) : undefined,
+    promise: shapesKey ? loadShapesGraphs(otherShapesGraphs, loadGraph) : undefined,
   }));
   if (shapes.key !== shapesKey || shapes.loadGraph !== loadGraph) {
     setShapes({
       key: shapesKey,
       loadGraph,
-      promise: shapesKey ? loadShapesGraphs(shapesGraphIRIs, loadGraph) : undefined,
+      promise: shapesKey ? loadShapesGraphs(otherShapesGraphs, loadGraph) : undefined,
     });
   }
 

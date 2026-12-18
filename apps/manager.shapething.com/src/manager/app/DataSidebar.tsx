@@ -18,8 +18,9 @@ import { HierarchyGraph } from "../hierarchy/HierarchyGraph.tsx";
 import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
 import { NEW_RESOURCE_PATH, resourcePath } from "../hierarchy/ResourcePage.tsx";
 import type { Hierarchy } from "../hierarchy/roles.ts";
-import { hierarchiesOfShapes, ShapesGraphsContext } from "../hierarchy/shapesGraphs.ts";
+import { hierarchiesOfShapes, useShapesGraphs } from "../hierarchy/shapesGraphs.ts";
 import { CreateButton } from "./edit/CreateButton.tsx";
+import { GraphLensTabs } from "./graphLens.tsx";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SaveButton } from "./SaveButton.tsx";
 import { useTermLabel } from "./termLabel.ts";
@@ -81,6 +82,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     >
       <div className="st-manager__sidebar-top">
         <SidebarHeader />
+        <GraphLensTabs />
         <div className="st-manager__filter">
           <div className="st-manager__filter-search">
             <span className="st-manager__lens-title" title={dataModelIRI.value}>
@@ -141,7 +143,7 @@ function Hierarchies({
   collapseOnOpen: (event: MouseEvent) => void;
   onFlat: (flat: boolean) => void;
 }) {
-  const shapes = use(ShapesGraphsContext);
+  const shapes = useShapesGraphs();
   const store = shapes && use(shapes);
   const [hierarchy] = store ? hierarchiesOfShapes(store) : [];
   const { store: data } = useDataModel();

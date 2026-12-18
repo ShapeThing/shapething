@@ -8,9 +8,10 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 // sh:shapesGraph too (its domain). From the host, which sees the other graphs.
 export const LinkedGraphTypesContext = createContext<NamedNode[]>([]);
 
-// Which sidebar a graph opens with: the data model lens for an ontology or shapes graph, the data
-// lenses for a graph that is only a data graph. A graph that declares neither yet, such as a new
-// one, opens with the data model sidebar (see isDataModel for whether it actually is one).
+// Which sidebar a graph shows: the data model lens for an ontology or shapes graph, the data lens
+// for a data graph. A graph that declares neither yet, such as a new one, gets the data model
+// sidebar (see isDataModel for whether it actually is one). A graph that is both has both, to
+// switch between (see graphLens.tsx).
 export type GraphLens = "data-model" | "data";
 
 // The word for a kind of graph the manager names itself, as a message id: an owl:Ontology, a
@@ -23,13 +24,13 @@ export function graphKindMessage(type: { value: string }): string | undefined {
 }
 
 // The graph's types, what it declares itself (also while it is being edited) and what its links
-// make it, the lens it opens with, and whether it is a data model at all: an owl:Ontology or a
+// make it, the lenses it has, and whether it is a data model at all: an owl:Ontology or a
 // sh:ShapesGraph, declared or by its links. A graph that declares none of the kinds is neither a
 // data model nor a data graph until it says so.
 export function useGraphTypes(): {
   types: NamedNode[];
   linked: NamedNode[];
-  lens: GraphLens;
+  lenses: GraphLens[];
   isDataModel: boolean;
 } {
   const linked = use(LinkedGraphTypesContext);
@@ -41,6 +42,12 @@ export function useGraphTypes(): {
   for (const type of linked) types.set(type.value, type);
   const is = (type: NamedNode) => types.has(type.value);
   const isDataModel = is(owl("Ontology")) || is(sh("ShapesGraph"));
-  const lens: GraphLens = is(sh("DataGraph")) && !isDataModel ? "data" : "data-model";
-  return { types: [...types.values()], linked, lens, isDataModel };
+  const isDataGraph = is(sh("DataGraph"));
+  // The data model's side first, so a graph that is both opens on it, as it always did; a graph
+  // that is neither keeps it as the one side it has.
+  const lenses: GraphLens[] = [
+    ...(isDataModel || !isDataGraph ? (["data-model"] as const) : []),
+    ...(isDataGraph ? (["data"] as const) : []),
+  ];
+  return { types: [...types.values()], linked, lenses, isDataModel };
 }

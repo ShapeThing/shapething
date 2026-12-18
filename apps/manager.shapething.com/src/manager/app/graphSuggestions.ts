@@ -1,11 +1,11 @@
 import type { NamedNode } from "@rdfjs/types";
 import { createContext, use } from "react";
 
-// A graph of the host's project, such as a data graph a data model may name with sh:dataGraph: its
+// A graph of the host's dataset, such as a data graph a data model may name with sh:dataGraph: its
 // IRI, and the label to show it by - its title when it has one.
 export type GraphSuggestion = { iri: NamedNode; label?: string };
 
-// The graphs of the host's project, offered as st:searchValues on the manager's fields that name a
+// The graphs of the host's dataset, offered as st:searchValues on the manager's fields that name a
 // graph (sh:dataGraph, sh:shapesGraph). Empty without a host that has any.
 export const GraphSuggestionsContext = createContext<GraphSuggestion[]>([]);
 

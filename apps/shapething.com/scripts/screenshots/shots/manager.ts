@@ -31,7 +31,7 @@ async function expand(page: Page, label: string, child: string) {
   await page.locator(".st-hierarchy__label", { hasText: new RegExp(`^${child}$`) }).waitFor();
 }
 
-// The manager keeps its route in the hash, after the project and file in the query.
+// The manager keeps its route in the hash, after the dataset and file in the query.
 async function route(page: Page, hash: string) {
   await page.evaluate((hash) => (location.hash = hash), hash);
 }

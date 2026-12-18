@@ -6,6 +6,12 @@
   /* Room for the logo and the app's name above the sidebar, and for a row of filter chips
      and a class's name without wrapping. */
   --st-sidebar-min-width: 24.5rem;
+  /* The manager's vocabulary colours (see its layout.css), so the rdf:type chips it draws for a
+     dataset's graphs read the same on the dataset page as inside the manager. */
+  --st-color-owl: var(--green-9);
+  --st-color-rdfs: var(--st-color-owl);
+  --st-color-shacl: var(--yellow-10);
+  --st-color-data: var(--blue-7);
 }
 
 body {
@@ -276,11 +282,11 @@ a.app-path__segment {
   margin: 0;
 }
 
-.app-new-model label:not(.app-project-form *) {
+.app-new-model label:not(.app-dataset-form *) {
   font-weight: var(--font-weight-6);
 }
 
-.app-new-model .st-input:not(.app-project-form *) {
+.app-new-model .st-input:not(.app-dataset-form *) {
   inline-size: 100%;
 }
 
@@ -337,7 +343,7 @@ a.app-path__segment {
 }
 
 /* The app's own forms; the renderer's form inside a dialog lays itself out. */
-:is(.git-dialog, .app-dialog) :is(form, label):not(.app-project-form *) {
+:is(.git-dialog, .app-dialog) :is(form, label):not(.app-dataset-form *) {
   display: grid;
   gap: var(--size-2);
 }
@@ -376,29 +382,6 @@ a.app-path__segment {
 /* The base IRI form in a dialog: no gap above it. */
 .app-dialog .app-new-model {
   margin: 0;
-}
-
-/* Create graph: the graph's kinds as a list of radio options. The labels are the app's own, so they
-   sit inline (radio then text) rather than in the dialog's form grid. */
-.app-dialog .app-new-model-kinds {
-  display: grid;
-  gap: var(--size-1);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-inline-size: 0;
-}
-
-.app-dialog .app-new-model-kinds legend {
-  padding: 0;
-  font-weight: var(--font-weight-6);
-}
-
-.app-dialog .app-new-model-kind {
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: var(--size-1);
-  font-weight: normal;
 }
 
 /* The settings dialog's own layout. It holds its settings directly rather than in a form, so it
@@ -555,24 +538,37 @@ a.app-path__segment {
   width: 100%;
 }
 
-/* What a graph is: a data model, a data graph or both. Chips like the manager's own Data model
-   chip: purple for a data model, as the manager shows one, teal for a data graph. */
-.file-browser__role {
+/* What a graph is: the label it declares, its IRI and its own rdf:type(s) as chips (the manager's
+   own .st-chip look, see GraphTypeChips). */
+.file-browser__model {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.file-browser__title {
   flex: none;
-  padding: 0 0.7em;
-  border-radius: var(--radius-round);
-  background-color: hsl(from var(--role-color) h s l / 0.12);
-  color: var(--role-color);
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-browser__iri {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--st-color-text-muted);
+  font-family: var(--font-mono);
   font-size: var(--st-font-size-small);
-  font-weight: 700;
 }
 
-.file-browser__role--model {
-  --role-color: var(--purple-7);
-}
-
-.file-browser__role--data {
-  --role-color: var(--teal-7);
+.file-browser__types {
+  flex: none;
 }
 
 /* The chevron hangs in the gutter before a folder's icon, so files (which have none) and folders
@@ -600,16 +596,11 @@ a.app-path__segment {
   font-weight: var(--font-weight-6);
 }
 
-.file-browser__icon,
 .file-browser__chevron {
   flex: none;
   width: 16px;
   height: 16px;
   color: var(--st-color-text-muted);
-}
-
-.file-browser__icon--folder {
-  color: var(--st-primary-color);
 }
 
 .file-browser__chevron {
@@ -623,22 +614,7 @@ a.app-path__segment {
   rotate: 90deg;
 }
 
-.file-browser__model {
-  display: flex;
-  align-items: baseline;
-  gap: var(--size-2);
-  min-width: 0;
-}
-
-.file-browser__title {
-  flex: none;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-browser__iri,
+/* A folder's count, quietly at the end of its row. */
 .file-browser__meta {
   min-width: 0;
   overflow: hidden;
@@ -646,10 +622,6 @@ a.app-path__segment {
   white-space: nowrap;
   color: var(--st-color-text-muted);
   font-size: var(--st-font-size-small);
-}
-
-.file-browser__iri {
-  font-family: var(--font-mono);
 }
 
 @media (max-width: 40rem) {
@@ -688,7 +660,7 @@ a.app-path__segment {
   margin: 0;
 }
 
-/* The project's settings, framed as the data models' list below them is. The labels are quiet,
+/* The dataset's settings, framed as the data models' list below them is. The labels are quiet,
    the values carry the weight. */
 .app-settings {
   --st-label-column-width: 9rem;
@@ -759,7 +731,101 @@ a.app-path__segment {
   }
 }
 
-/* A project's settings, rendered from project.ttl: as wide as the form around it. */
-.app-project-form {
+/* A dataset's settings, rendered from dataset.ttl: as wide as the form around it. */
+.app-dataset-form {
   justify-self: stretch;
+}
+
+/* Create graph: the graph's kinds as the data model's own filter chips (see the manager's
+   .st-manager__filter-chips) - the kind's mark, its name, and a checkbox before them, on a pill. */
+.app-new-graph .st-radios-checkboxes[data-layout="images"] {
+  gap: var(--size-1);
+}
+
+.app-new-graph .st-radios-checkboxes__tile {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  width: auto;
+  padding: 2px var(--size-2);
+  font-size: var(--st-font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--st-manager-text-muted);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-round);
+  cursor: pointer;
+}
+
+.app-new-graph .st-radios-checkboxes__tile:hover {
+  color: var(--st-color-text);
+}
+
+.app-new-graph .st-radios-checkboxes__tile[data-checked="true"] {
+  color: var(--color);
+  border-color: currentColor;
+  background-color: color-mix(in srgb, var(--color) 8%, white);
+  box-shadow: none;
+}
+
+/* Each kind's own colour, as the data model's SHOW filters have theirs (the manager's
+   vocabulary-* classes): green for knowledge, SHACL's for a shapes graph, blue for a data graph.
+   The mark it is drawn with tells them apart (see newGraph's NewGraphForm). */
+.app-new-graph .st-radios-checkboxes__tile:has(img[src*="circle"]) {
+  --color: var(--st-color-owl);
+}
+
+.app-new-graph .st-radios-checkboxes__tile:has(img[src*="rect"]) {
+  --color: var(--st-color-shacl);
+}
+
+.app-new-graph .st-radios-checkboxes__tile:has(img[src*="polygon"]) {
+  --color: var(--st-color-data);
+}
+
+.app-new-graph .st-radios-checkboxes__tile:has(input:focus-visible) {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 2px;
+}
+
+/* The checkbox the filters draw before their name: an empty box, a filled one with a tick while it
+   is on. The input itself only carries the value. */
+.app-new-graph .st-radios-checkboxes__tile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-new-graph .st-radios-checkboxes__tile::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.app-new-graph .st-radios-checkboxes__tile[data-checked="true"]::before {
+  background: currentColor
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3l4.7 -4.7' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+
+/* The kind's mark, the size of the manager's own type mark, after the checkbox. */
+.app-new-graph .st-radios-checkboxes__tile-depiction {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-inline-end: 0.4em;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+}
+
+.app-new-graph .st-radios-checkboxes__tile-label {
+  max-width: none;
+  font-size: inherit;
 }

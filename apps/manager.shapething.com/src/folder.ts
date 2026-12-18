@@ -2,7 +2,7 @@ import type { NamedNode, Quad } from "@rdfjs/types";
 import { LocalStore } from "@shapething/localstore";
 import { Parser } from "n3";
 import { Repository } from "./git/repository.ts";
-import type { Project } from "./project.ts";
+import type { Dataset } from "./dataset.ts";
 
 // The files of a folder are graphs named after their path, appended to the folder's base IRI:
 // model.ttl is <{base}model>. The base IRI is kept in the folder's .config; until one is set the
@@ -27,7 +27,7 @@ export async function forgetFolder(name: string) {
 export async function openFolder(
   name: string | undefined,
   { interactive }: { interactive: boolean },
-): Promise<Project | undefined> {
+): Promise<Dataset | undefined> {
   const store = new LocalStore({ baseUri: new URL("file:///") });
   await store.mount(name);
   const handle = store.getDirectoryHandle();

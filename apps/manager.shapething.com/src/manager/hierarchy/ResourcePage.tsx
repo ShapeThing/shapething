@@ -8,7 +8,7 @@ import { SubjectHeading } from "../app/SubjectHeading.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { ResourceLabel } from "./resourceLabel.tsx";
-import { ShapesGraphsContext } from "./shapesGraphs.ts";
+import { useShapesGraphs } from "./shapesGraphs.ts";
 import { resourcePath } from "../app/paths.ts";
 import { Localized } from "@fluent/react";
 
@@ -50,7 +50,7 @@ function ResourcePage() {
 
 // Edited, like a class or shape, in a dialog at …/edit: through the same shapes graphs.
 function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
-  const shapes = use(ShapesGraphsContext);
+  const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
   const actions: HeadingActions = shapesGraph ? { edit: { shapes: { shapesGraph } } } : {};
   return (
@@ -62,7 +62,7 @@ function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTerm
 
 function ResourceView({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
   const { store } = useDataModel();
-  const shapes = use(ShapesGraphsContext);
+  const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
   const settings = useRendererSettings();
   return (

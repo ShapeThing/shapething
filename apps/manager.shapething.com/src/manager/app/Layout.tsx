@@ -4,6 +4,7 @@ import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import { usePerspective } from "./paths.ts";
 import { SaveButton } from "./SaveButton.tsx";
 import { DataSidebar } from "./DataSidebar.tsx";
+import { GraphLensProvider, useGraphLens } from "./graphLens.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
@@ -13,12 +14,26 @@ import { SidebarFiltersProvider } from "./sidebarFilters.tsx";
 import "./layout.css";
 
 export function Layout() {
+  return (
+    <ContentLanguageProvider>
+      <SidebarFiltersProvider>
+        <GraphLensProvider>
+          <Frame />
+        </GraphLensProvider>
+      </SidebarFiltersProvider>
+    </ContentLanguageProvider>
+  );
+}
+
+// The sidebar and the page beside it, for the side of the graph that is open (GraphLensProvider).
+function Frame() {
   // Knowledge or Shapes: the page and the sidebar take its colour, see layout.css.
   // The start page, the named graph's own, has a colour of its own.
-  // The sidebar and the start page's colour follow what the graph is (its rdf:type, see
-  // useGraphTypes). A graph that is neither a data model nor a data graph, such as a file that
-  // declares no kind, is neutral: it is not shown as a data model.
-  const { lens, isDataModel } = useGraphTypes();
+  // The sidebar and the start page's colour follow the side of the graph on screen, which follows
+  // what the graph is (its rdf:type, see useGraphTypes). A graph that is neither a data model nor a
+  // data graph, such as a file that declares no kind, is neutral: it is not shown as a data model.
+  const { lens } = useGraphLens();
+  const { isDataModel } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   // A resource of a data graph, a concept say, in the data graph's colour.
@@ -37,41 +52,37 @@ export function Layout() {
   // Hidden for more room for the page, as last left in this browser. It stays rendered, as it was.
   const [collapsed, setCollapsed] = useStored("st-sidebar-collapsed", parseCollapsed, String);
   return (
-    <ContentLanguageProvider>
-      <SidebarFiltersProvider>
-        <div
-          className="st-manager"
-          data-perspective={perspective}
-          data-sidebar={collapsed ? "collapsed" : undefined}
-        >
-          {lens === "data" ? (
-            <DataSidebar onCollapse={() => setCollapsed(true)} />
-          ) : (
-            <Sidebar onCollapse={() => setCollapsed(true)} />
+    <div
+      className="st-manager"
+      data-perspective={perspective}
+      data-sidebar={collapsed ? "collapsed" : undefined}
+    >
+      {lens === "data" ? (
+        <DataSidebar onCollapse={() => setCollapsed(true)} />
+      ) : (
+        <Sidebar onCollapse={() => setCollapsed(true)} />
+      )}
+      <main className="st-manager__main">
+        <div className="st-manager__toolbar">
+          {collapsed && (
+            <Localized id="sidebar-expand" attrs={{ "aria-label": true, title: true }}>
+              <button
+                type="button"
+                className="st-manager__icon-button st-manager__sidebar-expand"
+                aria-expanded="false"
+                onClick={() => setCollapsed(false)}
+              >
+                <SidebarIcon />
+              </button>
+            </Localized>
           )}
-          <main className="st-manager__main">
-            <div className="st-manager__toolbar">
-              {collapsed && (
-                <Localized id="sidebar-expand" attrs={{ "aria-label": true, title: true }}>
-                  <button
-                    type="button"
-                    className="st-manager__icon-button st-manager__sidebar-expand"
-                    aria-expanded="false"
-                    onClick={() => setCollapsed(false)}
-                  >
-                    <SidebarIcon />
-                  </button>
-                </Localized>
-              )}
-              <Breadcrumb />
-              <ContentLanguageSelect />
-              <SaveButton />
-            </div>
-            <KeepAliveOutlet />
-          </main>
+          <Breadcrumb />
+          <ContentLanguageSelect />
+          <SaveButton />
         </div>
-      </SidebarFiltersProvider>
-    </ContentLanguageProvider>
+        <KeepAliveOutlet />
+      </main>
+    </div>
   );
 }
 

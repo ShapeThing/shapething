@@ -58,10 +58,12 @@ export type HeadingActions = {
   turtle?: TurtleScope;
 };
 
-// The sidebar's mark for a type: a circle for a class or property (knowledge), a square for a
-// shape, the group mark for a property group. It says which perspective a page is in, as the
-// sidebar's rows do.
-const marks: Record<string, "class" | "shape" | "group"> = {
+// The mark a type is shown with: a circle for a class or property (knowledge), a square for a
+// shape, the group mark for a property group, a triangle for a data graph. It says which
+// perspective a page is in, as the sidebar's rows do.
+type Mark = "class" | "shape" | "group" | "triangle";
+
+const marks: Record<string, Mark> = {
   [owl("Class").value]: "class",
   [rdfs("Class").value]: "class",
   [rdf("Property").value]: "class",
@@ -84,11 +86,35 @@ const marks: Record<string, "class" | "shape" | "group"> = {
   [sh("PropertyShape").value]: "shape",
   [sh("Shape").value]: "shape",
   [sh("PropertyGroup").value]: "group",
-  // The data model itself: an ontology is OWL's, a shapes graph SHACL's.
+  // The named graph itself: an ontology is OWL's, a shapes graph a square and a data graph a
+  // triangle of SHACL's.
   [owl("Ontology").value]: "class",
   [sh("ShapesGraph").value]: "shape",
+  [sh("DataGraph").value]: "triangle",
 };
 const markOf = (type: Resource) => marks[type.value];
+
+// A type's mark, wherever a type is shown: the heading's chips, a breadcrumb's crumbs and a host's
+// own list (the dataset page's file browser). One component, so a type reads the same everywhere.
+// The mark takes the colour of the text around it.
+export function TypeMark({ type, className }: { type: Resource; className?: string }) {
+  const mark = markOf(type);
+  if (!mark) return null;
+  return (
+    <span
+      className={["st-tree__icon", `st-tree__icon--${mark}`, className].filter(Boolean).join(" ")}
+      aria-hidden="true"
+    />
+  );
+}
+
+// A type's chip class: its vocabulary's colour, except a data graph, which the app shows in its own
+// data colour (blue) apart from the shapes graph's SHACL yellow. The mark above still says it is a
+// SHACL kind.
+const typeChipClass = (type: Resource) =>
+  type.value === sh("DataGraph").value
+    ? "st-chip vocabulary-data"
+    : vocabularyClass("st-chip", vocabularyOf(type));
 
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
 // A blank node has no IRI to show. A shape, constraint or rule is struck through when deactivated.
@@ -149,17 +175,8 @@ export function SubjectHeading({
                 <Localized id={type} />
               </li>
             ) : (
-              <li
-                key={key}
-                className={vocabularyClass("st-chip", vocabularyOf(type))}
-                title={termTitle(type, dataModel)}
-              >
-                {markOf(type) && (
-                  <span
-                    className={`st-tree__icon st-tree__icon--${markOf(type)}`}
-                    aria-hidden="true"
-                  />
-                )}
+              <li key={key} className={typeChipClass(type)} title={termTitle(type, dataModel)}>
+                <TypeMark type={type} />
                 {chipLabels[index]}
               </li>
             ),
@@ -200,6 +217,41 @@ export function SubjectHeading({
       </div>
       {term.termType === "NamedNode" && <HeadingIri iri={term.value} />}
     </header>
+  );
+}
+
+// A graph's own rdf:type(s) as chips, exactly as the start page's heading shows them for the graph
+// itself: for a host that lists a dataset's graphs without opening them, such as the dataset page's
+// file browser. Each type carries the label the host resolved from the graph's own source; a graph
+// that declares none at all shows `fallback`, as the heading does ("Named graph").
+export function GraphTypeChips({
+  types,
+  fallback,
+  className,
+}: {
+  types: { type: Resource; label?: string }[];
+  fallback: string;
+  className?: string;
+}) {
+  const { l10n } = useLocalization();
+  return (
+    <span className={["st-heading__types", className].filter(Boolean).join(" ")}>
+      {types.length === 0 ? (
+        <span className="st-chip">
+          <Localized id={fallback} />
+        </span>
+      ) : (
+        types.map(({ type, label }) => {
+          const kind = graphKindMessage(type);
+          return (
+            <span key={termKey(type)} className={typeChipClass(type)} title={type.value}>
+              <TypeMark type={type} />
+              {kind ? l10n.getString(kind) : (label ?? type.value)}
+            </span>
+          );
+        })
+      )}
+    </span>
   );
 }
 

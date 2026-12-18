@@ -1,24 +1,24 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { graphContents, graphRoles, type GraphContents, type LoadGraph } from "./manager/index.tsx";
-import { type BCP47, dereferenceUrl, termLabel } from "@shapething/shacl-renderer";
+import { graphRoles, type LoadGraph } from "./manager/index.tsx";
+import { type BCP47, dereferenceUrl, rdf, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import { RdfStore } from "rdf-stores";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import type { Repository } from "./git/repository.ts";
 
-// Where the data models of a project live: the files of a folder on this computer, or the named
+// Where the data models of a dataset live: the files of a folder on this computer, or the named
 // graphs of a SPARQL endpoint. Either way a data model is a named graph, named by its path appended
-// to the project's base IRI: model.ttl in a folder, or <{base}model> at an endpoint, is
+// to the dataset's base IRI: model.ttl in a folder, or <{base}model> at an endpoint, is
 // <{base}model>.
-export type Project = {
+export type Dataset = {
   kind: "folder" | "sparql";
-  // What the project is found again by, in the query string: the folder's name, or the
+  // What the dataset is found again by, in the query string: the folder's name, or the
   // endpoint's stored id.
   id: string;
   name: string;
   // The base IRI the graphs are named by.
   baseIri: () => string;
-  // The base IRI the project sets itself, undefined while a folder has none.
+  // The base IRI the dataset sets itself, undefined while a folder has none.
   configuredBaseIri: () => string | undefined;
   saveBaseIri: (baseIri: URL) => Promise<void>;
   listGraphs: () => Promise<NamedNode[]>;
@@ -36,7 +36,7 @@ export type Project = {
   ) => Promise<void>;
   // What the path of a graph ends on: a folder's files are Turtle files.
   extension: string;
-  // Only when the project is a folder that is a git repository.
+  // Only when the dataset is a folder that is a git repository.
   repository?: Repository;
 };
 
@@ -48,7 +48,11 @@ export class SaveConflictError extends Error {
   }
 }
 
-export const projectParam = ({ kind, id }: Pick<Project, "kind" | "id">) => `${kind}:${id}`;
+export const datasetParam = ({ kind, id }: Pick<Dataset, "kind" | "id">) => `${kind}:${id}`;
+
+// A graph's own rdf:type, as the manager shows it on the graph's page: the term, and the label the
+// graph itself gives it (its rdfs:label, else its local name, humanized).
+export type GraphType = { type: NamedNode; label?: string };
 
 // A graph and the data model it holds: the subject it declares an owl:Ontology or sh:ShapesGraph,
 // or the graph's own name when it declares none. The title is the data model's label as the
@@ -57,20 +61,20 @@ export type DataModelFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
+  types: GraphType[];
   dataGraphs: NamedNode[];
 };
 
-// A graph that holds data, with the data models (by graph) it is linked to (see graphRoles) and
-// what it holds.
+// A graph that holds data, with the data models (by graph) it is linked to (see graphRoles).
 export type DataGraphFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
+  types: GraphType[];
   shapesGraphs: NamedNode[];
-  contents: GraphContents;
 };
 
-export type ProjectGraphs = {
+export type DatasetGraphs = {
   models: DataModelFile[];
   dataGraphs: DataGraphFile[];
   // The graphs that declare neither a data model nor a data graph: listed as a graph, with no role.
@@ -79,35 +83,55 @@ export type ProjectGraphs = {
 
 // A graph that got no role: a file that declares no data-model type and is no data graph. Named by
 // its own graph name.
-export type PlainGraphFile = { file: NamedNode; iri: NamedNode; title?: string };
+export type PlainGraphFile = {
+  file: NamedNode;
+  iri: NamedNode;
+  title?: string;
+  types: GraphType[];
+};
 
-function titleOf(quads: Quad[], iri: NamedNode) {
+// What a graph's own source says about the IRI it declares: its label, and the labels of its
+// rdf:type(s) - the type chips the manager shows on the graph's page.
+function selfDescription(quads: Quad[], iri: NamedNode): { title?: string; types: GraphType[] } {
   const graph = RdfStore.createDefault();
   for (const quad of quads) graph.addQuad(quad);
-  return termLabel({
-    term: iri,
-    shapesGraph: graph,
-    languages: [...navigator.languages] as BCP47[],
-  });
+  const languages = [...navigator.languages] as BCP47[];
+  const label = (term: NamedNode) => {
+    try {
+      return termLabel({ term, shapesGraph: graph, languages });
+    } catch {
+      // A graph that can't be read is still listed, by its file name.
+    }
+  };
+  const types = new Map<string, NamedNode>();
+  for (const { subject, predicate, object } of quads) {
+    if (subject.equals(iri) && predicate.equals(rdf("type")) && object.termType === "NamedNode") {
+      types.set(object.value, object);
+    }
+  }
+  return {
+    title: label(iri),
+    types: [...types.values()].map((type) => ({ type, label: label(type) })),
+  };
 }
 
-export async function listProjectGraphs(project: Project): Promise<ProjectGraphs> {
-  const files = await project.listGraphs();
+export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs> {
+  const files = await dataset.listGraphs();
   // A graph that can't be read is still listed, opening it shows the error.
   const graphs = await Promise.all(
-    files.map(async (file) => ({ file, quads: await project.readGraph(file).catch(() => []) })),
+    files.map(async (file) => ({ file, quads: await dataset.readGraph(file).catch(() => []) })),
   );
   const quadsOf = new Map(graphs.map(({ file, quads }) => [file.value, quads]));
   // Without anything said about the graph the label would only be the file name again. A graph
   // that declares itself as <> has the file's own name as its IRI, as an endpoint's often does.
-  const title = (file: NamedNode, iri: NamedNode) => {
+  const describe = (file: NamedNode, iri: NamedNode) => {
     const quads = quadsOf.get(file.value) ?? [];
-    if (iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri))) return undefined;
-    try {
-      return titleOf(quads, iri);
-    } catch {
-      // Listed by its file name.
-    }
+    const { title, types } = selfDescription(quads, iri);
+    return {
+      title:
+        iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri)) ? undefined : title,
+      types,
+    };
   };
   const roles = graphRoles(graphs);
   const byFile = <T extends { file: NamedNode }>(a: T, b: T) =>
@@ -117,32 +141,28 @@ export async function listProjectGraphs(project: Project): Promise<ProjectGraphs
   );
   return {
     models: roles.dataModels
-      .map((model) => ({ ...model, title: title(model.file, model.iri) }))
+      .map((model) => ({ ...model, ...describe(model.file, model.iri) }))
       .sort(byFile),
     dataGraphs: roles.dataGraphs
-      .map((data) => ({
-        ...data,
-        title: title(data.file, data.iri),
-        contents: graphContents(quadsOf.get(data.file.value) ?? []),
-      }))
+      .map((data) => ({ ...data, ...describe(data.file, data.iri) }))
       .sort(byFile),
     // A graph that got no role at all: listed with no role, under its own graph name.
     plain: graphs
       .filter(({ file }) => !withRole.has(file.value))
-      .map(({ file }) => ({ file, iri: file, title: title(file, file) }))
+      .map(({ file }) => ({ file, iri: file, ...describe(file, file) }))
       .sort(byFile),
   };
 }
 
-// The graph of a path in the project: model.ttl, or model, is <{base}model>.
-export const fileGraph = (project: Project, path: string) =>
-  DataFactory.namedNode(project.baseIri() + encodeURI(path.replace(/\.ttl$/, "")));
+// The graph of a path in the dataset: model.ttl, or model, is <{base}model>.
+export const fileGraph = (dataset: Dataset, path: string) =>
+  DataFactory.namedNode(dataset.baseIri() + encodeURI(path.replace(/\.ttl$/, "")));
 
-// What the user recognizes a graph by: its path in the project.
-export const fileLabel = (file: NamedNode, project: Project) => {
-  const base = project.baseIri();
+// What the user recognizes a graph by: its path in the dataset.
+export const fileLabel = (file: NamedNode, dataset: Dataset) => {
+  const base = dataset.baseIri();
   return file.value.startsWith(base)
-    ? `${decodeURI(file.value.slice(base.length))}${project.extension}`
+    ? `${decodeURI(file.value.slice(base.length))}${dataset.extension}`
     : file.value;
 };
 
@@ -156,8 +176,8 @@ export type DataModelSource = {
   }) => Promise<void>;
 };
 
-// The data model and any import that is a graph in the project come from the project, other
-// imports from the web. An import names a data model by its IRI, so the project's graphs are looked
+// The data model and any import that is a graph in the dataset come from the dataset, other
+// imports from the web. An import names a data model by its IRI, so the dataset's graphs are looked
 // up by the IRI they declare. What was loaded of the data model is kept, so a save can write the
 // whole graph: blank nodes can't be matched for deletion between two reads of the graph.
 //
@@ -173,9 +193,9 @@ const quadKey = ({ subject, predicate, object }: Quad) =>
   `${termKey(subject)} ${termKey(predicate)} ${termKey(object)}`;
 
 export function dataModelSource(
-  project: Project,
+  dataset: Dataset,
   model: DataModelFile,
-  // The other data models in the project, for imports.
+  // The other data models in the dataset, for imports.
   others: DataModelFile[],
 ): DataModelSource {
   // What was loaded of the data model's own graph, for a save to write the whole graph from.
@@ -185,17 +205,17 @@ export function dataModelSource(
     if (graph.equals(model.iri)) return model.file;
     const other = others.find(({ iri }) => iri.equals(graph));
     if (other) return other.file;
-    if (await project.hasGraph(graph)) return graph;
+    if (await dataset.hasGraph(graph)) return graph;
   };
 
   const read: LoadGraph = async (graph) => {
     const file = await fileOf(graph);
-    if (file && (await project.hasGraph(file))) {
-      const quads = (await project.readGraph(file)).map((quad) =>
+    if (file && (await dataset.hasGraph(file))) {
+      const quads = (await dataset.readGraph(file)).map((quad) =>
         DataFactory.quad(quad.subject, quad.predicate, quad.object, graph),
       );
       if (graph.equals(model.iri)) own = quads;
-      return { quads, prefixes: await project.prefixes(file) };
+      return { quads, prefixes: await dataset.prefixes(file) };
     }
 
     // A new data model: its graph is written on the first save.
@@ -237,7 +257,7 @@ export function dataModelSource(
       present.add(key);
       next.push(quad);
     }
-    await project.saveGraph(model.file, own, next, prefixes);
+    await dataset.saveGraph(model.file, own, next, prefixes);
     own = next;
     // Loaded again from what was written.
     loads.delete(model.iri.value);

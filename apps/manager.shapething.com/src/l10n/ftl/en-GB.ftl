@@ -1,31 +1,31 @@
 ## General
 
 loading = Loading…
-reading-project = Reading the project…
+reading-dataset = Reading the dataset…
 save = Save
 cancel = Cancel
 create = Create
 
-## Choosing a project
+## Choosing a dataset
 
 start-intro = Edit SHACL shapes and OWL ontologies in a folder on your computer or in the named graphs of a SPARQL endpoint. A folder never leaves your machine, its Turtle files are read and written in place, and when it is a git repository the changes can be committed and pushed from here.
 start-unsupported = This browser can't open folders on your computer, for those use a Chromium based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
 connect-sparql = Connect a SPARQL endpoint…
-recent-projects = Recent projects
+recent-datasets = Recent datasets
 recent-last-opened = (last opened)
 recent-remove =
     .title = { $kind ->
-        [sparql] Remove { $name } from the recent projects, its graphs stay at the endpoint
-       *[folder] Remove { $name } from the recent projects, its folder is kept
+        [sparql] Remove { $name } from the recent datasets, its graphs stay at the endpoint
+       *[folder] Remove { $name } from the recent datasets, its folder is kept
     }
-    .aria-label = Remove { $name } from the recent projects
+    .aria-label = Remove { $name } from the recent datasets
 
 ## The base IRI
 
 base-iri-change = Change the base IRI
-project-settings = Settings
-project-settings-edit = Edit
+dataset-settings = Settings
+dataset-settings-edit = Edit
 base-iri-set = Set the base IRI of this folder
 base-iri-hint = The Turtle files in this folder are named by appending their path to the base IRI, and relative IRIs in them, such as <code>&lt;#Shape&gt;</code>, resolve against that name. It is saved in <code>.config</code> in the folder, so it is only asked once and travels with the folder.
 base-iri-files-unchanged = The files are not changed, their relative IRIs resolve against the new base IRI.
@@ -40,11 +40,11 @@ sparql-connect-failed = Could not list the graphs at the endpoint: { $error }
 ## The workspace
 
 open-failed = Could not open { $file }: { $error }
-choose-another-model = Choose another data model
+show-dataset = Show dataset
 location =
     .aria-label = Location
-location-project =
-    .title = { $project }, choose another data model
+location-dataset =
+    .title = { $dataset }, choose another data model
 
 ## Choosing a graph
 
@@ -58,36 +58,14 @@ new-model-hint = { $kind ->
     [sparql] With a type, created at the endpoint right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] With a type, created in this folder right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
-new-model-file = { $kind ->
-    [sparql] Path
-   *[folder] File
-}
-new-model-kind = Type
-new-model-data = Data
-new-model-data-model = Data model (knowledge + shapes)
-new-model-knowledge = Knowledge
-new-model-shapes = Shapes
-new-model-empty = Empty
 file-browser =
-    .aria-label = Graphs in { $project }
+    .aria-label = Graphs in { $dataset }
 file-browser-name = Name
 file-browser-contents = Contents
-file-browser-data-model = Data model
-file-browser-data = Data
-file-browser-data-graph = Data graph
-file-browser-linked = linked to { $graphs }
-graph-contents-concepts = { $concepts ->
-    [one] 1 concept
-   *[other] { $concepts } concepts
-}{ $schemes ->
-    [0] {""}
-    [one] {" "}in 1 concept scheme
-   *[other] {" "}in { $schemes } concept schemes
-}
-graph-contents-triples = { $triples ->
-    [one] 1 triple
-   *[other] { $triples } triples
-}
+named-graph = Named graph
+ontology = Ontology
+shapes-graph = Shapes graph
+data-graph = Data graph
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph

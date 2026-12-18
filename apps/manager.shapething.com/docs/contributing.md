@@ -4,8 +4,8 @@ title: Contributing
 
 ```
 src/
-  App.tsx            The website: projects (a folder or a SPARQL endpoint), the start screen, git
-  project.ts         A project's graphs: listing them, their roles, loading and saving
+  App.tsx            The website: datasets (a folder or a SPARQL endpoint), the start screen, git
+  dataset.ts         A dataset's graphs: listing them, their roles, loading and saving
   manager/
     index.tsx        The ShaclManager component, the editor of one data model
     app/             The shell: layout, sidebar, breadcrumb, routing, the meta view, editing

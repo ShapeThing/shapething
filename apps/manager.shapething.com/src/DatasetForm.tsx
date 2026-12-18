@@ -4,19 +4,18 @@ import { DataFactory } from "n3";
 import { use, useMemo, useState, type ReactNode } from "react";
 import { RdfStore } from "rdf-stores";
 import { InterfaceLanguageContext } from "./l10n/L10nProvider.tsx";
-import shapes from "./project.ttl?raw";
+import shapes from "./dataset.ttl?raw";
 import type { SparqlConnection } from "./sparql.ts";
 
 const { namedNode, literal, quad, blankNode } = DataFactory;
 
-const project = (local: string) =>
-  namedNode(`http://shapething.com/shacl-manager/project#${local}`);
+const dataset = (local: string) => namedNode(`http://shapething.com/manager/dataset#${local}`);
 const http = (local: string) => namedNode(`http://www.w3.org/2011/http#${local}`);
 const rdfsLabel = namedNode("http://www.w3.org/2000/01/rdf-schema#label");
 const anyUri = namedNode("http://www.w3.org/2001/XMLSchema#anyURI");
 
 // The node the form is about: it is only a name for the settings while they are edited.
-const focusNode = namedNode("urn:shacl-manager:project");
+const focusNode = namedNode("urn:manager:dataset");
 
 const value = (graph: RdfStore, subject: Term, predicate: NamedNode) =>
   graph.getQuads(subject, predicate, null, null)[0]?.object.value;
@@ -42,9 +41,9 @@ const connectionGraph = (connection?: SparqlConnection) =>
   graphOf(
     [
       [rdfsLabel, connection?.name],
-      [project("queryUrl"), connection?.queryUrl],
-      [project("updateUrl"), connection?.updateUrl],
-      [project("baseIri"), connection?.baseIri],
+      [dataset("queryUrl"), connection?.queryUrl],
+      [dataset("updateUrl"), connection?.updateUrl],
+      [dataset("baseIri"), connection?.baseIri],
     ],
     connection?.headers,
   );
@@ -53,9 +52,9 @@ export function readConnection(graph: RdfStore, id: string): SparqlConnection {
   return {
     id,
     name: value(graph, focusNode, rdfsLabel) ?? "",
-    queryUrl: value(graph, focusNode, project("queryUrl")) ?? "",
-    updateUrl: value(graph, focusNode, project("updateUrl")) || undefined,
-    baseIri: value(graph, focusNode, project("baseIri")) ?? "",
+    queryUrl: value(graph, focusNode, dataset("queryUrl")) ?? "",
+    updateUrl: value(graph, focusNode, dataset("updateUrl")) || undefined,
+    baseIri: value(graph, focusNode, dataset("baseIri")) ?? "",
     headers: graph
       .getQuads(focusNode, http("headers"), null, null)
       .map(({ object }) => [
@@ -65,19 +64,19 @@ export function readConnection(graph: RdfStore, id: string): SparqlConnection {
   };
 }
 
-const baseIriGraph = (baseIri?: string) => graphOf([[project("baseIri"), baseIri]]);
+const baseIriGraph = (baseIri?: string) => graphOf([[dataset("baseIri"), baseIri]]);
 
-export const readBaseIri = (graph: RdfStore) => value(graph, focusNode, project("baseIri")) ?? "";
+export const readBaseIri = (graph: RdfStore) => value(graph, focusNode, dataset("baseIri")) ?? "";
 
-type ProjectSettingsProps = {
+type DatasetSettingsProps = {
   kind: "sparql" | "folder";
   connection?: SparqlConnection;
   baseIri?: string;
 };
 
-// The settings of a project as they are, rendered from project.ttl as the form edits them. Header
+// The settings of a dataset as they are, rendered from dataset.ttl as the form edits them. Header
 // values stay hidden: an Authorization header is a secret.
-export function ProjectSettings({ kind, connection, baseIri }: ProjectSettingsProps) {
+export function DatasetSettings({ kind, connection, baseIri }: DatasetSettingsProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const dataGraph = useMemo(
     () =>
@@ -89,7 +88,7 @@ export function ProjectSettings({ kind, connection, baseIri }: ProjectSettingsPr
         : baseIriGraph(baseIri),
     [kind, connection, baseIri],
   );
-  const nodeShapes = useMemo(() => [project(kind)], [kind]);
+  const nodeShapes = useMemo(() => [dataset(kind)], [kind]);
   return (
     <ShaclRenderer
       mode="view"
@@ -106,7 +105,7 @@ export function ProjectSettings({ kind, connection, baseIri }: ProjectSettingsPr
   );
 }
 
-type ProjectFormProps = {
+type DatasetFormProps = {
   // The connection or the folder's base IRI, as the form starts from.
   kind: "sparql" | "folder";
   connection?: SparqlConnection;
@@ -117,13 +116,13 @@ type ProjectFormProps = {
   actions?: ReactNode;
 };
 
-// The settings of a project, rendered from project.ttl as the SHACL renderer renders any form.
-export function ProjectForm({ kind, connection, baseIri, onSubmit, actions }: ProjectFormProps) {
+// The settings of a dataset, rendered from dataset.ttl as the SHACL renderer renders any form.
+export function DatasetForm({ kind, connection, baseIri, onSubmit, actions }: DatasetFormProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const [dataGraph] = useState(() =>
     kind === "sparql" ? connectionGraph(connection) : baseIriGraph(baseIri),
   );
-  const nodeShapes = useMemo(() => [project(kind)], [kind]);
+  const nodeShapes = useMemo(() => [dataset(kind)], [kind]);
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
@@ -140,7 +139,7 @@ export function ProjectForm({ kind, connection, baseIri, onSubmit, actions }: Pr
   };
 
   return (
-    <div className="app-project-form" aria-busy={submitting}>
+    <div className="app-dataset-form" aria-busy={submitting}>
       <ShaclRenderer
         mode="edit"
         shapesGraph={shapes}

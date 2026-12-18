@@ -1,9 +1,14 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { ShaclManager, type GraphLink, type GraphSuggestion } from "./manager/index.tsx";
-import { owl, rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
+import {
+  changesRoles,
+  ShaclManager,
+  type GraphLink,
+  type GraphSuggestion,
+} from "./manager/index.tsx";
+import { rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
-import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   foldersSupported,
   forgetFolder,
@@ -16,21 +21,21 @@ import {
   dataModelSource,
   fileGraph,
   fileLabel,
-  listProjectGraphs,
-  projectParam,
+  listDatasetGraphs,
+  datasetParam,
   SaveConflictError,
   type DataModelFile,
-  type ProjectGraphs,
+  type DatasetGraphs,
   type DataModelSource,
-  type Project,
-} from "./project.ts";
+  type Dataset,
+} from "./dataset.ts";
 import {
   findConnection,
   forgetConnection,
   listConnections,
   listGraphs,
   saveConnection,
-  sparqlProject,
+  sparqlDataset,
   type SparqlConnection,
 } from "./sparql.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
@@ -39,40 +44,41 @@ import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
-import { ProjectForm, ProjectSettings, readBaseIri, readConnection } from "./ProjectForm.tsx";
+import { NewGraphForm } from "./NewGraphForm.tsx";
+import { DatasetForm, DatasetSettings, readBaseIri, readConnection } from "./DatasetForm.tsx";
 
-// The project and data model are kept in the query string; the hash belongs to the manager.
+// The dataset and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
 
-// file is the path of the data model in the project, not its graph name, so it follows the base
+// file is the path of the data model in the dataset, not its graph name, so it follows the base
 // IRI.
-const paramsQuery = (params: { project?: Project; file?: string }) => {
+const paramsQuery = (params: { dataset?: Dataset; file?: string }) => {
   const search = new URLSearchParams();
-  if (params.project) search.set("project", projectParam(params.project));
+  if (params.dataset) search.set("dataset", datasetParam(params.dataset));
   if (params.file) search.set("file", params.file);
   return search.size ? `?${search}` : "";
 };
 
 // The manager's page (the hash) is kept for the same file, as on a reload; another graph opens on
 // its start page.
-function writeParams(params: { project?: Project; file?: string }, { keepPage = true } = {}) {
+function writeParams(params: { dataset?: Dataset; file?: string }, { keepPage = true } = {}) {
   const hash = params.file && keepPage ? location.hash : "";
   history.replaceState(null, "", `${location.pathname}${paramsQuery(params)}${hash}`);
 }
 
-// project=folder:{name} or project=sparql:{id}.
-const parseProjectParam = (value?: string) => {
+// dataset=folder:{name} or dataset=sparql:{id}.
+const parseDatasetParam = (value?: string) => {
   const match = value?.match(/^(folder|sparql):(.+)$/);
-  return match ? { kind: match[1] as Project["kind"], id: match[2] } : undefined;
+  return match ? { kind: match[1] as Dataset["kind"], id: match[2] } : undefined;
 };
 
-// Reopens the project of the last visit; a folder only when the browser still has permission for
+// Reopens the dataset of the last visit; a folder only when the browser still has permission for
 // it.
-const initialProject: Promise<Project | undefined> = (() => {
-  const param = parseProjectParam(readParam("project"));
+const initialDataset: Promise<Dataset | undefined> = (() => {
+  const param = parseDatasetParam(readParam("dataset"));
   if (param?.kind === "sparql") {
     const connection = findConnection(param.id);
-    return Promise.resolve(connection && sparqlProject(connection));
+    return Promise.resolve(connection && sparqlDataset(connection));
   }
   return param && foldersSupported
     ? openFolder(param.id, { interactive: false }).catch(() => undefined)
@@ -114,30 +120,30 @@ function AppInLanguage() {
 const initialFolders = listFolders();
 
 function Shell() {
-  const [project, setProject] = useState<Project | undefined>(use(initialProject));
+  const [dataset, setDataset] = useState<Dataset | undefined>(use(initialDataset));
   // The folders the browser keeps a connection to. Read again each time the start screen shows: a
   // folder opened since is one of them now.
   const [folders, setFolders] = useState(initialFolders);
   const [error, setError] = useState<string>();
-  // The base IRI the project sets, kept here so the workspace starts over when it changes.
-  const [baseIri, setBaseIri] = useState(() => project?.configuredBaseIri());
+  // The base IRI the dataset sets, kept here so the workspace starts over when it changes.
+  const [baseIri, setBaseIri] = useState(() => dataset?.configuredBaseIri());
   // Bumped when an endpoint's connection changes, which starts the workspace over too.
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
 
   // For the recent folders on the start screen.
   useEffect(() => {
-    if (project?.kind === "folder" && baseIri) rememberBaseIri(project.id, baseIri);
-  }, [project, baseIri]);
+    if (dataset?.kind === "folder" && baseIri) rememberBaseIri(dataset.id, baseIri);
+  }, [dataset, baseIri]);
 
-  const show = (opened: Project) => {
-    writeParams({ project: opened });
-    setProject(opened);
+  const show = (opened: Dataset) => {
+    writeParams({ dataset: opened });
+    setDataset(opened);
     setBaseIri(opened.configuredBaseIri());
     setEditing(false);
   };
 
-  const openFolderProject = async (name?: string) => {
+  const openFolderDataset = async (name?: string) => {
     setError(undefined);
     const opened = await openFolder(name, { interactive: true }).catch((error: unknown) => {
       setError(String(error));
@@ -149,17 +155,17 @@ function Shell() {
   const close = () => {
     setFolders(listFolders());
     writeParams({});
-    setProject(undefined);
+    setDataset(undefined);
     setBaseIri(undefined);
     setEditing(false);
   };
 
-  if (!project) {
+  if (!dataset) {
     return (
-      <ProjectPicker
+      <DatasetPicker
         folders={folders}
-        onOpenFolder={openFolderProject}
-        onOpenEndpoint={(connection) => show(sparqlProject(connection))}
+        onOpenFolder={openFolderDataset}
+        onOpenEndpoint={(connection) => show(sparqlDataset(connection))}
         error={error}
       />
     );
@@ -167,7 +173,7 @@ function Shell() {
 
   const onSaved = (saved: string) => {
     // The files are other graphs now, a chosen one is chosen again.
-    writeParams({ project });
+    writeParams({ dataset });
     setBaseIri(saved);
     setEditing(false);
   };
@@ -178,9 +184,9 @@ function Shell() {
     return (
       <div className="app-start">
         <h1 className="app-start__title">
-          <img src="/logo.svg" alt="" className="app-logo" /> {project.name}
+          <img src="/logo.svg" alt="" className="app-logo" /> {dataset.name}
         </h1>
-        <BaseIriForm project={project} onSaved={onSaved} onCancel={close} />
+        <BaseIriForm dataset={dataset} onSaved={onSaved} onCancel={close} />
       </div>
     );
   }
@@ -188,18 +194,18 @@ function Shell() {
   return (
     <>
       <Workspace
-        key={`${projectParam(project)} ${baseIri} ${revision}`}
-        project={project}
+        key={`${datasetParam(dataset)} ${baseIri} ${revision}`}
+        dataset={dataset}
         onClose={close}
         onEdit={() => setEditing(true)}
       />
       {editing &&
-        (project.kind === "sparql" ? (
+        (dataset.kind === "sparql" ? (
           <SparqlDialog
-            current={findConnection(project.id)}
+            current={findConnection(dataset.id)}
             onSaved={(saved) => {
-              writeParams({ project });
-              setProject(sparqlProject(saved));
+              writeParams({ dataset });
+              setDataset(sparqlDataset(saved));
               setBaseIri(saved.baseIri);
               setRevision((revision) => revision + 1);
               setEditing(false);
@@ -208,7 +214,7 @@ function Shell() {
           />
         ) : (
           <BaseIriDialog
-            project={project}
+            dataset={dataset}
             current={baseIri}
             onSaved={onSaved}
             onClose={() => setEditing(false)}
@@ -235,14 +241,14 @@ function BaseIriDialog({
 }
 
 type BaseIriFormProps = {
-  project: Project;
+  dataset: Dataset;
   // The base IRI the folder has, when it is changed.
   current?: string;
   onSaved: (baseIri: string) => void;
   onCancel: () => void;
 };
 
-function BaseIriForm({ project, current, onSaved, onCancel }: BaseIriFormProps) {
+function BaseIriForm({ dataset, current, onSaved, onCancel }: BaseIriFormProps) {
   const { l10n } = useLocalization();
   return (
     <div className="app-new-model app-base-iri">
@@ -257,12 +263,12 @@ function BaseIriForm({ project, current, onSaved, onCancel }: BaseIriFormProps) 
           <Localized id="base-iri-files-unchanged" />
         </p>
       )}
-      <ProjectForm
+      <DatasetForm
         kind="folder"
         baseIri={current}
         onSubmit={async (dataGraph) => {
           const baseIri = new URL(readBaseIri(dataGraph));
-          await project.saveBaseIri(baseIri);
+          await dataset.saveBaseIri(baseIri);
           onSaved(baseIri.toString());
         }}
         // In the renderer's form, whose own strings don't have the app's.
@@ -276,17 +282,17 @@ function BaseIriForm({ project, current, onSaved, onCancel }: BaseIriFormProps) 
   );
 }
 
-// A project on the start screen: a folder the browser keeps a connection to, or a stored endpoint.
-type Recent = { kind: Project["kind"]; id: string; name: string; baseIri?: string };
+// A dataset on the start screen: a folder the browser keeps a connection to, or a stored endpoint.
+type Recent = { kind: Dataset["kind"]; id: string; name: string; baseIri?: string };
 
-type ProjectPickerProps = {
+type DatasetPickerProps = {
   folders: Promise<string[]>;
   onOpenFolder: (name?: string) => void;
   onOpenEndpoint: (connection: SparqlConnection) => void;
   error?: string;
 };
 
-function ProjectPicker({ folders, onOpenFolder, onOpenEndpoint, error }: ProjectPickerProps) {
+function DatasetPicker({ folders, onOpenFolder, onOpenEndpoint, error }: DatasetPickerProps) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [baseIris] = useState(rememberedBaseIris);
   const [connections] = useState(listConnections);
@@ -299,25 +305,25 @@ function ProjectPicker({ folders, onOpenFolder, onOpenEndpoint, error }: Project
       baseIri: baseIris[name],
     })),
     ...connections.map(({ id, name, baseIri }) => ({ kind: "sparql" as const, id, name, baseIri })),
-  ].filter((project) => !removed.includes(projectParam(project)));
-  const [last, setLast] = useState(() => readParam("project"));
+  ].filter((dataset) => !removed.includes(datasetParam(dataset)));
+  const [last, setLast] = useState(() => readParam("dataset"));
   const [removeError, setRemoveError] = useState<string>();
 
-  const open = (project: Recent) => {
-    if (project.kind === "folder") return onOpenFolder(project.id);
-    const connection = findConnection(project.id);
+  const open = (dataset: Recent) => {
+    if (dataset.kind === "folder") return onOpenFolder(dataset.id);
+    const connection = findConnection(dataset.id);
     if (connection) onOpenEndpoint(connection);
   };
 
   // A folder's connection is forgotten, the folder on disk stays as it is; an endpoint's graphs stay
   // at the endpoint.
-  const remove = async (project: Recent) => {
+  const remove = async (dataset: Recent) => {
     setRemoveError(undefined);
     try {
-      if (project.kind === "folder") await forgetFolder(project.id);
-      else forgetConnection(project.id);
-      setRemoved((removed) => [...removed, projectParam(project)]);
-      if (projectParam(project) === last) {
+      if (dataset.kind === "folder") await forgetFolder(dataset.id);
+      else forgetConnection(dataset.id);
+      setRemoved((removed) => [...removed, datasetParam(dataset)]);
+      if (datasetParam(dataset) === last) {
         writeParams({});
         setLast(undefined);
       }
@@ -355,34 +361,34 @@ function ProjectPicker({ folders, onOpenFolder, onOpenEndpoint, error }: Project
       {recent.length > 0 && (
         <section className="app-start__recent">
           <h2>
-            <Localized id="recent-projects" />
+            <Localized id="recent-datasets" />
           </h2>
           <ul>
-            {recent.map((project) => (
-              <li key={projectParam(project)} className="app-start__recent-item">
+            {recent.map((dataset) => (
+              <li key={datasetParam(dataset)} className="app-start__recent-item">
                 <button
                   type="button"
                   className="st-button app-start__open"
-                  onClick={() => open(project)}
+                  onClick={() => open(dataset)}
                 >
                   <span className="app-start__name">
-                    {project.kind === "sparql" ? <EndpointIcon /> : <FolderIcon />}
-                    <strong>{project.name}</strong>
-                    {projectParam(project) === last && <Localized id="recent-last-opened" />}
+                    {dataset.kind === "sparql" ? <EndpointIcon /> : <FolderIcon />}
+                    <strong>{dataset.name}</strong>
+                    {datasetParam(dataset) === last && <Localized id="recent-last-opened" />}
                   </span>
-                  {project.baseIri && (
-                    <code className="app-start__base-iri">{project.baseIri}</code>
+                  {dataset.baseIri && (
+                    <code className="app-start__base-iri">{dataset.baseIri}</code>
                   )}
                 </button>
                 <Localized
                   id="recent-remove"
-                  vars={{ name: project.name, kind: project.kind }}
+                  vars={{ name: dataset.name, kind: dataset.kind }}
                   attrs={{ title: true, "aria-label": true }}
                 >
                   <button
                     type="button"
                     className="app-start__remove"
-                    onClick={() => remove(project)}
+                    onClick={() => remove(dataset)}
                   >
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                       <path d="M18 6l-12 12" />
@@ -447,7 +453,7 @@ function SparqlDialog({ current, onSaved, onClose }: SparqlDialogProps) {
       <h2>
         <Localized id={current ? "sparql-change" : "sparql-new"} />
       </h2>
-      <ProjectForm
+      <DatasetForm
         kind="sparql"
         connection={current}
         onSubmit={async (dataGraph) => {
@@ -472,30 +478,30 @@ function SparqlDialog({ current, onSaved, onClose }: SparqlDialogProps) {
   );
 }
 
-// The chosen data model, by its graph name in the project.
+// The chosen data model, by its graph name in the dataset.
 type Selection = { file: NamedNode };
 
-// The data models of a project, listed outside render: Workspace can render many times before it
+// The data models of a dataset, listed outside render: Workspace can render many times before it
 // first commits, as the boundary above it retries, and React drops the state of every render that
 // did not commit; a list started in useState would be started anew on each one. Listed again when
 // the base IRI changed, or when asked to.
-const modelLists = new WeakMap<Project, { baseIri: string; models: Promise<ProjectGraphs> }>();
+const modelLists = new WeakMap<Dataset, { baseIri: string; models: Promise<DatasetGraphs> }>();
 
-function modelsOf(project: Project, { fresh = false } = {}) {
-  const listed = modelLists.get(project);
-  if (!fresh && listed?.baseIri === project.baseIri()) return listed.models;
-  const models = listProjectGraphs(project);
-  modelLists.set(project, { baseIri: project.baseIri(), models });
+function modelsOf(dataset: Dataset, { fresh = false } = {}) {
+  const listed = modelLists.get(dataset);
+  if (!fresh && listed?.baseIri === dataset.baseIri()) return listed.models;
+  const models = listDatasetGraphs(dataset);
+  modelLists.set(dataset, { baseIri: dataset.baseIri(), models });
   return models;
 }
 
-type WorkspaceProps = { project: Project; onClose: () => void; onEdit: () => void };
+type WorkspaceProps = { dataset: Dataset; onClose: () => void; onEdit: () => void };
 
-function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
-  const [modelsPromise, setModelsPromise] = useState(() => modelsOf(project));
+function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
+  const [modelsPromise, setModelsPromise] = useState(() => modelsOf(dataset));
   const [selection, setSelection] = useState<Selection | undefined>(() => {
     const path = readParam("file");
-    return path ? { file: fileGraph(project, path) } : undefined;
+    return path ? { file: fileGraph(dataset, path) } : undefined;
   });
   // Bumped on every save, so the git panel looks at the files again.
   const [saves, setSaves] = useState(0);
@@ -505,9 +511,12 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
   const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
 
   const select = (next?: Selection, { keepPage = true } = {}) => {
-    writeParams({ project, file: next && fileLabel(next.file, project) }, { keepPage });
+    writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, { keepPage });
     // Back at the list: data models may have been added or declare another IRI by now.
-    if (!next) setModelsPromise(modelsOf(project, { fresh: true }));
+    if (!next) {
+      forgetSources(dataset);
+      setModelsPromise(modelsOf(dataset, { fresh: true }));
+    }
     setSelection(next);
   };
 
@@ -526,17 +535,17 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
           </span>
         </div>
         <FilePath
-          project={project}
-          file={selection && fileLabel(selection.file, project)}
-          onProject={() => select()}
+          dataset={dataset}
+          file={selection && fileLabel(selection.file, dataset)}
+          onDataset={() => select()}
         />
-        {project.repository && <GitPanel repository={project.repository} refresh={saves} />}
+        {dataset.repository && <GitPanel repository={dataset.repository} refresh={saves} />}
       </header>
       {saveError !== undefined && (
         <div className="app-save-error" role="alert">
           <p>
             {saveError instanceof SaveConflictError ? (
-              <Localized id="save-conflict" vars={{ kind: project.kind }} />
+              <Localized id="save-conflict" vars={{ kind: dataset.kind }} />
             ) : (
               <Localized
                 id="save-failed"
@@ -566,11 +575,11 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
               <p className="app-error">
                 <Localized
                   id="open-failed"
-                  vars={{ file: fileLabel(selection.file, project), error: String(error) }}
+                  vars={{ file: fileLabel(selection.file, dataset), error: String(error) }}
                 />
               </p>
               <button type="button" className="st-button" onClick={() => select()}>
-                <Localized id="choose-another-model" />
+                <Localized id="show-dataset" />
               </button>
             </div>
           )}
@@ -578,18 +587,25 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
           <Suspense
             fallback={
               <div className="app-message">
-                <Localized id="reading-project" />
+                <Localized id="reading-dataset" />
               </div>
             }
           >
             <Manager
-              project={project}
+              dataset={dataset}
               onOpenGraph={(file) => select({ file }, { keepPage: false })}
               modelsPromise={modelsPromise}
               selection={selection}
-              onSaved={() => {
+              onSaved={(rolesChanged) => {
                 setSaveError(undefined);
                 setSaves((saves) => saves + 1);
+                // A graph that has just become a data graph, or that now links one: the roles are
+                // read from the files, so they are read again (graphRoles). In a transition, so the
+                // manager keeps the page it is on while the dataset is listed. The open graph keeps
+                // its source (sourceOf), and so the data model it already loaded.
+                if (rolesChanged) {
+                  startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
+                }
               }}
               onSaveFailed={setSaveError}
               searchContainer={searchContainer}
@@ -600,12 +616,12 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
         <Suspense
           fallback={
             <div className="app-message">
-              <Localized id="reading-project" />
+              <Localized id="reading-dataset" />
             </div>
           }
         >
           <GraphPicker
-            project={project}
+            dataset={dataset}
             modelsPromise={modelsPromise}
             onSelect={select}
             onEdit={onEdit}
@@ -616,23 +632,23 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
   );
 }
 
-// Where you are, as a path: the project's base IRI, then the data model in it. The base IRI leads
+// Where you are, as a path: the dataset's base IRI, then the data model in it. The base IRI leads
 // back to the data models.
 function FilePath({
-  project,
+  dataset,
   file,
-  onProject,
+  onDataset,
 }: {
-  project: Project;
+  dataset: Dataset;
   file?: string;
-  onProject: () => void;
+  onDataset: () => void;
 }) {
   // A file outside the base IRI is labeled by its full IRI, which is not split up. A data model
   // is named without its .ttl: the file format is no part of where you are.
   const shown = file?.replace(/\.ttl$/i, "");
   const segments = !shown ? [] : shown.includes("://") ? [shown] : shown.split("/");
   // Its trailing slash is the path's first separator.
-  const base = project.baseIri().replace(/\/$/, "");
+  const base = dataset.baseIri().replace(/\/$/, "");
 
   return (
     <Localized id="location" attrs={{ "aria-label": true }}>
@@ -641,11 +657,11 @@ function FilePath({
           <li>
             {file ? (
               <Localized
-                id="location-project"
-                vars={{ project: project.name }}
+                id="location-dataset"
+                vars={{ dataset: dataset.name }}
                 attrs={{ title: true }}
               >
-                <button type="button" className="app-path__segment" onClick={onProject}>
+                <button type="button" className="app-path__segment" onClick={onDataset}>
                   {base}
                 </button>
               </Localized>
@@ -673,62 +689,45 @@ function FilePath({
   );
 }
 
-// What a new graph can hold, and the rdf:type(s) it is created with (SHACL 1.2): a data graph, a
-// data model that is knowledge (an owl:Ontology) and/or shapes (a sh:ShapesGraph), or nothing at
-// all (an untyped graph, as before).
-type GraphKind = {
-  // The option's radio value, and its message id: new-model-{id}.
-  id: "data" | "data-model" | "knowledge" | "shapes" | "empty";
-  // The types the graph declares itself with, as its own IRI's rdf:type.
-  types: NamedNode[];
-};
-
-const GRAPH_KINDS: GraphKind[] = [
-  { id: "data", types: [sh("DataGraph")] },
-  { id: "data-model", types: [owl("Ontology"), sh("ShapesGraph")] },
-  { id: "knowledge", types: [owl("Ontology")] },
-  { id: "shapes", types: [sh("ShapesGraph")] },
-  { id: "empty", types: [] },
-];
-
-// Makes the graph and gives it its kind, unless it is already there: a graph that exists is left as
-// it is, the way choosing it by name does. A graph with no kind is not written yet: it is created
-// on the first save, as it was before.
-async function createGraph(project: Project, file: NamedNode, kind: GraphKind) {
-  if (kind.types.length === 0 || (await project.hasGraph(file))) return;
-  const quads = kind.types.map((type) => DataFactory.quad(file, rdf("type"), type, file));
-  await project.saveGraph(file, [], quads, wellKnownPrefixes);
+// Makes the graph and gives it its rdf:type(s), unless it is already there: a graph that exists is
+// left as it is, the way choosing it by name does. A graph with no type at all is not written yet:
+// it is created on the first save.
+async function createGraph(dataset: Dataset, file: NamedNode, types: NamedNode[]) {
+  if (types.length === 0 || (await dataset.hasGraph(file))) return;
+  const quads = types.map((type) => DataFactory.quad(file, rdf("type"), type, file));
+  await dataset.saveGraph(file, [], quads, wellKnownPrefixes);
 }
 
 type GraphPickerProps = {
-  project: Project;
-  modelsPromise: Promise<ProjectGraphs>;
+  dataset: Dataset;
+  modelsPromise: Promise<DatasetGraphs>;
   onSelect: (selection: Selection) => void;
   onEdit: () => void;
 };
 
-function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerProps) {
+function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerProps) {
   const graphs = use(modelsPromise);
   const newModel = useRef<HTMLDialogElement>(null);
+  const { l10n } = useLocalization();
 
   return (
     <div className="app-start app-start--wide app-folder">
-      {/* The project's settings: the base IRI names its data models, so only here, where they are
+      {/* The dataset's settings: the base IRI names its data models, so only here, where they are
           listed. */}
       <section>
         <header className="app-folder__header">
           <h2>
-            <Localized id="project-settings" />
+            <Localized id="dataset-settings" />
           </h2>
           <button type="button" className="st-button st-button-small" onClick={onEdit}>
-            <Localized id="project-settings-edit" />
+            <Localized id="dataset-settings-edit" />
           </button>
         </header>
         <div className="app-settings">
-          <ProjectSettings
-            kind={project.kind}
-            connection={project.kind === "sparql" ? findConnection(project.id) : undefined}
-            baseIri={project.baseIri()}
+          <DatasetSettings
+            kind={dataset.kind}
+            connection={dataset.kind === "sparql" ? findConnection(dataset.id) : undefined}
+            baseIri={dataset.baseIri()}
           />
         </div>
       </section>
@@ -749,101 +748,80 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
         graphs.dataGraphs.length === 0 &&
         graphs.plain.length === 0 ? (
           <p>
-            <Localized id="no-models" vars={{ kind: project.kind }} />
+            <Localized id="no-models" vars={{ kind: dataset.kind }} />
           </p>
         ) : (
-          <FileBrowser project={project} graphs={graphs} onOpen={(file) => onSelect({ file })} />
+          <FileBrowser dataset={dataset} graphs={graphs} onOpen={(file) => onSelect({ file })} />
         )}
       </section>
       <dialog ref={newModel} className="app-dialog">
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const file = fileGraph(project, data.get("name") as string);
-            const kind = GRAPH_KINDS.find(({ id }) => id === data.get("kind")) ?? GRAPH_KINDS[0]!;
-            await createGraph(project, file, kind);
-            newModel.current?.close();
-            onSelect({ file });
-          }}
-        >
+        <div className="app-new-model app-new-graph">
           <h2>
             <Localized id="new-model" />
           </h2>
           <Localized
             id="new-model-hint"
-            vars={{ iri: fileGraph(project, "model").value, kind: project.kind }}
+            vars={{ iri: fileGraph(dataset, "model").value, kind: dataset.kind }}
             elems={{ code: <code /> }}
           >
             <p className="app-hint" />
           </Localized>
-          <label>
-            <Localized id="new-model-file" vars={{ kind: project.kind }} />
-            <input
-              name="name"
-              className="st-input"
-              required
-              autoFocus
-              pattern="[\w.\/\-]+"
-              placeholder={`model${project.extension}`}
-            />
-          </label>
-          <fieldset className="app-new-model-kinds">
-            <legend>
-              <Localized id="new-model-kind" />
-            </legend>
-            {GRAPH_KINDS.map((kind) => (
-              <label key={kind.id} className="app-new-model-kind">
-                <input
-                  type="radio"
-                  name="kind"
-                  value={kind.id}
-                  defaultChecked={kind.id === "data-model"}
-                />
-                <Localized id={`new-model-${kind.id}`} />
-              </label>
-            ))}
-          </fieldset>
-          <div className="app-dialog__actions">
-            <button type="button" className="st-button" onClick={() => newModel.current?.close()}>
-              <Localized id="cancel" />
-            </button>
-            <button type="submit" className="st-button st-button--primary">
-              <Localized id="create" />
-            </button>
-          </div>
-        </form>
+          <NewGraphForm
+            kind={dataset.kind}
+            onSubmit={async ({ file, types }) => {
+              const graph = fileGraph(dataset, file);
+              await createGraph(dataset, graph, types);
+              newModel.current?.close();
+              onSelect({ file: graph });
+            }}
+            // In the renderer's form, whose own strings don't have the app's.
+            actions={
+              <button type="button" className="st-button" onClick={() => newModel.current?.close()}>
+                {l10n.getString("cancel")}
+              </button>
+            }
+          />
+        </div>
       </dialog>
     </div>
   );
 }
 
 // The source of each data model, kept outside render for the same reason as the lists: the manager
-// starts loading again whenever it is handed another loadGraph. By the list it was made from,
-// which is made anew when the project is listed again.
-const sources = new WeakMap<DataModelFile[], Map<string, DataModelSource>>();
+// starts loading again whenever it is handed another loadGraph. By the graph it reads and the IRI
+// that graph declares, so listing the dataset again over an open graph keeps its source, while a
+// graph that declares another IRI by now (a new one, after its first save) is another graph to read
+// and gets a new source.
+const sources = new WeakMap<Dataset, Map<string, DataModelSource>>();
 
-function sourceOf(project: Project, model: DataModelFile, models: DataModelFile[]) {
-  let byFile = sources.get(models);
-  if (!byFile) sources.set(models, (byFile = new Map()));
-  let source = byFile.get(model.file.value);
-  if (!source) byFile.set(model.file.value, (source = dataModelSource(project, model, models)));
+function sourceOf(dataset: Dataset, model: DataModelFile, models: DataModelFile[]) {
+  let byGraph = sources.get(dataset);
+  if (!byGraph) sources.set(dataset, (byGraph = new Map()));
+  const key = `${model.file.value} ${model.iri.value}`;
+  let source = byGraph.get(key);
+  if (!source) byGraph.set(key, (source = dataModelSource(dataset, model, models)));
   return source;
 }
 
+// Back at the dataset list, where the files may have changed underneath (a pull, say): the next
+// graph opened is read again rather than from the source that read it before.
+const forgetSources = (dataset: Dataset) => sources.delete(dataset);
+
 type ManagerProps = {
-  project: Project;
-  // Opens another graph of the project, from a link in the manager.
+  dataset: Dataset;
+  // Opens another graph of the dataset, from a link in the manager.
   onOpenGraph: (file: NamedNode) => void;
-  modelsPromise: Promise<ProjectGraphs>;
+  modelsPromise: Promise<DatasetGraphs>;
   selection: Selection;
-  onSaved: () => void;
+  // `rolesChanged`: the save may have changed what the graphs of the dataset are to each other
+  // (changesRoles), so their roles have to be read again.
+  onSaved: (rolesChanged: boolean) => void;
   onSaveFailed: (error: unknown) => void;
   searchContainer: HTMLElement | null;
 };
 
 function Manager({
-  project,
+  dataset,
   onOpenGraph,
   modelsPromise,
   selection,
@@ -861,12 +839,13 @@ function Manager({
       models.find(({ file }) => file.equals(selection.file)) ?? {
         file: selection.file,
         iri: data?.iri ?? selection.file,
+        types: [],
         dataGraphs: [],
       },
     [models, data, selection],
   );
-  const source = sourceOf(project, model, models);
-  // A link to a graph of the project, by its name or the IRI it declares, opens it here.
+  const source = sourceOf(dataset, model, models);
+  // A link to a graph of the dataset, by its name or the IRI it declares, opens it here.
   const graphLink = useMemo<GraphLink>(
     () => (iri) => {
       const graph = [...models, ...dataGraphs].find(
@@ -874,14 +853,14 @@ function Manager({
       );
       if (!graph || graph.file.equals(model.file)) return undefined;
       return {
-        href: paramsQuery({ project, file: fileLabel(graph.file, project) }),
+        href: paramsQuery({ dataset, file: fileLabel(graph.file, dataset) }),
         open: () => onOpenGraph(graph.file),
       };
     },
-    [models, dataGraphs, model, project, onOpenGraph],
+    [models, dataGraphs, model, dataset, onOpenGraph],
   );
-  // Every graph of the project a link field may offer, named by the IRI it is linked by: a graph
-  // that declares itself is named by that IRI, else by its own name (see listProjectGraphs). The
+  // Every graph of the dataset a link field may offer, named by the IRI it is linked by: a graph
+  // that declares itself is named by that IRI, else by its own name (see listDatasetGraphs). The
   // graph being edited is not one to link to.
   const graphs = useMemo(() => {
     const found = new Map<string, GraphSuggestion>();
@@ -893,7 +872,8 @@ function Manager({
   }, [models, dataGraphs, plain, model]);
   // A graph a shapes graph names, or that names one, is a data graph whether it says so or not.
   const linkedGraphTypes = useMemo(() => (data ? [sh("DataGraph")] : []), [data]);
-  // Its shapes graphs, by the IRI each declares.
+  // Its shapes graphs, by the IRI each declares. A graph that is a shapes graph as well as a data
+  // graph is among them: its data is described by its own shapes (graphRoles).
   const shapesGraphIRIs = useMemo(
     () =>
       (data?.shapesGraphs ?? []).map(
@@ -921,7 +901,7 @@ function Manager({
           // The manager keeps the changes pending.
           throw error;
         }
-        onSaved();
+        onSaved(changesRoles(changes));
       }}
     />
   );

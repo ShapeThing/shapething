@@ -26,7 +26,7 @@ named-graph = Named graph
 ontology = Ontology
 shapes-graph = Shapes graph
 data-graph = Data graph
-named-graph-project-graphs = Graphs in this project
+named-graph-dataset-graphs = Graphs in this dataset
 data-sidebar-title = Data
 sidebar-resources = Resources
 data-sidebar-no-shapes = No shapes graph describes this data. Link one with sh:dataGraph in a data model, or with sh:shapesGraph here.
@@ -47,6 +47,13 @@ perspective-shapes = Shapes
 perspective-knowledge = Knowledge
 origin-managed = Managed
 origin-imported = Imported
+
+## The sides of a graph that is a data model and a data graph at once
+
+graph-lens =
+    .aria-label = Which side of the graph
+lens-data-model = Model
+lens-data = Data
 
 ## Kinds of node
 

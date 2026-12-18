@@ -85,21 +85,21 @@ function searchValuesFor(quads: Quad[], path: string): { label?: string; values:
 }
 
 test("withGraphSearchValues - leaves the shapes unchanged without a graph to offer", () => {
-  expect(withGraphSearchValues(turtle, [], "Project graphs")).toBe(turtle);
+  expect(withGraphSearchValues(turtle, [], "Dataset graphs")).toBe(turtle);
 });
 
 test("withGraphSearchValues - offers the graphs on both link fields, merging with their own property shapes", () => {
   const graphs = [
-    { iri: namedNode("http://example.org/project/data"), label: "Data" },
-    { iri: namedNode("http://example.org/project/model") },
+    { iri: namedNode("http://example.org/dataset/data"), label: "Data" },
+    { iri: namedNode("http://example.org/dataset/model") },
   ];
-  const quads = parse(withGraphSearchValues(turtle, graphs, "Project graphs"));
+  const quads = parse(withGraphSearchValues(turtle, graphs, "Dataset graphs"));
 
   // Each field keeps its own sh:nodeKind sh:IRI property shape and gains a co-path search source.
   const expected = [
     {
-      label: "Project graphs",
-      values: ["http://example.org/project/data", "http://example.org/project/model"],
+      label: "Dataset graphs",
+      values: ["http://example.org/dataset/data", "http://example.org/dataset/model"],
     },
   ];
   expect(searchValuesFor(quads, `${SH}dataGraph`)).toEqual(expected);
@@ -108,6 +108,6 @@ test("withGraphSearchValues - offers the graphs on both link fields, merging wit
   const labels = quads
     .filter((quad) => quad.predicate.value === `${RDFS}label`)
     .map((quad) => [quad.subject.value, (quad.object as { value: string }).value]);
-  expect(labels).toContainEqual(["http://example.org/project/data", "Data"]);
-  expect(labels.some(([subject]) => subject === "http://example.org/project/model")).toBe(false);
+  expect(labels).toContainEqual(["http://example.org/dataset/data", "Data"]);
+  expect(labels.some(([subject]) => subject === "http://example.org/dataset/model")).toBe(false);
 });

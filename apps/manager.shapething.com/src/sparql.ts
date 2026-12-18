@@ -1,9 +1,9 @@
 import type { NamedNode } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
-import { SaveConflictError, type Project } from "./project.ts";
+import { SaveConflictError, type Dataset } from "./dataset.ts";
 import { sparqlSave } from "./sparqlDiff.ts";
 
-// A SPARQL endpoint as a project: its named graphs under the base IRI are the data models. The
+// A SPARQL endpoint as a dataset: its named graphs under the base IRI are the data models. The
 // connection is kept in this browser, its headers (an Authorization header, say) included.
 export type SparqlConnection = {
   id: string;
@@ -15,7 +15,7 @@ export type SparqlConnection = {
   headers: [name: string, value: string][];
 };
 
-const CONNECTIONS_KEY = "manager:sparql-projects";
+const CONNECTIONS_KEY = "manager:sparql-datasets";
 
 export const listConnections = (): SparqlConnection[] => {
   try {
@@ -82,7 +82,7 @@ export async function listGraphs(connection: SparqlConnection): Promise<NamedNod
     .map(({ g }) => DataFactory.namedNode(g.value));
 }
 
-export function sparqlProject(connection: SparqlConnection): Project {
+export function sparqlDataset(connection: SparqlConnection): Dataset {
   return {
     kind: "sparql",
     id: connection.id,

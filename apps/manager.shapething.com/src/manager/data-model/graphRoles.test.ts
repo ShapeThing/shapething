@@ -1,16 +1,17 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
 import { expect, test } from "vitest";
-import { graphRoles, type ProjectGraph } from "./graphRoles.ts";
+import { changesRoles, graphRoles, type DatasetGraph } from "./graphRoles.ts";
 
-const base = "http://example.org/project/";
+const base = "http://example.org/dataset/";
 
 // A graph named after its file, its Turtle read against its own name: <> is the graph.
-const graph = (name: string, turtle: string): ProjectGraph => ({
+const graph = (name: string, turtle: string): DatasetGraph => ({
   file: DataFactory.namedNode(base + name),
   quads: new Parser({ baseIRI: base + name }).parse(
     `@prefix sh: <http://www.w3.org/ns/shacl#> .
      @prefix owl: <http://www.w3.org/2002/07/owl#> .
+     @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
      ${turtle}`,
   ) as Quad[],
@@ -18,7 +19,7 @@ const graph = (name: string, turtle: string): ProjectGraph => ({
 
 const names = (terms: NamedNode[]) => terms.map((term) => term.value.slice(base.length));
 
-const summary = (graphs: ProjectGraph[]) => {
+const summary = (graphs: DatasetGraph[]) => {
   const { dataModels, dataGraphs } = graphRoles(graphs);
   return {
     dataModels: dataModels.map(({ file, dataGraphs }) => [names([file])[0], names(dataGraphs)]),
@@ -107,9 +108,10 @@ test("a graph declaring no data-model type gets no role", () => {
 });
 
 test("a graph typed both a shapes graph and a data graph has both roles", () => {
+  // Its data is described by its own shapes: it is its own shapes graph.
   expect(summary([graph("both", `<> a sh:ShapesGraph, sh:DataGraph .`)])).toEqual({
     dataModels: [["both", []]],
-    dataGraphs: [["both", []]],
+    dataGraphs: [["both", ["both"]]],
   });
 });
 
@@ -124,4 +126,27 @@ test("a link about another subject does not count", () => {
     dataModels: [["model", []]],
     dataGraphs: [],
   });
+});
+
+// What the host reads the roles from is the files, so it has to read them again when a save may
+// have changed them.
+const changed = (turtle: string, side: "additions" | "deletions" = "additions") =>
+  changesRoles({ additions: [], deletions: [], [side]: graph("model", turtle).quads });
+
+test("a graph kind declared or dropped changes the roles", () => {
+  expect(changed(`<> a sh:DataGraph .`)).toBe(true);
+  expect(changed(`<> a owl:Ontology .`)).toBe(true);
+  expect(changed(`<> a sh:ShapesGraph .`, "deletions")).toBe(true);
+});
+
+test("a link between the two sides changes the roles", () => {
+  expect(changed(`<> sh:dataGraph <thesaurus> .`)).toBe(true);
+  expect(changed(`<> sh:shapesGraph <model> .`)).toBe(true);
+});
+
+test("an ordinary edit does not change the roles", () => {
+  // A new class is an rdf:type too, and so is everything else the manager writes.
+  expect(changed(`<Person> a owl:Class ; rdfs:label "Person" .`)).toBe(false);
+  expect(changed(`<PersonShape> a sh:NodeShape ; sh:targetClass <Person> .`)).toBe(false);
+  expect(changed(`<> owl:imports <other> .`)).toBe(false);
 });

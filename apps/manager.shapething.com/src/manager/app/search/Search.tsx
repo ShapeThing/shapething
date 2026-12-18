@@ -15,8 +15,8 @@ import { useNavigate } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
 import { useCached } from "../../data-model/storeCache.ts";
-import { ShapesGraphsContext } from "../../hierarchy/shapesGraphs.ts";
-import { useGraphTypes } from "../graphTypes.ts";
+import { useShapesGraphs } from "../../hierarchy/shapesGraphs.ts";
+import { useGraphLens } from "../graphLens.tsx";
 import { markOf, placementOf, useNavigation } from "../navigation/navigation.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "../termLabel.ts";
 import {
@@ -40,10 +40,11 @@ export function Search() {
   const [open, setOpen] = useState(false);
   const container = use(SearchContainerContext);
   const dataModel = useDataModel();
-  // A data graph's shapes graphs, when it is one: their hierarchies give the search its resources
-  // (see resourceEntries). Undefined for a data model, which searches its classes and shapes.
-  const { lens } = useGraphTypes();
-  const shapesContext = use(ShapesGraphsContext);
+  // The shapes that describe the data, while the data side is open: their hierarchies give the
+  // search its resources (see resourceEntries). Undefined on the data model's side, which searches
+  // its classes and shapes.
+  const { lens } = useGraphLens();
+  const shapesContext = useShapesGraphs();
   const shapes = lens === "data" ? shapesContext : undefined;
 
   // Ready before the first letter: the text index of a large data model takes a while to make.
@@ -119,8 +120,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const members = useCached(classMembers(dataModel));
   // A data graph's resources, from its shapes graphs' hierarchies (resourceEntries). A data model
   // searches its classes and shapes instead, and has no resources.
-  const { lens } = useGraphTypes();
-  const shapesContext = use(ShapesGraphsContext);
+  const { lens } = useGraphLens();
+  const shapesContext = useShapesGraphs();
   const shapes = lens === "data" ? shapesContext : undefined;
   const shapesStore = shapes && use(shapes);
   const resources = useCached(shapesStore ? resourceEntries(dataModel, shapesStore) : noResources);

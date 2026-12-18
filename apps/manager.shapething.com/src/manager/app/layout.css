@@ -20,10 +20,12 @@
   --st-manager-row-hover: hsl(from var(--st-primary-color) h s l / 0.1);
   /* A colour per vocabulary: chips of its types, the sidebar's marks and its filter. A
      .vocabulary-* class puts one in the renderer's contextual --color, like .severity-*.
-     Apart from the primary colour (indigo); RDF and RDFS share OWL's green, all of them knowledge. */
+     Apart from the primary colour (indigo); RDF and RDFS share OWL's green, all of them knowledge.
+     A data graph is not knowledge: its own blue, apart from the shapes graph's SHACL yellow. */
   --st-color-owl: var(--green-9);
   --st-color-rdfs: var(--st-color-owl);
   --st-color-shacl: var(--yellow-10);
+  --st-color-data: var(--blue-7);
 
   /* The viewport's height, not more: every column scrolls on its own, the page never does. */
   display: flex;
@@ -226,6 +228,17 @@ button.st-manager__icon-button {
   display: flex;
   align-items: center;
   gap: var(--size-2);
+}
+
+/* At the top of the sidebar, for a graph that is a data model and a data graph at once: which of
+   its two sides is open (GraphLensTabs). The selected tab takes the colour that side gives the
+   manager, see data-perspective below. */
+.st-manager__lens-tabs > [role="tab"] {
+  flex: 1;
+}
+
+.st-manager__lens-tabs > [role="tab"][aria-selected="true"] {
+  color: var(--st-perspective-color, var(--st-primary-color));
 }
 
 /* A data graph's sidebar: the lens's name where the data model's has its search field. */
@@ -579,6 +592,11 @@ button.st-hierarchy__toggle {
   --color: var(--st-color-shacl);
 }
 
+/* A data graph, apart from the shapes graph's SHACL yellow (see typeChipClass). */
+.vocabulary-data {
+  --color: var(--st-color-data);
+}
+
 .st-manager__filter-chips > button:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 1px;
@@ -908,6 +926,14 @@ a.active > .st-manager__tab-count {
   background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
 }
 
+/* A data graph: a triangle, apart from a class's circle and a shape's square. It takes the colour
+   of the text around it, as the chips and the breadcrumb give it (see TypeMark). */
+.st-tree__icon--triangle {
+  border: 0;
+  background-color: currentColor;
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+
 .st-tree__label {
   min-width: 0;
 }
@@ -1096,8 +1122,7 @@ a.active > .st-manager__tab-count {
 }
 
 /* Knowledge or Shapes: which one the page is in, at a glance. Its colour (OWL's or SHACL's, the
-   sidebar's marks) runs along the top of the page, marks the selected row and tab, and the first
-   crumb is a chip with the sidebar's mark: a circle for a class, a square for a shape. */
+   sidebar's marks) runs along the top of the page and marks the selected row and tab. */
 .st-manager[data-perspective="knowledge"] {
   --st-perspective-color: var(--st-color-owl);
   --st-perspective-mark-radius: 50%;
@@ -1114,9 +1139,9 @@ a.active > .st-manager__tab-count {
   --st-perspective-mark-radius: 30%;
 }
 
-/* A data graph's start page: teal, as the app's list marks data. */
+/* A data graph's start page: blue, as the app shows data. */
 .st-manager[data-perspective="data-graph"] {
-  --st-perspective-color: var(--teal-7);
+  --st-perspective-color: var(--st-color-data);
   --st-perspective-mark-radius: 30%;
 }
 
@@ -1127,36 +1152,8 @@ a.active > .st-manager__tab-count {
   --st-perspective-mark-radius: 30%;
 }
 
-/* Its chip carries no mark: there is no perspective to show, only the graph's own name. */
-.st-manager[data-perspective="plain"] .st-breadcrumb__perspective a::before {
-  display: none;
-}
-
 .st-manager[data-perspective] .st-manager__main {
   box-shadow: inset 0 3px var(--st-perspective-color);
-}
-
-.st-manager[data-perspective] .st-breadcrumb__perspective a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6ch;
-  padding: 0.1em 0.7em;
-  border-radius: var(--radius-round);
-  background-color: hsl(from var(--st-perspective-color) h s l / 0.12);
-  color: var(--st-perspective-color);
-  font-weight: 700;
-}
-
-.st-manager[data-perspective] .st-breadcrumb__perspective a::before {
-  content: "";
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: var(--st-perspective-mark-radius);
-  background-color: currentColor;
-}
-
-.st-manager[data-perspective] .st-breadcrumb__perspective a:hover {
-  background-color: hsl(from var(--st-perspective-color) h s l / 0.2);
 }
 
 .st-manager[data-perspective] :is(.st-tree, .st-list-detail__tabs) a:not(.st-button).active {

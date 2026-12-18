@@ -1,31 +1,31 @@
 ## General
 
 loading = Laden…
-reading-project = Het project lezen…
+reading-dataset = De dataset lezen…
 save = Opslaan
 cancel = Annuleren
 create = Aanmaken
 
-## Choosing a project
+## Choosing a dataset
 
 start-intro = Bewerk SHACL-shapes en OWL-ontologieën in een map op je computer of in de named graphs van een SPARQL-endpoint. Een map verlaat je computer nooit: de Turtle-bestanden worden ter plekke gelezen en geschreven, en is de map een git-repository, dan kunnen de wijzigingen van hieruit worden gecommit en gepusht.
 start-unsupported = Deze browser kan geen mappen op je computer openen, gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
 connect-sparql = Een SPARQL-endpoint koppelen…
-recent-projects = Recente projecten
+recent-datasets = Recente datasets
 recent-last-opened = (laatst geopend)
 recent-remove =
     .title = { $kind ->
-        [sparql] { $name } uit de recente projecten verwijderen, de graphs blijven op het endpoint
-       *[folder] { $name } uit de recente projecten verwijderen, de map blijft bestaan
+        [sparql] { $name } uit de recente datasets verwijderen, de graphs blijven op het endpoint
+       *[folder] { $name } uit de recente datasets verwijderen, de map blijft bestaan
     }
-    .aria-label = { $name } uit de recente projecten verwijderen
+    .aria-label = { $name } uit de recente datasets verwijderen
 
 ## The base IRI
 
 base-iri-change = De basis-IRI wijzigen
-project-settings = Instellingen
-project-settings-edit = Wijzigen
+dataset-settings = Instellingen
+dataset-settings-edit = Wijzigen
 base-iri-set = De basis-IRI van deze map instellen
 base-iri-hint = De Turtle-bestanden in deze map krijgen hun naam door hun pad achter de basis-IRI te zetten, en relatieve IRI's erin, zoals <code>&lt;#Shape&gt;</code>, worden ten opzichte van die naam opgelost. Hij wordt opgeslagen in <code>.config</code> in de map, zodat hij maar één keer gevraagd wordt en met de map meegaat.
 base-iri-files-unchanged = De bestanden worden niet gewijzigd, hun relatieve IRI's worden ten opzichte van de nieuwe basis-IRI opgelost.
@@ -40,11 +40,11 @@ sparql-connect-failed = Kon de graphs op het endpoint niet opvragen: { $error }
 ## The workspace
 
 open-failed = Kon { $file } niet openen: { $error }
-choose-another-model = Een ander datamodel kiezen
+show-dataset = Dataset tonen
 location =
     .aria-label = Locatie
-location-project =
-    .title = { $project }, een ander datamodel kiezen
+location-dataset =
+    .title = { $dataset }, een ander datamodel kiezen
 
 ## Choosing a graph
 
@@ -58,36 +58,14 @@ new-model-hint = { $kind ->
     [sparql] Met een type direct op het endpoint aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] Met een type direct in deze map aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
-new-model-file = { $kind ->
-    [sparql] Pad
-   *[folder] Bestand
-}
-new-model-kind = Type
-new-model-data = Data
-new-model-data-model = Datamodel (kennis + shapes)
-new-model-knowledge = Kennis
-new-model-shapes = Shapes
-new-model-empty = Leeg
 file-browser =
-    .aria-label = Graphs in { $project }
+    .aria-label = Graphs in { $dataset }
 file-browser-name = Naam
 file-browser-contents = Inhoud
-file-browser-data-model = Datamodel
-file-browser-data = Data
-file-browser-data-graph = Datagraph
-file-browser-linked = gekoppeld aan { $graphs }
-graph-contents-concepts = { $concepts ->
-    [one] 1 begrip
-   *[other] { $concepts } begrippen
-}{ $schemes ->
-    [0] {""}
-    [one] {" "}in 1 begrippenkader
-   *[other] {" "}in { $schemes } begrippenkaders
-}
-graph-contents-triples = { $triples ->
-    [one] 1 triple
-   *[other] { $triples } triples
-}
+named-graph = Named graph
+ontology = Ontologie
+shapes-graph = Shapes graph
+data-graph = Datagraph
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph
