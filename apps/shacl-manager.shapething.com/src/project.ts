@@ -1,6 +1,6 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import type { LoadGraph } from "./manager/index.tsx";
-import { type BCP47, dereferenceUrl, owl, rdf, sh, termLabel } from "@shapething/shacl-renderer";
+import { graphRoles, type LoadGraph } from "./manager/index.tsx";
+import { type BCP47, dereferenceUrl, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory, Store } from "n3";
 import { RdfStore } from "rdf-stores";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
@@ -52,18 +52,23 @@ export const projectParam = ({ kind, id }: Pick<Project, "kind" | "id">) => `${k
 
 // A graph and the data model it holds: the subject it declares an owl:Ontology or sh:ShapesGraph,
 // or the graph's own name when it declares none. The title is the data model's label as the
-// renderer resolves it, the same as the manager shows it.
-export type DataModelFile = { file: NamedNode; iri: NamedNode; title?: string };
+// renderer resolves it, the same as the manager shows it. With the data graphs it is linked to.
+export type DataModelFile = {
+  file: NamedNode;
+  iri: NamedNode;
+  title?: string;
+  dataGraphs: NamedNode[];
+};
 
-function declaredIri(quads: Quad[]): NamedNode | undefined {
-  let shapesGraph: NamedNode | undefined;
-  for (const quad of quads) {
-    if (quad.subject.termType !== "NamedNode" || !quad.predicate.equals(rdf("type"))) continue;
-    if (quad.object.equals(owl("Ontology"))) return quad.subject;
-    if (quad.object.equals(sh("ShapesGraph"))) shapesGraph ??= quad.subject;
-  }
-  return shapesGraph;
-}
+// A graph that holds data, with the data models (by graph) it is linked to: see graphRoles.
+export type DataGraphFile = {
+  file: NamedNode;
+  iri: NamedNode;
+  title?: string;
+  shapesGraphs: NamedNode[];
+};
+
+export type ProjectGraphs = { models: DataModelFile[]; dataGraphs: DataGraphFile[] };
 
 function titleOf(quads: Quad[], iri: NamedNode) {
   const graph = RdfStore.createDefault();
@@ -75,26 +80,34 @@ function titleOf(quads: Quad[], iri: NamedNode) {
   });
 }
 
-export async function listDataModels(project: Project): Promise<DataModelFile[]> {
+export async function listProjectGraphs(project: Project): Promise<ProjectGraphs> {
   const files = await project.listGraphs();
-  const models = await Promise.all(
-    files.map(async (file) => {
-      // A graph that can't be read is still listed, opening it shows the error.
-      const quads = await project.readGraph(file).catch(() => []);
-      const declared = declaredIri(quads);
-      const iri = declared ?? file;
-      // Without a declared IRI the label would only be the file name again. At an endpoint the
-      // declared IRI is often the graph's own name.
-      let title: string | undefined;
-      try {
-        if (declared) title = titleOf(quads, declared);
-      } catch {
-        // Listed by its file name.
-      }
-      return { file, iri, title };
-    }),
+  // A graph that can't be read is still listed, opening it shows the error.
+  const graphs = await Promise.all(
+    files.map(async (file) => ({ file, quads: await project.readGraph(file).catch(() => []) })),
   );
-  return models.sort((a, b) => a.file.value.localeCompare(b.file.value));
+  const quadsOf = new Map(graphs.map(({ file, quads }) => [file.value, quads]));
+  // Without a declared IRI the label would only be the file name again. At an endpoint the
+  // declared IRI is often the graph's own name.
+  const title = (file: NamedNode, iri: NamedNode) => {
+    if (iri.equals(file)) return undefined;
+    try {
+      return titleOf(quadsOf.get(file.value) ?? [], iri);
+    } catch {
+      // Listed by its file name.
+    }
+  };
+  const roles = graphRoles(graphs);
+  const byFile = <T extends { file: NamedNode }>(a: T, b: T) =>
+    a.file.value.localeCompare(b.file.value);
+  return {
+    models: roles.dataModels
+      .map((model) => ({ ...model, title: title(model.file, model.iri) }))
+      .sort(byFile),
+    dataGraphs: roles.dataGraphs
+      .map((data) => ({ ...data, title: title(data.file, data.iri) }))
+      .sort(byFile),
+  };
 }
 
 // The graph of a path in the project: model.ttl, or model, is <{base}model>.

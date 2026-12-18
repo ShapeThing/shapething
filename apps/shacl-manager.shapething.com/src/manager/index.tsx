@@ -38,6 +38,7 @@ import {
 export type { LoadGraph, DataModel } from "./data-model/loadDataModel.ts";
 export type { Changes } from "./data-model/editGraphs.ts";
 export { clearImportCache } from "./data-model/importCache.ts";
+export { graphRoles, type GraphRoles, type ProjectGraph } from "./data-model/graphRoles.ts";
 export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 
 // For a host that asks for the changes itself, e.g. from its own save button.

@@ -15,10 +15,11 @@ import {
   dataModelSource,
   fileGraph,
   fileLabel,
-  listDataModels,
+  listProjectGraphs,
   projectParam,
   SaveConflictError,
   type DataModelFile,
+  type ProjectGraphs,
   type DataModelSource,
   type Project,
 } from "./project.ts";
@@ -462,12 +463,12 @@ type Selection = { file: NamedNode };
 // first commits, as the boundary above it retries, and React drops the state of every render that
 // did not commit; a list started in useState would be started anew on each one. Listed again when
 // the base IRI changed, or when asked to.
-const modelLists = new WeakMap<Project, { baseIri: string; models: Promise<DataModelFile[]> }>();
+const modelLists = new WeakMap<Project, { baseIri: string; models: Promise<ProjectGraphs> }>();
 
 function modelsOf(project: Project, { fresh = false } = {}) {
   const listed = modelLists.get(project);
   if (!fresh && listed?.baseIri === project.baseIri()) return listed.models;
-  const models = listDataModels(project);
+  const models = listProjectGraphs(project);
   modelLists.set(project, { baseIri: project.baseIri(), models });
   return models;
 }
@@ -653,13 +654,13 @@ function FilePath({
 
 type GraphPickerProps = {
   project: Project;
-  modelsPromise: Promise<DataModelFile[]>;
+  modelsPromise: Promise<ProjectGraphs>;
   onSelect: (selection: Selection) => void;
   onEdit: () => void;
 };
 
 function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerProps) {
-  const models = use(modelsPromise);
+  const graphs = use(modelsPromise);
   const newModel = useRef<HTMLDialogElement>(null);
 
   return (
@@ -696,12 +697,12 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
             <Localized id="new-model" />
           </button>
         </header>
-        {models.length === 0 ? (
+        {graphs.models.length === 0 && graphs.dataGraphs.length === 0 ? (
           <p>
             <Localized id="no-models" vars={{ kind: project.kind }} />
           </p>
         ) : (
-          <FileBrowser project={project} models={models} onOpen={(file) => onSelect({ file })} />
+          <FileBrowser project={project} graphs={graphs} onOpen={(file) => onSelect({ file })} />
         )}
       </section>
       <dialog ref={newModel} className="app-dialog">
@@ -762,7 +763,7 @@ function sourceOf(project: Project, model: DataModelFile, models: DataModelFile[
 
 type ManagerProps = {
   project: Project;
-  modelsPromise: Promise<DataModelFile[]>;
+  modelsPromise: Promise<ProjectGraphs>;
   selection: Selection;
   onSaved: () => void;
   onSaveFailed: (error: unknown) => void;
@@ -777,13 +778,14 @@ function Manager({
   onSaveFailed,
   searchContainer,
 }: ManagerProps) {
-  const models = use(modelsPromise);
+  const { models } = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file.
   const model = useMemo(
     () =>
       models.find(({ file }) => file.equals(selection.file)) ?? {
         file: selection.file,
         iri: selection.file,
+        dataGraphs: [],
       },
     [models, selection],
   );

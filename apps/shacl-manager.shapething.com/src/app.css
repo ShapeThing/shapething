@@ -444,6 +444,17 @@ a.app-path__segment {
   width: 100%;
 }
 
+/* A data graph has no page to open yet. */
+.file-browser__data {
+  cursor: default;
+}
+
+.file-browser__kind {
+  flex: none;
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+}
+
 /* The chevron hangs in the gutter before a folder's icon, so files (which have none) and folders
    line up, icon under icon, with the column's heading above them. */
 .file-browser {

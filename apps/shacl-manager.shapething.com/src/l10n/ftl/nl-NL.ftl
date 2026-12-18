@@ -66,6 +66,7 @@ file-browser =
     .aria-label = Datamodellen in { $project }
 file-browser-name = Naam
 file-browser-model = Datamodel
+file-browser-data-graph = Datagraph
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph
