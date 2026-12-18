@@ -302,7 +302,7 @@ export function searchEntries(
 }
 
 // The resources of a data graph, as its Resources tree shows them: the members of the classes its
-// shapes graph's roles describe (see hierarchiesOfShapes), each on its page under /data. Their
+// shapes graph's shapes target (see hierarchiesOfShapes), each on its page under /data. Their
 // labels follow the hierarchy's own label path, so a result reads as its row does. A resource found
 // by one of its property values matches through the text index, like any other node (textMatches).
 // Cached per store and shapes store: a search dialog that suspends on it must see the same promise

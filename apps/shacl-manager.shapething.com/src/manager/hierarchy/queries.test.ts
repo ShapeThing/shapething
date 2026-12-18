@@ -2,7 +2,7 @@ import { Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { factory, termKey } from "../data-model/rdf.ts";
-import { detailsOf, graphOf } from "./queries.ts";
+import { detailsOf, graphOf, levelOf } from "./queries.ts";
 import { hierarchiesOf } from "./roles.ts";
 
 const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -77,4 +77,25 @@ test("graphOf() gives the graph every member, the links between them and their l
   ]);
   expect(index.roots.map((term) => term.value)).toEqual([ex("cs").value]);
   expect(details.get(termKey(ex("ai")))?.labels.map(({ value }) => value)).toEqual(["AI"]);
+});
+
+// A shapes graph with no parent or child role: its target classes are one flat list, every member
+// a root with nothing below it.
+test("levelOf() lists a flat hierarchy's members on one level, none below another", async () => {
+  const [flat] = hierarchiesOf(
+    parse(`
+      ex:ConceptShape sh:targetClass skos:Concept ; sh:property ex:conceptLabel .
+      ex:conceptLabel sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole .`),
+  );
+  const data = parse(`
+    ex:ai a skos:Concept ; skos:prefLabel "AI"@en ; skos:broader ex:cs .
+    ex:cs a skos:Concept ; skos:prefLabel "Computer science"@en .`);
+
+  const rows = await levelOf(data, flat!, "en", "");
+
+  expect(flat?.up).toBeUndefined();
+  expect(rows.map(({ term, hasChildren }) => [term.value, hasChildren])).toEqual([
+    [ex("ai").value, false],
+    [ex("cs").value, false],
+  ]);
 });

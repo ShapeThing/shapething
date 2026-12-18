@@ -10,7 +10,9 @@ import "./style.css";
 const MESSAGE_SELECTOR = '.st-validation-message[data-severity="Violation"]';
 // A per-value message (see PropertyUIComponentObject) targets its own value row, so a property with
 // two invalid values is two stops; a property-wide one (e.g. sh:minCount) targets the whole field.
-const TARGET_SELECTOR = ".st-property-object, .st-form-element";
+// A node-level message (see NodeValidationMessages) has no field of its own, so it targets its own
+// summary block.
+const TARGET_SELECTOR = ".st-property-object, .st-form-element, .st-node-validation";
 const CONTROL_SELECTOR = 'input:not([type="hidden"]), select, textarea, [contenteditable="true"]';
 const FOCUSABLE_SELECTOR = `${CONTROL_SELECTOR}, button, [href], [tabindex]:not([tabindex="-1"])`;
 

@@ -55,13 +55,19 @@ no-models = { $kind ->
 data-models = Graphs
 new-model = Create graph
 new-model-hint = { $kind ->
-    [sparql] Starts empty. The graph is created at the endpoint when you first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
-   *[folder] Starts empty. The file is created in this folder when you first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
+    [sparql] With a type, created at the endpoint right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+   *[folder] With a type, created in this folder right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
 new-model-file = { $kind ->
     [sparql] Path
    *[folder] File
 }
+new-model-kind = Type
+new-model-data = Data
+new-model-data-model = Data model (knowledge + shapes)
+new-model-knowledge = Knowledge
+new-model-shapes = Shapes
+new-model-empty = Empty
 file-browser =
     .aria-label = Graphs in { $project }
 file-browser-name = Name

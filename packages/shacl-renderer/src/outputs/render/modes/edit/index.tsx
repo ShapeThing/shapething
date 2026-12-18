@@ -22,7 +22,6 @@ import { termKey } from "@/helpers/termKey.ts";
 import { rdf } from "@/helpers/namespaces.ts";
 import NodeUIComponent from "@/outputs/render/modes/edit/NodeUIComponent.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
-import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { orphanedTargetWhereObjects, shapesWhereTargetingFocusNode } from "@/resolution/targets.ts";
 import { deactivatedShapesForFocusNode } from "@/resolution/deactivation.ts";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
@@ -41,6 +40,7 @@ import SaveWithViolationsButton, {
   SAVE_WITH_VIOLATIONS,
 } from "@/outputs/render/components/SaveWithViolationsButton/index.tsx";
 import ValidationContextProvider from "@/outputs/render/contexts/ValidationContextProvider.tsx";
+import NodeValidationMessages from "@/outputs/render/components/ValidationMessages/NodeValidationMessages.tsx";
 import type { ValidationResult } from "@/outputs/render/contexts/validationContext.tsx";
 import { submitAttemptContext } from "@/outputs/render/contexts/submitAttemptContext.tsx";
 import { formActionsContext } from "@/outputs/render/contexts/formActionsContext.tsx";
@@ -184,10 +184,12 @@ export default function EditModeWrapper({ children, className }: Props) {
     };
   }, [dataGraph, openedStore, onDirtyChange]);
 
-  // Whether the focus node holds anything beyond its own seeded defaults (and, when it started
-  // out new, the type it came with) - an untouched new resource still reads "Create", not
-  // "Update", just because a default prefilled one field.
-  const hasTriples = useReactiveRead(dataGraph, focusNode.value, () =>
+  // Whether the focus node held anything beyond its own seeded defaults (and, when it started out
+  // new, the type it came with) when the form opened - read once from the initial data graph, not
+  // the live one: the Create/Update pick describes what was opened, so a new resource must not flip
+  // to "Update" as soon as the user starts typing (the title's own pick is fixed at mount the same
+  // way, see isNew above).
+  const [hasTriples] = useState(() =>
     dataGraph
       .getQuads(focusNode, null, null)
       .some(
@@ -405,6 +407,8 @@ export default function EditModeWrapper({ children, className }: Props) {
                 nodeShapes={nodeShapes}
               />
             )}
+
+            <NodeValidationMessages />
 
             <NodeUIComponent noWrapper />
             {children}

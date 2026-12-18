@@ -27,14 +27,41 @@ test("parent and child roles make one path up, the child paths read backwards", 
   });
 });
 
-test("no hierarchy without a target class or a parent or child role", () => {
+test("no hierarchy without a target class", () => {
   expect(
     hierarchiesOf(
-      shapes(`ex:A sh:property ex:up . ex:up sh:path ex:broader ; shui:propertyRole st:ParentRole .
-        ex:B sh:targetClass ex:B ; sh:property ex:name .
-        ex:name sh:path ex:title ; shui:propertyRole shui:LabelRole .`),
+      shapes(
+        `ex:A sh:property ex:up . ex:up sh:path ex:broader ; shui:propertyRole st:ParentRole .`,
+      ),
     ),
   ).toEqual([]);
+});
+
+test("a target class with no parent or child role is one flat list", () => {
+  const [hierarchy] = hierarchiesOf(
+    shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:name .
+      ex:name sh:path ex:title ; shui:propertyRole shui:LabelRole .`),
+  );
+  expect(hierarchy).toMatchObject({
+    classes: [{ value: "http://example.org/Topic" }],
+    label: "<http://example.org/title>",
+  });
+  expect(hierarchy?.up).toBeUndefined();
+});
+
+test("without a parent or child role, the target-class shapes make one flat list", () => {
+  const [hierarchy, ...rest] = hierarchiesOf(
+    shapes(`ex:ConceptShape sh:targetClass ex:Concept ; sh:property ex:conceptName .
+      ex:conceptName sh:path ex:prefLabel ; shui:propertyRole shui:LabelRole .
+      ex:SchemeShape sh:targetClass ex:Scheme .`),
+  );
+  expect(rest).toEqual([]);
+  expect(hierarchy?.up).toBeUndefined();
+  expect(hierarchy?.classes.map(({ value }) => value)).toEqual([
+    "http://example.org/Concept",
+    "http://example.org/Scheme",
+  ]);
+  expect(hierarchy?.label).toBe("<http://example.org/prefLabel>");
 });
 
 test("st:FacetRole marks the property shapes the filters are made of", () => {

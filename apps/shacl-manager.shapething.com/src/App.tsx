@@ -1,7 +1,8 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { ShaclManager, type GraphLink, type GraphSuggestion } from "./manager/index.tsx";
-import { sh } from "@shapething/shacl-renderer";
+import { owl, rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
+import { DataFactory } from "n3";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   foldersSupported,
@@ -672,6 +673,33 @@ function FilePath({
   );
 }
 
+// What a new graph can hold, and the rdf:type(s) it is created with (SHACL 1.2): a data graph, a
+// data model that is knowledge (an owl:Ontology) and/or shapes (a sh:ShapesGraph), or nothing at
+// all (an untyped graph, as before).
+type GraphKind = {
+  // The option's radio value, and its message id: new-model-{id}.
+  id: "data" | "data-model" | "knowledge" | "shapes" | "empty";
+  // The types the graph declares itself with, as its own IRI's rdf:type.
+  types: NamedNode[];
+};
+
+const GRAPH_KINDS: GraphKind[] = [
+  { id: "data", types: [sh("DataGraph")] },
+  { id: "data-model", types: [owl("Ontology"), sh("ShapesGraph")] },
+  { id: "knowledge", types: [owl("Ontology")] },
+  { id: "shapes", types: [sh("ShapesGraph")] },
+  { id: "empty", types: [] },
+];
+
+// Makes the graph and gives it its kind, unless it is already there: a graph that exists is left as
+// it is, the way choosing it by name does. A graph with no kind is not written yet: it is created
+// on the first save, as it was before.
+async function createGraph(project: Project, file: NamedNode, kind: GraphKind) {
+  if (kind.types.length === 0 || (await project.hasGraph(file))) return;
+  const quads = kind.types.map((type) => DataFactory.quad(file, rdf("type"), type, file));
+  await project.saveGraph(file, [], quads, wellKnownPrefixes);
+}
+
 type GraphPickerProps = {
   project: Project;
   modelsPromise: Promise<ProjectGraphs>;
@@ -729,10 +757,14 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
       </section>
       <dialog ref={newModel} className="app-dialog">
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
-            onSelect({ file: fileGraph(project, data.get("name") as string) });
+            const file = fileGraph(project, data.get("name") as string);
+            const kind = GRAPH_KINDS.find(({ id }) => id === data.get("kind")) ?? GRAPH_KINDS[0]!;
+            await createGraph(project, file, kind);
+            newModel.current?.close();
+            onSelect({ file });
           }}
         >
           <h2>
@@ -756,6 +788,22 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
               placeholder={`model${project.extension}`}
             />
           </label>
+          <fieldset className="app-new-model-kinds">
+            <legend>
+              <Localized id="new-model-kind" />
+            </legend>
+            {GRAPH_KINDS.map((kind) => (
+              <label key={kind.id} className="app-new-model-kind">
+                <input
+                  type="radio"
+                  name="kind"
+                  value={kind.id}
+                  defaultChecked={kind.id === "data-model"}
+                />
+                <Localized id={`new-model-${kind.id}`} />
+              </label>
+            ))}
+          </fieldset>
           <div className="app-dialog__actions">
             <button type="button" className="st-button" onClick={() => newModel.current?.close()}>
               <Localized id="cancel" />

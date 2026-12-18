@@ -103,7 +103,10 @@ export const stEditorJsEditorEmpty: Story = {
     const focusNode = factory.namedNode(
       fixtureUrl("st-editor-js-editor.ttl#empty", import.meta.url).href,
     );
-    const submitButton = await canvas.findByRole("button", { name: "Update" });
+    // <#empty> came in with only its rdf:type, so the button reads "Create" even after the
+    // paragraph just typed - the pick follows the data the form opened with, not the live edits
+    // (see EditModeWrapper's hasTriples).
+    const submitButton = await canvas.findByRole("button", { name: "Create" });
     await waitFor(
       async () => {
         submitResult = undefined as SubmitResult | undefined;

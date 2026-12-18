@@ -134,3 +134,78 @@ index a86adb5..38ef165 100644
    })
  }
  
+diff --git a/lib/features/sparql/constraints.js b/lib/features/sparql/constraints.js
+index cc4b2f2..4916aae 100644
+--- a/lib/features/sparql/constraints.js
++++ b/lib/features/sparql/constraints.js
+@@ -4,39 +4,51 @@ import parsePath from '../../parsePath.js'
+ import { select, stringifyPath, stringifyPrefixes } from './sparql.js'
+ 
+ function compileSparql (shape) {
+-  const select = shape.sparql.out([ns.sh.select]).value
+-  const prefixes = stringifyPrefixes(shape.sparql.out([ns.sh.prefixes]))
+   const sparqlPath = stringifyPath(shape.path)
+-  const message = shape.sparql.out([ns.sh.message]).terms
+ 
+-  const query = [...prefixes, select]
+-    .filter(Boolean)
+-    .join('\n')
+-    .split('$PATH')
+-    .join(sparqlPath)
++  // A shape may carry more than one sh:sparql constraint; each is its own SPARQLConstraint, with its
++  // own query, prefixes, message and severity. Compiled per constraint rather than per shape, or
++  // the shape's selects/messages would be merged and the query would be built from an ambiguous
++  // (undefined) select.
++  const constraints = [...shape.sparql].map(constraint => {
++    const selectQuery = constraint.out([ns.sh.select]).value
++    const prefixes = stringifyPrefixes(constraint.out([ns.sh.prefixes]))
++    const message = constraint.out([ns.sh.message]).terms
++
++    const query = [...prefixes, selectQuery]
++      .filter(Boolean)
++      .join('\n')
++      .split('$PATH')
++      .join(sparqlPath)
++
++    return { message, query, source: constraint.terms }
++  })
+ 
+   return {
+-    node: validateSparql({ message, query, source: shape.sparql.terms }),
+-    value: validateSparql({ message, query, source: shape.sparql.terms })
++    node: validateSparql(constraints),
++    value: validateSparql(constraints)
+   }
+ }
+ 
+-function validateSparql ({ message, query, source }) {
++function validateSparql (constraints) {
+   return async context => {
+     const dataset = context.focusNode.dataset
+     const factory = context.factory
+     const bindings = { this: context.focusNode.term }
+-    const rows = await select({ bindings, dataset, factory, query })
+ 
+-    for (const row of rows) {
+-      const path = row.path && parsePath(context.focusNode.node([row.path]))
+-      const value = context.focusNode.node([row.value || context.focusNode.term])
++    for (const { message, query, source } of constraints) {
++      const rows = await select({ bindings, dataset, factory, query })
+ 
+-      context.violation(ns.sh.SPARQLConstraintComponent, { args: row, message, path, source, value })
+-    }
++      for (const row of rows) {
++        const path = row.path && parsePath(context.focusNode.node([row.path]))
++        const value = context.focusNode.node([row.value || context.focusNode.term])
+ 
+-    if (rows.length === 0) {
+-      context.debug(ns.sh.SPARQLConstraintComponent, { source })
++        context.violation(ns.sh.SPARQLConstraintComponent, { args: row, message, path, source, value })
++      }
++
++      if (rows.length === 0) {
++        context.debug(ns.sh.SPARQLConstraintComponent, { source })
++      }
+     }
+   }
+ }

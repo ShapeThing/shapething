@@ -43,6 +43,12 @@
   margin-block: var(--size-1) var(--size-2);
 }
 
+/* Node-level messages (NodeValidationMessages.tsx) sit in the form above the fields, where no field
+   owns them - a little margin keeps them off the header above and the first field below. */
+.st-edit-mode .st-validation-messages--node {
+  margin-block: var(--size-2);
+}
+
 /* Per-value messages (PropertyUIComponentObject.tsx) sit directly on top of their own input like
    a tab - no gap below, the corner touching the input squared off - with the breathing room moved
    above instead, so in a multi-value field a message can't be read as belonging to the value

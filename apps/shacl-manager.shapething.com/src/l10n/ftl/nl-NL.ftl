@@ -55,13 +55,19 @@ no-models = { $kind ->
 data-models = Graphs
 new-model = Graph aanmaken
 new-model-hint = { $kind ->
-    [sparql] Begint leeg. De graph wordt op het endpoint aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
-   *[folder] Begint leeg. Het bestand wordt in deze map aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
+    [sparql] Met een type direct op het endpoint aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+   *[folder] Met een type direct in deze map aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
 new-model-file = { $kind ->
     [sparql] Pad
    *[folder] Bestand
 }
+new-model-kind = Type
+new-model-data = Data
+new-model-data-model = Datamodel (kennis + shapes)
+new-model-knowledge = Kennis
+new-model-shapes = Shapes
+new-model-empty = Leeg
 file-browser =
     .aria-label = Graphs in { $project }
 file-browser-name = Naam

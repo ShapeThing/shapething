@@ -25,7 +25,8 @@ const classificationLabelPath = (hierarchy: Hierarchy) =>
 const member = (variable: string, { classes }: Hierarchy) =>
   `?${variable} a ?${variable}Class . FILTER(?${variable}Class IN (${classes.map(sparqlTerm).join(", ")}))`;
 
-const hierarchyKey = (hierarchy: Hierarchy) => `${termKey(hierarchy.shape)} ${hierarchy.up}`;
+const hierarchyKey = (hierarchy: Hierarchy) =>
+  `${termKey(hierarchy.shape)} ${hierarchy.up ?? "flat"}`;
 
 // The shape of the tree for a filter: which nodes are in it, what is below each (by its key) and
 // what is at the top. From three plain queries - the members the filter lets through, every link
@@ -40,11 +41,14 @@ export type Index = {
   links: { node: Resource; above: Resource }[];
 };
 
-// Every link up, whatever the filters: loaded once per store.
+// Every link up, whatever the filters: loaded once per store. A flat list (no parent or child
+// role) has none: every member is a root.
 const linksOf = (store: RdfStore, hierarchy: Hierarchy) =>
-  cached(store, `hierarchy links ${hierarchyKey(hierarchy)}`, () =>
-    select(`SELECT DISTINCT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
-  );
+  hierarchy.up === undefined
+    ? Promise.resolve([])
+    : cached(store, `hierarchy links ${hierarchyKey(hierarchy)}`, () =>
+        select(`SELECT DISTINCT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
+      );
 
 // What the root role names a top: loaded once per store.
 const topsOf = (store: RdfStore, hierarchy: Hierarchy) =>

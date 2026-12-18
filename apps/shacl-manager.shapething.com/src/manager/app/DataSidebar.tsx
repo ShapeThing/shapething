@@ -1,7 +1,15 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { localName } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { Suspense, use, useId, useState, type AnimationEvent, type MouseEvent } from "react";
+import {
+  Suspense,
+  use,
+  useEffect,
+  useId,
+  useState,
+  type AnimationEvent,
+  type MouseEvent,
+} from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { facetShapeOf, filterPattern } from "../hierarchy/facetShape.ts";
 import { parseFilterShape, serializeFilterShape } from "../hierarchy/filterStorage.ts";
@@ -30,7 +38,8 @@ import { useStored } from "./storage.ts";
 // roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, below
 // the filters its st:FacetRole property shapes make. Two views of the same hierarchy: the tree, and
 // a graph built from it (HierarchyGraph), which can also open over the page, as the data model's
-// graph does.
+// graph does. Without a parent or child role there is no hierarchy: the shapes' target classes show
+// as one flat list, and only the tree.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // The lens is named after the data graph itself: its label, or plain Data when it declares none.
   const { dataModelIRI } = useDataModel();
@@ -41,6 +50,9 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // between the sidebar's width and the page's (layout.css).
   const [expansion, setExpansion] = useStoredChoice("st-data-sidebar-expansion", expansionValues);
   const expanded = expansion === "expanded";
+  // Whether the sidebar shows a flat list (no parent or child role, so no graph): until the
+  // hierarchies load, it is assumed, so a remembered expanded graph is not opened on one.
+  const [flat, setFlat] = useState(true);
   const [moving, setMoving] = useState<"collapse" | "expand">();
   const expandGraph = (to: "expanded" | "collapsed") => {
     if (to === "collapsed") setExpansion("collapsed");
@@ -61,8 +73,8 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     <aside
       className={[
         "st-manager__sidebar",
-        view === "graph" && expanded && "is-graph-expanded",
-        view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
+        !flat && view === "graph" && expanded && "is-graph-expanded",
+        !flat && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
       ]
         .filter(Boolean)
         .join(" ")}
@@ -102,6 +114,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
           moving={moving}
           moved={moved}
           collapseOnOpen={collapseOnOpen}
+          onFlat={setFlat}
         />
       </Suspense>
       <SidebarResizer />
@@ -117,6 +130,7 @@ function Hierarchies({
   moving,
   moved,
   collapseOnOpen,
+  onFlat,
 }: {
   view: View;
   setView: (value: View) => void;
@@ -125,11 +139,14 @@ function Hierarchies({
   moving: "collapse" | "expand" | undefined;
   moved: (event: AnimationEvent) => void;
   collapseOnOpen: (event: MouseEvent) => void;
+  onFlat: (flat: boolean) => void;
 }) {
   const shapes = use(ShapesGraphsContext);
   const store = shapes && use(shapes);
   const [hierarchy] = store ? hierarchiesOfShapes(store) : [];
   const { store: data } = useDataModel();
+  // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs.
+  const flat = hierarchy?.up === undefined;
   // What the facets make: the tree shows only what it lets through. Kept per browser and data model
   // (storage.ts), so a reload reopens the same narrowing instead of the facets starting empty.
   const [filterShape, setFilterShape] = useStored(
@@ -141,6 +158,8 @@ function Hierarchies({
   // changes flow back through onChange, never into this snapshot.
   const [restoredFilter] = useState(filterShape);
   const id = useId();
+  // The sidebar outside needs to know: an expanded graph over a flat list would hide the page.
+  useEffect(() => onFlat(flat), [flat, onFlat]);
   if (!hierarchy) {
     return (
       <p className="st-manager__lens-empty">
@@ -157,29 +176,31 @@ function Hierarchies({
         restoredFilter={restoredFilter}
         onChange={setFilterShape}
       />
-      {/* Hierarchy alone is no choice: the tabs are there whenever there is a hierarchy to show. */}
-      <div className="st-manager__sidebar-tabs">
-        <nav className="st-section__tabs" role="tablist">
-          {views.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`${id}-${value}`}
-              aria-controls={`${id}-panel`}
-              aria-selected={view === value}
-              onClick={() => setView(value)}
-            >
-              <Localized id={label} />
-            </button>
-          ))}
-        </nav>
-      </div>
-      {view === "hierarchy" ? (
+      {/* A flat list alone is no choice: the tabs are there whenever there is a hierarchy to show. */}
+      {!flat && (
+        <div className="st-manager__sidebar-tabs">
+          <nav className="st-section__tabs" role="tablist">
+            {views.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                id={`${id}-${value}`}
+                aria-controls={`${id}-panel`}
+                aria-selected={view === value}
+                onClick={() => setView(value)}
+              >
+                <Localized id={label} />
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+      {flat || view === "hierarchy" ? (
         <div
           id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${view}`}
+          role={flat ? undefined : "tabpanel"}
+          aria-labelledby={flat ? undefined : `${id}-${view}`}
           className="st-hierarchy-panel"
         >
           <div className="st-manager__section-header st-hierarchy__header">

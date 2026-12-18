@@ -9,13 +9,16 @@ const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 // st:ParentRole and st:ChildRole say where an instance of its target classes sits, st:RootRole
 // what it is a top of, shui:LabelRole what it is called, shui:ClassificationRole what it belongs to
 // (shown as a chip beside its label). Each as a SPARQL property path, the paths of one role joined
-// as alternatives. st:FacetRole marks the property shapes the filters above the tree are made of.
+// as alternatives. Without a parent or child role there is nothing above or below: the shape's
+// target classes are one flat list, and `up` and `root` are left out. st:FacetRole marks the
+// property shapes the filters above the tree are made of.
 export type Hierarchy = {
   shape: Resource;
   facets: Resource[];
   classes: NamedNode[];
-  // From a node to the one above it: the parent paths, and the child paths read backwards.
-  up: string;
+  // From a node to the one above it: the parent paths, and the child paths read backwards. Absent
+  // without a parent or child role, when every member is on one level (queries.ts).
+  up?: string;
   root?: string;
   label?: string;
   classification?: string;
@@ -80,7 +83,8 @@ const wrap = (before: string, inner: string | undefined, after = "") =>
 const alternatives = (paths: string[]) => (paths.length ? paths.join("|") : undefined);
 
 // The hierarchies of the shapes graph: one per node shape with a target class and a parent or
-// child role.
+// child role. A shapes graph without any such role still describes its data: its target-class
+// shapes become one flat list instead, with every member on the same level.
 export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   const byShape = new Map<
     string,
@@ -92,6 +96,13 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       valueClasses: Resource[];
     }
   >();
+  const shapeEntry = (shape: Resource) => {
+    const key = termKey(shape);
+    let entry = byShape.get(key);
+    if (!entry)
+      byShape.set(key, (entry = { shape, roles: new Map(), facets: [], valueClasses: [] }));
+    return entry;
+  };
   for (const { subject: property, object: role } of store.getQuads(
     null,
     shui("propertyRole"),
@@ -105,10 +116,7 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
     const valueClass = store.getQuads(property, sh("class"), null, null)[0]?.object;
     for (const { subject: shape } of store.getQuads(null, sh("property"), property, null)) {
       if (shape.termType !== "NamedNode" && shape.termType !== "BlankNode") continue;
-      const key = termKey(shape);
-      let entry = byShape.get(key);
-      if (!entry)
-        byShape.set(key, (entry = { shape, roles: new Map(), facets: [], valueClasses: [] }));
+      const entry = shapeEntry(shape);
       if (role.equals(st("FacetRole"))) entry.facets.push(property);
       if (
         role.equals(shui("ClassificationRole")) &&
@@ -119,6 +127,13 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       paths.push(sparql);
       entry.roles.set(role.value, paths);
     }
+  }
+
+  // Every node shape with a target class has a list of its instances, role or not: one to show
+  // flat when the shapes graph names no parent or child.
+  for (const { subject: shape } of store.getQuads(null, sh("targetClass"), null, null)) {
+    if (shape.termType !== "NamedNode" && shape.termType !== "BlankNode") continue;
+    shapeEntry(shape);
   }
 
   // The shui:LabelRole paths by the class a shape targets: how a classification value is labelled
@@ -137,26 +152,61 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   const hierarchies: Hierarchy[] = [];
   for (const { shape, roles, facets, valueClasses } of byShape.values()) {
     const paths = (role: NamedNode) => roles.get(role.value) ?? [];
+    const classes = store
+      .getQuads(shape, sh("targetClass"), null, null)
+      .flatMap(({ object }) => (object.termType === "NamedNode" ? [object] : []));
+    if (classes.length === 0) continue;
     const up = alternatives([
       ...paths(st("ParentRole")),
       ...paths(st("ChildRole")).map((path) => `^(${path})`),
     ]);
-    const classes = store
-      .getQuads(shape, sh("targetClass"), null, null)
-      .flatMap(({ object }) => (object.termType === "NamedNode" ? [object] : []));
-    if (!up || classes.length === 0) continue;
     hierarchies.push({
       shape,
       facets,
       classes,
-      up,
+      ...(up !== undefined && { up }),
       root: alternatives(paths(st("RootRole"))),
       label: alternatives(paths(shui("LabelRole"))),
       classification: alternatives(paths(shui("ClassificationRole"))),
       classificationLabel: labelForClasses(valueClasses),
     });
   }
-  return hierarchies;
+  // A parent or child role names a hierarchy: show those, as before. Without any, the shapes'
+  // target classes are still the data this graph describes, shown as one flat list.
+  const nested = hierarchies.filter((hierarchy) => hierarchy.up !== undefined);
+  return nested.length > 0 ? nested : hierarchies.length > 0 ? [flattened(hierarchies)] : [];
+}
+
+// One flat list from the target-class shapes of a shapes graph that names no parent or child: their
+// classes and roles together, so everything the shapes describe shows in one list.
+function flattened(hierarchies: Hierarchy[]): Hierarchy {
+  const distinct = <T>(items: T[], key: (item: T) => string) => [
+    ...new Map(items.map((item) => [key(item), item])).values(),
+  ];
+  const combined = (pick: (hierarchy: Hierarchy) => string | undefined) =>
+    alternatives(
+      distinct(
+        hierarchies.flatMap((hierarchy) => {
+          const path = pick(hierarchy);
+          return path === undefined ? [] : [path];
+        }),
+        (path) => path,
+      ),
+    );
+  return {
+    shape: hierarchies[0]!.shape,
+    facets: distinct(
+      hierarchies.flatMap((hierarchy) => hierarchy.facets),
+      termKey,
+    ),
+    classes: distinct(
+      hierarchies.flatMap((hierarchy) => hierarchy.classes),
+      (cls) => cls.value,
+    ),
+    label: combined((hierarchy) => hierarchy.label),
+    classification: combined((hierarchy) => hierarchy.classification),
+    classificationLabel: combined((hierarchy) => hierarchy.classificationLabel),
+  };
 }
 
 export { iri as sparqlTerm };

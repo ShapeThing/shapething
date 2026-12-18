@@ -374,6 +374,29 @@ a.app-path__segment {
   margin: 0;
 }
 
+/* Create graph: the graph's kinds as a list of radio options. The labels are the app's own, so they
+   sit inline (radio then text) rather than in the dialog's form grid. */
+.app-dialog .app-new-model-kinds {
+  display: grid;
+  gap: var(--size-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.app-dialog .app-new-model-kinds legend {
+  padding: 0;
+  font-weight: var(--font-weight-6);
+}
+
+.app-dialog .app-new-model-kind {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--size-1);
+  font-weight: normal;
+}
+
 /* The settings dialog's own layout. It holds its settings directly rather than in a form, so it
    asks for the same grid the app's other dialogs get from their form (see the form/label rule
    above) and its children space out the same way. */
