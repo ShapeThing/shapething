@@ -36,6 +36,7 @@ hierarchy-expand =
 hierarchy-collapse =
     .aria-label = Verberg wat eronder valt
 hierarchy-failed = Dit niveau kon niet worden geladen.
+hierarchy-graph-too-many = Te veel bronnen om te tekenen ({ $count }). Beperk ze met de filters hierboven.
 data-model-loading = Het datamodel laden…
 
 ## Perspectives and origins
@@ -57,15 +58,22 @@ kind-property = Eigenschap
 kind-query = Query
 kind-rule = Regel
 kind-individual = Individu
+kind-resource = Resource
 
 ## Search
 
 search-open =
     .aria-label = Zoeken in het datamodel (Ctrl+K)
     .title = Zoeken in het datamodel (Ctrl+K)
+search-open-data =
+    .aria-label = Zoeken in de datagraph (Ctrl+K)
+    .title = Zoeken in de datagraph (Ctrl+K)
 search-input =
     .placeholder = Zoek klassen, shapes, eigenschappen, query's en regels
     .aria-label = Zoeken in het datamodel
+search-input-data =
+    .placeholder = Zoek resources en hun eigenschappen
+    .aria-label = Zoeken in de datagraph
 search-in = in { $shape }
 search-hint-move = om te bewegen
 search-hint-open = om te openen

@@ -17,6 +17,7 @@ import shaclManagerEdit from "../assets/screenshots/app-shacl-manager-edit.png";
 import shaclManagerGraph from "../assets/screenshots/app-shacl-manager-graph.png";
 import shaclManagerOverview from "../assets/screenshots/app-shacl-manager-overview.png";
 import shaclManagerPreview from "../assets/screenshots/app-shacl-manager-preview.png";
+import shaclManagerResources from "../assets/screenshots/app-shacl-manager-resources.png";
 import { packages } from "./packages";
 
 type PackageDirectory = (typeof packages)[number]["directory"];
@@ -29,7 +30,7 @@ export type App = {
   summary: string;
   description: string;
   screenshot: ImageMetadata;
-  // More screenshots, of the interesting parts of the app, at most four.
+  // More screenshots, of the interesting parts of the app, at most five.
   gallery: { image: ImageMetadata; caption: string }[];
   // The packages it uses, by their directory, in the order of packages.ts.
   packages: PackageDirectory[];
@@ -49,6 +50,11 @@ export const apps: App[] = [
         image: shaclManagerOverview,
         caption:
           "The data model's own page: its shapes, property groups and classes counted, next to the hierarchy of classes and shapes.",
+      },
+      {
+        image: shaclManagerResources,
+        caption:
+          "The data graph's own page: its chefs and recipes in the Resources hierarchy the shapes' roles describe, with a recipe shown through its shape.",
       },
       {
         image: shaclManagerGraph,

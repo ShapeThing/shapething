@@ -23,6 +23,10 @@ export const classPath = (origin: Origin, segment: string) => `/knowledge/${orig
 // The form for a class's instances: every shape that applies to it, merged (FormPage).
 export const formPath = (segment: string) => `/shapes/form/${segment}`;
 
+// A resource of a data graph, such as a concept, by its IRI (or blank node) as termToSegment
+// writes it. Here rather than in ResourcePage so the search can build its paths without the page.
+export const resourcePath = (resource: string) => `/data/${resource}`;
+
 const isPerspective = (path?: string): path is Perspective =>
   perspectives.some((tab) => tab.path === path);
 const isOrigin = (path?: string): path is Origin => origins.some((tab) => tab.path === path);

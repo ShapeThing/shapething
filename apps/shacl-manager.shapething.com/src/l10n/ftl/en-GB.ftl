@@ -46,14 +46,14 @@ location =
 location-project =
     .title = { $project }, choose another data model
 
-## Choosing a data model
+## Choosing a graph
 
 no-models = { $kind ->
     [sparql] There are no named graphs under this base IRI yet.
    *[folder] There are no Turtle (.ttl) files in this folder yet.
 }
 data-models = Graphs
-new-model = New data model
+new-model = Create graph
 new-model-hint = { $kind ->
     [sparql] Starts empty. The graph is created at the endpoint when you first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] Starts empty. The file is created in this folder when you first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

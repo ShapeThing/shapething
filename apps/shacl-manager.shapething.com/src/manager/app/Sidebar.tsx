@@ -49,8 +49,8 @@ import { useStored } from "./storage.ts";
 import { ExpansionButtons, ExpansionContext, Tree, useExpansion, type Expansion } from "./Tree.tsx";
 
 // The sidebar's two views of what the filters leave: the class and shape tree, and a graph.
-type View = "hierarchy" | "graph";
-const views: { value: View; label: string }[] = [
+export type View = "hierarchy" | "graph";
+export const views: { value: View; label: string }[] = [
   { value: "hierarchy", label: "sidebar-view-hierarchy" },
   { value: "graph", label: "sidebar-view-graph" },
 ];
@@ -58,7 +58,7 @@ const views: { value: View; label: string }[] = [
 const asIs = (value: string) => value;
 
 // A choice among `values` kept per browser and data model, `values[0]` until one is made.
-function useStoredChoice<T extends string>(
+export function useStoredChoice<T extends string>(
   name: string,
   values: readonly T[],
 ): [T, (value: T) => void] {
@@ -69,8 +69,8 @@ function useStoredChoice<T extends string>(
   );
 }
 
-const viewValues = ["hierarchy", "graph"] as const;
-const expansionValues = ["collapsed", "expanded"] as const;
+export const viewValues = ["hierarchy", "graph"] as const;
+export const expansionValues = ["collapsed", "expanded"] as const;
 
 type Chip = { value: Toggle; label: string };
 

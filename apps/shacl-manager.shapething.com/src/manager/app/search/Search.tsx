@@ -15,13 +15,17 @@ import { useNavigate } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
 import { useCached } from "../../data-model/storeCache.ts";
+import { ShapesGraphsContext } from "../../hierarchy/shapesGraphs.ts";
+import { useGraphTypes } from "../graphTypes.ts";
 import { markOf, placementOf, useNavigation } from "../navigation/navigation.ts";
 import { termTitle, useBestByLanguage, useTermLabel } from "../termLabel.ts";
 import {
   classMembers,
   matchingText,
+  noResources,
   prepareSearch,
   queryWords,
+  resourceEntries,
   searchEntries,
   searchMatches,
   textMatches,
@@ -36,17 +40,22 @@ export function Search() {
   const [open, setOpen] = useState(false);
   const container = use(SearchContainerContext);
   const dataModel = useDataModel();
+  // A data graph's shapes graphs, when it is one: their hierarchies give the search its resources
+  // (see resourceEntries). Undefined for a data model, which searches its classes and shapes.
+  const { lens } = useGraphTypes();
+  const shapesContext = use(ShapesGraphsContext);
+  const shapes = lens === "data" ? shapesContext : undefined;
 
   // Ready before the first letter: the text index of a large data model takes a while to make.
   useEffect(() => {
-    const prepare = () => void prepareSearch(dataModel);
+    const prepare = () => void prepareSearch(dataModel, shapes);
     if (typeof requestIdleCallback === "undefined") {
       const timeout = setTimeout(prepare, 500);
       return () => clearTimeout(timeout);
     }
     const idle = requestIdleCallback(prepare, { timeout: 5000 });
     return () => cancelIdleCallback(idle);
-  }, [dataModel]);
+  }, [dataModel, shapes]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -60,7 +69,10 @@ export function Search() {
   }, []);
 
   const button = (
-    <Localized id="search-open" attrs={{ "aria-label": true, title: true }}>
+    <Localized
+      id={shapes ? "search-open-data" : "search-open"}
+      attrs={{ "aria-label": true, title: true }}
+    >
       <button type="button" className="st-manager__icon-button" onClick={() => setOpen(true)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
@@ -73,12 +85,16 @@ export function Search() {
   return (
     <>
       {container ? createPortal(button, container) : button}
-      {open && (
-        // The index waits for the sidebar's navigation, which is usually there already.
-        <Suspense fallback={null}>
-          <SearchDialog onClose={() => setOpen(false)} />
-        </Suspense>
-      )}
+      {/* On the body, not here: the dialog would otherwise sit in the sidebar's bar (where this is
+          rendered), leaving it non-empty and showing it as an empty block. */}
+      {open &&
+        createPortal(
+          // The index waits for the sidebar's navigation, which is usually there already.
+          <Suspense fallback={null}>
+            <SearchDialog onClose={() => setOpen(false)} />
+          </Suspense>,
+          document.body,
+        )}
     </>
   );
 }
@@ -101,15 +117,24 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   const members = useCached(classMembers(dataModel));
+  // A data graph's resources, from its shapes graphs' hierarchies (resourceEntries). A data model
+  // searches its classes and shapes instead, and has no resources.
+  const { lens } = useGraphTypes();
+  const shapesContext = use(ShapesGraphsContext);
+  const shapes = lens === "data" ? shapesContext : undefined;
+  const shapesStore = shapes && use(shapes);
+  const resources = useCached(shapesStore ? resourceEntries(dataModel, shapesStore) : noResources);
   const entries = useMemo(
-    () => searchEntries(dataModel, navigation, members),
-    [dataModel, navigation, members],
+    () => [...searchEntries(dataModel, navigation, members), ...resources],
+    [dataModel, navigation, members, resources],
   );
   const label = (entry: SearchEntry) =>
-    termLabel(
-      entry.term,
-      entry.tab?.fallbackLabel?.(entry.term, dataModel.store, bestByLanguage, l10n),
-    );
+    entry.labels
+      ? (bestByLanguage(entry.labels)?.value ?? termLabel(entry.term))
+      : termLabel(
+          entry.term,
+          entry.tab?.fallbackLabel?.(entry.term, dataModel.store, bestByLanguage, l10n),
+        );
   // Each entry's label and IRI once, and a class's property or individual's only when asked: RDA
   // has tens of thousands of those.
   const names = useMemo(() => {
@@ -171,7 +196,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             <path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
             <path d="M21 21l-6 -6" />
           </svg>
-          <Localized id="search-input" attrs={{ placeholder: true, "aria-label": true }}>
+          <Localized
+            id={shapes ? "search-input-data" : "search-input"}
+            attrs={{ placeholder: true, "aria-label": true }}
+          >
             <input
               type="text"
               className="st-search__input"
@@ -268,6 +296,7 @@ const icons: Record<string, string> = {
   "kind-query": "query",
   "kind-rule": "query",
   "kind-individual": "individual",
+  "kind-resource": "individual",
 };
 
 // A class's property (no list tab, unlike a shape's) is OWL's.

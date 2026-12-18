@@ -46,14 +46,14 @@ location =
 location-project =
     .title = { $project }, een ander datamodel kiezen
 
-## Choosing a data model
+## Choosing a graph
 
 no-models = { $kind ->
     [sparql] Er zijn nog geen named graphs onder deze basis-IRI.
    *[folder] Er staan nog geen Turtle-bestanden (.ttl) in deze map.
 }
 data-models = Graphs
-new-model = Nieuw datamodel
+new-model = Graph aanmaken
 new-model-hint = { $kind ->
     [sparql] Begint leeg. De graph wordt op het endpoint aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] Begint leeg. Het bestand wordt in deze map aangemaakt wanneer je voor het eerst opslaat. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

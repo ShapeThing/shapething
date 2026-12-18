@@ -1,0 +1,152 @@
+# The data graph of the recipes model: chefs and their recipes, grouped by cuisine. Its shapes come
+# from model.ttl, which describes the hierarchy its Resources tree shows (see ContentShape there).
+# The hierarchy's rows are labelled by rdfs:label, the default of a hierarchy without a LabelRole.
+
+@prefix ex: <http://example.org/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix unit: <http://qudt.org/vocab/unit/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+<data> a sh:DataGraph ;
+    rdfs:label "Recipes"@en ;
+    sh:shapesGraph <model> .
+
+
+### Cuisines
+
+ex:European
+    a ex:Cuisine ;
+    rdfs:label "European"@en, "Europees"@nl ;
+    schema:name "European"@en, "Europees"@nl .
+
+ex:French
+    a ex:Cuisine ;
+    rdfs:label "French"@en, "Frans"@nl ;
+    schema:name "French"@en, "Frans"@nl ;
+    skos:broader ex:European .
+
+ex:ModernItalian
+    a ex:Cuisine ;
+    rdfs:label "Modern Italian"@en, "Modern Italiaans"@nl ;
+    schema:name "Modern Italian"@en, "Modern Italiaans"@nl ;
+    skos:broader ex:European .
+
+ex:Asian
+    a ex:Cuisine ;
+    rdfs:label "Asian"@en, "Aziatisch"@nl ;
+    schema:name "Asian"@en, "Aziatisch"@nl .
+
+ex:Japanese
+    a ex:Cuisine ;
+    rdfs:label "Japanese"@en, "Japans"@nl ;
+    schema:name "Japanese"@en, "Japans"@nl ;
+    skos:broader ex:Asian .
+
+
+### Chefs
+
+ex:ClaireAubin
+    a ex:Chef ;
+    rdfs:label "Claire Aubin"@en ;
+    schema:name "Claire Aubin"@en ;
+    schema:nationality "French"@en ;
+    ex:cuisine ex:French ;
+    ex:michelinStars 2 ;
+    schema:worksFor "Maison Aubin, Lyon"@en ;
+    schema:description "Chef and restaurateur, known for modern French cooking."@en .
+
+ex:KenjiSato
+    a ex:Chef ;
+    rdfs:label "Kenji Sato"@en ;
+    schema:name "Kenji Sato"@en ;
+    schema:nationality "Japanese"@en ;
+    ex:cuisine ex:Japanese ;
+    ex:michelinStars 3 ;
+    schema:worksFor "Sato, Kyoto"@en ;
+    schema:description "Chef and restaurateur, known for kaiseki cooking."@en .
+
+
+### Ingredients
+
+ex:IngredientFish
+    a ex:Ingredient ;
+    schema:name "Firm white fish"@en ;
+    schema:value 800 ;
+    schema:unitCode unit:GM .
+
+ex:IngredientSaffron
+    a ex:Ingredient ;
+    schema:name "Saffron"@en ;
+    schema:value 1 ;
+    schema:unitCode unit:TSP .
+
+ex:IngredientTomato
+    a ex:Ingredient ;
+    schema:name "Tomato"@en ;
+    schema:value 6 ;
+    schema:unitCode unit:COUNT .
+
+ex:IngredientRice
+    a ex:Ingredient ;
+    schema:name "Sushi rice"@en ;
+    schema:value 400 ;
+    schema:unitCode unit:GM .
+
+
+### Recipes
+
+ex:Bouillabaisse
+    a schema:Recipe ;
+    schema:name "Bouillabaisse"@en, "Bouillabaisse"@nl ;
+    schema:author ex:ClaireAubin ;
+    ex:cuisine ex:French ;
+    schema:recipeCategory ex:MainCourse ;
+    schema:prepTime "PT30M"^^xsd:duration ;
+    schema:cookTime "PT45M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    schema:recipeIngredient ex:IngredientFish, ex:IngredientSaffron ;
+    schema:description "A Provençal fish stew from the port of Marseille."@en ;
+    schema:recipeInstructions "Prepare the fish, then cook it slowly with the saffron."@en .
+
+ex:Ratatouille
+    a schema:Recipe ;
+    schema:name "Ratatouille"@en, "Ratatouille"@nl ;
+    schema:author ex:ClaireAubin ;
+    ex:cuisine ex:French ;
+    schema:recipeCategory ex:MainCourse ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT40M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    schema:recipeIngredient ex:IngredientTomato ;
+    schema:description "A vegetable stew from Nice."@en ;
+    schema:recipeInstructions "Prepare the aubergine, then cook it slowly with the tomato."@en .
+
+ex:Sushi
+    a schema:Recipe ;
+    schema:name "Sushi"@en, "Sushi"@nl ;
+    schema:author ex:KenjiSato ;
+    ex:cuisine ex:Japanese ;
+    schema:recipeCategory ex:MainCourse ;
+    schema:prepTime "PT40M"^^xsd:duration ;
+    schema:cookTime "PT20M"^^xsd:duration ;
+    schema:recipeYield 2 ;
+    schema:recipeIngredient ex:IngredientRice ;
+    schema:description "Vinegared rice with fish, from Tokyo."@en ;
+    schema:recipeInstructions "Prepare the rice, then cook it slowly with the fish."@en .
+
+ex:Ramen
+    a schema:Recipe ;
+    schema:name "Ramen"@en, "Ramen"@nl ;
+    schema:author ex:KenjiSato ;
+    ex:cuisine ex:Japanese ;
+    schema:recipeCategory ex:Starter ;
+    schema:prepTime "PT10M"^^xsd:duration ;
+    schema:cookTime "PT15M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    schema:recipeIngredient ex:IngredientFish ;
+    schema:description "A noodle soup with a rich broth."@en ;
+    schema:recipeInstructions "Prepare the broth, then cook it slowly with the noodles."@en .

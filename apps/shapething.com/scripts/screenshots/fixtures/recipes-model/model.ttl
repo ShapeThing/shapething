@@ -9,6 +9,7 @@
 @prefix faker: <https://fakerjs.dev/>.
 @prefix unit: <http://qudt.org/vocab/unit/>.
 @prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 
 <model> a owl:Ontology, sh:ShapesGraph ;
     rdfs:label "Recipes and chefs"@en ;
@@ -270,5 +271,22 @@ ex:RecipeShape a sh:NodeShape ;
         sh:group ex:mainGroup ;
         sh:order -3 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
+    ] ;
+    .
+
+
+### Content Shape
+# How the data graph's resources sit in their hierarchy: the roles give the manager's Resources tree
+# its levels (see DataSidebar), cuisines by skos:broader and the recipes and chefs in them by
+# ex:cuisine.
+ex:ContentShape a sh:NodeShape ;
+    sh:targetClass ex:Cuisine, schema:Recipe, ex:Chef ;
+    sh:property [
+        sh:path skos:broader ;
+        shui:propertyRole st:ParentRole ;
+    ] ;
+    sh:property [
+        sh:path ex:cuisine ;
+        shui:propertyRole st:ParentRole ;
     ] ;
     .

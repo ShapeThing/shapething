@@ -9,11 +9,13 @@ import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { ResourceLabel } from "./resourceLabel.tsx";
 import { ShapesGraphsContext } from "./shapesGraphs.ts";
+import { resourcePath } from "../app/paths.ts";
 import { Localized } from "@fluent/react";
 
 // The page of a resource in a data graph, such as a concept a row of its hierarchy links to, by
-// its IRI (or blank node) as termToSegment writes it.
-export const resourcePath = (resource: string) => `/data/${resource}`;
+// its IRI (or blank node) as termToSegment writes it. The path itself lives in paths.ts, so the
+// search can build it without this page's components.
+export { resourcePath };
 
 // Creating a new resource of the data graph: a route of its own, as the manager's other create
 // forms, so the resources tree's New button can link to it and it survives a reload. The static

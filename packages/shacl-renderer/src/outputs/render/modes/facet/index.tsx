@@ -7,6 +7,7 @@ import { diffQuads } from "@/helpers/diffQuads.ts";
 import { ex } from "@/helpers/namespaces.ts";
 import { getReactivity } from "@/helpers/reactiveRdfStore.ts";
 import { createFilterShape, type FilterShape } from "@/facets/filterShape.ts";
+import { filterShapeFromStore } from "@/collection/collectionQuery.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import NodeUIComponent from "@/outputs/render/modes/facet/NodeUIComponent.tsx";
 
@@ -30,23 +31,39 @@ const FACET_CHANGE_DEBOUNCE_MS = 200;
  * then.
  */
 export default function FacetModeWrapper({ children, className }: Props) {
-  const { facetChangeMode = "live", onSubmit, focusNode } = useEnvironment();
+  const {
+    facetChangeMode = "live",
+    onSubmit,
+    focusNode,
+    filterGraph,
+    filterShape: namedFilterShape,
+  } = useEnvironment();
 
   // The generated shape's own identity: Environment.focusNode, when an embedder actually set one
   // (facet mode has no single focus node to render, so a real caller normally wouldn't - the
   // default placeholder value is the tell) - otherwise createFilterShape mints a fresh urn:uuid:,
   // so the returned shape always has a stable IRI rather than an anonymous blank node.
-  const [filterShape] = useState<FilterShape>(() =>
-    createFilterShape(
-      focusNode.termType === "NamedNode" && !focusNode.equals(ex("focusNode"))
-        ? focusNode
-        : undefined,
-    ),
-  );
+  //
+  // A filter to open on (Environment.filterGraph, with Environment.filterShape naming its root -
+  // e.g. a shape a previous session submitted, read back from storage) is seeded in first, so the
+  // facets render the constraints it already holds and the embedder's own filtering starts from the
+  // same place. Its own root IRI becomes this session's too, so both name the same shape; without
+  // one there is nothing to seed and the fresh shape above stands.
+  const [filterShape] = useState<FilterShape>(() => {
+    const restored = filterGraph ? filterShapeFromStore(filterGraph, namedFilterShape) : undefined;
+    const shape = createFilterShape(
+      restored?.rootNode ??
+        (focusNode.termType === "NamedNode" && !focusNode.equals(ex("focusNode"))
+          ? focusNode
+          : undefined),
+    );
+    if (restored) for (const quad of restored.store.getQuads()) shape.store.addQuad(quad);
+    return shape;
+  });
 
-  // Captured once, right after the filter shape is created (createFilterShape seeds it with its
-  // own root NodeShape triple) - the baseline every later diffQuads call compares against, so that
-  // initial triple never shows up as a spurious "addition".
+  // Captured once, right after the filter shape is created (createFilterShape seeds it with its own
+  // root NodeShape triple, plus whatever filterGraph restored) - the baseline every later diffQuads
+  // call compares against, so nothing present at the start ever shows up as a spurious "addition".
   const [originalQuads] = useState(() => filterShape.store.getQuads());
 
   const fire = () => {

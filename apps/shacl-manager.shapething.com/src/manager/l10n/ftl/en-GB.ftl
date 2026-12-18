@@ -36,6 +36,7 @@ hierarchy-expand =
 hierarchy-collapse =
     .aria-label = Hide what is below
 hierarchy-failed = Could not load this level.
+hierarchy-graph-too-many = Too many resources to draw ({ $count }). Narrow them with the filters above.
 data-model-loading = Loading the data model…
 
 ## Perspectives and origins
@@ -57,15 +58,22 @@ kind-property = Property
 kind-query = Query
 kind-rule = Rule
 kind-individual = Individual
+kind-resource = Resource
 
 ## Search
 
 search-open =
     .aria-label = Search the data model (Ctrl+K)
     .title = Search the data model (Ctrl+K)
+search-open-data =
+    .aria-label = Search the data graph (Ctrl+K)
+    .title = Search the data graph (Ctrl+K)
 search-input =
     .placeholder = Search classes, shapes, properties, queries and rules
     .aria-label = Search the data model
+search-input-data =
+    .placeholder = Search resources and their properties
+    .aria-label = Search the data graph
 search-in = in { $shape }
 search-hint-move = to move
 search-hint-open = to open

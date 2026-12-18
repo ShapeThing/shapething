@@ -110,18 +110,18 @@ function AppSettingsDialog({ onClose }: { onClose: () => void }) {
   const sorted = [...locales].sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b));
 
   return (
-    <dialog ref={dialog} className="app-dialog app-settings" onClose={onClose}>
+    <dialog ref={dialog} className="app-dialog app-settings-dialog" onClose={onClose}>
       <h2>
         <Localized id="app-settings" />
       </h2>
-      <div className="app-settings__field">
+      <div className="app-settings-dialog__field">
         <label htmlFor={id}>
           <Localized id="app-settings-language" />
         </label>
         {/* The renderer's own select box and arrow (see its theme/select.css), so the picker reads
             as the dropdowns elsewhere in the app; the list follows in app.css where a browser lets
             a select's list be styled. */}
-        <div className="st-select-wrapper app-settings__select">
+        <div className="st-select-wrapper app-settings-dialog__select">
           <select
             id={id}
             className="st-select"

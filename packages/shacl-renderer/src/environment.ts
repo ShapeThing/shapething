@@ -391,13 +391,15 @@ export type Environment = {
   // queries against the local dataGraph. The shapes graph (targets, widgets, class taxonomies) is
   // still read locally. Resolved by preprocessing to the endpoint's URL or the loaded store.
   dataEndpoint?: DataEndpoint;
-  // Collection outputs (table, calendar and list) only. Narrows the collection - the targets of
-  // nodeShapes - to the resources a facet filter shape matches: what facet mode hands to onSubmit
-  // as its SubmitResult.dataGraph, or any RdfSource holding a filter shape. Resolved by
+  // A facet filter shape: what facet mode hands to onSubmit as its SubmitResult.dataGraph, or any
+  // RdfSource holding one. In facet mode it is the filter to open on - the generated shape is seeded
+  // from it, so a restored filter renders its constraints already applied (see
+  // modes/facet/index.tsx). In the collection outputs (table, calendar and list) it narrows the
+  // collection - the targets of nodeShapes - to the resources the shape matches. Resolved by
   // EnvironmentContextProvider (it is a live prop). See collection/collectionQuery.ts.
   filterGraph?: RdfStore;
-  // The filter shape in filterGraph to narrow by. Unset: its one sh:NodeShape that no other node
-  // refers to, as facet mode writes it.
+  // The filter shape in filterGraph to use. Unset: its one sh:NodeShape that no other node refers
+  // to, as facet mode writes it.
   filterShape?: NamedNode;
   // Table mode only. How many resources one page shows; list mode shows every one.
   pageSize?: number;

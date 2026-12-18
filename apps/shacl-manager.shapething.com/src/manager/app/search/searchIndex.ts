@@ -12,8 +12,10 @@ import { listTabs, type ListTab } from "../../shacl/listTabs.ts";
 import { GROUP } from "../../shacl/subjectPages.tsx";
 import { individualIndex } from "../../owl/ClassIndividuals.tsx";
 import { classPropertyTree, propertyIndex, type PropertyIndex } from "../../owl/propertyIndex.ts";
+import { labelsFor, resourceTerms } from "../../hierarchy/queries.ts";
+import { hierarchiesOfShapes } from "../../hierarchy/shapesGraphs.ts";
 import { navigation, placementOf, type Navigation } from "../navigation/navigation.ts";
-import { classPath, subjectPath } from "../paths.ts";
+import { classPath, resourcePath, subjectPath } from "../paths.ts";
 
 // What the search finds: everything with a page. Every node the sidebar has a page for, the
 // properties, queries and rules of its shapes, and the properties and individuals of its classes.
@@ -31,6 +33,9 @@ export type SearchEntry = {
   // A class's property or individual: RDA has tens of thousands, so their label, path and origin
   // are only worked out when the query could find them, see Search.
   ofClass?: true;
+  // A data graph's resource: its labels by its hierarchy's own label path, in every language, for
+  // Search to pick from (see resourceEntries).
+  labels?: Term[];
 };
 
 // A value worked out on first use, then kept.
@@ -123,9 +128,16 @@ function textStore({ store, dataModelIRI }: DataModel): Promise<TextStore> {
 }
 
 // Everything a search needs, made ahead while the browser is idle, so the first letter typed finds
-// it ready. TextStore indexes in slices, so this never holds up the page for long.
-export function prepareSearch(dataModel: DataModel): Promise<unknown> {
-  return Promise.all([navigation(dataModel), classMembers(dataModel), textStore(dataModel)]);
+// it ready. TextStore indexes in slices, so this never holds up the page for long. For a data graph,
+// `shapes` (its shapes graphs, see ShapesGraphsContext) adds the resources of its hierarchy.
+export function prepareSearch(dataModel: DataModel, shapes?: Promise<RdfStore>): Promise<unknown> {
+  const prepared: Promise<unknown>[] = [
+    navigation(dataModel),
+    classMembers(dataModel),
+    textStore(dataModel),
+  ];
+  if (shapes) prepared.push(shapes.then((store) => resourceEntries(dataModel, store)));
+  return Promise.all(prepared);
 }
 
 // What the text index finds for the query: per node, the first matching text it has. A blank
@@ -288,6 +300,56 @@ export function searchEntries(
 
   return [...entries.values()];
 }
+
+// The resources of a data graph, as its Resources tree shows them: the members of the classes its
+// shapes graph's roles describe (see hierarchiesOfShapes), each on its page under /data. Their
+// labels follow the hierarchy's own label path, so a result reads as its row does. A resource found
+// by one of its property values matches through the text index, like any other node (textMatches).
+// Cached per store and shapes store: a search dialog that suspends on it must see the same promise
+// again, or it would start over on every retry.
+const shapesIds = new WeakMap<RdfStore, number>();
+let nextShapesId = 0;
+
+export function resourceEntries(
+  dataModel: DataModel,
+  shapesStore: RdfStore,
+): Promise<SearchEntry[]> {
+  let id = shapesIds.get(shapesStore);
+  if (id === undefined) shapesIds.set(shapesStore, (id = nextShapesId++));
+  return cached(dataModel.store, `search-resources ${id}`, () =>
+    buildResourceEntries(dataModel, shapesStore),
+  );
+}
+
+async function buildResourceEntries(
+  dataModel: DataModel,
+  shapesStore: RdfStore,
+): Promise<SearchEntry[]> {
+  const entries = new Map<string, SearchEntry>();
+  for (const hierarchy of hierarchiesOfShapes(shapesStore)) {
+    const terms = await resourceTerms(dataModel.store, hierarchy);
+    const labels = await labelsFor(dataModel.store, hierarchy, terms);
+    for (const term of terms) {
+      const key = termKey(term);
+      if (entries.has(key)) continue;
+      entries.set(key, {
+        term,
+        kind: "kind-resource",
+        path: resourcePath(termToSegment(term, dataModel)),
+        origin: placementOf(dataModel, term).origin ?? "imported",
+        labels: labels.get(key) ?? [],
+      });
+    }
+  }
+  return [...entries.values()];
+}
+
+// No resources, for a data model: settled already, so the search dialog opens at once (React's use()
+// reads a promise's status) rather than after a render that waited for it.
+export const noResources = Object.assign(Promise.resolve([] as SearchEntry[]), {
+  status: "fulfilled",
+  value: [] as SearchEntry[],
+});
 
 // Every word of the query is in the label or the IRI, or the text index found one of its texts
 // (`text`). First those whose label starts with the query, then those whose label has every word,

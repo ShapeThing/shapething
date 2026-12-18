@@ -32,7 +32,13 @@ const hierarchyKey = (hierarchy: Hierarchy) => `${termKey(hierarchy.shape)} ${hi
 // up, and what the root role names a top - with the rest worked out here: Comunica answers those
 // in milliseconds, where checking a node's parents or children inside a query (FILTER EXISTS)
 // takes it seconds.
-type Index = { children: Map<string, Resource[]>; roots: Resource[] };
+export type Index = {
+  children: Map<string, Resource[]>;
+  roots: Resource[];
+  // Every member by its key, and every link between members, for the graph (HierarchyGraph).
+  nodes: Map<string, Resource>;
+  links: { node: Resource; above: Resource }[];
+};
 
 // Every link up, whatever the filters: loaded once per store.
 const linksOf = (store: RdfStore, hierarchy: Hierarchy) =>
@@ -61,10 +67,12 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
     );
     const children = new Map<string, Map<string, Resource>>();
     const below = new Set<string>();
+    const kept: Index["links"] = [];
     for (const { node, above } of links) {
       const nodeKey = termKey(node as Resource);
       const aboveKey = termKey(above as Resource);
       if (nodeKey === aboveKey || !nodes.has(nodeKey) || !nodes.has(aboveKey)) continue;
+      kept.push({ node: node as Resource, above: above as Resource });
       let list = children.get(aboveKey);
       if (!list) children.set(aboveKey, (list = new Map()));
       list.set(nodeKey, nodes.get(nodeKey)!);
@@ -78,6 +86,8 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
     return {
       children: new Map([...children].map(([key, list]) => [key, [...list.values()]])),
       roots: roots.map(([, node]) => node),
+      nodes,
+      links: kept,
     };
   });
 }
@@ -197,6 +207,23 @@ export function levelOf(
   });
 }
 
+// Every resource of the hierarchy's classes, in the data graph: what its Resources tree shows, each
+// with a page of its own (the search lists them all, see searchIndex's resourceEntries). Loaded once
+// per store and hierarchy.
+export const resourceTerms = (store: RdfStore, hierarchy: Hierarchy): Promise<Resource[]> =>
+  cached(store, `hierarchy resources ${hierarchyKey(hierarchy)}`, async () => {
+    const rows = await select(
+      `SELECT DISTINCT ?this WHERE { ${member("this", hierarchy)} }`,
+      store,
+    );
+    return rows.map(({ this: term }) => term as Resource);
+  });
+
+// The labels of the terms by the hierarchy's own label path, in every language (the caller picks
+// one), so a search result reads as its row does.
+export const labelsFor = (store: RdfStore, hierarchy: Hierarchy, terms: Resource[]) =>
+  labelsOf(store, terms, labelPath(hierarchy));
+
 // What a row shows besides its place: its labels, in every language (the row picks one), and the
 // shui:ClassificationRole values it belongs to (shown as chips). Loaded for the rows on screen
 // only, a batch at a time (details.ts).
@@ -223,4 +250,31 @@ export async function detailsOf(
       ];
     }),
   );
+}
+
+// The whole hierarchy for the graph view: every member the filter lets through with its details
+// (HierarchyGraph), where the tree loads a level at a time and only for the rows on screen. The
+// index is the tree's own, so the two share a query; the details are the labels and classifications
+// of every member at once.
+export type HierarchyGraphData = { index: Index; details: Map<string, RowDetails> };
+
+// Drawing every resource of a large data graph - a thesaurus's tens of thousands - would freeze the
+// page: ELK lays them out on the main thread (HierarchyGraph). Above this many members the graph is
+// not drawn, and the view says so; the filters above narrow what it would show.
+export const graphNodeLimit = 2000;
+
+export function graphOf(
+  store: RdfStore,
+  hierarchy: Hierarchy,
+  filter: string,
+): Promise<HierarchyGraphData> {
+  return cached(store, `hierarchy graph ${hierarchyKey(hierarchy)} ${filter}`, async () => {
+    const index = await indexOf(store, hierarchy, filter);
+    // Over the limit the graph is not drawn anyway, so its details are not loaded either.
+    const details =
+      index.nodes.size > graphNodeLimit
+        ? new Map<string, RowDetails>()
+        : await detailsOf(store, hierarchy, [...index.nodes.values()]);
+    return { index, details };
+  });
 }

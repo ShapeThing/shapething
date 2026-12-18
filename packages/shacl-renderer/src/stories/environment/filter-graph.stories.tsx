@@ -128,3 +128,28 @@ export const twoShapesWithoutFilterShape: Story = {
     expect(within(canvasElement).queryByRole("table")).toBeNull();
   },
 };
+
+// In facet mode filterGraph is the filter to open on (see modes/facet/index.tsx): the facets render
+// with its constraint already applied, the way a filter shape read back from storage reopens.
+const booksOnlyFilter = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix schema: <http://schema.org/> .
+  @prefix ex: <http://example.org/> .
+  ex:storedFilter a sh:NodeShape ;
+    sh:property [
+      sh:path schema:category ;
+      sh:qualifiedValueShape [ sh:in ( ex:Books ) ] ;
+      sh:qualifiedMinCount 1
+    ] .
+`;
+
+export const facetOpensOnARestoredFilter: Story = {
+  name: "A filterGraph seeds facet mode with its constraint applied",
+  args: { shapesGraph, dataGraph, nodeShapes, mode: "facet", filterGraph: booksOnlyFilter },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const books = await canvas.findByLabelText("Books", {}, { timeout: 5000 });
+    await waitFor(() => expect(books).toBeChecked());
+    expect(canvas.getByLabelText("Electronics")).not.toBeChecked();
+  },
+};

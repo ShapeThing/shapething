@@ -82,6 +82,11 @@
   fill: var(--st-color-shacl);
 }
 
+/* A data graph's resources: neither a class nor a shape, so a neutral dot. */
+.st-graph__icon--resource {
+  fill: var(--gray-7);
+}
+
 .st-graph__title {
   dominant-baseline: central;
   font-size: 12px;

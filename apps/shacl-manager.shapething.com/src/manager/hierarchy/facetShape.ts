@@ -94,6 +94,13 @@ export function inDefaultGraph(store: RdfStore): RdfStore {
   return copy;
 }
 
+// The root node of a filter shape store: its one sh:NodeShape, as facet mode writes it. The shape's
+// identity, for filtering by it (filterPattern) or restoring it into the renderer (HierarchyFacets).
+export function filterRoot(store: RdfStore): NamedNode | undefined {
+  const root = store.getQuads(null, rdf("type"), sh("NodeShape"), null)[0]?.subject;
+  return root?.termType === "NamedNode" ? root : undefined;
+}
+
 // What the facets' filter shape lets through, as a pattern over ?this; empty when nothing is
 // chosen. Compiled by the renderer, as the facets' own counts are.
 // `data`, the data graph the tree queries, has its text searched in JavaScript (see the renderer's
@@ -103,8 +110,8 @@ export function filterPattern(
   shapes: RdfStore,
   data: RdfStore,
 ): string {
-  const rootNode = filterShape?.getQuads(null, rdf("type"), sh("NodeShape"), null)[0]?.subject;
-  if (!filterShape || rootNode?.termType !== "NamedNode") return "";
+  const rootNode = filterShape && filterRoot(filterShape);
+  if (!filterShape || !rootNode) return "";
   return compileFilter(
     { store: filterShape, rootNode },
     { classGraphs: [shapes, data], localStore: data },

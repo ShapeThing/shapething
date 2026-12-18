@@ -259,6 +259,12 @@ button.st-manager__icon-button {
   padding: var(--size-3) var(--size-3) var(--size-1);
 }
 
+/* The hierarchy view's panel (DataSidebar): transparent to layout, so the header and the tree stay
+   the sidebar's own flex children, the tree filling what is left below the tabs. */
+.st-hierarchy-panel {
+  display: contents;
+}
+
 .st-hierarchy__space {
   position: relative;
 }
@@ -2141,6 +2147,18 @@ a.st-button {
 .st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
   position: absolute;
   inset: 0;
+}
+
+/* A data graph's own filters and tabs (DataSidebar): the data model keeps them in its header, a
+   data graph renders them apart, so they are lifted over the expanded graph the same way. */
+.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving)
+  > :is(.st-hierarchy__facets, .st-manager__sidebar-tabs) {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--st-manager-sidebar-width);
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
 }
 
 /* The save button, where the page's toolbar has it: at the top right, over the graph. */

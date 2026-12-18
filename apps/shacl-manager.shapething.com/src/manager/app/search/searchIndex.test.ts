@@ -6,11 +6,22 @@ import type { DataModel } from "../../data-model/loadDataModel.ts";
 import type { TreeNode } from "../../data-model/tree.ts";
 import { commitEdit } from "../../data-model/editGraphs.ts";
 import { termKey } from "../../data-model/rdf.ts";
-import { matchingText, searchEntries, searchMatches, textMatches } from "./searchIndex.ts";
+import {
+  matchingText,
+  resourceEntries,
+  searchEntries,
+  searchMatches,
+  textMatches,
+} from "./searchIndex.ts";
 
 const factory = new DataFactory();
 const iri = (value: string) => factory.namedNode(`http://example.org/${value}`);
 const sh = (name: string) => factory.namedNode(`http://www.w3.org/ns/shacl#${name}`);
+const rdf = (name: string) =>
+  factory.namedNode(`http://www.w3.org/1999/02/22-rdf-syntax-ns#${name}`);
+const skos = (name: string) => factory.namedNode(`http://www.w3.org/2004/02/skos/core#${name}`);
+const shui = (name: string) => factory.namedNode(`http://www.w3.org/ns/shacl-ui/${name}`);
+const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 
 const managed = iri("managed");
 const store = RdfStore.createDefault();
@@ -74,6 +85,50 @@ test("every page: the sidebar's, the members of its shapes, a class's properties
     ["name", "kind-property", "/knowledge/managed/ex:Person/properties/ex:name"],
     ["givenName", "kind-property", "/knowledge/managed/ex:Person/properties/ex:givenName"],
     ["alice", "kind-individual", "/knowledge/managed/ex:Person/individuals/ex:alice"],
+  ]);
+});
+
+test("a data graph's resources: its hierarchy's members, labelled by the hierarchy's label path", async () => {
+  // The shapes graph's roles say what the data graph's hierarchy is: concepts by skos:broader.
+  const shapes = RdfStore.createDefault();
+  shapes.addQuad(factory.quad(iri("ContentShape"), sh("targetClass"), iri("Concept"), managed));
+  shapes.addQuad(factory.quad(iri("ContentShape"), sh("property"), iri("broader"), managed));
+  shapes.addQuad(factory.quad(iri("broader"), sh("path"), skos("broader"), managed));
+  shapes.addQuad(factory.quad(iri("broader"), shui("propertyRole"), st("ParentRole"), managed));
+
+  const graph = RdfStore.createDefault();
+  const concept = (name: string, label: string, above?: string) => {
+    graph.addQuad(factory.quad(iri(name), rdf("type"), iri("Concept"), managed));
+    graph.addQuad(
+      factory.quad(iri(name), skos("prefLabel"), factory.literal(label, "en"), managed),
+    );
+    if (above) graph.addQuad(factory.quad(iri(name), skos("broader"), iri(above), managed));
+  };
+  concept("ai", "Artificial intelligence");
+  concept("ml", "Machine learning", "ai");
+  // A subject of no class of the hierarchy is no resource of it.
+  graph.addQuad(factory.quad(iri("other"), rdf("type"), iri("Other"), managed));
+
+  const dataModel = {
+    store: graph,
+    dataModelIRI: managed,
+    prefixes: { ex: "http://example.org/" },
+    importedGraphIRIs: [],
+  } as unknown as DataModel;
+
+  const entries = (await resourceEntries(dataModel, shapes)).sort((a, b) =>
+    a.term.value.localeCompare(b.term.value),
+  );
+  expect(
+    entries.map(({ term, kind, path, origin }) => [term.value.slice(19), kind, path, origin]),
+  ).toEqual([
+    ["ai", "kind-resource", "/data/ex:ai", "managed"],
+    ["ml", "kind-resource", "/data/ex:ml", "managed"],
+  ]);
+  // The label comes from the hierarchy's label path, here the default skos:prefLabel.
+  expect(entries.map(({ labels }) => labels?.map(({ value }) => value))).toEqual([
+    ["Artificial intelligence"],
+    ["Machine learning"],
   ]);
 });
 

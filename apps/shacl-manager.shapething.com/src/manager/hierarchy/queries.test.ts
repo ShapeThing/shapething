@@ -2,7 +2,7 @@ import { Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { factory, termKey } from "../data-model/rdf.ts";
-import { detailsOf } from "./queries.ts";
+import { detailsOf, graphOf } from "./queries.ts";
 import { hierarchiesOf } from "./roles.ts";
 
 const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -62,4 +62,19 @@ test("detailsOf() states the same shui:ClassificationRole value once, both ways 
   const details = await detailsOf(data, hierarchy!, [ex("ai")]);
 
   expect(chips(details, "ai")).toEqual([["http://example.org/tech", ["Technology"]]]);
+});
+
+test("graphOf() gives the graph every member, the links between them and their labels", async () => {
+  const data = parse(`
+    ex:cs a skos:Concept ; skos:prefLabel "Computer science"@en .
+    ex:ai a skos:Concept ; skos:prefLabel "AI"@en ; skos:broader ex:cs .`);
+
+  const { index, details } = await graphOf(data, hierarchy!, "");
+
+  expect([...index.nodes.keys()].sort()).toEqual([ex("ai"), ex("cs")].map(termKey).sort());
+  expect(index.links.map(({ node, above }) => [node.value, above.value])).toEqual([
+    [ex("ai").value, ex("cs").value],
+  ]);
+  expect(index.roots.map((term) => term.value)).toEqual([ex("cs").value]);
+  expect(details.get(termKey(ex("ai")))?.labels.map(({ value }) => value)).toEqual(["AI"]);
 });
