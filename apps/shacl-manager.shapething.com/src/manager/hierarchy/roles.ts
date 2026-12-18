@@ -8,9 +8,11 @@ const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 // A hierarchy the shapes graph describes by the roles of a node shape's property shapes:
 // st:ParentRole and st:ChildRole say where an instance of its target classes sits, st:RootRole
 // what it is a top of, shui:LabelRole what it is called. Each as a SPARQL property path, the
-// paths of one role joined as alternatives.
+// paths of one role joined as alternatives. st:FacetRole marks the property shapes the filters
+// above the tree are made of.
 export type Hierarchy = {
   shape: Resource;
+  facets: Resource[];
   classes: NamedNode[];
   // From a node to the one above it: the parent paths, and the child paths read backwards.
   up: string;
@@ -75,13 +77,17 @@ const alternatives = (paths: string[]) => (paths.length ? paths.join("|") : unde
 // The hierarchies of the shapes graph: one per node shape with a target class and a parent or
 // child role.
 export function hierarchiesOf(store: RdfStore): Hierarchy[] {
-  const byShape = new Map<string, { shape: Resource; roles: Map<string, string[]> }>();
+  const byShape = new Map<
+    string,
+    { shape: Resource; roles: Map<string, string[]>; facets: Resource[] }
+  >();
   for (const { subject: property, object: role } of store.getQuads(
     null,
     shui("propertyRole"),
     null,
     null,
   )) {
+    if (property.termType !== "NamedNode" && property.termType !== "BlankNode") continue;
     const path = store.getQuads(property, sh("path"), null, null)[0]?.object;
     const sparql = path && sparqlPath(store, path);
     if (!sparql) continue;
@@ -89,7 +95,8 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       if (shape.termType !== "NamedNode" && shape.termType !== "BlankNode") continue;
       const key = termKey(shape);
       let entry = byShape.get(key);
-      if (!entry) byShape.set(key, (entry = { shape, roles: new Map() }));
+      if (!entry) byShape.set(key, (entry = { shape, roles: new Map(), facets: [] }));
+      if (role.equals(st("FacetRole"))) entry.facets.push(property);
       const paths = entry.roles.get(role.value) ?? [];
       paths.push(sparql);
       entry.roles.set(role.value, paths);
@@ -97,7 +104,7 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   }
 
   const hierarchies: Hierarchy[] = [];
-  for (const { shape, roles } of byShape.values()) {
+  for (const { shape, roles, facets } of byShape.values()) {
     const paths = (role: NamedNode) => roles.get(role.value) ?? [];
     const up = alternatives([
       ...paths(st("ParentRole")),
@@ -109,6 +116,7 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
     if (!up || classes.length === 0) continue;
     hierarchies.push({
       shape,
+      facets,
       classes,
       up,
       root: alternatives(paths(st("RootRole"))),

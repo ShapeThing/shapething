@@ -15,12 +15,15 @@ type Batches = {
   listeners: Set<() => void>;
 };
 
-const batchesByStore = new WeakMap<RdfStore, WeakMap<Hierarchy, Batches>>();
+// Per filter too: the counts are of the rows it lets through.
+const batchesByStore = new WeakMap<RdfStore, WeakMap<Hierarchy, Map<string, Batches>>>();
 
-function batchesOf(store: RdfStore, hierarchy: Hierarchy): Batches {
+function batchesOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Batches {
   let byHierarchy = batchesByStore.get(store);
   if (!byHierarchy) batchesByStore.set(store, (byHierarchy = new WeakMap()));
-  let batches = byHierarchy.get(hierarchy);
+  let byFilter = byHierarchy.get(hierarchy);
+  if (!byFilter) byHierarchy.set(hierarchy, (byFilter = new Map()));
+  let batches = byFilter.get(filter);
   if (!batches) {
     batches = {
       details: new Map(),
@@ -29,17 +32,17 @@ function batchesOf(store: RdfStore, hierarchy: Hierarchy): Batches {
       version: 0,
       listeners: new Set(),
     };
-    byHierarchy.set(hierarchy, batches);
+    byFilter.set(filter, batches);
   }
   return batches;
 }
 
-async function load(store: RdfStore, hierarchy: Hierarchy, batches: Batches) {
+async function load(store: RdfStore, hierarchy: Hierarchy, filter: string, batches: Batches) {
   batches.scheduled = false;
   const terms = [...batches.pending.values()];
   batches.pending.clear();
   try {
-    for (const [key, details] of await detailsOf(store, hierarchy, terms)) {
+    for (const [key, details] of await detailsOf(store, hierarchy, filter, terms)) {
       batches.details.set(key, details);
     }
   } catch (error) {
@@ -53,9 +56,10 @@ async function load(store: RdfStore, hierarchy: Hierarchy, batches: Batches) {
 export function useRowDetails(
   store: RdfStore,
   hierarchy: Hierarchy,
+  filter: string,
   terms: Resource[],
 ): (RowDetails | undefined)[] {
-  const batches = batchesOf(store, hierarchy);
+  const batches = batchesOf(store, hierarchy, filter);
   useSyncExternalStore(
     (listener) => {
       batches.listeners.add(listener);
@@ -70,9 +74,9 @@ export function useRowDetails(
     });
     if (batches.pending.size === 0 || batches.scheduled) return;
     batches.scheduled = true;
-    requestAnimationFrame(() => void load(store, hierarchy, batches));
+    requestAnimationFrame(() => void load(store, hierarchy, filter, batches));
     // The keys stand for the terms.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, hierarchy, batches, keys.join(" ")]);
+  }, [store, hierarchy, filter, batches, keys.join(" ")]);
   return keys.map((key) => batches.details.get(key));
 }

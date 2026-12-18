@@ -36,3 +36,12 @@ test("no hierarchy without a target class or a parent or child role", () => {
     ),
   ).toEqual([]);
 });
+
+test("st:FacetRole marks the property shapes the filters are made of", () => {
+  const [hierarchy] = hierarchiesOf(
+    shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:up, ex:scheme .
+      ex:up sh:path ex:broader ; shui:propertyRole st:ParentRole .
+      ex:scheme sh:path ex:inScheme ; shui:propertyRole shui:ClassificationRole, st:FacetRole .`),
+  );
+  expect(hierarchy?.facets.map(({ value }) => value)).toEqual(["http://example.org/scheme"]);
+});

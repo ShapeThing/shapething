@@ -243,6 +243,15 @@ button.st-manager__icon-button {
   font-size: var(--st-font-size-small);
 }
 
+/* The filters above the tree: they keep to the top part, scrolling on their own when long. */
+.st-hierarchy__facets {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  padding: var(--size-2) var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
 .st-hierarchy__space {
   position: relative;
 }

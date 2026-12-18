@@ -1,12 +1,17 @@
 import { Localized } from "@fluent/react";
-import { Suspense, use } from "react";
+import type { RdfStore } from "rdf-stores";
+import { Suspense, use, useState } from "react";
+import { useDataModel } from "../data-model/dataModelContext.ts";
+import { facetShapeOf, filterPattern } from "../hierarchy/facetShape.ts";
+import { HierarchyFacets } from "../hierarchy/HierarchyFacets.tsx";
 import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
 import { hierarchiesOfShapes, ShapesGraphsContext } from "../hierarchy/shapesGraphs.ts";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SidebarIcon } from "./Sidebar.tsx";
 
 // The sidebar of a data graph: its data in the hierarchy its shapes graphs describe with property
-// roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader.
+// roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, below
+// the filters its st:FacetRole property shapes make.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   return (
     <aside className="st-manager__sidebar">
@@ -47,6 +52,9 @@ function Hierarchies() {
   const shapes = use(ShapesGraphsContext);
   const store = shapes && use(shapes);
   const [hierarchy] = store ? hierarchiesOfShapes(store) : [];
+  const { store: data } = useDataModel();
+  // What the facets make: the tree shows only what it lets through.
+  const [filterShape, setFilterShape] = useState<RdfStore>();
   if (!hierarchy) {
     return (
       <p className="st-manager__lens-empty">
@@ -54,5 +62,12 @@ function Hierarchies() {
       </p>
     );
   }
-  return <HierarchyTree hierarchy={hierarchy} />;
+  const facetShape = facetShapeOf(store!, data, hierarchy);
+  const filter = filterPattern(filterShape, store!, data);
+  return (
+    <>
+      <HierarchyFacets facetShape={facetShape} onChange={setFilterShape} />
+      <HierarchyTree hierarchy={hierarchy} filter={filter} />
+    </>
+  );
 }

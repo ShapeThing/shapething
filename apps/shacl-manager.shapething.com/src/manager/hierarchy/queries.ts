@@ -1,7 +1,7 @@
 import type { Term } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { factory, termKey, type Resource } from "../data-model/rdf.ts";
+import { termKey, type Resource } from "../data-model/rdf.ts";
 import { cached } from "../data-model/storeCache.ts";
 import { sparqlTerm, type Hierarchy } from "./roles.ts";
 
@@ -19,69 +19,128 @@ const labelPath = (hierarchy: Hierarchy) => hierarchy.label ?? defaultLabel;
 const member = (variable: string, { classes }: Hierarchy) =>
   `?${variable} a ?${variable}Class . FILTER(?${variable}Class IN (${classes.map(sparqlTerm).join(", ")}))`;
 
-// The rows a query yields, with whether each has children and its sort label: in `language` if it
-// has one, else any.
-const rowsQuery = (hierarchy: Hierarchy, where: string) => `
-SELECT ?node (MAX(?has) AS ?hasChildren) (COALESCE(MIN(?preferred), MIN(?other)) AS ?sortLabel) WHERE {
-  ${where}
-  FILTER(isIRI(?node) || isBlank(?node))
-  BIND(IF(EXISTS { ?child ${hierarchy.up} ?node . ${member("child", hierarchy)} }, 1, 0) AS ?has)
-  OPTIONAL { ?node ${labelPath(hierarchy)} ?preferred FILTER(langMatches(lang(?preferred), ?language)) }
-  OPTIONAL { ?node ${labelPath(hierarchy)} ?other }
-}
-GROUP BY ?node`;
-
-const noParent = (hierarchy: Hierarchy) =>
-  `FILTER NOT EXISTS { ?node ${hierarchy.up} ?above . ${member("above", hierarchy)} }`;
-
-const toRows = (rows: Record<string, Term>[]): HierarchyRow[] =>
-  rows
-    .map((row) => ({
-      term: row.node as Resource,
-      hasChildren: row.hasChildren?.value === "1",
-      sortLabel: row.sortLabel?.value,
-    }))
-    .sort((a, b) =>
-      a.sortLabel === b.sortLabel
-        ? a.term.value.localeCompare(b.term.value)
-        : a.sortLabel === undefined
-          ? 1
-          : b.sortLabel === undefined
-            ? -1
-            : a.sortLabel.localeCompare(b.sortLabel),
-    );
-
 const hierarchyKey = (hierarchy: Hierarchy) => `${termKey(hierarchy.shape)} ${hierarchy.up}`;
 
-// The rows below `parent`, or the top rows without one: what the root role names a top of,
-// without a parent in the tree; else, or when nothing has a root, everything without a parent.
+// The shape of the tree for a filter: which nodes are in it, what is below each (by its key) and
+// what is at the top. From three plain queries - the members the filter lets through, every link
+// up, and what the root role names a top - with the rest worked out here: Comunica answers those
+// in milliseconds, where checking a node's parents or children inside a query (FILTER EXISTS)
+// takes it seconds.
+type Index = { children: Map<string, Resource[]>; roots: Resource[] };
+
+// Every link up, whatever the filters: loaded once per store.
+const linksOf = (store: RdfStore, hierarchy: Hierarchy) =>
+  cached(store, `hierarchy links ${hierarchyKey(hierarchy)}`, () =>
+    select(`SELECT DISTINCT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
+  );
+
+// What the root role names a top: loaded once per store.
+const topsOf = (store: RdfStore, hierarchy: Hierarchy) =>
+  cached(store, `hierarchy tops ${hierarchyKey(hierarchy)}`, async () =>
+    hierarchy.root
+      ? select(`SELECT DISTINCT ?node WHERE { ?node ${hierarchy.root} ?top }`, store)
+      : [],
+  );
+
+function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise<Index> {
+  return cached(store, `hierarchy index ${hierarchyKey(hierarchy)} ${filter}`, async () => {
+    const [members, links, tops] = await Promise.all([
+      // `filter` is a pattern over ?this (facetShape.ts).
+      select(`SELECT DISTINCT ?this WHERE { ${member("this", hierarchy)} ${filter} }`, store),
+      linksOf(store, hierarchy),
+      filter ? Promise.resolve([]) : topsOf(store, hierarchy),
+    ]);
+    const nodes = new Map(
+      members.map(({ this: node }) => [termKey(node as Resource), node as Resource]),
+    );
+    const children = new Map<string, Map<string, Resource>>();
+    const below = new Set<string>();
+    for (const { node, above } of links) {
+      const nodeKey = termKey(node as Resource);
+      const aboveKey = termKey(above as Resource);
+      if (nodeKey === aboveKey || !nodes.has(nodeKey) || !nodes.has(aboveKey)) continue;
+      let list = children.get(aboveKey);
+      if (!list) children.set(aboveKey, (list = new Map()));
+      list.set(nodeKey, nodes.get(nodeKey)!);
+      below.add(nodeKey);
+    }
+    // What the root role names a top, without anything above it in the tree; else, or with
+    // filters (which leave out what is above), whatever has nothing above it.
+    const topKeys = new Set(tops.map(({ node }) => termKey(node as Resource)));
+    const fromRoots = [...nodes].filter(([key]) => topKeys.has(key) && !below.has(key));
+    const roots = fromRoots.length > 0 ? fromRoots : [...nodes].filter(([key]) => !below.has(key));
+    return {
+      children: new Map([...children].map(([key, list]) => [key, [...list.values()]])),
+      roots: roots.map(([, node]) => node),
+    };
+  });
+}
+
+const batchSize = 1000;
+
+// The labels of the terms, in every language, a batch of IRIs per query.
+async function labelsOf(
+  store: RdfStore,
+  hierarchy: Hierarchy,
+  terms: Resource[],
+): Promise<Map<string, Term[]>> {
+  const labels = new Map<string, Term[]>(terms.map((term) => [termKey(term), []]));
+  const named = terms.filter((term) => term.termType === "NamedNode");
+  for (let start = 0; start < named.length; start += batchSize) {
+    const values = named
+      .slice(start, start + batchSize)
+      .map(sparqlTerm)
+      .join(" ");
+    const rows = await select(
+      `SELECT ?node ?label WHERE { VALUES ?node { ${values} } ?node ${labelPath(hierarchy)} ?label }`,
+      store,
+    );
+    for (const { node, label } of rows) labels.get(termKey(node as Resource))?.push(label!);
+  }
+  return labels;
+}
+
+const primary = (language: string) => language.split("-")[0]!.toLowerCase();
+
+// The label to sort by: the first, by value, in `language`, else the first in any.
+function sortLabel(labels: Term[], language: string): string | undefined {
+  const values = (list: Term[]) => list.map(({ value }) => value).sort();
+  const inLanguage = labels.filter(
+    (label) => label.termType === "Literal" && primary(label.language) === primary(language),
+  );
+  return values(inLanguage)[0] ?? values(labels)[0];
+}
+
+const bySortLabel = (a: HierarchyRow, b: HierarchyRow) =>
+  a.sortLabel === b.sortLabel
+    ? a.term.value.localeCompare(b.term.value)
+    : a.sortLabel === undefined
+      ? 1
+      : b.sortLabel === undefined
+        ? -1
+        : a.sortLabel.localeCompare(b.sortLabel);
+
+// The rows below `parent`, or the top rows without one, sorted by their label in `language`.
 // Per store, so an edit loads them again.
 export function levelOf(
   store: RdfStore,
   hierarchy: Hierarchy,
   language: string,
+  filter: string,
   parent?: Resource,
 ): Promise<HierarchyRow[]> {
-  const key = `hierarchy ${hierarchyKey(hierarchy)} ${language} ${parent ? termKey(parent) : ""}`;
+  const key = `hierarchy level ${hierarchyKey(hierarchy)} ${language} ${parent ? termKey(parent) : ""} ${filter}`;
   return cached(store, key, async () => {
-    const bindings = { language: factory.literal(language) };
-    if (parent) {
-      const query = rowsQuery(
-        hierarchy,
-        `?node ${hierarchy.up} ?parent . ${member("node", hierarchy)}`,
-      );
-      return toRows(await select(query, store, { ...bindings, parent }));
-    }
-    if (hierarchy.root) {
-      const query = rowsQuery(
-        hierarchy,
-        `?node ${hierarchy.root} ?anyTop . ${member("node", hierarchy)} ${noParent(hierarchy)}`,
-      );
-      const roots = toRows(await select(query, store, bindings));
-      if (roots.length > 0) return roots;
-    }
-    const query = rowsQuery(hierarchy, `${member("node", hierarchy)} ${noParent(hierarchy)}`);
-    return toRows(await select(query, store, bindings));
+    const index = await indexOf(store, hierarchy, filter);
+    const nodes = parent ? (index.children.get(termKey(parent)) ?? []) : index.roots;
+    const labels = await labelsOf(store, hierarchy, nodes);
+    return nodes
+      .map((term) => ({
+        term,
+        hasChildren: index.children.has(termKey(term)),
+        sortLabel: sortLabel(labels.get(termKey(term)) ?? [], language),
+      }))
+      .sort(bySortLabel);
   });
 }
 
@@ -92,27 +151,17 @@ export type RowDetails = { labels: Term[]; count: number };
 export async function detailsOf(
   store: RdfStore,
   hierarchy: Hierarchy,
+  filter: string,
   terms: Resource[],
 ): Promise<Map<string, RowDetails>> {
-  const details = new Map<string, RowDetails>(
-    terms.map((term) => [termKey(term), { labels: [], count: 0 }]),
-  );
-  const named = terms.filter((term) => term.termType === "NamedNode").map(sparqlTerm);
-  if (named.length === 0) return details;
-  const values = `VALUES ?node { ${named.join(" ")} }`;
-  const [labels, counts] = await Promise.all([
-    select(`SELECT ?node ?label WHERE { ${values} ?node ${labelPath(hierarchy)} ?label }`, store),
-    select(
-      `SELECT ?node (COUNT(DISTINCT ?child) AS ?count) WHERE {
-        ${values} ?child ${hierarchy.up} ?node . ${member("child", hierarchy)}
-      } GROUP BY ?node`,
-      store,
-    ),
+  const [index, labels] = await Promise.all([
+    indexOf(store, hierarchy, filter),
+    labelsOf(store, hierarchy, terms),
   ]);
-  for (const { node, label } of labels) details.get(termKey(node as Resource))?.labels.push(label!);
-  for (const { node, count } of counts) {
-    const entry = details.get(termKey(node as Resource));
-    if (entry) entry.count = Number(count!.value);
-  }
-  return details;
+  return new Map(
+    terms.map((term) => {
+      const key = termKey(term);
+      return [key, { labels: labels.get(key) ?? [], count: index.children.get(key)?.length ?? 0 }];
+    }),
+  );
 }

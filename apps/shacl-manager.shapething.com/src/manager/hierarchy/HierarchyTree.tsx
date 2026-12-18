@@ -25,7 +25,8 @@ const childKey = (parent: string, row: HierarchyRow) => `${parent}\u0000${termKe
 // The data graph's nodes in the hierarchy the shapes graph's roles describe. Only the top level is
 // loaded at first, a level below a row when it is opened, and only the rows on screen are built:
 // their labels and counts load in batches (details.ts).
-export function HierarchyTree({ hierarchy }: { hierarchy: Hierarchy }) {
+// `filter`: what the facets above it let through, a pattern over ?this (facetShape.ts).
+export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; filter: string }) {
   const { store } = useDataModel();
   const { language: chosen } = useContentLanguage();
   const languages = use(LanguagesContext);
@@ -34,10 +35,15 @@ export function HierarchyTree({ hierarchy }: { hierarchy: Hierarchy }) {
 
   const [levels, setLevels] = useState(() => new Map<string, Level>());
   const [open, setOpen] = useState(() => new Set<string>());
-  // An edit or another language: what is open stays open, its levels load again.
-  const [source, setSource] = useState({ store, hierarchy, language });
-  if (source.store !== store || source.hierarchy !== hierarchy || source.language !== language) {
-    setSource({ store, hierarchy, language });
+  // An edit, another language or other filters: what is open stays open, its levels load again.
+  const [source, setSource] = useState({ store, hierarchy, language, filter });
+  if (
+    source.store !== store ||
+    source.hierarchy !== hierarchy ||
+    source.language !== language ||
+    source.filter !== filter
+  ) {
+    setSource({ store, hierarchy, language, filter });
     setLevels(new Map());
   }
 
@@ -72,7 +78,7 @@ export function HierarchyTree({ hierarchy }: { hierarchy: Hierarchy }) {
     });
     for (const key of missing) {
       const parent = key ? parentOf.current.get(key)?.term : undefined;
-      levelOf(store, hierarchy, language, parent).then(
+      levelOf(store, hierarchy, language, filter, parent).then(
         (rows) => setLevels((levels) => new Map(levels).set(key, rows)),
         (error) => {
           console.warn("[shacl-manager] Could not load a level of the hierarchy:", error);
@@ -82,7 +88,7 @@ export function HierarchyTree({ hierarchy }: { hierarchy: Hierarchy }) {
     }
     // The keys stand for the levels to load: once asked for, a level is loading and missing no more.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, hierarchy, language, missing.join("\n")]);
+  }, [store, hierarchy, language, filter, missing.join("\n")]);
 
   const scroller = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -97,7 +103,7 @@ export function HierarchyTree({ hierarchy }: { hierarchy: Hierarchy }) {
     const line = lines[index]!;
     return line.kind === "row" ? [line.row.term] : [];
   });
-  const details = useRowDetails(store, hierarchy, onScreen);
+  const details = useRowDetails(store, hierarchy, filter, onScreen);
   const detailsOf = new Map(onScreen.map((term, index) => [termKey(term), details[index]]));
 
   const toggle = (key: string) =>
