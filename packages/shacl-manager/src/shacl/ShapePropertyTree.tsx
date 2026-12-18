@@ -24,7 +24,8 @@ import type { Quad_Subject } from "@rdfjs/types";
 import { use, useState, type CSSProperties } from "react";
 import { NavLink } from "react-router";
 import { sh } from "@shapething/shacl-renderer";
-import { placementOf } from "../app/navigation/navigation.ts";
+import { markOf, placementOf } from "../app/navigation/navigation.ts";
+import { PrefixChip } from "../app/PrefixChip.tsx";
 import type { Origin } from "../app/paths.ts";
 import { PropertyFilterChips, usePropertyFilter } from "../app/Sidebar.tsx";
 import { useFilters } from "../app/sidebarFilters.tsx";
@@ -368,6 +369,13 @@ function Row({
     transition,
   } as CSSProperties;
 
+  // The prefix of the property it is about, as a class's property rows show it (ClassProperties).
+  const [path] =
+    item.kind === "property" ? dataModel.store.getQuads(term, sh("path")).map((q) => q.object) : [];
+  const pathMark =
+    path?.termType === "NamedNode"
+      ? markOf(path, placementOf(dataModel, path), dataModel)
+      : undefined;
   return (
     <li
       ref={setNodeRef}
@@ -412,6 +420,7 @@ function Row({
         <span className="st-tree__label">{label}</span>
         {from && <span className="st-property-tree__from">{termLabel(from)}</span>}
         <ProblemShield term={term} />
+        {pathMark && <PrefixChip mark={pathMark} own={isOwn(dataModel, path as Resource)} />}
       </NavLink>
     </li>
   );

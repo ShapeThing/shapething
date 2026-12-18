@@ -96,7 +96,7 @@ test("a minted IRI lives in the data model's namespace", () => {
 test("changes are the additions and deletions in the own graph since a snapshot", () => {
   const model = dataModel();
   const saved = ownGraph(model);
-  expect(changesSince(saved, model)).toEqual({ additions: [], deletions: [] });
+  expect(changesSince(saved, model)).toEqual({ additions: [], deletions: [], prefixes: {} });
 
   const submitted = RdfStore.createDefault();
   for (const quad of model.store.getQuads()) submitted.addQuad(quad);
@@ -110,7 +110,23 @@ test("changes are the additions and deletions in the own graph since a snapshot"
   expect(
     [...changes.additions, ...changes.deletions].every((quad) => quad.graph.equals(main)),
   ).toBe(true);
-  expect(changesSince(withChanges(saved, changes), next)).toEqual({ additions: [], deletions: [] });
+  expect(changesSince(withChanges(saved, changes), next)).toEqual({
+    additions: [],
+    deletions: [],
+    prefixes: {},
+  });
+});
+
+test("changes ask to declare the data model's preferred prefix for its own namespace", () => {
+  const model = dataModel();
+  const preferred = factory.namedNode("http://purl.org/vocab/vann/preferredNamespacePrefix");
+  model.store.addQuad(factory.quad(main, preferred, factory.literal("abc"), main));
+  expect(changesSince(ownGraph(model), model).prefixes).toEqual({ abc: main.value });
+
+  // Not one Turtle can declare: nothing asked.
+  const other = dataModel();
+  other.store.addQuad(factory.quad(main, preferred, factory.literal("a b"), main));
+  expect(changesSince(ownGraph(other), other).prefixes).toEqual({});
 });
 
 const deactivated = factory.namedNode("http://www.w3.org/ns/shacl#deactivated");
@@ -124,10 +140,15 @@ test("setDeactivated disables an imported shape with a triple in the data model'
   expect(changesSince(ownGraph(model), disabled)).toEqual({
     additions: [factory.quad(iri("shape"), deactivated, factory.literal("true", boolean), main)],
     deletions: [],
+    prefixes: {},
   });
   const enabled = setDeactivated(disabled, iri("shape"), false);
   expect(isDeactivated(enabled, iri("shape"))).toBe(false);
-  expect(changesSince(ownGraph(model), enabled)).toEqual({ additions: [], deletions: [] });
+  expect(changesSince(ownGraph(model), enabled)).toEqual({
+    additions: [],
+    deletions: [],
+    prefixes: {},
+  });
 });
 
 test("setDeactivated enables a shape the import deactivates with sh:deactivated false", () => {

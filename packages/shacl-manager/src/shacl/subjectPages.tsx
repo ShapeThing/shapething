@@ -107,27 +107,22 @@ export function SubjectList({ tab }: { tab: ListTab }) {
         )
       }
       actions={
-        subject?.kind === "shape" && (
+        grouped && (
           <div className="st-list-detail__actions">
-            {grouped && <ExpansionButtons expand={expand} />}
-            {grouped && (
-              <div className="st-tree__actions">
-                <FiltersScope value={filters}>
-                  <FilterSettingsButton
-                    label="property-settings-button"
-                    description="shape-property-settings-description"
-                    filters={shapePropertyFilterRows}
-                  />
-                </FiltersScope>
-              </div>
-            )}
-            {!grouped && newButtons}
+            <ExpansionButtons expand={expand} />
+            <div className="st-tree__actions">
+              <FiltersScope value={filters}>
+                <FilterSettingsButton
+                  label="property-settings-button"
+                  description="shape-property-settings-description"
+                  filters={shapePropertyFilterRows}
+                />
+              </FiltersScope>
+            </div>
           </div>
         )
       }
-      // A shape's properties: the title and New buttons on a line of their own, above the tree.
-      titleAbove={grouped}
-      create={grouped && newButtons}
+      create={newButtons}
       count={grouped && subject && <ShapePropertyCounts subject={subject} origin={origin} />}
     >
       {subject && (

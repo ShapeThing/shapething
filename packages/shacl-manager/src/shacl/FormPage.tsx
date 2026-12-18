@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { markOf, placementOf } from "../app/navigation/navigation.ts";
 import { subjectPath } from "../app/paths.ts";
 import { PrefixChip } from "../app/PrefixChip.tsx";
+import { HeadingIri } from "../app/SubjectHeading.tsx";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
 import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -82,7 +83,7 @@ export function FormPage() {
         <div className="st-heading__actions">
           <PreviewButton term={cls} />
         </div>
-        {cls.termType === "NamedNode" && <p className="st-heading__iri">{cls.value}</p>}
+        {cls.termType === "NamedNode" && <HeadingIri iri={cls.value} />}
       </header>
       <div className="st-form__body">
         <p className="st-form__intro">

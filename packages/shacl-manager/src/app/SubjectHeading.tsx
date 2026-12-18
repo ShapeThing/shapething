@@ -17,7 +17,7 @@ import { EditButton } from "./edit/EditButton.tsx";
 import { RenameButton } from "./edit/RenameButton.tsx";
 import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
 import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
-import { markOf as prefixMarkOf, placementOf } from "./navigation/navigation.ts";
+import { markOf as prefixMarkOf, placementOf, prefixedName } from "./navigation/navigation.ts";
 import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
 import { useOrigin } from "./paths.ts";
@@ -83,6 +83,9 @@ const marks: Record<string, "class" | "shape" | "group"> = {
   [sh("PropertyShape").value]: "shape",
   [sh("Shape").value]: "shape",
   [sh("PropertyGroup").value]: "group",
+  // The data model itself: an ontology is OWL's, a shapes graph SHACL's.
+  [owl("Ontology").value]: "class",
+  [sh("ShapesGraph").value]: "shape",
 };
 const markOf = (type: Resource) => marks[type.value];
 
@@ -184,8 +187,19 @@ export function SubjectHeading({
           {origin === "managed" && actions.delete && <DeleteButton term={term} />}
         </ActionsMenu>
       </div>
-      {term.termType === "NamedNode" && <p className="st-heading__iri">{term.value}</p>}
+      {term.termType === "NamedNode" && <HeadingIri iri={term.value} />}
     </header>
+  );
+}
+
+// The subject's IRI below its heading: as a prefixed name when one of the data model's prefixes
+// fits, the full IRI on hover.
+export function HeadingIri({ iri }: { iri: string }) {
+  const compact = prefixedName(iri, useDataModel());
+  return (
+    <p className="st-heading__iri" title={compact ? iri : undefined}>
+      {compact ?? iri}
+    </p>
   );
 }
 

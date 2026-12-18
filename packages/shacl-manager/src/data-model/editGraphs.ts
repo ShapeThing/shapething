@@ -58,7 +58,9 @@ export function ownQuads({ store, dataModelIRI }: DataModel): Quad[] {
 }
 
 // What changed in the data model's own graph.
-export type Changes = { additions: Quad[]; deletions: Quad[] };
+// `prefixes`: what the saved file should declare, over what it already does: the data model's own
+// preferred prefix (ownPrefix), so the prefixed names the manager shows are real ones.
+export type Changes = { additions: Quad[]; deletions: Quad[]; prefixes: Record<string, string> };
 
 // A snapshot of the data model's own graph, to compare a later data model with.
 export function ownGraph(dataModel: DataModel): RdfStore {
@@ -80,13 +82,30 @@ export function changesSince(saved: RdfStore, dataModel: DataModel): Changes {
   return {
     additions: ownQuads(dataModel).filter((quad) => !has(saved, quad)),
     deletions: saved.getQuads().filter((quad) => !has(dataModel.store, quad)),
+    prefixes: ownPrefix(dataModel),
   };
 }
 
+// The namespace of the data model's own terms: its IRI, with a "#" unless it ends in one or "/".
+export const ownNamespace = ({ dataModelIRI }: DataModel): string =>
+  /[#/]$/.test(dataModelIRI.value) ? dataModelIRI.value : `${dataModelIRI.value}#`;
+
+const preferredPrefix = factory.namedNode("http://purl.org/vocab/vann/preferredNamespacePrefix");
+
+// The prefix the data model asks for its own namespace (its vann:preferredNamespacePrefix), when
+// that is one Turtle can declare; empty otherwise.
+export function ownPrefix(dataModel: DataModel): Record<string, string> {
+  const { store, dataModelIRI } = dataModel;
+  const [quad] = store.getQuads(dataModelIRI, preferredPrefix, null, dataModelIRI);
+  const alias = quad?.object.value.trim();
+  return alias && /^[A-Za-z][\w-]*(?:\.[\w-]+)*$/.test(alias)
+    ? { [alias]: ownNamespace(dataModel) }
+    : {};
+}
+
 // A new node's IRI in the data model's namespace. The form lets the user pick a better one.
-export function mintIri({ dataModelIRI }: DataModel, kind: string): NamedNode {
-  const base = /[#/]$/.test(dataModelIRI.value) ? dataModelIRI.value : `${dataModelIRI.value}#`;
-  return factory.namedNode(`${base}${kind}-${crypto.randomUUID().slice(0, 8)}`);
+export function mintIri(dataModel: DataModel, kind: string): NamedNode {
+  return factory.namedNode(`${ownNamespace(dataModel)}${kind}-${crypto.randomUUID().slice(0, 8)}`);
 }
 
 const deactivated = sh("deactivated");

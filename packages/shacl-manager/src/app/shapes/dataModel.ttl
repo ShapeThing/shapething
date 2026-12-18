@@ -47,12 +47,16 @@ meta:dataModel
     sh:property [
         sh:order 3 ;
         sh:name "Prefix"@en, "Prefix"@nl ;
-        sh:description "A short name for this data model, such as \"dcat\". The sidebar marks the data model's own classes and shapes with it."@en,
-            "Een korte naam voor dit datamodel, zoals \"dcat\". De zijbalk markeert de eigen klassen en shapes van het datamodel ermee."@nl ;
+        sh:description "A short name for this data model, such as \"dcat\": the prefix of its own terms. The sidebar marks the data model's own classes and shapes with it, and saving declares it in the file."@en,
+            "Een korte naam voor dit datamodel, zoals \"dcat\": de prefix van zijn eigen termen. De zijbalk markeert de eigen klassen en shapes van het datamodel ermee, en opslaan declareert hem in het bestand."@nl ;
         sh:path vann:preferredNamespacePrefix ;
         sh:group meta:general ;
         sh:datatype xsd:string ;
         sh:minCount 1 ;
+        # A prefix Turtle can declare, as ownPrefix (editGraphs.ts) checks it.
+        sh:pattern "^[A-Za-z][\\w\\-]*(\\.[\\w\\-]+)*$" ;
+        sh:message "Starts with a letter; then letters, digits, \"-\" and \"_\", no spaces."@en,
+            "Begint met een letter; daarna letters, cijfers, \"-\" en \"_\", geen spaties."@nl ;
         sh:maxCount 1 ;
     ] ;
 
@@ -103,7 +107,7 @@ meta:dataModel
 
     sh:property [
         sh:order 0 ;
-        sh:name "Imports"@en, "Importeert"@nl ;
+        sh:name "Imports"@en, "Importen"@nl ;
         sh:description "Ontologies and shapes graphs this data model builds on, by their IRI. Their shapes and classes appear under Imported."@en,
             "Ontologieën en shapes graphs waar dit datamodel op voortbouwt, op hun IRI. Hun shapes en klassen staan onder Geïmporteerd."@nl ;
         sh:path owl:imports ;
@@ -172,7 +176,7 @@ meta:versions
 
 meta:imports
     a sh:PropertyGroup ;
-    sh:name "Imports"@en, "Imports"@nl ;
+    sh:name "Imports"@en, "Importen"@nl ;
     sh:order 1 .
 
 meta:prefixes

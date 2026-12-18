@@ -54,8 +54,8 @@ export async function openFolder(
     hasGraph: (graph) => hasGraph(store, graph),
     readGraph: (graph) => readGraph(store, graph),
     prefixes: (graph) => filePrefixes(store, graph),
-    // The whole file is written again.
-    saveGraph: (graph, _before, after) => store.replaceGraph(graph, after),
+    // The whole file is written again, its prefixes kept and the given ones added.
+    saveGraph: (graph, _before, after, prefixes) => store.replaceGraph(graph, after, prefixes),
     extension: ".ttl",
     repository: await Repository.open(handle),
   };

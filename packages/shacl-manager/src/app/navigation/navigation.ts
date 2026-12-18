@@ -2,12 +2,13 @@ import type { NamedNode } from "@rdfjs/types";
 import { select } from "@shapething/shacl-renderer";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import type { DataModel } from "../../data-model/loadDataModel.ts";
-import { isOwn } from "../../data-model/editGraphs.ts";
-import { namespaceAlias } from "../../data-model/prefixes.ts";
+import { isOwn, ownNamespace } from "../../data-model/editGraphs.ts";
+import { compactIri, namespaceAlias } from "../../data-model/prefixes.ts";
 import { factory, termKey, type Resource } from "../../data-model/rdf.ts";
 import { cached, useCached } from "../../data-model/storeCache.ts";
 import { buildTree, countNodes, type TreeNode } from "../../data-model/tree.ts";
 import { classPropertyTree, propertyIndex } from "../../owl/propertyIndex.ts";
+import { shapePropertyCount } from "../../shacl/propertyTree.ts";
 import { vocabulariesOf } from "../../data-model/vocabularies.ts";
 import { classSections } from "../../owl/useClassTree.ts";
 import type { Origin } from "../paths.ts";
@@ -50,20 +51,25 @@ const hasManaged = (node: TreeNode): boolean =>
 // The classes nested by rdfs:subClassOf, across origins, each with the shapes targeting it first.
 // Siblings with something of the data model's own in or below them go first. A shape targeting
 // several classes shows under each. A class that is its own shape is one node (alsoShape), with the
-// shape's count; any other class counts its OWL properties, when propertyCount is given.
+// shape's count; any other class counts its OWL properties, when propertyCount is given. A shape
+// counts what its Properties tab lists, when shapePropertyCount is given (as a class's row counts
+// what its tab lists); otherwise its own properties, queries and rules.
 export function buildClassTree(
   classRows: ClassRow[],
   shapeRows: ShapeRow[],
   place: (term: Resource) => Placement,
   propertyCount?: (cls: Resource) => number,
+  shapePropertyCount?: (shape: Resource) => number,
 ): Pick<Navigation, "classes" | "shapesWithoutClass"> {
   const shapeNode = (row: ShapeRow): TreeNode => ({
     term: row.shape,
     kind: "shape",
-    count: [row.propertyCount, row.queryCount, row.ruleCount].reduce(
-      (sum, part) => sum + Number(part.value),
-      0,
-    ),
+    count:
+      shapePropertyCount?.(row.shape) ??
+      [row.propertyCount, row.queryCount, row.ruleCount].reduce(
+        (sum, part) => sum + Number(part.value),
+        0,
+      ),
     children: [],
     ...place(row.shape),
   });
@@ -176,6 +182,7 @@ export function navigation(dataModel: DataModel): Promise<Navigation> {
       shapeRows,
       place,
       vocabularies.owl ? (cls) => countNodes(classPropertyTree(index, cls)) : undefined,
+      (shape) => shapePropertyCount(dataModel, shape),
     );
     return {
       classes: vocabularies.owl ? classes : classesAsContext(classes),
@@ -254,6 +261,20 @@ export function markOf(
   const label =
     (graph.equals(dataModelIRI) ? ownLabel(dataModel) : undefined) ?? sourceLabel(graph, prefixes);
   return { key: `<${graph.value}>`, label, title: graph.value };
+}
+
+// An IRI as a prefixed name, its prefix as its prefix chip reads (markOf): by one of the data
+// model's prefixes, or else, in the data model's own namespace, by the data model's own name.
+// Undefined when neither fits.
+export function prefixedName(iri: string, dataModel: DataModel): string | undefined {
+  const compact = compactIri(iri, dataModel.prefixes);
+  if (compact) {
+    return compact.startsWith(":") ? `${ownAliasOfEmpty(dataModel) ?? ""}${compact}` : compact;
+  }
+  const namespace = ownNamespace(dataModel);
+  const local = iri.startsWith(namespace) && iri.slice(namespace.length);
+  if (!local || !/^[\w.-]+$/.test(local)) return undefined;
+  return `${ownLabel(dataModel) ?? sourceLabel(dataModel.dataModelIRI, dataModel.prefixes)}:${local}`;
 }
 
 // The data model's preferred alias, when its empty prefix (":") is the data model's own namespace.

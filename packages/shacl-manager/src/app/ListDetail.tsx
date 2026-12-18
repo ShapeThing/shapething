@@ -20,13 +20,14 @@ const ListResizer = createResizer({
 // `title` and `filter.placeholder` are message ids, the latter with .placeholder and .aria-label.
 // `filter`: a search field above the list; the caller filters its children by its text. Its
 // `chips`, such as the Status row, go below it. `count`: after the title, such as how many items are
-// the subject's own. `titleAbove`: the title in a row of its own right above the list, with the
-// `create` buttons after it, and the search field in the header in its place.
+// the subject's own. `actions`: tools for the list, such as Expand all, next to the search field.
+// `create`: New buttons, after the title. Every list is laid out the same: with a search field, it
+// and the tools head the column and the title with the New buttons is a row right above the list;
+// without one, the title, tools and New buttons head the column.
 export function ListDetail({
   title,
   count,
   actions,
-  titleAbove = false,
   create,
   empty,
   filter,
@@ -35,7 +36,6 @@ export function ListDetail({
   title: string;
   count?: ReactNode;
   actions?: ReactNode;
-  titleAbove?: boolean;
   create?: ReactNode;
   empty?: ReactNode;
   filter?: {
@@ -73,16 +73,16 @@ export function ListDetail({
     <div className="st-list-detail">
       <div className="st-list-detail__list">
         <header className="st-list-detail__header">
-          {titleAbove ? search : heading}
+          {search ?? heading}
           {actions}
+          {!search && create && <div className="st-list-detail__actions">{create}</div>}
         </header>
-        {filter && (!titleAbove || filter.chips) && (
+        {filter?.chips && (
           <div className="st-list-detail__filter">
-            {!titleAbove && search}
-            {filter.chips && <div className="st-manager__filter-rows">{filter.chips}</div>}
+            <div className="st-manager__filter-rows">{filter.chips}</div>
           </div>
         )}
-        {titleAbove && (
+        {search && (
           <div className="st-list-detail__create">
             {heading}
             {create && <div className="st-list-detail__actions">{create}</div>}

@@ -26,8 +26,14 @@ export type Project = {
   readGraph: (graph: NamedNode) => Promise<Quad[]>;
   // The prefixes a graph's own source declares.
   prefixes: (graph: NamedNode) => Promise<Record<string, string>>;
-  // Writes a graph that was read as before and is now after.
-  saveGraph: (graph: NamedNode, before: Quad[], after: Quad[]) => Promise<void>;
+  // Writes a graph that was read as before and is now after, declaring `prefixes` too where the
+  // source keeps prefixes (a file).
+  saveGraph: (
+    graph: NamedNode,
+    before: Quad[],
+    after: Quad[],
+    prefixes?: Record<string, string>,
+  ) => Promise<void>;
   // What the path of a graph ends on: a folder's files are Turtle files.
   extension: string;
   // Only when the project is a folder that is a git repository.
@@ -106,7 +112,11 @@ export const fileLabel = (file: NamedNode, project: Project) => {
 export type DataModelSource = {
   loadGraph: LoadGraph;
   // Writes the data model's own graph back.
-  save: (changes: { additions: Quad[]; deletions: Quad[] }) => Promise<void>;
+  save: (changes: {
+    additions: Quad[];
+    deletions: Quad[];
+    prefixes?: Record<string, string>;
+  }) => Promise<void>;
 };
 
 // The data model and any import that is a graph in the project come from the project, other
@@ -171,7 +181,7 @@ export function dataModelSource(
 
   // The loaded graph only takes the changes once they are written: a save that failed is tried
   // again from the same graph.
-  const save: DataModelSource["save"] = async ({ additions, deletions }) => {
+  const save: DataModelSource["save"] = async ({ additions, deletions, prefixes }) => {
     const next = new Store();
     next.addQuads(own.getQuads(null, null, null, null));
     for (const quad of deletions) next.removeQuad(quad);
@@ -180,6 +190,7 @@ export function dataModelSource(
       model.file,
       own.getQuads(null, null, null, null),
       next.getQuads(null, null, null, null),
+      prefixes,
     );
     own = next;
     // Loaded again from what was written.

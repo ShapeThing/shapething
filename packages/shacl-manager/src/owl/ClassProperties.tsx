@@ -4,7 +4,7 @@ import { Suspense, use, useDeferredValue, useState, type ReactNode } from "react
 import { Link } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { useVisit } from "../app/KeepAliveOutlet.tsx";
-import { ListDetail } from "../app/ListDetail.tsx";
+import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
 import { Tooltip } from "@shapething/shacl-renderer";
 import { PropertyCount } from "../app/PropertyCount.tsx";
 import { filterTree, placementOf, type Placement } from "../app/navigation/navigation.ts";
@@ -113,18 +113,21 @@ export function ClassProperties() {
                 />
               </FiltersScope>
             </div>
-            {/* An rdf:Property to start with; the form's type field can make it an OWL property. */}
-            {origin === "managed" && (
-              <CreateButton
-                {...owlMeta.property.edit}
-                label="new-property"
-                kind="property"
-                type={rdf("Property")}
-                links={(node) => [factory.quad(node, rdfs("domain"), term)]}
-                to={(segment) => `./${segment}`}
-              />
-            )}
           </div>
+        )
+      }
+      // An rdf:Property to start with; the form's type field can make it an OWL property.
+      create={
+        term &&
+        origin === "managed" && (
+          <CreateButton
+            {...owlMeta.property.edit}
+            label="new-property"
+            kind="property"
+            type={rdf("Property")}
+            links={(node) => [factory.quad(node, rdfs("domain"), term)]}
+            to={(segment) => `./${segment}`}
+          />
         )
       }
     >
@@ -219,16 +222,22 @@ function PropertyTree({ term, query }: { term: Resource; query: string }) {
     ? undefined
     : inherited.find(({ nodes }) => revealPath(nodes, active));
   const inheritedReveals = revealing && revealPath(revealing.nodes, active);
+  // As a shape's properties: the first opens when none is, so the detail column is never empty.
+  const first = own[0]?.term ?? allInherited.find(({ nodes }) => nodes.length)?.nodes[0]?.term;
+  const selectFirst = <SelectFirst to={first && termToSegment(first, dataModel)} />;
 
   if (nodes.length === 0 && inherited.length === 0) {
     return query ? (
       <p>
         <Localized id="properties-no-match" vars={{ query }} />
       </p>
-    ) : null;
+    ) : (
+      selectFirst
+    );
   }
   return (
     <>
+      {selectFirst}
       {nodes.length > 0 && (
         <Bounded nodes={nodes}>
           <Tree

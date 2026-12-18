@@ -3,7 +3,8 @@ import type { NamedNode } from "@rdfjs/types";
 import { owl, rdf } from "@shapething/shacl-renderer";
 import { Suspense } from "react";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
-import { ListDetail } from "../app/ListDetail.tsx";
+import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
+import { termToSegment } from "../data-model/segments.ts";
 import { useOrigin } from "../app/paths.ts";
 import { Tree } from "../app/Tree.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
@@ -49,7 +50,7 @@ export function ClassIndividuals() {
           </Suspense>
         )
       }
-      actions={
+      create={
         // An owl:NamedIndividual of this class; only a named class has individuals made here.
         term?.termType === "NamedNode" &&
         origin === "managed" && (
@@ -75,8 +76,15 @@ export function ClassIndividuals() {
 
 function IndividualList({ term }: { term: Resource }) {
   const nodes = useIndividuals(term);
+  const dataModel = useDataModel();
   if (nodes.length === 0) return null;
-  return <Tree nodes={nodes} linkTo={(segment) => `./${segment}`} />;
+  return (
+    <>
+      {/* As a shape's properties: the first opens when none is. */}
+      <SelectFirst to={termToSegment(nodes[0].term, dataModel)} />
+      <Tree nodes={nodes} linkTo={(segment) => `./${segment}`} />
+    </>
+  );
 }
 
 // Shown in the detail column: an empty list leaves nothing to select.

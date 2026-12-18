@@ -407,3 +407,17 @@ export function inheritedShapes({ store }: DataModel, shape: Resource): Resource
   }
   return [...found.values()];
 }
+
+// How many property shapes a shape's Properties tab lists: its own and those it inherits
+// (inheritedShapes), each once. The sidebar's row counts the same.
+export function shapePropertyCount(dataModel: DataModel, shape: Resource): number {
+  const keys = new Set<string>();
+  for (const from of [shape, ...inheritedShapes(dataModel, shape)]) {
+    for (const { object } of dataModel.store.getQuads(from, sh("property"))) {
+      if (object.termType === "NamedNode" || object.termType === "BlankNode") {
+        keys.add(termKey(object));
+      }
+    }
+  }
+  return keys.size;
+}
