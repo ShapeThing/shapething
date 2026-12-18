@@ -27,6 +27,10 @@ data-graph = Datagraph
 data-sidebar-title = Data
 data-sidebar-no-shapes = Geen shapes graph beschrijft deze data. Koppel er een met sh:dataGraph in een datamodel, of met sh:shapesGraph hier.
 data-sidebar-no-hierarchy = De shapes graph heeft geen hiërarchie voor deze data: geef een property shape de rol st:ParentRole of st:ChildRole, zoals skos:broader op skos:Concept.
+hierarchy-expand =
+    .aria-label = Toon wat eronder valt
+hierarchy-collapse =
+    .aria-label = Verberg wat eronder valt
 hierarchy-failed = Dit niveau kon niet worden geladen.
 data-model-loading = Het datamodel laden…
 

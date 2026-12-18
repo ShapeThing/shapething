@@ -1,0 +1,8 @@
+PREFIX st: <http://shapething.com/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# No score of its own: picked with st:facet st:AutoCompleteFacet, for a property with too many
+# values for CategoryFacet's checkbox list.
+st:AutoCompleteFacet a st:Facet ; rdfs:label "Searchable category"@en, "Doorzoekbare categorie"@nl ;
+    rdfs:comment "Filter by one or more of the values that occur, searched for by name."@en,
+        "Filter op een of meer van de waarden die voorkomen, gezocht op naam."@nl .

@@ -1,0 +1,70 @@
+import { ShaclRenderer } from "@shapething/shacl-renderer";
+import { Suspense, use } from "react";
+import type { RouteObject } from "react-router";
+import { editRoute } from "../app/edit/routes.ts";
+import type { HeadingActions } from "../app/SubjectHeading.tsx";
+import { useRendererSettings } from "../app/rendererProps.ts";
+import { SubjectHeading } from "../app/SubjectHeading.tsx";
+import { useTermParam } from "../app/useTermParam.ts";
+import { useDataModel } from "../data-model/dataModelContext.ts";
+import { ResourceLabel } from "./resourceLabel.tsx";
+import { ShapesGraphsContext } from "./shapesGraphs.ts";
+import { Localized } from "@fluent/react";
+
+// The page of a resource in a data graph, such as a concept a row of its hierarchy links to, by
+// its IRI (or blank node) as termToSegment writes it.
+export const resourcePath = (resource: string) => `/data/${resource}`;
+
+export const resourceRoute: RouteObject = {
+  path: "data/:resource",
+  element: <ResourcePage />,
+  children: [editRoute],
+};
+
+// The resource as its data graph's shapes graphs show it: the renderer in view mode, through the
+// shapes that target its classes, and the rest of what the data says about it below them.
+function ResourcePage() {
+  const term = useTermParam("resource");
+  if (!term) return null;
+  return (
+    <div className="st-meta">
+      <Suspense fallback={<SubjectHeading term={term} />}>
+        <ResourceHeading term={term} />
+      </Suspense>
+      <div className="st-meta__body">
+        <Suspense fallback={<Localized id="loading" />}>
+          <ResourceView term={term} />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+// Edited, like a class or shape, in a dialog at …/edit: through the same shapes graphs.
+function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
+  const shapes = use(ShapesGraphsContext);
+  const shapesGraph = shapes && use(shapes);
+  const actions: HeadingActions = shapesGraph ? { edit: { shapes: { shapesGraph } } } : {};
+  return (
+    <ResourceLabel term={term}>
+      {(label) => <SubjectHeading term={term} label={label} actions={actions} />}
+    </ResourceLabel>
+  );
+}
+
+function ResourceView({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
+  const { store } = useDataModel();
+  const shapes = use(ShapesGraphsContext);
+  const shapesGraph = shapes && use(shapes);
+  const settings = useRendererSettings();
+  return (
+    <ShaclRenderer
+      {...settings}
+      mode="view"
+      {...(shapesGraph && { shapesGraph })}
+      dataGraph={store}
+      focusNode={term}
+      viewModeLabelLayout="columns"
+    />
+  );
+}

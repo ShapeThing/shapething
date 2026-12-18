@@ -1,5 +1,6 @@
 import { createHashRouter } from "react-router";
 import { owlRoutes } from "../owl/routes.tsx";
+import { resourceRoute } from "../hierarchy/ResourcePage.tsx";
 import { shaclRoutes } from "../shacl/routes.tsx";
 import { namedGraphRoute } from "./NamedGraphPage.tsx";
 import { Layout } from "./Layout.tsx";
@@ -10,7 +11,7 @@ export function createShaclManagerRouter() {
     {
       path: "/",
       element: <Layout />,
-      children: [namedGraphRoute, shaclRoutes, owlRoutes],
+      children: [namedGraphRoute, resourceRoute, shaclRoutes, owlRoutes],
     },
   ]);
 }

@@ -4,7 +4,10 @@ import { use, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useContentLanguage } from "../app/contentLanguage.tsx";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
 import { localName } from "@shapething/shacl-renderer";
+import { NavLink } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { termToSegment } from "../data-model/segments.ts";
+import { resourcePath } from "./ResourcePage.tsx";
 import { termKey } from "../data-model/rdf.ts";
 import { useRowDetails } from "./details.ts";
 import { levelOf, type HierarchyRow } from "./queries.ts";
@@ -27,7 +30,8 @@ const childKey = (parent: string, row: HierarchyRow) => `${parent}\u0000${termKe
 // their labels and counts load in batches (details.ts).
 // `filter`: what the facets above it let through, a pattern over ?this (facetShape.ts).
 export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; filter: string }) {
-  const { store } = useDataModel();
+  const dataModel = useDataModel();
+  const { store } = dataModel;
   const { language: chosen } = useContentLanguage();
   const languages = use(LanguagesContext);
   const language = (chosen === "all" ? (languages[0] ?? "en") : chosen).split("-")[0]!;
@@ -160,17 +164,26 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
               style={style}
             >
               {row.hasChildren ? (
-                <button
-                  type="button"
-                  className="st-hierarchy__item"
-                  aria-expanded={open.has(line.key)}
-                  onClick={() => toggle(line.key)}
+                <Localized
+                  id={open.has(line.key) ? "hierarchy-collapse" : "hierarchy-expand"}
+                  attrs={{ "aria-label": true }}
                 >
-                  {content}
-                </button>
+                  <button
+                    type="button"
+                    className="st-hierarchy__toggle"
+                    aria-expanded={open.has(line.key)}
+                    onClick={() => toggle(line.key)}
+                  />
+                </Localized>
               ) : (
-                <span className="st-hierarchy__item">{content}</span>
+                <span className="st-hierarchy__toggle" />
               )}
+              <NavLink
+                to={resourcePath(termToSegment(row.term, dataModel))}
+                className="st-hierarchy__item"
+              >
+                {content}
+              </NavLink>
             </div>
           );
         })}

@@ -11,6 +11,8 @@ import { findListTab, type ListTab } from "../shacl/listTabs.ts";
 import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
 import { NAMED_GRAPH_PATH } from "./NamedGraphPage.tsx";
+import { resourcePath } from "../hierarchy/ResourcePage.tsx";
+import { ResourceLabel } from "../hierarchy/resourceLabel.tsx";
 import { NEW } from "./edit/routes.ts";
 import { classPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
@@ -83,7 +85,9 @@ export function Breadcrumb() {
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   const selection = useSelection();
+  const resource = useMatch("/data/:resource/*")?.params.resource;
   if (atStart ?? editing) return <NamedGraphBreadcrumb />;
+  if (resource) return <NamedGraphBreadcrumb resource={resource} />;
   if (!selection) return null;
 
   return (
@@ -106,9 +110,12 @@ export function Breadcrumb() {
 }
 
 // The start page, the data model's own, in no perspective: a chip as a perspective has.
-// Named after what the graph opens as: a data model, or a data graph.
-function NamedGraphBreadcrumb() {
+// Named after what the graph opens as: a data model, or a data graph. On a resource's page, such as
+// a concept's, the resource after it.
+function NamedGraphBreadcrumb({ resource }: { resource?: string }) {
   const { lens } = useGraphTypes();
+  const dataModel = useDataModel();
+  const term = resource ? segmentToTerm(resource, dataModel) : undefined;
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
@@ -118,6 +125,13 @@ function NamedGraphBreadcrumb() {
               <Localized id={lens === "data" ? "data-graph" : "data-model"} />
             </Link>
           </li>
+          {term && (
+            <Suspense fallback={<Crumb term={term} to={resourcePath(resource!)} />}>
+              <ResourceLabel term={term}>
+                {(label) => <Crumb term={term} to={resourcePath(resource!)} label={label} />}
+              </ResourceLabel>
+            </Suspense>
+          )}
         </ol>
       </nav>
     </Localized>

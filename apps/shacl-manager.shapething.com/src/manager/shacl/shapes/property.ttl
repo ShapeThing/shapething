@@ -444,6 +444,23 @@ meta:shape
         sh:group meta:presentation ;
     ] ;
 
+    # What the property's values are to whatever shows the shape's instances: their label, picture,
+    # place in a hierarchy, a filter. The roles the renderer and the manager know.
+    sh:property [
+        sh:order 6 ;
+        sh:name "Roles"@en, "Rollen"@nl ;
+        sh:description "What the values are to whatever shows the instances: their label, their picture, their place in a hierarchy, a filter above it."@en,
+            "Wat de waarden zijn voor wat de instanties toont: hun label, hun afbeelding, hun plaats in een hiërarchie, een filter erboven."@nl ;
+        sh:path shui:propertyRole ;
+        sh:group meta:presentation ;
+        sh:nodeKind sh:IRI ;
+        sh:in (
+            shui:LabelRole shui:DescriptionRole shui:IconRole shui:DepictionRole shui:ClassificationRole
+            st:ColorRole st:GeoRole st:StartDateRole st:EndDateRole
+            st:ParentRole st:ChildRole st:RootRole st:FacetRole
+        ) ;
+    ] ;
+
     # How a violation of this shape is reported.
 
     sh:property [
@@ -600,3 +617,18 @@ _:metaNoLanguageTags
         [ shnex:intersection ( [ shnex:pathValues sh:nodeKind ] ( sh:IRI sh:BlankNode sh:BlankNodeOrIRI ) ) ]
         [ shnex:pathValues sh:class ]
     ) ] ] .
+
+# The property roles, named for the Roles field's options.
+shui:LabelRole rdfs:label "Label"@en, "Label"@nl .
+shui:DescriptionRole rdfs:label "Description"@en, "Beschrijving"@nl .
+shui:IconRole rdfs:label "Icon"@en, "Icoon"@nl .
+shui:DepictionRole rdfs:label "Picture"@en, "Afbeelding"@nl .
+shui:ClassificationRole rdfs:label "Classification"@en, "Classificatie"@nl .
+st:ColorRole rdfs:label "Colour"@en, "Kleur"@nl .
+st:GeoRole rdfs:label "Location"@en, "Locatie"@nl .
+st:StartDateRole rdfs:label "Start date"@en, "Begindatum"@nl .
+st:EndDateRole rdfs:label "End date"@en, "Einddatum"@nl .
+st:ParentRole rdfs:label "Parent in a hierarchy"@en, "Bovenliggende in een hiërarchie"@nl .
+st:ChildRole rdfs:label "Child in a hierarchy"@en, "Onderliggende in een hiërarchie"@nl .
+st:RootRole rdfs:label "Top of a hierarchy"@en, "Top van een hiërarchie"@nl .
+st:FacetRole rdfs:label "Filter"@en, "Filter"@nl .

@@ -93,10 +93,14 @@ const markOf = (type: Resource) => marks[type.value];
 // A blank node has no IRI to show. A shape, constraint or rule is struck through when deactivated.
 export function SubjectHeading({
   term,
+  label,
   fallbacks = {},
   actions = {},
 }: {
   term: Resource;
+  // Its label, when it is known by other means than the data model's, such as a data graph's
+  // resource by its hierarchy's shui:LabelRole.
+  label?: string;
   fallbacks?: HeadingFallbacks;
   actions?: HeadingActions;
 }) {
@@ -156,7 +160,7 @@ export function SubjectHeading({
         </ul>
       )}
       <h2>
-        {termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}
+        {label ?? termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}
         {isDeprecated(dataModel, term) && (
           <Localized id="term-deprecated">
             <span className="st-heading__deprecated" />

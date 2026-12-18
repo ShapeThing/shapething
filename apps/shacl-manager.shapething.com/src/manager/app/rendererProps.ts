@@ -12,9 +12,11 @@ import type { DataModel } from "../data-model/loadDataModel.ts";
 import { ownLabel } from "./navigation/navigation.ts";
 
 // A shapes graph (Turtle) and the root shape in it that a node is shown or edited through.
+// Without a root shape, the renderer picks the shapes that target the node's classes, as for a
+// resource of a data graph through its shapes graphs.
 export type ShapeSource = {
-  shapesGraph: string;
-  nodeShape: NamedNode;
+  shapesGraph: ShaclRendererProps["shapesGraph"];
+  nodeShape?: NamedNode;
   // A node edited through these shapes keeps its type: the form shows it, not editable.
   fixedType?: boolean;
 };
@@ -22,10 +24,10 @@ export type ShapeSource = {
 // What every renderer in the manager shares. The shape declares the well-known properties; every
 // other predicate is generated into its st:missingPropertiesGroup.
 export function useRendererProps({ shapesGraph, nodeShape }: ShapeSource) {
-  const nodeShapes = useMemo(() => [nodeShape], [nodeShape]);
+  const nodeShapes = useMemo(() => (nodeShape ? [nodeShape] : undefined), [nodeShape]);
   return {
     shapesGraph,
-    nodeShapes,
+    ...(nodeShapes && { nodeShapes }),
     ...useRendererSettings(),
   } satisfies Partial<ShaclRendererProps>;
 }

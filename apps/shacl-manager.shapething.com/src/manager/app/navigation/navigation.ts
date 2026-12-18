@@ -277,11 +277,16 @@ export function prefixedName(iri: string, dataModel: DataModel): string | undefi
   return `${ownLabel(dataModel) ?? sourceLabel(dataModel.dataModelIRI, dataModel.prefixes)}:${local}`;
 }
 
-// The data model's preferred alias, when its empty prefix (":") is the data model's own namespace.
+// The data model's preferred alias, when its empty prefix (":") is the data model's own namespace:
+// its IRI, or whatever its own source declares ":" for, such as a thesaurus whose concepts live
+// at its publisher's (http://vocabularies.unesco.org/thesaurus/ in a graph named otherwise).
 function ownAliasOfEmpty(dataModel: DataModel): string | undefined {
   const own = ownLabel(dataModel);
   const iri = dataModel.dataModelIRI.value;
-  return own && [iri, `${iri}#`, `${iri}/`].includes(dataModel.prefixes[""] ?? "")
+  const empty = dataModel.prefixes[""];
+  return own &&
+    empty !== undefined &&
+    ([iri, `${iri}#`, `${iri}/`].includes(empty) || dataModel.ownPrefixes[""] === empty)
     ? own
     : undefined;
 }

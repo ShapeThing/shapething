@@ -20,9 +20,17 @@ export function Layout() {
   const { lens } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
+  // A resource of a data graph, a concept say, in the data graph's colour.
+  const resource = useMatch("/data/*");
   const perspective =
     usePerspective() ??
-    (atStart || editing ? (lens === "data" ? "data-graph" : "named-graph") : undefined);
+    (resource
+      ? "data-graph"
+      : atStart || editing
+        ? lens === "data"
+          ? "data-graph"
+          : "named-graph"
+        : undefined);
   // Hidden for more room for the page, as last left in this browser. It stays rendered, as it was.
   const [collapsed, setCollapsed] = useStored("st-sidebar-collapsed", parseCollapsed, String);
   return (

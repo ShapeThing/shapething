@@ -8,6 +8,7 @@ import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
 import { hierarchiesOfShapes, ShapesGraphsContext } from "../hierarchy/shapesGraphs.ts";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SidebarIcon } from "./Sidebar.tsx";
+import { SidebarResizer } from "./SidebarResizer.tsx";
 
 // The sidebar of a data graph: its data in the hierarchy its shapes graphs describe with property
 // roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, below
@@ -44,6 +45,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
       >
         <Hierarchies />
       </Suspense>
+      <SidebarResizer />
     </aside>
   );
 }
