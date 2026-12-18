@@ -24,6 +24,10 @@ packageExtensions:
   shacl-engine@1.0.2:
     dependencies:
       "@comunica/query-sparql": ^5.4.1
+# @jeswr/pretty-turtle asks for n3 1, whose Store.removeQuad scans a whole index on every removal:
+# writing a 100k-triple file took 48 s. n3 2 keeps size counters, the same API; written as before.
+overrides:
+  "@jeswr/pretty-turtle>n3": "^2.13.12"
 patchedDependencies:
   react-router@8.5.3: patches/react-router@8.5.3.patch
   shacl-engine@1.0.2: patches/shacl-engine@1.0.2.patch

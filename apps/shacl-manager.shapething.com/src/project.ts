@@ -1,7 +1,7 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { graphContents, graphRoles, type GraphContents, type LoadGraph } from "./manager/index.tsx";
 import { type BCP47, dereferenceUrl, termLabel } from "@shapething/shacl-renderer";
-import { DataFactory, Store } from "n3";
+import { DataFactory } from "n3";
 import { RdfStore } from "rdf-stores";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import type { Repository } from "./git/repository.ts";
@@ -146,13 +146,23 @@ export type DataModelSource = {
 //
 // Each graph is loaded once: the manager starts loading anew on every render that React drops
 // before it commits, which would otherwise read every graph again each time.
+// A term and a quad as a string, to tell them apart in a set. A quad's graph is left out: all are
+// in the data model's own graph.
+const termKey = (term: Quad["object"]) =>
+  term.termType === "Literal"
+    ? `"${term.value}"@${term.language}^^${term.datatype.value}`
+    : `${term.termType}:${term.value}`;
+const quadKey = ({ subject, predicate, object }: Quad) =>
+  `${termKey(subject)} ${termKey(predicate)} ${termKey(object)}`;
+
 export function dataModelSource(
   project: Project,
   model: DataModelFile,
   // The other data models in the project, for imports.
   others: DataModelFile[],
 ): DataModelSource {
-  let own = new Store();
+  // What was loaded of the data model's own graph, for a save to write the whole graph from.
+  let own: Quad[] = [];
 
   const fileOf = async (graph: NamedNode) => {
     if (graph.equals(model.iri)) return model.file;
@@ -167,10 +177,7 @@ export function dataModelSource(
       const quads = (await project.readGraph(file)).map((quad) =>
         DataFactory.quad(quad.subject, quad.predicate, quad.object, graph),
       );
-      if (graph.equals(model.iri)) {
-        own.removeQuads(own.getQuads(null, null, null, null));
-        own.addQuads(quads);
-      }
+      if (graph.equals(model.iri)) own = quads;
       return { quads, prefixes: await project.prefixes(file) };
     }
 
@@ -201,17 +208,19 @@ export function dataModelSource(
 
   // The loaded graph only takes the changes once they are written: a save that failed is tried
   // again from the same graph.
+  // Matched by key in plain arrays: a store of a large graph (100k triples) costs more to fill
+  // than the whole save otherwise does.
   const save: DataModelSource["save"] = async ({ additions, deletions, prefixes }) => {
-    const next = new Store();
-    next.addQuads(own.getQuads(null, null, null, null));
-    for (const quad of deletions) next.removeQuad(quad);
-    next.addQuads(additions);
-    await project.saveGraph(
-      model.file,
-      own.getQuads(null, null, null, null),
-      next.getQuads(null, null, null, null),
-      prefixes,
-    );
+    const removed = new Set(deletions.map(quadKey));
+    const next = own.filter((quad) => !removed.has(quadKey(quad)));
+    const present = new Set(next.map(quadKey));
+    for (const quad of additions) {
+      const key = quadKey(quad);
+      if (present.has(key)) continue;
+      present.add(key);
+      next.push(quad);
+    }
+    await project.saveGraph(model.file, own, next, prefixes);
     own = next;
     // Loaded again from what was written.
     loads.delete(model.iri.value);
