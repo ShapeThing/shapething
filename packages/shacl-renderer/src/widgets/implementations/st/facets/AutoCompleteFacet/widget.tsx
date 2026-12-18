@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
@@ -27,6 +27,7 @@ export default function AutoCompleteFacet({
   getConstraint,
   setConstraint,
   labelledBy,
+  reportOptionCount,
 }: FacetWidgetProps) {
   const { activeLanguage } = useContentLanguage();
   const { dataEndpoint } = useEnvironment();
@@ -37,6 +38,13 @@ export default function AutoCompleteFacet({
     () => dedupeTerms(declared.length > 0 ? declared : values),
     [declared, values],
   );
+
+  // How many options this facet offers, for Environment.enableFacetSingleOptionHiding - reported
+  // once they have loaded (a declared sh:in needs no wait).
+  const optionsReady = declared.length > 0 || !isLoading;
+  useEffect(() => {
+    if (optionsReady) reportOptionCount?.(options.length);
+  }, [reportOptionCount, optionsReady, options.length]);
 
   // Against an endpoint an option's label lives there (see CategoryFacet).
   const endpointLookups = useOptionLookups(
@@ -85,67 +93,68 @@ export default function AutoCompleteFacet({
       className="st-autocomplete-facet"
       style={{ "--st-autocomplete-facet-anchor": anchorName } as CSSProperties}
     >
-      {selected.length > 0 && (
-        <div className="st-autocomplete-facet__selected">
-          {selected.map((term) => (
-            <ValueChip
-              key={termKey(term)}
-              term={term}
-              label={labelOf(term)}
-              colors={[valueNodeColor({ term, propertyShape: shape })].filter(
-                (color): color is string => Boolean(color),
-              )}
-              onRemove={() => setSelected(selected.filter((other) => !other.equals(term)))}
-              size="small"
-            />
-          ))}
-        </div>
-      )}
-      <Localized id="autocomplete-search-placeholder" attrs={{ placeholder: true }}>
-        <input
-          ref={inputRef}
-          type="text"
-          className="st-input"
-          placeholder="Search…"
-          role="combobox"
-          aria-expanded={open}
-          aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-activedescendant={
-            activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
-          }
-          aria-labelledby={labelledBy}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setOpen(true);
-            setActiveIndex(-1);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
-          onKeyDown={(event) => {
-            const count = matches.length;
-            if (event.key === "Escape") {
-              setOpen(false);
-            } else if (event.key === "ArrowDown" && count > 0) {
-              event.preventDefault();
-              setOpen(true);
-              setActiveIndex((current) => (current + 1) % count);
-            } else if (event.key === "ArrowUp" && count > 0) {
-              event.preventDefault();
-              setActiveIndex((current) => (current - 1 + count) % count);
-            } else if (event.key === "Enter") {
-              const target = matches[activeIndex] ?? (needle ? matches[0] : undefined);
-              if (target) {
-                event.preventDefault();
-                pick(target.option);
-              }
-            } else if (event.key === "Backspace" && search === "" && selected.length > 0) {
-              setSelected(selected.slice(0, -1));
+      {/* The picked chips and the search input share one bordered box - the same textfield look
+          shui:SubClassEditor/st:SubClassFacet's own combobox has - rather than chips above a
+          separate input. The dropdown panel anchors to this box (see style.css). */}
+      <div className="st-autocomplete-facet__field">
+        {selected.map((term) => (
+          <ValueChip
+            key={termKey(term)}
+            term={term}
+            label={labelOf(term)}
+            colors={[valueNodeColor({ term, propertyShape: shape })].filter(
+              (color): color is string => Boolean(color),
+            )}
+            onRemove={() => setSelected(selected.filter((other) => !other.equals(term)))}
+            size="small"
+          />
+        ))}
+        <Localized id="autocomplete-search-placeholder" attrs={{ placeholder: true }}>
+          <input
+            ref={inputRef}
+            type="text"
+            className="st-autocomplete-facet__input"
+            placeholder="Search…"
+            role="combobox"
+            aria-expanded={open}
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-activedescendant={
+              activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
             }
-          }}
-        />
-      </Localized>
+            aria-labelledby={labelledBy}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setOpen(true);
+              setActiveIndex(-1);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(event) => {
+              const count = matches.length;
+              if (event.key === "Escape") {
+                setOpen(false);
+              } else if (event.key === "ArrowDown" && count > 0) {
+                event.preventDefault();
+                setOpen(true);
+                setActiveIndex((current) => (current + 1) % count);
+              } else if (event.key === "ArrowUp" && count > 0) {
+                event.preventDefault();
+                setActiveIndex((current) => (current - 1 + count) % count);
+              } else if (event.key === "Enter") {
+                const target = matches[activeIndex] ?? (needle ? matches[0] : undefined);
+                if (target) {
+                  event.preventDefault();
+                  pick(target.option);
+                }
+              } else if (event.key === "Backspace" && search === "" && selected.length > 0) {
+                setSelected(selected.slice(0, -1));
+              }
+            }}
+          />
+        </Localized>
+      </div>
       {open && (
         <div
           id={listboxId}

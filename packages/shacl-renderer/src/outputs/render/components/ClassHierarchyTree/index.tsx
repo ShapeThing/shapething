@@ -105,7 +105,10 @@ function ClassHierarchyTreeNode({
 }
 
 export type ClassHierarchyTreeProps = {
-  tree: ClassNode | undefined;
+  // A forest, not a single tree: an rdfs:subClassOf taxonomy has one root, but a hierarchy of
+  // concept schemes (linked across schemes by their concepts' skos:broadMatch/skos:narrowMatch,
+  // see structure/conceptSchemeHierarchy.ts) commonly has several.
+  roots: ClassNode[];
   query: string;
   inputType: "checkbox" | "radio";
   groupName: string;
@@ -116,21 +119,21 @@ export type ClassHierarchyTreeProps = {
   activeTerm: string | undefined;
   rowRefs: RefObject<Map<string, HTMLLabelElement>>;
   onToggle: (term: NamedNode, checked: boolean) => void;
-  // Only ever given by st:SubClassFacet (Environment.enableFacetOptionCounts) - shui:SubClassEditor
-  // has no notion of per-option counts and simply never passes this.
+  // Only ever given by st:SubClassFacet/st:ConceptSchemeFacet (Environment.enableFacetOptionCounts) -
+  // shui:SubClassEditor has no notion of per-option counts and simply never passes this.
   valueCounts?: Map<string, number>;
 };
 
 /**
- * The recursive rdfs:subClassOf tree both shui:SubClassEditor and st:SubClassFacet render inside
+ * The recursive tree shui:SubClassEditor, st:SubClassFacet and st:ConceptSchemeFacet render inside
  * their own dropdown panel - shared because it's the same non-trivial recursive rendering (search
- * highlighting, checkbox/radio toggling, roving-keyboard-nav row refs) for both, built from the
- * same structure/classHierarchy.ts helpers. Purely presentational/controlled: open/close, search
- * text, and keyboard nav all live in the caller (see either widget's own widget.tsx), which passes
- * in `activeTerm`/`rowRefs` and reacts to `onToggle`.
+ * highlighting, checkbox/radio toggling, roving-keyboard-nav row refs) for all of them, built from
+ * the same structure/classHierarchy.ts node shape. Purely presentational/controlled: open/close,
+ * search text, and keyboard nav all live in the caller (see each widget's own widget.tsx), which
+ * passes in `activeTerm`/`rowRefs` and reacts to `onToggle`.
  */
 export default function ClassHierarchyTree({
-  tree,
+  roots,
   query,
   inputType,
   groupName,
@@ -143,19 +146,22 @@ export default function ClassHierarchyTree({
 }: ClassHierarchyTreeProps) {
   return (
     <div className="st-class-tree" role={inputType === "radio" ? "radiogroup" : "group"}>
-      {tree ? (
-        <ClassHierarchyTreeNode
-          node={tree}
-          query={query}
-          inputType={inputType}
-          groupName={groupName}
-          isChecked={isChecked}
-          isDisabled={isDisabled}
-          activeTerm={activeTerm}
-          rowRefs={rowRefs}
-          valueCounts={valueCounts}
-          onToggle={onToggle}
-        />
+      {roots.length > 0 ? (
+        roots.map((root) => (
+          <ClassHierarchyTreeNode
+            key={root.term.value}
+            node={root}
+            query={query}
+            inputType={inputType}
+            groupName={groupName}
+            isChecked={isChecked}
+            isDisabled={isDisabled}
+            activeTerm={activeTerm}
+            rowRefs={rowRefs}
+            valueCounts={valueCounts}
+            onToggle={onToggle}
+          />
+        ))
       ) : (
         <div className="st-class-tree__empty">
           <Localized id="autocomplete-no-results">No results found</Localized>

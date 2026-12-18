@@ -79,6 +79,22 @@ body {
   color: var(--st-color-text);
 }
 
+/* The manager's search button and the app's settings button, side by side at the end of the box. */
+.app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-1);
+}
+
+/* Outside the manager's root: the muted colour its buttons take there. */
+.app-bar-actions > .st-manager__icon-button {
+  color: var(--gray-7);
+}
+
+.app-bar-actions > .st-manager__icon-button:hover {
+  color: var(--st-color-text);
+}
+
 .app-logo {
   height: 1.5rem;
 }
@@ -356,6 +372,70 @@ a.app-path__segment {
 /* The base IRI form in a dialog: no gap above it. */
 .app-dialog .app-new-model {
   margin: 0;
+}
+
+/* The settings dialog's language picker. The box and arrow are the renderer's own (its .st-select
+   and .st-select-arrow, see its theme/select.css), so the picker reads as the dropdowns elsewhere. */
+.app-settings__field {
+  display: grid;
+  gap: var(--size-2);
+}
+
+.app-settings__field label {
+  font-weight: var(--font-weight-6);
+}
+
+.app-settings__select .st-select {
+  min-height: 34px;
+}
+
+/* Where the browser lets a select's own list be styled (customizable select): a list like the
+   renderer's .st-listbox, with the chosen language marked. */
+@supports (appearance: base-select) {
+  .app-settings select,
+  .app-settings select::picker(select) {
+    appearance: base-select;
+  }
+
+  .app-settings select::picker-icon {
+    display: none;
+  }
+
+  .app-settings select::picker(select) {
+    margin-block-start: var(--size-1);
+    padding: var(--size-1);
+    max-height: 16rem;
+    font-family: var(--st-font-family);
+    font-size: var(--font-size-1);
+    color: var(--st-color-text);
+    background: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-3);
+  }
+
+  .app-settings option {
+    padding: var(--size-1) var(--size-2);
+    border-radius: var(--radius-1);
+    cursor: pointer;
+  }
+
+  .app-settings option:is(:hover, :focus-visible) {
+    background: var(--st-primary-color-lighter);
+  }
+
+  .app-settings option:checked {
+    font-weight: 600;
+    color: var(--st-primary-color);
+  }
+
+  .app-settings option::checkmark {
+    display: none;
+  }
+}
+
+.app-settings .app-hint {
+  margin-block: var(--size-2) 0;
 }
 
 :is(.git-dialog__actions, .app-dialog__actions) {

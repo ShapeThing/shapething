@@ -113,6 +113,30 @@ export function collectClassAndSubClasses(
 }
 
 /**
+ * How many nodes one or more trees hold in total, every descendant counted once - a taxonomy
+ * facet's own option count (st:SubClassFacet/st:ConceptSchemeFacet report it to
+ * FacetPropertyComponent, which hides a facet offering only one option when
+ * Environment.enableFacetSingleOptionHiding is on). `seen` guards a shared/cyclic graph, as
+ * buildClassHierarchy's own walk does.
+ */
+export function countClassNodes(roots: ClassNode[]): number {
+  const seen = new Set<string>();
+  let count = 0;
+  for (const root of roots) {
+    const stack = [root];
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+      const key = termKey(node.term);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      count++;
+      stack.push(...node.children);
+    }
+  }
+  return count;
+}
+
+/**
  * Pre-order list of the rows actually rendered as a selectable option - the order they appear in
  * the DOM top to bottom, used as a caller's roving keyboard-nav index. While searching, a node
  * whose own label doesn't match `query` renders no row of its own (see ClassHierarchyTree), so it's

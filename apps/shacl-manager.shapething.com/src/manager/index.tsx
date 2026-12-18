@@ -20,6 +20,7 @@ import { LanguagesContext } from "./app/termLabel.ts";
 import { SearchContainerContext } from "./app/search/searchContainer.ts";
 import { CorsProxyContext } from "./app/corsProxy.ts";
 import { GraphLinkContext, type GraphLink } from "./app/graphLink.ts";
+import { GraphSuggestionsContext, type GraphSuggestion } from "./app/graphSuggestions.ts";
 import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
 import { loadShapesGraphs, ShapesGraphsContext } from "./hierarchy/shapesGraphs.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
@@ -44,6 +45,7 @@ export { clearImportCache } from "./data-model/importCache.ts";
 export { graphRoles, type GraphRoles, type ProjectGraph } from "./data-model/graphRoles.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
+export type { GraphSuggestion } from "./app/graphSuggestions.ts";
 export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 
 // For a host that asks for the changes itself, e.g. from its own save button.
@@ -67,6 +69,9 @@ export type ShaclManagerProps = {
   // A link to another graph of the host's, such as a data graph the data model names: the
   // manager's links to its IRI open it through the host instead of the IRI on the web.
   graphLink?: GraphLink;
+  // The graphs of the host's project, each with the label to show it by: offered as suggestions on
+  // the fields that name one, such as a data model's sh:dataGraph and sh:shapesGraph.
+  graphs?: GraphSuggestion[];
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
@@ -93,6 +98,7 @@ export function ShaclManager({
   linkedGraphTypes = noTypes,
   shapesGraphIRIs = noTypes,
   graphLink,
+  graphs = noGraphs,
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
@@ -144,15 +150,17 @@ export function ShaclManager({
               <CorsProxyContext value={corsProxyUrl}>
                 <LinkedGraphTypesContext value={linkedGraphTypes}>
                   <GraphLinkContext value={graphLink}>
-                    <ShapesGraphsContext value={shapes.promise}>
-                      <DataModelView
-                        key={load.dataModelIRI.value}
-                        dataModelPromise={load.promise}
-                        loadGraph={load.loadGraph}
-                        onSubmit={onSubmit}
-                        handle={ref}
-                      />
-                    </ShapesGraphsContext>
+                    <GraphSuggestionsContext value={graphs}>
+                      <ShapesGraphsContext value={shapes.promise}>
+                        <DataModelView
+                          key={load.dataModelIRI.value}
+                          dataModelPromise={load.promise}
+                          loadGraph={load.loadGraph}
+                          onSubmit={onSubmit}
+                          handle={ref}
+                        />
+                      </ShapesGraphsContext>
+                    </GraphSuggestionsContext>
                   </GraphLinkContext>
                 </LinkedGraphTypesContext>
               </CorsProxyContext>
@@ -165,6 +173,8 @@ export function ShaclManager({
 }
 
 const noTypes: NamedNode[] = [];
+
+const noGraphs: GraphSuggestion[] = [];
 
 const navigatorLanguages = (): BCP47[] =>
   typeof navigator === "undefined" ? [] : (navigator.languages as BCP47[]);

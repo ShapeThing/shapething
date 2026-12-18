@@ -2,6 +2,8 @@ import type { Term } from "@rdfjs/types";
 import { stringToGradient } from "@/helpers/stringToGradient.ts";
 import Tooltip from "@/outputs/render/components/Tooltip/index.tsx";
 import ValueChip from "@/outputs/render/components/ValueChip/index.tsx";
+import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
+import { visibleClassifications } from "@/outputs/render/components/ClassificationChip/visibleClassifications.ts";
 import "./style.css";
 
 export type Classification = { term: Term; label: string; color?: string };
@@ -9,16 +11,24 @@ export type Classification = { term: Term; label: string; color?: string };
 type Props = {
   classification: Classification;
   size?: "small" | "medium" | "large";
+  // See ValueChip.iriLink: false when the chip sits inside a host's own link (a tree row).
+  iriLink?: boolean;
 };
 
 // The one shui:ClassificationRole chip every value display shares (AutoCompleteOption, Teaser,
 // LabelViewer). st:ColorRole (classification.color, see resolution/label.ts's valueNodeColor) wins
 // when the classification's own class declares one - the hash-derived gradient is only a fallback
-// for the (far more common) case where no such role is declared.
-export default function ClassificationChip({ classification, size = "small" }: Props) {
+// for the (far more common) case where no such role is declared. The gradient is keyed on the
+// classification's IRI rather than its label, so the same value reads the same colour in every
+// language and in every host (the SHACL manager's hierarchy tree tints its own chips the same way).
+export default function ClassificationChip({
+  classification,
+  size = "small",
+  iriLink = true,
+}: Props) {
   const colors = classification.color
     ? [classification.color]
-    : stringToGradient(classification.label);
+    : stringToGradient(classification.term.value);
 
   return (
     <ValueChip
@@ -26,6 +36,7 @@ export default function ClassificationChip({ classification, size = "small" }: P
       label={classification.label}
       size={size}
       term={classification.term}
+      iriLink={iriLink}
     />
   );
 }
@@ -36,13 +47,21 @@ const VISIBLE_CLASSIFICATIONS = 2;
 type ChipsProps = {
   classifications?: Classification[];
   size?: "small" | "medium" | "large";
+  iriLink?: boolean;
 };
 
 // Every one of a value's shui:ClassificationRole values (see query.ts's toResolvedTerms), sorted by
 // label so the same ones always stay visible - past VISIBLE_CLASSIFICATIONS, the rest collapse into
 // one "+N" chip whose Tooltip still lists them, so a value in many schemes keeps its row compact.
-export function ClassificationChips({ classifications = [], size = "small" }: ChipsProps) {
-  const sorted = classifications.toSorted((a, b) => a.label.localeCompare(b.label));
+export function ClassificationChips({
+  classifications = [],
+  size = "small",
+  iriLink = true,
+}: ChipsProps) {
+  const { hiddenClassifications } = useEnvironment();
+  const sorted = visibleClassifications(classifications, hiddenClassifications).toSorted((a, b) =>
+    a.label.localeCompare(b.label),
+  );
   const visible = sorted.slice(0, VISIBLE_CLASSIFICATIONS);
   const hidden = sorted.slice(VISIBLE_CLASSIFICATIONS);
   const chip = (classification: Classification) => (
@@ -50,6 +69,7 @@ export function ClassificationChips({ classifications = [], size = "small" }: Ch
       key={`${classification.term.termType}:${classification.term.value}`}
       classification={classification}
       size={size}
+      iriLink={iriLink}
     />
   );
 

@@ -178,6 +178,40 @@ export const shuiIRIEditorSuggestedValuesBundle: Story = {
   },
 };
 
+// st:searchValues (a host handing in IRIs to search, e.g. a project's graphs): searched alongside
+// the known IRIs, but only once something is typed, and in their own group - never in the list a
+// bare focus shows (unlike st:suggestedValues, see shuiIRIEditorSuggestedValues above).
+export const shuiIRIEditorSearchValues: Story = {
+  name: "st:searchValues are searched, in their own group (not suggested)",
+  args: argsByTestFile("10.1.9.f shui-iri-editor-search-values.ttl", import.meta.url),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("combobox", { name: "Project graph" });
+
+    // A bare focus shows nothing: a search value is not an offered suggestion.
+    await userEvent.click(field);
+    expect(canvasElement.querySelector('[data-group="search"]')).toBeNull();
+    expect(canvas.queryByText("Suggested")).toBeNull();
+
+    // Typing searches them, under the group the shape named (here the host's label).
+    await userEvent.type(field, "graph");
+    const results = await waitFor(() => {
+      const found = canvasElement.querySelectorAll<HTMLElement>('[data-group="search"]');
+      if (found.length === 0) throw new Error("No search values offered");
+      return [...found];
+    });
+    expect(canvas.getByText("Graphs in this project")).toBeInTheDocument();
+    expect(results.map((element) => element.textContent)).toEqual([
+      expect.stringContaining("http://example.org/model-graph"),
+      expect.stringContaining("http://example.org/data-graph"),
+    ]);
+
+    // Picking one commits it right away, like any other result.
+    await userEvent.click(results[0]);
+    expect(field).toHaveValue("http://example.org/model-graph");
+  },
+};
+
 export const shuiIRIEditorSuggestionsByLabel: Story = {
   name: "Autocomplete finds an IRI by a word of its label, and shows that label",
   args: {

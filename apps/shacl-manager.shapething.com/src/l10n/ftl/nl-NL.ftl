@@ -140,3 +140,13 @@ git-token-hint = Publiceren vraagt om een toegangstoken dat { $online } mag wijz
 git-token = Toegangstoken
 git-username = Gebruikersnaam <hint>(alleen als je host erom vraagt)</hint>
 git-kept-unpublished = Je wijzigingen zijn bewaard, maar konden nog niet gepubliceerd worden: { $error }
+
+## App settings
+
+app-settings = App-instellingen
+app-settings-open =
+    .title = App-instellingen
+    .aria-label = App-instellingen
+app-settings-language = Taal
+app-settings-language-hint = De taal van de eigen tekst van de app, zoals de knoppen en koppen. Inhoudslabels volgen de taal van de data, die apart in de werkbalk gekozen wordt.
+app-settings-close = Klaar

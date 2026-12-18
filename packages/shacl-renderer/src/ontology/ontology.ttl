@@ -40,6 +40,13 @@ st:suggestedValues
     rdfs:domain sh:PropertyShape ;
     rdfs:range rdf:List .
 
+st:searchValues
+    a rdf:Property ;
+    rdfs:label "search values"@en ;
+    rdfs:comment "IRIs shui:IRIEditor searches in addition to the ones this shape's own data and shapes graphs already hold, e.g. the graphs of the project the form is edited in. Unlike st:suggestedValues, they are offered only once something has been typed, as search results (their own group in the list), never as the values shown before that. An item of the list is an IRI, or a bundle: a node with an rdf:value list and an rdfs:label that heads the group of its values in the results."@en ;
+    rdfs:domain sh:PropertyShape ;
+    rdfs:range rdf:List .
+
 st:orderBy
     a rdf:Property ;
     rdfs:label "order by"@en ;
@@ -264,6 +271,11 @@ st:classIn
     a rdf:Property ;
     rdfs:label "class in"@en ;
     rdfs:comment "Filters on values that are one of the given classes or any of their rdfs:subClassOf descendants - the classes themselves, for a property whose values are classes (for example a category taxonomy), not instances of them. Written by st:SubClassFacet."@en .
+
+st:schemeIn
+    a rdf:Property ;
+    rdfs:label "scheme in"@en ;
+    rdfs:comment "Filters on values that are one of the given concept schemes or a narrower scheme, following skos:broadMatch/skos:narrowMatch between the concepts of those schemes. Written by st:ConceptSchemeFacet."@en .
 
 st:colorBucket
     a rdf:Property ;

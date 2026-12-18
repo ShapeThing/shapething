@@ -5,6 +5,7 @@ import { geof, rdf, rdfs, sh, st } from "@/helpers/namespaces.ts";
 import { escapeSparqlLiteral, termToSparql } from "@/helpers/sparqlLiteral.ts";
 import { expandListOrTerm } from "@/helpers/expandListOrTerm.ts";
 import { descendantClasses } from "@/resolution/targets.ts";
+import { schemeNarrowerPath } from "@/structure/conceptSchemeHierarchy.ts";
 import { parsePropertyPath, type PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import {
@@ -196,6 +197,21 @@ function compileConstraint(
     extraPatterns.push(
       allowed.length > 0
         ? `VALUES ${value} { ${allowed.map((iri) => `<${iri}>`).join(" ")} }`
+        : "FILTER(false)",
+    );
+  }
+
+  // st:ConceptSchemeFacet's scheme pick: the value matches a chosen scheme or any narrower one,
+  // derived at query time from the schemes' concepts' skos:broadMatch/skos:narrowMatch (see
+  // schemeNarrowerPath) - a property path rather than classIn's own baked VALUES list, since the
+  // mapping links live in the data graph being queried (local or remote), not the shapesGraph. The
+  // `*` includes the chosen scheme itself.
+  const schemeIn = read(st("schemeIn"));
+  if (schemeIn.length > 0 || hasFilterConstraint(filterShape, node, st("schemeIn"))) {
+    const picked = schemeIn.map(termToSparql).filter((term): term is string => term !== undefined);
+    extraPatterns.push(
+      picked.length > 0
+        ? `VALUES ?${prefix}SchemePicked { ${picked.join(" ")} } ?${prefix}SchemePicked ${schemeNarrowerPath}* ${value}`
         : "FILTER(false)",
     );
   }

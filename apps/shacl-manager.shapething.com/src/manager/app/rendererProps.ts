@@ -8,6 +8,7 @@ import { managerWidgets } from "./widgets.ts";
 import { CorsProxyContext } from "./corsProxy.ts";
 import { useClassLink } from "../owl/classLink.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { contextScheme } from "../hierarchy/contextScheme.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { ownLabel } from "./navigation/navigation.ts";
 
@@ -40,6 +41,9 @@ export function useRendererSettings() {
   const resolveLink = useClassLink();
   const sourcePrefixes = useSourcePrefixes();
   const corsProxyUrl = use(CorsProxyContext);
+  // A data graph that holds exactly one concept scheme: its skos:inScheme chip only repeats the
+  // context, so every value display leaves it out (see contextScheme).
+  const scheme = contextScheme(useDataModel());
   return {
     // The renderer's widgets with the manager's own scoring rules on top, see widgets.ts.
     widgets: managerWidgets,
@@ -68,6 +72,7 @@ export function useRendererSettings() {
     ...((language !== "all" ? language : preferred) && {
       contentLanguage: language !== "all" ? language : preferred,
     }),
+    ...(scheme && { hiddenClassifications: [scheme] }),
   } satisfies Partial<ShaclRendererProps>;
 }
 

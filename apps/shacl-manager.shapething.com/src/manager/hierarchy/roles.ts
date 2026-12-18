@@ -7,9 +7,9 @@ const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 
 // A hierarchy the shapes graph describes by the roles of a node shape's property shapes:
 // st:ParentRole and st:ChildRole say where an instance of its target classes sits, st:RootRole
-// what it is a top of, shui:LabelRole what it is called. Each as a SPARQL property path, the
-// paths of one role joined as alternatives. st:FacetRole marks the property shapes the filters
-// above the tree are made of.
+// what it is a top of, shui:LabelRole what it is called, shui:ClassificationRole what it belongs to
+// (shown as a chip beside its label). Each as a SPARQL property path, the paths of one role joined
+// as alternatives. st:FacetRole marks the property shapes the filters above the tree are made of.
 export type Hierarchy = {
   shape: Resource;
   facets: Resource[];
@@ -18,6 +18,11 @@ export type Hierarchy = {
   up: string;
   root?: string;
   label?: string;
+  classification?: string;
+  // The shui:LabelRole path of the shape that targets the class a classification value belongs to
+  // (a scheme's own dct:title), for labelling the chip - not `label`, which titles the hierarchy's
+  // rows (a concept's skos:prefLabel).
+  classificationLabel?: string;
 };
 
 const iri = (term: Term) => `<${term.value.replace(/[<>"{}|^`\\\s]/g, encodeURIComponent)}>`;
@@ -79,7 +84,13 @@ const alternatives = (paths: string[]) => (paths.length ? paths.join("|") : unde
 export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   const byShape = new Map<
     string,
-    { shape: Resource; roles: Map<string, string[]>; facets: Resource[] }
+    {
+      shape: Resource;
+      roles: Map<string, string[]>;
+      facets: Resource[];
+      // The sh:class of the classification role's property shapes: the classes a chip's value is of.
+      valueClasses: Resource[];
+    }
   >();
   for (const { subject: property, object: role } of store.getQuads(
     null,
@@ -91,20 +102,40 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
     const path = store.getQuads(property, sh("path"), null, null)[0]?.object;
     const sparql = path && sparqlPath(store, path);
     if (!sparql) continue;
+    const valueClass = store.getQuads(property, sh("class"), null, null)[0]?.object;
     for (const { subject: shape } of store.getQuads(null, sh("property"), property, null)) {
       if (shape.termType !== "NamedNode" && shape.termType !== "BlankNode") continue;
       const key = termKey(shape);
       let entry = byShape.get(key);
-      if (!entry) byShape.set(key, (entry = { shape, roles: new Map(), facets: [] }));
+      if (!entry)
+        byShape.set(key, (entry = { shape, roles: new Map(), facets: [], valueClasses: [] }));
       if (role.equals(st("FacetRole"))) entry.facets.push(property);
+      if (
+        role.equals(shui("ClassificationRole")) &&
+        (valueClass?.termType === "NamedNode" || valueClass?.termType === "BlankNode")
+      )
+        entry.valueClasses.push(valueClass);
       const paths = entry.roles.get(role.value) ?? [];
       paths.push(sparql);
       entry.roles.set(role.value, paths);
     }
   }
 
+  // The shui:LabelRole paths by the class a shape targets: how a classification value is labelled
+  // by its own shape, such as a concept scheme's dct:title.
+  const labelRoles = new Map<string, string[]>();
+  for (const { shape, roles } of byShape.values()) {
+    const labelPaths = roles.get(shui("LabelRole").value);
+    if (!labelPaths?.length) continue;
+    for (const { object: cls } of store.getQuads(shape, sh("targetClass"), null, null)) {
+      labelRoles.set(cls.value, [...(labelRoles.get(cls.value) ?? []), ...labelPaths]);
+    }
+  }
+  const labelForClasses = (classes: Resource[]) =>
+    alternatives([...new Set(classes.flatMap((cls) => labelRoles.get(cls.value) ?? []))]);
+
   const hierarchies: Hierarchy[] = [];
-  for (const { shape, roles, facets } of byShape.values()) {
+  for (const { shape, roles, facets, valueClasses } of byShape.values()) {
     const paths = (role: NamedNode) => roles.get(role.value) ?? [];
     const up = alternatives([
       ...paths(st("ParentRole")),
@@ -121,6 +152,8 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       up,
       root: alternatives(paths(st("RootRole"))),
       label: alternatives(paths(shui("LabelRole"))),
+      classification: alternatives(paths(shui("ClassificationRole"))),
+      classificationLabel: labelForClasses(valueClasses),
     });
   }
   return hierarchies;

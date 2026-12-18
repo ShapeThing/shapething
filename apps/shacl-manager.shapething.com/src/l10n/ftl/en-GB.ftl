@@ -140,3 +140,13 @@ git-token-hint = Publishing needs an access token that may change { $online }, s
 git-token = Access token
 git-username = Username <hint>(only when your host asks for one)</hint>
 git-kept-unpublished = Your changes are kept, but could not be published yet: { $error }
+
+## App settings
+
+app-settings = App settings
+app-settings-open =
+    .title = App settings
+    .aria-label = App settings
+app-settings-language = Language
+app-settings-language-hint = The language of the app's own text, such as its buttons and headings. Content labels follow the language of the data, chosen separately in the toolbar.
+app-settings-close = Done

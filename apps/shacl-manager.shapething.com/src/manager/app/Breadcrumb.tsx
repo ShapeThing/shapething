@@ -9,7 +9,7 @@ import { findTrail, type TreeNode } from "../data-model/tree.ts";
 import { useNavigation } from "./navigation/navigation.ts";
 import { findListTab, type ListTab } from "../shacl/listTabs.ts";
 import { GROUP, useItemLabel } from "../shacl/subjectPages.tsx";
-import { useGraphTypes } from "./graphTypes.ts";
+import { graphKindMessage, useGraphTypes } from "./graphTypes.ts";
 import { NAMED_GRAPH_PATH } from "./NamedGraphPage.tsx";
 import { resourcePath } from "../hierarchy/ResourcePage.tsx";
 import { ResourceLabel } from "../hierarchy/resourceLabel.tsx";
@@ -85,7 +85,7 @@ export function Breadcrumb() {
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   const selection = useSelection();
-  const resource = useMatch("/data/:resource/*")?.params.resource;
+  const resource = notNew(useMatch("/data/:resource/*")?.params.resource);
   if (atStart ?? editing) return <NamedGraphBreadcrumb />;
   if (resource) return <NamedGraphBreadcrumb resource={resource} />;
   if (!selection) return null;
@@ -109,22 +109,38 @@ export function Breadcrumb() {
   );
 }
 
-// The start page, the data model's own, in no perspective: a chip as a perspective has.
-// Named after what the graph opens as: a data model, or a data graph. On a resource's page, such as
-// a concept's, the resource after it.
+function GraphTypeCrumb({ type }: { type: Resource }) {
+  const termLabel = useTermLabel();
+  const kind = graphKindMessage(type);
+  return kind ? <Localized id={kind} /> : termLabel(type);
+}
+
+// The start page, the graph's own, in no perspective: a chip as a perspective has. Named after
+// what the graph is, its rdf:type (each of them, as the heading below shows), or a named graph when
+// it declares none yet. On a resource's page, such as a concept's, the resource after it.
 function NamedGraphBreadcrumb({ resource }: { resource?: string }) {
-  const { lens } = useGraphTypes();
+  const { types } = useGraphTypes();
   const dataModel = useDataModel();
   const term = resource ? segmentToTerm(resource, dataModel) : undefined;
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
-          <li className="st-breadcrumb__perspective">
-            <Link to={NAMED_GRAPH_PATH}>
-              <Localized id={lens === "data" ? "data-graph" : "data-model"} />
-            </Link>
-          </li>
+          {types.length === 0 ? (
+            <li className="st-breadcrumb__perspective">
+              <Link to={NAMED_GRAPH_PATH}>
+                <Localized id="named-graph" />
+              </Link>
+            </li>
+          ) : (
+            types.map((type) => (
+              <li key={type.value} className="st-breadcrumb__perspective">
+                <Link to={NAMED_GRAPH_PATH} title={termTitle(type, dataModel)}>
+                  <GraphTypeCrumb type={type} />
+                </Link>
+              </li>
+            ))
+          )}
           {term && (
             <Suspense fallback={<Crumb term={term} to={resourcePath(resource!)} />}>
               <ResourceLabel term={term}>

@@ -16,8 +16,9 @@ export function Layout() {
   // Knowledge or Shapes: the page and the sidebar take its colour, see layout.css.
   // The start page, the named graph's own, has a colour of its own.
   // The sidebar and the start page's colour follow what the graph is (its rdf:type, see
-  // useGraphTypes).
-  const { lens } = useGraphTypes();
+  // useGraphTypes). A graph that is neither a data model nor a data graph, such as a file that
+  // declares no kind, is neutral: it is not shown as a data model.
+  const { lens, isDataModel } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   // A resource of a data graph, a concept say, in the data graph's colour.
@@ -29,7 +30,9 @@ export function Layout() {
       : atStart || editing
         ? lens === "data"
           ? "data-graph"
-          : "named-graph"
+          : isDataModel
+            ? "named-graph"
+            : "plain"
         : undefined);
   // Hidden for more room for the page, as last left in this browser. It stays rendered, as it was.
   const [collapsed, setCollapsed] = useStored("st-sidebar-collapsed", parseCollapsed, String);

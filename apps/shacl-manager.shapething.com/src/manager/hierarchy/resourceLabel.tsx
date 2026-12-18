@@ -45,6 +45,6 @@ function HierarchyLabel({
 }) {
   const { store } = useDataModel();
   const bestByLanguage = useBestByLanguage();
-  const [details] = useRowDetails(store, hierarchy, "", [term]);
+  const [details] = useRowDetails(store, hierarchy, [term]);
   return children(details && bestByLanguage(details.labels)?.value);
 }

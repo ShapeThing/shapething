@@ -1,6 +1,7 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { sh, st } from "@/helpers/namespaces.ts";
+import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { useWidget } from "@/outputs/render/hooks/useWidget.tsx";
@@ -51,9 +52,13 @@ const SINGLE_CONDITION_PREDICATES = [
  * (modes/facet/facetData.tsx) the widget pulls its values/counts/bounds through.
  */
 export default function FacetPropertyComponent({ property, filterShape }: Props) {
+  const { enableFacetSingleOptionHiding } = useEnvironment();
   const { activeInterfaceLanguage } = useInterfaceLanguage();
   const widget = useWidget<FacetWidgetComponent>(st("facet"), property);
   const pathSparql = useMemo(() => pathSparqlFor(property), [property]);
+  // How many options this facet offers, as its own widget reports them (see reportOptionCount) -
+  // only option-list facets ever report, so this stays undefined for a range/search/count facet.
+  const [optionCount, setOptionCount] = useState<number | undefined>(undefined);
 
   const labelId = useId();
   const label = property.label([activeInterfaceLanguage]);
@@ -115,6 +120,11 @@ export default function FacetPropertyComponent({ property, filterShape }: Props)
   if (!widget) return null;
   const { Widget } = widget;
 
+  // One option (or none) narrows nothing, so hide the facet whole when the environment asks for it
+  // (Environment.enableFacetSingleOptionHiding). Only a facet that reported its own option count is
+  // ever hidden, and never while that count is still unknown (options loading).
+  if (enableFacetSingleOptionHiding && optionCount !== undefined && optionCount <= 1) return null;
+
   // Only auto-vivifies this property's sh:property/sh:path node on an actual write - clearing a
   // value back to "empty" (undefined, or a `[]`) never creates one. setFilterConstraintForProperty
   // (not getFilterConstraintNode + setFilterConstraint as two separate calls) is what keeps a
@@ -152,6 +162,7 @@ export default function FacetPropertyComponent({ property, filterShape }: Props)
             setConstraint={setConstraint}
             setConstraints={setConstraints}
             labelledBy={labelId}
+            reportOptionCount={setOptionCount}
           />
         </FacetPropertyDataProvider>
       </WidgetErrorBoundary>

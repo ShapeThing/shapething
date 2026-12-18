@@ -8,6 +8,7 @@ import { rebuildRdfList } from "@/helpers/rdfList.ts";
 import { makeReactive } from "@/helpers/reactiveRdfStore.ts";
 import { escapeSparqlLiteral } from "@/helpers/sparqlLiteral.ts";
 import { collectClassAndSubClasses } from "@/structure/classHierarchy.ts";
+import { schemeNarrowerPath } from "@/structure/conceptSchemeHierarchy.ts";
 import { parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import { writePropertyPath } from "@/structure/paths/writePropertyPath.ts";
@@ -31,9 +32,10 @@ import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
  * plain SHACL validator run against this shape then filters exactly the way the facets themselves
  * do (see facets/compileFilter.ts). Facet widgets never see that nesting: they read and write the
  * plain predicate through getConstraint/setConstraint, and readFilterConstraint/setFilterConstraint
- * resolve where it physically lives. The bespoke st:withinArea/st:colorBucket/st:classIn values sit
- * directly on the sh:property node, each alongside an equivalent sh:sparql SPARQLConstraint so an
- * external SHACL-SPARQL engine can enforce them without knowing ShapeThing's vocabulary.
+ * resolve where it physically lives. The bespoke st:withinArea/st:colorBucket/st:classIn/st:schemeIn
+ * values sit directly on the sh:property node, each alongside an equivalent sh:sparql
+ * SPARQLConstraint so an external SHACL-SPARQL engine can enforce them without knowing ShapeThing's
+ * vocabulary.
  */
 export type FilterShape = { store: RdfStore; rootNode: NamedNode };
 
@@ -328,6 +330,9 @@ export function setFilterConstraint(
   if (predicate.equals(st("classIn")) && shapesGraph) {
     syncClassInSparqlConstraint(store, constraintNode, shapesGraph);
   }
+  if (predicate.equals(st("schemeIn"))) {
+    syncSchemeInSparqlConstraint(store, constraintNode);
+  }
 
   const stillHasConstraint = store
     .getQuads(constraintNode)
@@ -513,6 +518,49 @@ function syncClassInSparqlConstraint(
       sh("select"),
       factory.literal(
         `${queryPrefixes}\nselect $this where { filter not exists { $this ${toSparql(path)} ?classInValue . values ?classInValue { ${valuesList} } } }`,
+      ),
+    ),
+  );
+  store.addQuad(factory.quad(constraintNode, sh("sparql"), sparqlNode as Quad_Object));
+}
+
+/**
+ * Keeps constraintNode's own sh:sparql [ a sh:SPARQLConstraint ; sh:select "..." ] entry in sync
+ * with its st:schemeIn value - st:ConceptSchemeFacet's concept-scheme pick: each *chosen* scheme
+ * should also match a value that is a narrower scheme, where narrower is derived by projecting the
+ * schemes' concepts' skos:broadMatch/skos:narrowMatch through skos:inScheme (see
+ * structure/conceptSchemeHierarchy.ts's schemeNarrowerPath). The same "bespoke value plus a
+ * portable SPARQL sibling" split st:classIn/st:withinArea/st:colorBucket use: st:schemeIn holds
+ * exactly what the user picked (what the widget reads back), the sh:sparql holds the real
+ * constraint. Unlike st:classIn's closure, which syncClassInSparqlConstraint resolves once from
+ * shapesGraph into a flat VALUES list, the scheme links this walks live in the data graph an
+ * external consumer validates against, so the derivation stays a property path in the query text.
+ */
+function syncSchemeInSparqlConstraint(store: RdfStore, constraintNode: Quad_Subject): void {
+  const existingSparqlQuad = store.getQuads(constraintNode, sh("sparql"))[0];
+  if (existingSparqlQuad) {
+    store.removeQuad(existingSparqlQuad);
+    deleteBlankNodeClosure(store, existingSparqlQuad.object);
+  }
+
+  const schemeInQuad = store.getQuads(constraintNode, st("schemeIn"))[0];
+  const path = parsePropertyPath(constraintNode, store);
+  if (!schemeInQuad || !path) return;
+
+  const picked = expandListOrTerm(schemeInQuad.object, store).filter(
+    (term): term is NamedNode => term.termType === "NamedNode",
+  );
+  if (picked.length === 0) return;
+
+  const valuesList = picked.map((scheme) => `<${scheme.value}>`).join(" ");
+  const sparqlNode = factory.blankNode();
+  store.addQuad(factory.quad(sparqlNode, rdf("type"), sh("SPARQLConstraint")));
+  store.addQuad(
+    factory.quad(
+      sparqlNode,
+      sh("select"),
+      factory.literal(
+        `${queryPrefixes}\nselect $this where { filter not exists { $this ${toSparql(path)} ?schemeInValue . values ?schemeInPicked { ${valuesList} } ?schemeInPicked ${schemeNarrowerPath}* ?schemeInValue } }`,
       ),
     ),
   );

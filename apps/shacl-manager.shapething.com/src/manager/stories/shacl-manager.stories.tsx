@@ -59,6 +59,14 @@ const loadGraph: LoadGraph = async (graph: NamedNode) => {
   };
 };
 
+// What the stories offer on the fields that name another graph (sh:dataGraph, sh:shapesGraph): the
+// example models, by the IRI each declares and the label the app would show them by.
+const graphs = [
+  ["https://data.norg.nl/def/begrippenkader#", "NL-SBB begrippenkader"],
+  ["https://data.norg.nl/def/opendata#", "DCAT-AP-NL catalogus"],
+  ["https://data.voorbeeld.nl/def/dierenasiel#", "Dierenasiel"],
+].map(([iri, label]) => ({ iri: factory.namedNode(iri), label }));
+
 type Story = StoryObj<typeof ShaclManager>;
 
 export default {
@@ -73,6 +81,7 @@ export const Default: Story = {
   args: {
     dataModelIRI: factory.namedNode("https://data.norg.nl/def/begrippenkader#"),
     loadGraph,
+    graphs,
     // Resolving marks the changes saved.
     onSubmit: fn(async () => {}),
   },

@@ -1,0 +1,23 @@
+@prefix ex: <http://example.org/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix st: <http://shapething.com/>.
+
+# The same property as st-concept-scheme-facet.ttl, but every instance sits in one scheme - so the
+# facet offers a single option and Environment.enableFacetSingleOptionHiding hides it.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass skos:Concept ;
+    sh:property [
+        sh:name "Concept schemes"@en ;
+        sh:path skos:inScheme ;
+        sh:class skos:ConceptScheme ;
+        st:facet st:ConceptSchemeFacet ;
+    ] ;
+    .
+
+ex:OnlyScheme a skos:ConceptScheme ; rdfs:label "Only Scheme"@en .
+
+<#data> a skos:Concept ; skos:prefLabel "Knowledge Graph"@en ; skos:inScheme ex:OnlyScheme .
+<#data2> a skos:Concept ; skos:prefLabel "Neural Networks"@en ; skos:inScheme ex:OnlyScheme .

@@ -3,9 +3,10 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { use, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useContentLanguage } from "../app/contentLanguage.tsx";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
-import { localName } from "@shapething/shacl-renderer";
+import { ClassificationChip, localName, visibleClassifications } from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { contextScheme } from "./contextScheme.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { resourcePath } from "./ResourcePage.tsx";
 import { termKey } from "../data-model/rdf.ts";
@@ -32,6 +33,9 @@ const childKey = (parent: string, row: HierarchyRow) => `${parent}\u0000${termKe
 export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; filter: string }) {
   const dataModel = useDataModel();
   const { store } = dataModel;
+  // The one concept scheme of the loaded graph, whose chip would only repeat the context (see
+  // contextScheme) - left out of the rows the same way a value display leaves it out.
+  const scheme = contextScheme(dataModel);
   const { language: chosen } = useContentLanguage();
   const languages = use(LanguagesContext);
   const language = (chosen === "all" ? (languages[0] ?? "en") : chosen).split("-")[0]!;
@@ -39,6 +43,13 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
 
   const [levels, setLevels] = useState(() => new Map<string, Level>());
   const [open, setOpen] = useState(() => new Set<string>());
+  // While a filter is active (the search box the facets shape, or any other facet), every branch
+  // is open by default, so the rows that matched show without opening each one by hand; collapsing
+  // one while that filter holds is remembered here. Cleared whenever the filter changes, so a new
+  // search opens everything again.
+  const [closed, setClosed] = useState(() => new Set<string>());
+  const searching = filter !== "";
+  const isOpen = (key: string) => (searching ? !closed.has(key) : open.has(key));
   // An edit, another language or other filters: what is open stays open, its levels load again.
   const [source, setSource] = useState({ store, hierarchy, language, filter });
   if (
@@ -49,6 +60,7 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
   ) {
     setSource({ store, hierarchy, language, filter });
     setLevels(new Map());
+    setClosed(new Set());
   }
 
   const lines: Line[] = [];
@@ -64,7 +76,7 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     for (const row of level) {
       const rowKey = childKey(key, row);
       lines.push({ kind: "row", row, depth, key: rowKey });
-      if (row.hasChildren && open.has(rowKey)) walk(rowKey, depth + 1);
+      if (row.hasChildren && isOpen(rowKey)) walk(rowKey, depth + 1);
     }
   };
   walk("", 0);
@@ -107,15 +119,27 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     const line = lines[index]!;
     return line.kind === "row" ? [line.row.term] : [];
   });
-  const details = useRowDetails(store, hierarchy, filter, onScreen);
+  const details = useRowDetails(store, hierarchy, onScreen);
   const detailsOf = new Map(onScreen.map((term, index) => [termKey(term), details[index]]));
 
-  const toggle = (key: string) =>
+  const toggle = (key: string) => {
+    // While a filter holds, everything starts open, so a click closes (or reopens, for one already
+    // closed) just that branch - remembered in `closed`, not `open`, which applies again once the
+    // filter clears.
+    if (searching) {
+      setClosed((closed) => {
+        const next = new Set(closed);
+        if (!next.delete(key)) next.add(key);
+        return next;
+      });
+      return;
+    }
     setOpen((open) => {
       const next = new Set(open);
       if (!next.delete(key)) next.add(key);
       return next;
     });
+  };
 
   return (
     <div className="st-hierarchy" ref={scroller}>
@@ -145,15 +169,17 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
             (rowDetails && bestByLanguage(rowDetails.labels)?.value) ??
             row.sortLabel ??
             localName(row.term);
-          const content = (
-            <>
-              <span className="st-hierarchy__label" title={row.term.value}>
-                {label}
-              </span>
-              {rowDetails && rowDetails.count > 0 && (
-                <span className="st-tree__count">{rowDetails.count}</span>
-              )}
-            </>
+          // The renderer's own classification chips (see its ClassificationChip), sorted by the
+          // label they show so the same value stays in the same place across loads. Inside the row's
+          // link, at its end; without their IRI link, since the row itself is a link.
+          const classifications = visibleClassifications(
+            (rowDetails?.classifications ?? [])
+              .map(({ term, labels }) => ({
+                term,
+                label: bestByLanguage(labels)?.value ?? localName(term) ?? term.value,
+              }))
+              .sort((a, b) => a.label.localeCompare(b.label)),
+            scheme ? [scheme] : [],
           );
           return (
             <div
@@ -165,13 +191,13 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
             >
               {row.hasChildren ? (
                 <Localized
-                  id={open.has(line.key) ? "hierarchy-collapse" : "hierarchy-expand"}
+                  id={isOpen(line.key) ? "hierarchy-collapse" : "hierarchy-expand"}
                   attrs={{ "aria-label": true }}
                 >
                   <button
                     type="button"
                     className="st-hierarchy__toggle"
-                    aria-expanded={open.has(line.key)}
+                    aria-expanded={isOpen(line.key)}
                     onClick={() => toggle(line.key)}
                   />
                 </Localized>
@@ -182,7 +208,16 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
                 to={resourcePath(termToSegment(row.term, dataModel))}
                 className="st-hierarchy__item"
               >
-                {content}
+                <span className="st-hierarchy__label" title={row.term.value}>
+                  {label}
+                </span>
+                {classifications.map((classification) => (
+                  <ClassificationChip
+                    key={termKey(classification.term)}
+                    classification={classification}
+                    iriLink={false}
+                  />
+                ))}
               </NavLink>
             </div>
           );

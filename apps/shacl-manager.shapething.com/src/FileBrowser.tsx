@@ -5,12 +5,18 @@ import {
   fileLabel,
   type DataGraphFile,
   type DataModelFile,
+  type PlainGraphFile,
   type Project,
   type ProjectGraphs,
 } from "./project.ts";
 
-// A graph in the browser, once: a data model, a data graph, or both.
-type Entry = { file: NamedNode; model?: DataModelFile; data?: DataGraphFile };
+// A graph in the browser, once: a data model, a data graph, both, or neither (a graph with no role).
+type Entry = {
+  file: NamedNode;
+  model?: DataModelFile;
+  data?: DataGraphFile;
+  plain?: PlainGraphFile;
+};
 
 // A folder in the browser: its subfolders and the graphs directly in it.
 type Directory = {
@@ -20,7 +26,7 @@ type Directory = {
   files: { name: string; entry: Entry }[];
 };
 
-function entriesOf({ models, dataGraphs }: ProjectGraphs): Entry[] {
+function entriesOf({ models, dataGraphs, plain }: ProjectGraphs): Entry[] {
   const entries = new Map<string, Entry>();
   const entry = (file: NamedNode) => {
     let found = entries.get(file.value);
@@ -29,6 +35,7 @@ function entriesOf({ models, dataGraphs }: ProjectGraphs): Entry[] {
   };
   for (const model of models) entry(model.file).model = model;
   for (const data of dataGraphs) entry(data.file).data = data;
+  for (const withoutRole of plain) entry(withoutRole.file).plain = withoutRole;
   return [...entries.values()];
 }
 
@@ -137,7 +144,7 @@ function DirectoryContents({ directory, depth, project, onOpen }: DirectoryConte
           onClick={() => onOpen(entry.file)}
         >
           <span className="file-browser__name">
-            {entry.model ? <FileIcon /> : <DataIcon />}
+            {entry.model || entry.plain ? <FileIcon /> : <DataIcon />}
             {name.replace(/\.ttl$/i, "")}
           </span>
           <Contents entry={entry} project={project} />
@@ -149,8 +156,8 @@ function DirectoryContents({ directory, depth, project, onOpen }: DirectoryConte
 
 // What a graph is and holds: its roles, its title or IRI, a data graph's contents, and the graphs
 // it is linked to.
-function Contents({ entry: { model, data }, project }: { entry: Entry; project: Project }) {
-  const declared = model ?? data;
+function Contents({ entry: { model, data, plain }, project }: { entry: Entry; project: Project }) {
+  const declared = model ?? data ?? plain;
   const linked = [...(model?.dataGraphs ?? []), ...(data?.shapesGraphs ?? [])];
   return (
     <span className="file-browser__model">

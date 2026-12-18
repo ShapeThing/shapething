@@ -1,4 +1,4 @@
-import type { BlankNode, NamedNode, Quad, Quad_Subject } from "@rdfjs/types";
+import type { BlankNode, NamedNode, Quad, Quad_Subject, Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import type { CalendarOptions } from "@fullcalendar/react";
 import { ex } from "@/helpers/namespaces.ts";
@@ -225,6 +225,14 @@ export type Environment = {
   // out to the term's own IRI in a new tab. When false, the icon is omitted and the value is
   // otherwise not directly navigable to from there.
   enableLinksToResources?: boolean;
+  // Classification chips to leave out wherever a value display shows them (shui:LabelViewer, the
+  // Teaser, shui:AutoCompleteEditor's selected values, the calendar's events), by the
+  // classification value's own term. The motivating case: an embedder whose whole context is one
+  // concept scheme passes that scheme here, so the skos:inScheme chip that would otherwise repeat
+  // on every concept's value is not shown, while a value's membership of another (external) scheme
+  // still is. Unset (the default) shows every classification. A live prop: changing it re-renders
+  // chips without rebuilding the form.
+  hiddenClassifications?: readonly Term[];
   // Edit mode only. Enables Ctrl+Z/Ctrl+Y (and Ctrl+Shift+Z as a redo alias) to undo/redo edits to
   // dataGraph for the current session (see helpers/reactiveRdfStore.ts's History, and
   // EditModeWrapper). Ignored while focus is inside a text input/textarea/contentEditable element,
@@ -331,6 +339,13 @@ export type Environment = {
   // search icon always just opens the ordinary inline typeahead, same as before this option
   // existed.
   enableFacetSearchForAutocomplete?: boolean;
+  // Facet mode only. When true, a facet that offers only one option (or none at all) is hidden
+  // entirely: with nothing to choose between, it can only ever narrow to that one value, so it
+  // isn't worth a row. Which facets this touches follows the widgets themselves - only the ones
+  // whose options are an actual pick list report how many they have (see FacetWidgetProps'
+  // reportOptionCount: CategoryFacet, AutoCompleteFacet, SubClassFacet, ConceptSchemeFacet); a
+  // range, text search, count or map facet never reports and is never hidden. Off by default.
+  enableFacetSingleOptionHiding?: boolean;
   // Every image the renderer shows (shui:ImageViewer, and the depictions and icons next to labels,
   // in dropdowns, teasers and option tiles) is loaded through https://wsrv.nl, resized to about
   // the size it is shown at, instead of downloading the full original. When the resized image
@@ -478,6 +493,7 @@ export const defaultEnvironment: Environment = {
   enableOwlImports: true,
   enableFacetTextSearchMerging: false,
   enableFacetSearchForAutocomplete: false,
+  enableFacetSingleOptionHiding: false,
   enableImageResizing: true,
   enableImageLightbox: true,
   enableExternalRequestApproval: false,
@@ -523,6 +539,7 @@ export const minimalEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableMissingPropertyNameDereferencing: false,
   enableFacetTextSearchMerging: false,
   enableFacetSearchForAutocomplete: false,
+  enableFacetSingleOptionHiding: false,
   enableImageResizing: false,
   enableImageLightbox: false,
   enableExternalRequestApproval: false,
@@ -574,6 +591,7 @@ export const testingEnvironment: Omit<Environment, "scoresGraph" | "shapesGraph"
   enableMissingPropertyNameDereferencing: false,
   enableFacetTextSearchMerging: false,
   enableFacetSearchForAutocomplete: false,
+  enableFacetSingleOptionHiding: false,
   enableImageResizing: false,
   enableImageLightbox: false,
   enableExternalRequestApproval: false,

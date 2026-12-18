@@ -219,7 +219,7 @@ export default function SubClassEditor({ shape, term, setTerm, labelledBy }: Wid
       {isOpen && (
         <div className="st-subclass__panel">
           <ClassHierarchyTree
-            tree={filteredTree}
+            roots={filteredTree ? [filteredTree] : []}
             query={query}
             inputType={inputType}
             groupName={groupName}

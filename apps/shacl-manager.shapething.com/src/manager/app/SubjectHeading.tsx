@@ -9,6 +9,7 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
+import { graphKindMessage } from "./graphTypes.ts";
 import { ActionsMenu } from "./ActionsMenu.tsx";
 import { CreateShapeButton } from "./edit/CreateShapeButton.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
@@ -116,7 +117,13 @@ export function SubjectHeading({
     }
   }
   if (types.size === 0 && fallbacks.type) types.set("fallback", fallbacks.type);
-  const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel);
+  // A graph's own kind reads as its word (Ontology, Shapes graph, Data graph); any other type by
+  // its label, as the breadcrumb does.
+  const kindLabel = (type: Resource) => {
+    const kind = graphKindMessage(type);
+    return kind ? l10n.getString(kind) : undefined;
+  };
+  const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel, kindLabel);
   // Its prefix, as its row in the sidebar's tree has it: an imported term's from its import.
   const placement = { origin, ...placementOf(dataModel, term) };
   const prefix = prefixMarkOf(term, placement, dataModel);
@@ -213,8 +220,11 @@ function typeChipLabels(
   types: (Resource | string)[],
   termLabel: (term: Resource) => string,
   dataModel: DataModel,
+  kindLabel: (type: Resource) => string | undefined,
 ): string[] {
-  const labels = types.map((type) => (typeof type === "string" ? type : termLabel(type)));
+  const labels = types.map((type) =>
+    typeof type === "string" ? type : (kindLabel(type) ?? termLabel(type)),
+  );
   return types.map((type, index) => {
     const label = labels[index];
     if (typeof type === "string" || labels.indexOf(label) === labels.lastIndexOf(label)) {

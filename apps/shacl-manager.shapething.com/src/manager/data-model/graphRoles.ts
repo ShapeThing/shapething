@@ -5,9 +5,8 @@ import { owl, rdf, sh } from "@shapething/shacl-renderer";
 export type ProjectGraph = { file: NamedNode; quads: Quad[] };
 
 export type GraphRoles = {
-  // The graphs that hold a data model: an owl:Ontology or a sh:ShapesGraph, or a graph that declares
-  // nothing at all (a new data model). With the data model's IRI: the subject it declares, else the
-  // graph's own name.
+  // The graphs that hold a data model: an owl:Ontology or a sh:ShapesGraph. With the data model's
+  // IRI: the subject it declares.
   dataModels: { file: NamedNode; iri: NamedNode; dataGraphs: NamedNode[] }[];
   // The graphs that hold data, each with the data models (by graph) its data is meant for. With the
   // graph's IRI: the subject it declares a sh:DataGraph, else the graph's own name.
@@ -32,7 +31,9 @@ const declaredModel = (quads: Quad[]) =>
 // shapes graph with sh:shapesGraph. A graph is a data graph when it is typed sh:DataGraph, links
 // itself to a shapes graph, or is linked to by one; it stays a data model too only when it is typed
 // sh:ShapesGraph itself. A graph is named in a link by its own name or by the subject it declares,
-// and a link only counts from the graph it is about: its subject names the graph it is in.
+// and a link only counts from the graph it is about: its subject names the graph it is in. A graph
+// that declares no data-model type and is no data graph keeps no role: it is not a data model by
+// default.
 export function graphRoles(graphs: ProjectGraph[]): GraphRoles {
   const declared = graphs.map(({ file, quads }) => ({
     file,
@@ -83,8 +84,10 @@ export function graphRoles(graphs: ProjectGraph[]): GraphRoles {
     if (isData.has(file.value)) {
       dataGraphs.push({ file, iri: data ?? file, shapesGraphs: linked(1, file) });
     }
-    if (!isData.has(file.value) || typed(quads, sh("ShapesGraph"))) {
-      dataModels.push({ file, iri: model ?? file, dataGraphs: linked(0, file) });
+    // Only a graph that declares itself a data model is one: a graph that declares no type, and is
+    // no data graph, keeps no role rather than being shown as a data model.
+    if (model && (!isData.has(file.value) || typed(quads, sh("ShapesGraph")))) {
+      dataModels.push({ file, iri: model, dataGraphs: linked(0, file) });
     }
   }
   return { dataModels, dataGraphs };

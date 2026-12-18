@@ -52,7 +52,7 @@ meta:namedGraph
         sh:path vann:preferredNamespacePrefix ;
         sh:group meta:general ;
         sh:datatype xsd:string ;
-        sh:minCount 1 ;
+        # Required only of a graph that declares itself a kind, see meta:typedGraph below.
         # A prefix Turtle can declare, as ownPrefix (editGraphs.ts) checks it.
         sh:pattern "^[A-Za-z][\\w\\-]*(\\.[\\w\\-]+)*$" ;
         sh:message "Starts with a letter; then letters, digits, \"-\" and \"_\", no spaces."@en,
@@ -186,6 +186,26 @@ meta:namedGraph
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node prefixes:declaration ;
+    ] .
+
+# A graph that declares itself one of the graph kinds must name a prefix
+# (vann:preferredNamespacePrefix); a graph that declares no kind at all may leave it out. SHACL
+# merges co-path property shapes, so this shape's sh:minCount joins the always-present Prefix
+# property of meta:namedGraph exactly while one of the three types holds.
+meta:typedGraph
+    a sh:NodeShape ;
+    sh:targetWhere [
+        sh:property [ sh:path rdf:type ; sh:hasValue owl:Ontology ] ;
+    ] ;
+    sh:targetWhere [
+        sh:property [ sh:path rdf:type ; sh:hasValue sh:ShapesGraph ] ;
+    ] ;
+    sh:targetWhere [
+        sh:property [ sh:path rdf:type ; sh:hasValue sh:DataGraph ] ;
+    ] ;
+    sh:property [
+        sh:path vann:preferredNamespacePrefix ;
+        sh:minCount 1 ;
     ] .
 
 meta:general

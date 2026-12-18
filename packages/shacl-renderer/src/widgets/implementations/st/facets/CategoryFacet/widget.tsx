@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
@@ -47,10 +47,11 @@ export default function CategoryFacet({
   getConstraint,
   setConstraint,
   labelledBy,
+  reportOptionCount,
 }: FacetWidgetProps) {
   const { activeLanguage } = useContentLanguage();
   const { dataEndpoint } = useEnvironment();
-  const { values } = useFacetValues();
+  const { values, isLoading: valuesLoading } = useFacetValues();
   const valueCounts = useFacetValueCounts();
   const declared = shape.get(sh("in"));
   const selectQuery = useMemo(() => selectQueryFor(shape), [shape]);
@@ -65,6 +66,13 @@ export default function CategoryFacet({
     return dedupeTerms(declared.length > 0 ? declared : values);
   }, [selectQuery, federatedOptions, declared, values]);
   const singleSelect = shape.get(sh("maxCount")) === 1;
+
+  // How many options this facet offers, for Environment.enableFacetSingleOptionHiding - reported
+  // once they have loaded (a declared sh:in needs no wait).
+  const optionsReady = selectQuery ? !federatedLoading : declared.length > 0 || !valuesLoading;
+  useEffect(() => {
+    if (optionsReady) reportOptionCount?.(options.length);
+  }, [reportOptionCount, optionsReady, options.length]);
 
   // Against an endpoint, an option's label lives there, not in the local dataGraph - resolved via
   // the same batched LabelRole lookup AutoCompleteEditor uses (useOptionLookups), pointed at the

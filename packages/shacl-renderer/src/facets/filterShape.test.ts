@@ -341,6 +341,55 @@ test("instancesMatchingFilterShape: a class-taxonomy pick (st:classIn, SubClassF
   expect(matchingValues).toEqual([ex("widget").value, ex("laptop").value].sort());
 });
 
+test("instancesMatchingFilterShape: a concept-scheme pick (st:schemeIn, ConceptSchemeFacet) also matches a value in a narrower scheme", async () => {
+  const shapesGraph = await parseRdf(
+    `${queryPrefixes}
+
+     ex:property1 sh:path ex:scheme .`,
+    "text/turtle",
+  );
+  const dataGraph = await parseRdf(
+    `${queryPrefixes}
+
+     ex:techScheme a skos:ConceptScheme .
+     ex:dataScheme a skos:ConceptScheme .
+     ex:otherScheme a skos:ConceptScheme .
+     ex:techAI skos:inScheme ex:techScheme ; skos:narrowMatch ex:dsML .
+     ex:dsML skos:inScheme ex:dataScheme ; skos:broadMatch ex:techAI .
+     ex:concept1 ex:scheme ex:techScheme .
+     ex:concept2 ex:scheme ex:dataScheme .
+     ex:concept3 ex:scheme ex:otherScheme .`,
+    "text/turtle",
+  );
+  const property = new PropertyUIElement({
+    widgetRegistry: defaultWidgets,
+    shapesGraph,
+    dataGraph,
+    focusNode: ex("unused"),
+    propertyShapes: [ex("property1")],
+  });
+  const filterShape = createFilterShape();
+  setFilterConstraintForProperty(filterShape, property, st("schemeIn"), [ex("techScheme")]);
+
+  // ex:dataScheme is narrower than ex:techScheme - derived from its own concept ex:dsML's
+  // skos:broadMatch to ex:techAI - so a value in it matches too; the unrelated scheme does not.
+  const matchingValues = await matching(filterShape, dataGraph, property.shapesGraph, [
+    ex("concept1"),
+    ex("concept2"),
+    ex("concept3"),
+  ]);
+  expect(matchingValues).toEqual([ex("concept1").value, ex("concept2").value].sort());
+
+  // The generated shape carries the equivalent sh:sparql for an external consumer, deriving the
+  // narrower schemes from the data graph's own links rather than a baked-in list.
+  const sparqlText = filterShape.store
+    .getQuads(null, sh("select"))
+    .map((quad) => quad.object.value)
+    .join("\n");
+  expect(sparqlText).toContain("broadMatch");
+  expect(sparqlText).toContain("narrowMatch");
+});
+
 test("instancesMatchingFilterShape: plain sh:in (CategoryFacet) still requires an exact match despite a subClassOf relation existing", async () => {
   const shapesGraph = await parseRdf(
     `${queryPrefixes}

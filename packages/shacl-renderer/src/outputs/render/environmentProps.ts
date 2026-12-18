@@ -49,6 +49,7 @@ export const LIVE_PROPS = [
   "enableCreateInPlace",
   "enableFocusNodeEditor",
   "enableLinksToResources",
+  "hiddenClassifications",
   "enableUndoRedo",
   "enableSaveWithViolations",
   "facetChangeMode",

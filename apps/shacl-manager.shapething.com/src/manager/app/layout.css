@@ -70,6 +70,7 @@
 
 /* Small uppercase labels above the lists in the sidebar and a list column. */
 .st-manager__sidebar-content h3,
+.st-hierarchy__header h3,
 .st-list-detail__title {
   margin: 0;
   font-size: var(--st-font-size-smallest);
@@ -252,6 +253,12 @@ button.st-manager__icon-button {
   border-block-end: 1px solid var(--st-color-border);
 }
 
+/* The resources tree's own header, between the filters and the rows, with its New resource button. */
+.st-hierarchy__header {
+  flex: none;
+  padding: var(--size-3) var(--size-3) var(--size-1);
+}
+
 .st-hierarchy__space {
   position: relative;
 }
@@ -300,6 +307,18 @@ button.st-manager__icon-button {
     color: var(--st-primary-color);
     font-weight: 600;
   }
+}
+
+/* A row's shui:ClassificationRole chips (such as a concept's skos:inScheme scheme): the renderer's
+   own value chips, so they look identical to a resource page's, inside the row's link at its end. */
+.st-hierarchy__label {
+  margin-inline-end: auto;
+}
+
+.st-hierarchy__item > .st-value-chip {
+  flex: none;
+  align-self: center;
+  max-width: 45%;
 }
 
 /* The disclosure chevron, as the other trees have it, in a gutter leaf rows keep free too. */
@@ -1093,6 +1112,18 @@ a.active > .st-manager__tab-count {
 .st-manager[data-perspective="data-graph"] {
   --st-perspective-color: var(--teal-7);
   --st-perspective-mark-radius: 30%;
+}
+
+/* A graph that is neither a data model nor a data graph, such as a file that declares no kind:
+   neutral grey, so it is not marked as a data model. */
+.st-manager[data-perspective="plain"] {
+  --st-perspective-color: var(--gray-7);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* Its chip carries no mark: there is no perspective to show, only the graph's own name. */
+.st-manager[data-perspective="plain"] .st-breadcrumb__perspective a::before {
+  display: none;
 }
 
 .st-manager[data-perspective] .st-manager__main {

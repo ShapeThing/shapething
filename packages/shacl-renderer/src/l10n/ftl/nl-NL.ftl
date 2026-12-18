@@ -356,6 +356,7 @@ datatype-xsd-gday = Dag
 datatype-custom-option = Aangepaste IRI gebruiken…
 iri-editor-suggestion-suggested = Voorgesteld
 iri-editor-suggestion-in-use = Al in gebruik
+iri-editor-suggestion-search = Zoekresultaten
 iri-editor-suggestion-from-lov = Suggesties
 iri-editor-suggestion-type-class = klasse
 iri-editor-suggestion-type-property = property

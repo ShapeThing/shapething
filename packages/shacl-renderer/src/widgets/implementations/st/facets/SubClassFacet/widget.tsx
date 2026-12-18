@@ -9,6 +9,7 @@ import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguag
 import { useFacetValueCounts } from "@/outputs/render/modes/facet/facetData.tsx";
 import {
   buildClassHierarchy,
+  countClassNodes,
   filterClassTree,
   flattenVisibleClassNodes,
   rollUpClassCounts,
@@ -38,6 +39,7 @@ export default function SubClassFacet({
   getConstraint,
   setConstraint,
   labelledBy,
+  reportOptionCount,
 }: FacetWidgetProps) {
   const valueCounts = useFacetValueCounts();
   const { activeInterfaceLanguage } = useInterfaceLanguage();
@@ -61,6 +63,13 @@ export default function SubClassFacet({
         : undefined,
     [shape, rootClass, activeInterfaceLanguage],
   );
+
+  // How many classes the taxonomy offers, for Environment.enableFacetSingleOptionHiding - built
+  // synchronously from the shapes graph, so there's nothing to wait for.
+  const optionCount = useMemo(() => countClassNodes(tree ? [tree] : []), [tree]);
+  useEffect(() => {
+    reportOptionCount?.(optionCount);
+  }, [reportOptionCount, optionCount]);
 
   // valueCounts (useFacetValueCounts) is only ever an exact-match tally - rolled up here through
   // the same tree so a non-leaf node's count reflects everything filed under it too, not just what
@@ -209,7 +218,7 @@ export default function SubClassFacet({
       {isOpen && (
         <div className="st-subclass-facet__panel">
           <ClassHierarchyTree
-            tree={filteredTree}
+            roots={filteredTree ? [filteredTree] : []}
             query={query}
             inputType={inputType}
             groupName={groupName}

@@ -14,6 +14,12 @@ const defaultLabel =
   "<http://www.w3.org/2004/02/skos/core#prefLabel>|<http://www.w3.org/2000/01/rdf-schema#label>";
 const labelPath = (hierarchy: Hierarchy) => hierarchy.label ?? defaultLabel;
 
+// How to label a classification value (a chip's concept scheme): the shui:LabelRole of the shape
+// targeting the value's class (see classificationLabel), so a scheme's own dct:title is found even
+// though the hierarchy's rows are labelled with their concepts' skos:prefLabel.
+const classificationLabelPath = (hierarchy: Hierarchy) =>
+  hierarchy.classificationLabel ?? labelPath(hierarchy);
+
 // An instance of the hierarchy's classes: only those are in its tree, so a link to something else
 // (another kind of thing, or a mapping to another vocabulary) leads nowhere in it.
 const member = (variable: string, { classes }: Hierarchy) =>
@@ -78,11 +84,11 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
 
 const batchSize = 1000;
 
-// The labels of the terms, in every language, a batch of IRIs per query.
+// The labels of the terms along `path`, in every language, a batch of IRIs per query.
 async function labelsOf(
   store: RdfStore,
-  hierarchy: Hierarchy,
   terms: Resource[],
+  path: string,
 ): Promise<Map<string, Term[]>> {
   const labels = new Map<string, Term[]>(terms.map((term) => [termKey(term), []]));
   const named = terms.filter((term) => term.termType === "NamedNode");
@@ -92,12 +98,59 @@ async function labelsOf(
       .map(sparqlTerm)
       .join(" ");
     const rows = await select(
-      `SELECT ?node ?label WHERE { VALUES ?node { ${values} } ?node ${labelPath(hierarchy)} ?label }`,
+      `SELECT ?node ?label WHERE { VALUES ?node { ${values} } ?node ${path} ?label }`,
       store,
     );
     for (const { node, label } of rows) labels.get(termKey(node as Resource))?.push(label!);
   }
   return labels;
+}
+
+// One of a row's shui:ClassificationRole values (such as a concept's skos:inScheme) with the labels
+// of the value, so the row can show it as a chip.
+export type RowClassification = { term: Resource; labels: Term[] };
+
+// The classification values of each term, the labels of those values alongside them. A hierarchy
+// without the role has none. The value is another node than the row itself, so its labels load
+// apart from the row's own.
+async function classificationsOf(
+  store: RdfStore,
+  hierarchy: Hierarchy,
+  terms: Resource[],
+): Promise<Map<string, RowClassification[]>> {
+  const classifications = new Map<string, RowClassification[]>(
+    terms.map((term) => [termKey(term), []]),
+  );
+  const path = hierarchy.classification;
+  const named = path ? terms.filter((term) => term.termType === "NamedNode") : [];
+  for (let start = 0; start < named.length; start += batchSize) {
+    const values = named
+      .slice(start, start + batchSize)
+      .map(sparqlTerm)
+      .join(" ");
+    const rows = await select(
+      `SELECT DISTINCT ?node ?classification WHERE { VALUES ?node { ${values} } ?node ${path} ?classification }`,
+      store,
+    );
+    for (const { node, classification } of rows) {
+      const list = classifications.get(termKey(node as Resource));
+      const value = classification as Resource;
+      // The same scheme twice (stated twice, or both ways round) is one chip.
+      if (list && !list.some((entry) => entry.term.equals(value))) {
+        list.push({ term: value, labels: [] });
+      }
+    }
+  }
+  const values = [
+    ...new Map(
+      [...classifications.values()].flat().map(({ term }) => [termKey(term), term]),
+    ).values(),
+  ];
+  const labels = await labelsOf(store, values, classificationLabelPath(hierarchy));
+  for (const list of classifications.values()) {
+    for (const entry of list) entry.labels = labels.get(termKey(entry.term)) ?? [];
+  }
+  return classifications;
 }
 
 const primary = (language: string) => language.split("-")[0]!.toLowerCase();
@@ -133,7 +186,7 @@ export function levelOf(
   return cached(store, key, async () => {
     const index = await indexOf(store, hierarchy, filter);
     const nodes = parent ? (index.children.get(termKey(parent)) ?? []) : index.roots;
-    const labels = await labelsOf(store, hierarchy, nodes);
+    const labels = await labelsOf(store, nodes, labelPath(hierarchy));
     return nodes
       .map((term) => ({
         term,
@@ -144,24 +197,30 @@ export function levelOf(
   });
 }
 
-// What a row shows besides its place: its labels, in every language (the row picks one), and how
-// many rows are below it. Loaded for the rows on screen only, a batch at a time (details.ts).
-export type RowDetails = { labels: Term[]; count: number };
+// What a row shows besides its place: its labels, in every language (the row picks one), and the
+// shui:ClassificationRole values it belongs to (shown as chips). Loaded for the rows on screen
+// only, a batch at a time (details.ts).
+export type RowDetails = { labels: Term[]; classifications: RowClassification[] };
 
 export async function detailsOf(
   store: RdfStore,
   hierarchy: Hierarchy,
-  filter: string,
   terms: Resource[],
 ): Promise<Map<string, RowDetails>> {
-  const [index, labels] = await Promise.all([
-    indexOf(store, hierarchy, filter),
-    labelsOf(store, hierarchy, terms),
+  const [labels, classifications] = await Promise.all([
+    labelsOf(store, terms, labelPath(hierarchy)),
+    classificationsOf(store, hierarchy, terms),
   ]);
   return new Map(
     terms.map((term) => {
       const key = termKey(term);
-      return [key, { labels: labels.get(key) ?? [], count: index.children.get(key)?.length ?? 0 }];
+      return [
+        key,
+        {
+          labels: labels.get(key) ?? [],
+          classifications: classifications.get(key) ?? [],
+        },
+      ];
     }),
   );
 }

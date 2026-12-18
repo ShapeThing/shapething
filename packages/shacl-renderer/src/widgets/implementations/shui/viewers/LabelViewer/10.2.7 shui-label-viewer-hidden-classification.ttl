@@ -1,0 +1,51 @@
+@prefix ex: <http://example.org/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+
+# ex:acme belongs to two schemes, each a shui:ClassificationRole chip beside its label: one the
+# embedder's own context scheme, one external. Environment.hiddenClassifications leaves the context
+# one out (see the story below) while the external one stays.
+<#organizationShape>
+    a sh:NodeShape ;
+    sh:property [
+        sh:path rdfs:label ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:path ex:inScheme ;
+        shui:propertyRole shui:ClassificationRole ;
+        sh:class ex:Scheme ;
+    ] .
+
+<#schemeShape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Scheme ;
+    sh:property [
+        sh:path ex:name ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+
+    sh:property [
+        sh:name "Employer"@en ;
+        sh:path ex:employer ;
+        sh:class schema:Organization ;
+        sh:node <#organizationShape> ;
+        shui:viewer shui:LabelViewer ;
+    ] .
+
+<#data>
+    a schema:Person ;
+    ex:employer ex:acme .
+
+ex:acme a schema:Organization ;
+    rdfs:label "ACME Corp"@en ;
+    ex:inScheme ex:contextScheme, ex:externalScheme .
+
+ex:contextScheme a ex:Scheme ; ex:name "Context scheme"@en .
+ex:externalScheme a ex:Scheme ; ex:name "External scheme"@en .

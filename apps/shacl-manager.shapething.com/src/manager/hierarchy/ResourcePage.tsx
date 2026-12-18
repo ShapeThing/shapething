@@ -1,7 +1,7 @@
 import { ShaclRenderer } from "@shapething/shacl-renderer";
 import { Suspense, use } from "react";
 import type { RouteObject } from "react-router";
-import { editRoute } from "../app/edit/routes.ts";
+import { editRoute, newRoute } from "../app/edit/routes.ts";
 import type { HeadingActions } from "../app/SubjectHeading.tsx";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import { SubjectHeading } from "../app/SubjectHeading.tsx";
@@ -14,6 +14,12 @@ import { Localized } from "@fluent/react";
 // The page of a resource in a data graph, such as a concept a row of its hierarchy links to, by
 // its IRI (or blank node) as termToSegment writes it.
 export const resourcePath = (resource: string) => `/data/${resource}`;
+
+// Creating a new resource of the data graph: a route of its own, as the manager's other create
+// forms, so the resources tree's New button can link to it and it survives a reload. The static
+// "new" ranks above the ":resource" page, the way "new" does under Knowledge and Shapes.
+export const NEW_RESOURCE_PATH = "/data/new";
+export const newResourceRoute = newRoute("data/new");
 
 export const resourceRoute: RouteObject = {
   path: "data/:resource",

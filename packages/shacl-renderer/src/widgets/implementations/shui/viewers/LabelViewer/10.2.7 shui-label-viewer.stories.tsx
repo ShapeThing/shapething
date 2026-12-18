@@ -2,6 +2,7 @@ import type { StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import ShaclRenderer, { type ShaclRendererProps } from "@/outputs/render/render.tsx";
 import { argsByTestFile } from "@/helpers/argsByTestFile.ts";
+import { ex } from "@/helpers/namespaces.ts";
 import { minimalEnvironment } from "@/environment.ts";
 
 type Story = StoryObj<ShaclRendererProps>;
@@ -31,6 +32,24 @@ export const shuiLabelViewerClassificationRole: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText("ACME Corp");
     await canvas.findByText("Manufacturing");
+  },
+};
+
+// ex:acme belongs to two schemes, each a ClassificationRole chip (see
+// <#organizationShape>); Environment.hiddenClassifications names the embedder's own context scheme,
+// whose chip would only repeat the context - it is left out, the external one stays.
+export const shuiLabelViewerHiddenClassification: Story = {
+  name: "Environment.hiddenClassifications leaves a context scheme chip out, keeping the external one",
+  args: {
+    ...argsByTestFile("10.2.7 shui-label-viewer-hidden-classification.ttl", import.meta.url),
+    mode: "view",
+    hiddenClassifications: [ex("contextScheme")],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("ACME Corp");
+    await canvas.findByText("External scheme");
+    await expect(canvas.queryByText("Context scheme")).toBeNull();
   },
 };
 

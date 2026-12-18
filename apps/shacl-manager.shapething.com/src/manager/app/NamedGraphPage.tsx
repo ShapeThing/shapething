@@ -1,11 +1,11 @@
-import { owl, rdf, sh } from "@shapething/shacl-renderer";
+import { useLocalization } from "@fluent/react";
+import { useMemo } from "react";
 import type { RouteObject } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
-import { factory } from "../data-model/rdf.ts";
 import { editRoute } from "./edit/routes.ts";
-import { useGraphTypes } from "./graphTypes.ts";
 import { Search } from "./search/Search.tsx";
 import { metaShapes, MetaView } from "./MetaView.tsx";
+import { useGraphSuggestions, withGraphSearchValues } from "./graphSuggestions.ts";
 import namedGraphLayout from "./shapes/namedGraph.edit.ttl?raw";
 import namedGraph from "./shapes/namedGraph.ttl?raw";
 import prefixes from "./shapes/prefixes.ttl?raw";
@@ -13,33 +13,34 @@ import prefixes from "./shapes/prefixes.ttl?raw";
 // The start page.
 export const NAMED_GRAPH_PATH = "/";
 
-const namedGraphMeta = metaShapes(
-  `${namedGraph}\n${prefixes}`,
-  namedGraphLayout,
-  "http://shapething.com/shacl-manager/named-graph-meta#namedGraph",
-);
+const namedGraphTurtle = `${namedGraph}\n${prefixes}`;
+const namedGraphRoot = "http://shapething.com/shacl-manager/named-graph-meta#namedGraph";
 
 // The manager's start page, the named graph itself: what it is called, what it is and what it
-// imports. A graph that does not type itself yet, such as a new one, is typed when it is first
-// edited: with what its links make it (a data graph a shapes graph names), else an owl:Ontology
-// and sh:ShapesGraph.
+// imports. A graph that does not type itself stays untyped: its type is the user's to declare, not
+// the form's to assume. Its sh:dataGraph and sh:shapesGraph fields search the host's own graphs.
 function NamedGraphPage() {
-  const { dataModelIRI, store } = useDataModel();
-  const { linked } = useGraphTypes();
-  const typed = store.countQuads(dataModelIRI, rdf("type"), null, dataModelIRI) > 0;
-  const startingQuads = typed
-    ? undefined
-    : (linked.length > 0 ? linked : [owl("Ontology"), sh("ShapesGraph")]).map((type) =>
-        factory.quad(dataModelIRI, rdf("type"), type),
-      );
+  const { dataModelIRI } = useDataModel();
+  const graphs = useGraphSuggestions();
+  const { l10n } = useLocalization();
+  const heading = l10n.getString("named-graph-project-graphs");
+  const shapes = useMemo(
+    () =>
+      metaShapes(
+        withGraphSearchValues(namedGraphTurtle, graphs, heading),
+        namedGraphLayout,
+        namedGraphRoot,
+      ),
+    [graphs, heading],
+  );
 
   return (
     <section className="st-section">
       <MetaView
         term={dataModelIRI}
-        shapes={namedGraphMeta}
+        shapes={shapes}
         heading={{ type: "named-graph" }}
-        actions={{ edit: { shapes: namedGraphMeta.edit, startingQuads }, turtle: "graph" }}
+        actions={{ edit: { shapes: shapes.edit }, turtle: "graph" }}
       />
     </section>
   );

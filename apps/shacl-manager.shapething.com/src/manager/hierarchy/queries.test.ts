@@ -1,0 +1,65 @@
+import { Parser } from "n3";
+import { RdfStore } from "rdf-stores";
+import { expect, test } from "vitest";
+import { factory, termKey } from "../data-model/rdf.ts";
+import { detailsOf } from "./queries.ts";
+import { hierarchiesOf } from "./roles.ts";
+
+const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+  @prefix dct: <http://purl.org/dc/terms/> .
+  @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+  @prefix st: <http://shapething.com/> . @prefix ex: <http://example.org/> .`;
+
+const parse = (turtle: string) => {
+  const store = RdfStore.createDefault();
+  for (const quad of new Parser().parse(prefixes + turtle)) store.addQuad(quad);
+  return store;
+};
+
+const ex = (name: string) => factory.namedNode(`http://example.org/${name}`);
+
+// The concept scheme is pointed at by a classification role but titled by its own shape's
+// shui:LabelRole (skos:prefLabel|dct:title), not the concepts' label path (skos:prefLabel alone).
+const shape = parse(`
+  ex:ConceptShape sh:targetClass skos:Concept ; sh:property ex:broader, ex:inScheme .
+  ex:broader sh:path skos:broader ; shui:propertyRole st:ParentRole .
+  ex:inScheme sh:path skos:inScheme ; shui:propertyRole shui:ClassificationRole ;
+    sh:class skos:ConceptScheme .
+  ex:SchemeShape sh:targetClass skos:ConceptScheme ; sh:property ex:schemeLabel .
+  ex:schemeLabel sh:path [ sh:alternativePath ( skos:prefLabel dct:title ) ] ;
+    shui:propertyRole shui:LabelRole .`);
+
+const [hierarchy] = hierarchiesOf(shape);
+
+// The label the row shows for a chip is picked by language (see details.ts), so it comes as every
+// label of the value; here, the scheme's own dct:title, not a concept's skos:prefLabel.
+const chips = (details: Awaited<ReturnType<typeof detailsOf>>, name: string) =>
+  (details.get(termKey(ex(name)))?.classifications ?? [])
+    .map(({ term, labels }) => [term.value, labels.map(({ value }) => value)])
+    .sort(([a], [b]) => String(a).localeCompare(String(b)));
+
+test("detailsOf() gives a row every shui:ClassificationRole value with its own shape's label", async () => {
+  const data = parse(`
+    ex:tech a skos:ConceptScheme ; dct:title "Technology"@en .
+    ex:ds a skos:ConceptScheme ; dct:title "Data Science"@en .
+    ex:ai a skos:Concept ; skos:prefLabel "AI"@en ; skos:inScheme ex:tech, ex:ds .
+    ex:plain a skos:Concept ; skos:prefLabel "Plain"@en .`);
+
+  const details = await detailsOf(data, hierarchy!, [ex("ai"), ex("plain")]);
+
+  expect(chips(details, "ai")).toEqual([
+    ["http://example.org/ds", ["Data Science"]],
+    ["http://example.org/tech", ["Technology"]],
+  ]);
+  expect(chips(details, "plain")).toEqual([]);
+});
+
+test("detailsOf() states the same shui:ClassificationRole value once, both ways found", async () => {
+  const data = parse(`
+    ex:tech a skos:ConceptScheme ; dct:title "Technology"@en .
+    ex:ai a skos:Concept ; skos:prefLabel "AI"@en ; skos:inScheme ex:tech, ex:tech .`);
+
+  const details = await detailsOf(data, hierarchy!, [ex("ai")]);
+
+  expect(chips(details, "ai")).toEqual([["http://example.org/tech", ["Technology"]]]);
+});

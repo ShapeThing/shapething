@@ -99,9 +99,9 @@ test("a typed data graph without a link is listed on its own", () => {
   });
 });
 
-test("a graph declaring nothing stays a data model", () => {
+test("a graph declaring no data-model type gets no role", () => {
   expect(summary([thesaurus])).toEqual({
-    dataModels: [["thesaurus", []]],
+    dataModels: [],
     dataGraphs: [],
   });
 });
@@ -121,10 +121,7 @@ test("a link about another subject does not count", () => {
       graph("data", `<alice> sh:shapesGraph <model> .`),
     ]),
   ).toEqual({
-    dataModels: [
-      ["model", []],
-      ["data", []],
-    ],
+    dataModels: [["model", []]],
     dataGraphs: [],
   });
 });

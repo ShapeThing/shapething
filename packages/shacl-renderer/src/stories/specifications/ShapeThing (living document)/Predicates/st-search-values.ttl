@@ -1,0 +1,34 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix ex: <http://example.org/>.
+
+# st:searchValues: IRIs shui:IRIEditor searches in addition to the ones its own graphs hold, e.g.
+# the graphs of the project a form is edited in - a host's own source. Not a suggestion: unlike
+# st:suggestedValues they show only once something is typed, under the heading their bundle names.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Graph"@en, "Graph"@nl ;
+        sh:path ex:graph ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+        st:searchValues (
+            [ rdfs:label "Graphs in this project"@en, "Graphs in dit project"@nl ;
+              rdf:value ( ex:model-graph ex:data-graph ) ]
+        ) ;
+    ] ;
+    .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Hendrik" ;
+    .
+
+# Named by the title the host would show them by, as a project's graphs are.
+ex:model-graph rdfs:label "Model graph"@en, "Modelgraph"@nl .
+ex:data-graph rdfs:label "Data graph"@en, "Datagraph"@nl .

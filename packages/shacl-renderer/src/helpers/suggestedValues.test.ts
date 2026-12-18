@@ -3,6 +3,7 @@ import { parseRdf } from "@/helpers/rdf.ts";
 import { ex, queryPrefixes } from "@/helpers/namespaces.ts";
 import {
   applyBundle,
+  searchGroupsFor,
   suggestedIriOptions,
   suggestedSingleValues,
   suggestedValuesExpressions,
@@ -122,4 +123,45 @@ test("suggestedValuesExpressions - parses a node expression item, which the othe
 test("suggestedValuesExpressions - none with sh:in", async () => {
   const shape = await createShape(expressionShape.replace(" .\n", " ; sh:in ( ex:x ) .\n"));
   expect(suggestedValuesExpressions(shape)).toEqual([]);
+});
+
+const searchShape = `
+  ex:property1 a sh:PropertyShape ; sh:path ex:imports ;
+    st:searchValues (
+      ex:single
+      [ rdfs:label "Project graphs"@en, "Projectgraphs"@nl ; rdf:value ( ex:a ex:b ) ]
+    ) .
+`;
+
+test("searchGroupsFor - a plain IRI and a labeled bundle, the label in the asked language", async () => {
+  const shape = await createShape(searchShape);
+  expect(searchGroupsFor(shape, ["en"])).toEqual([
+    { values: [ex("single")] },
+    { label: "Project graphs", values: [ex("a"), ex("b")] },
+  ]);
+  expect(searchGroupsFor(shape, ["nl"])[1].label).toBe("Projectgraphs");
+});
+
+test("searchGroupsFor - keeps them with sh:in, which only fills st:suggestedValues", async () => {
+  const shape = await createShape(searchShape.replace(" .\n", " ; sh:in ( ex:x ) .\n"));
+  expect(suggestedIriOptions(shape, ["en"]).values).toEqual([]);
+  expect(searchGroupsFor(shape, ["en"])).toEqual([
+    { values: [ex("single")] },
+    { label: "Project graphs", values: [ex("a"), ex("b")] },
+  ]);
+});
+
+test("searchGroupsFor - keeps the groups of every grouped shape", async () => {
+  const shape = await createShape(
+    `${searchShape}
+    ex:property2 a sh:PropertyShape ; sh:path ex:imports ;
+      st:searchValues ( [ rdfs:label "Other" ; rdf:value ( ex:d ) ] ) .`,
+    "",
+    ["property1", "property2"],
+  );
+  const labels = searchGroupsFor(shape, ["en"])
+    .map((group) => group.label)
+    .filter((label) => label !== undefined)
+    .sort();
+  expect(labels).toEqual(["Other", "Project graphs"]);
 });

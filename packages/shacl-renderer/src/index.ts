@@ -49,6 +49,17 @@ export { owl, rdf, rdfs, sh, shui, xsd } from "@/helpers/namespaces.ts";
 export { prefixes as wellKnownPrefixes } from "@/helpers/namespaces.ts";
 // The renderer's tooltip, for tools around it to look the same.
 export { default as Tooltip } from "@/outputs/render/components/Tooltip/index.tsx";
+// The renderer's shui:ClassificationRole chip, for a host that shows the same chips in its own
+// trees (the SHACL manager's hierarchy) - so they look and read identically to a page's.
+export {
+  default as ClassificationChip,
+  type Classification,
+} from "@/outputs/render/components/ClassificationChip/index.tsx";
+// The same "leave these classifications out" rule every value display applies (see
+// Environment.hiddenClassifications), for a tool that draws its own chips.
+export { visibleClassifications } from "@/outputs/render/components/ClassificationChip/visibleClassifications.ts";
+// The stable gradient a classification chip is tinted by, for a tool that draws its own chips.
+export { stringToGradient } from "@/helpers/stringToGradient.ts";
 // Which property shapes the renderer combines into one property: every property shape reachable
 // from the applicable shapes (through sh:node and sh:and), grouped by canonical path.
 export { groupShapesByPath, walkShapeComposition } from "@/structure/shapeComposition.ts";

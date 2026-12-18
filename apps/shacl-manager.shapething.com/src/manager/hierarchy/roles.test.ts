@@ -45,3 +45,24 @@ test("st:FacetRole marks the property shapes the filters are made of", () => {
   );
   expect(hierarchy?.facets.map(({ value }) => value)).toEqual(["http://example.org/scheme"]);
 });
+
+test("shui:ClassificationRole paths are where a row's classification chips come from", () => {
+  const [hierarchy] = hierarchiesOf(
+    shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:up, ex:scheme, ex:collection .
+      ex:up sh:path ex:broader ; shui:propertyRole st:ParentRole .
+      ex:scheme sh:path ex:inScheme ; shui:propertyRole shui:ClassificationRole ; sh:class ex:Scheme .
+      ex:collection sh:path [ sh:inversePath ex:member ] ; shui:propertyRole shui:ClassificationRole ;
+        sh:class ex:Collection .
+      ex:Scheme sh:targetClass ex:Scheme ; sh:property ex:title .
+      ex:Collection sh:targetClass ex:Collection ; sh:property ex:title .
+      ex:title sh:path [ sh:alternativePath ( ex:name ex:titleText ) ] ;
+        shui:propertyRole shui:LabelRole .`),
+  );
+  expect(hierarchy?.classification).toBe(
+    "<http://example.org/inScheme>|^(<http://example.org/member>)",
+  );
+  // The chip is labelled by the shape targeting its value's class, not the row's own label role.
+  expect(hierarchy?.classificationLabel).toBe(
+    "(<http://example.org/name>|<http://example.org/titleText>)",
+  );
+});

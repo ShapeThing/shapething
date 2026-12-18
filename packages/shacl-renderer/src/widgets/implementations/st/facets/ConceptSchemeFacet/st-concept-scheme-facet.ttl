@@ -1,0 +1,39 @@
+@prefix ex: <http://example.org/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix st: <http://shapething.com/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass skos:Concept ;
+    sh:property [
+        sh:name "Concept schemes"@en ;
+        sh:path skos:inScheme ;
+        sh:class skos:ConceptScheme ;
+        st:facet st:ConceptSchemeFacet ;
+    ] ;
+    .
+
+# The schemes themselves, each the value of some concept's skos:inScheme. TechScheme and
+# DataScienceScheme are related through their concepts' skos:broadMatch/skos:narrowMatch - nothing
+# links the schemes directly - while BusinessScheme stands alone. The mapped concepts below are
+# deliberately left untyped: they carry the mapping but aren't themselves instances the facet
+# targets (only the <#data*> concepts are), so the counts stay easy to follow.
+ex:TechScheme a skos:ConceptScheme ; rdfs:label "General Technology"@en ; skos:prefLabel "General Technology"@en .
+ex:DataScienceScheme a skos:ConceptScheme ; rdfs:label "Data Science"@en ; skos:prefLabel "Data Science"@en .
+ex:BusinessScheme a skos:ConceptScheme ; rdfs:label "Business"@en ; skos:prefLabel "Business"@en .
+
+ex:tech_computing skos:inScheme ex:TechScheme ; skos:prefLabel "Computing"@en .
+ex:tech_ai skos:inScheme ex:TechScheme ; skos:prefLabel "Artificial Intelligence"@en ;
+    skos:narrowMatch ex:ds_machine_learning .
+ex:ds_machine_learning skos:inScheme ex:DataScienceScheme ; skos:prefLabel "Machine Learning"@en ;
+    skos:broadMatch ex:tech_ai .
+ex:ds_deep_learning skos:inScheme ex:DataScienceScheme ; skos:prefLabel "Deep Learning"@en ;
+    skos:broadMatch ex:tech_ai .
+ex:business_strategy skos:inScheme ex:BusinessScheme ; skos:prefLabel "Strategy"@en .
+
+<#data> a skos:Concept ; skos:prefLabel "Knowledge Graph"@en ; skos:inScheme ex:DataScienceScheme .
+<#data2> a skos:Concept ; skos:prefLabel "Neural Networks"@en ; skos:inScheme ex:DataScienceScheme .
+<#data3> a skos:Concept ; skos:prefLabel "Compilers"@en ; skos:inScheme ex:TechScheme .
+<#data4> a skos:Concept ; skos:prefLabel "Marketing"@en ; skos:inScheme ex:BusinessScheme .

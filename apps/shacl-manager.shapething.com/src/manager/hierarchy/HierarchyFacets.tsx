@@ -28,6 +28,7 @@ export function HierarchyFacets({
         nodeShapes={nodeShapes}
         dataGraph={inDefaultGraph(store)}
         enableFacetOptionCounts
+        enableFacetSingleOptionHiding
         onSubmit={(result: SubmitResult) => onChange(result.dataGraph)}
       />
     </div>

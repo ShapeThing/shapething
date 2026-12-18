@@ -1,0 +1,36 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix ex: <http://example.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+
+### sh:targetWhere (3.1.3.6) fixture for the submit-blocking test: <#shape> is the base shape,
+### always present; ex:NeedsExtraShape attaches only while ex:kind is "A" and carries its own
+### required ex:extraA (sh:minCount 1) - a requirement that lives on a fragment the base shape never
+### declares. ValidationContextProvider folds whichever fragments currently attach into its
+### validation scope, so an empty ex:extraA blocks submission exactly like a required field on the
+### base shape; switching ex:kind to "B" detaches the fragment (and with it the requirement), so the
+### same still-empty data then submits.
+<#shape> a sh:NodeShape ;
+    sh:targetClass ex:Thing ;
+    sh:property [
+        sh:path ex:kind ;
+        sh:in ("A" "B") ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:name "Kind" ;
+    ] .
+
+ex:NeedsExtraShape a sh:NodeShape ;
+    sh:targetWhere [
+        sh:property [ sh:path ex:kind ; sh:hasValue "A" ] ;
+    ] ;
+    sh:property [
+        sh:path ex:extraA ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:name "Extra A" ;
+    ] .
+
+<#data> a ex:Thing ;
+    ex:kind "A" .

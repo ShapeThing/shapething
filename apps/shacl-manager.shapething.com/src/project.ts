@@ -70,7 +70,16 @@ export type DataGraphFile = {
   contents: GraphContents;
 };
 
-export type ProjectGraphs = { models: DataModelFile[]; dataGraphs: DataGraphFile[] };
+export type ProjectGraphs = {
+  models: DataModelFile[];
+  dataGraphs: DataGraphFile[];
+  // The graphs that declare neither a data model nor a data graph: listed as a graph, with no role.
+  plain: PlainGraphFile[];
+};
+
+// A graph that got no role: a file that declares no data-model type and is no data graph. Named by
+// its own graph name.
+export type PlainGraphFile = { file: NamedNode; iri: NamedNode; title?: string };
 
 function titleOf(quads: Quad[], iri: NamedNode) {
   const graph = RdfStore.createDefault();
@@ -103,6 +112,9 @@ export async function listProjectGraphs(project: Project): Promise<ProjectGraphs
   const roles = graphRoles(graphs);
   const byFile = <T extends { file: NamedNode }>(a: T, b: T) =>
     a.file.value.localeCompare(b.file.value);
+  const withRole = new Set(
+    [...roles.dataModels, ...roles.dataGraphs].map(({ file }) => file.value),
+  );
   return {
     models: roles.dataModels
       .map((model) => ({ ...model, title: title(model.file, model.iri) }))
@@ -113,6 +125,11 @@ export async function listProjectGraphs(project: Project): Promise<ProjectGraphs
         title: title(data.file, data.iri),
         contents: graphContents(quadsOf.get(data.file.value) ?? []),
       }))
+      .sort(byFile),
+    // A graph that got no role at all: listed with no role, under its own graph name.
+    plain: graphs
+      .filter(({ file }) => !withRole.has(file.value))
+      .map(({ file }) => ({ file, iri: file, title: title(file, file) }))
       .sort(byFile),
   };
 }

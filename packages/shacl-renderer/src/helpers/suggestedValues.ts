@@ -98,6 +98,41 @@ export function suggestedIriOptions(
 }
 
 /**
+ * A group of IRIs st:searchValues offers: an item of its list that is a plain IRI is a group of one
+ * without a label, while a bundle `[ rdfs:label "…" ; rdf:value ( … ) ]` names the group its values
+ * are shown under in the search results.
+ */
+export type SearchGroup = { label?: string; values: NamedNode[] };
+
+/**
+ * The IRIs st:searchValues offers for shui:IRIEditor: looked up in addition to the ones the graphs
+ * already hold, as search results (their own group per bundle), never as the values shown before
+ * the user types (see st:suggestedValues for those). Read whether or not the property has sh:in - a
+ * search source is no enumeration, so sh:in does not replace it the way it does for suggestions.
+ */
+export function searchGroupsFor(
+  shape: PropertyUIElement,
+  languages: LanguageRange[],
+): SearchGroup[] {
+  const groups: SearchGroup[] = [];
+  for (const item of shape.get(st("searchValues"))) {
+    if (item.termType === "NamedNode") {
+      groups.push({ values: [item] });
+      continue;
+    }
+    if (item.termType !== "BlankNode") continue;
+    const values = shape.shapesGraph
+      .getQuads(item, rdf("value"), null)
+      .flatMap((quad) => expandListOrTerm(quad.object, shape.shapesGraph))
+      .filter((value): value is NamedNode => value.termType === "NamedNode");
+    if (values.length === 0) continue;
+    const labels = shape.shapesGraph.getQuads(item, rdfs("label")).map((quad) => quad.object);
+    groups.push({ label: bestByLanguage(labels, languages)?.value, values });
+  }
+  return groups;
+}
+
+/**
  * Writes a bundle's values, as one undo step: the first into this widget's own value (`setTerm`,
  * the same as picking a single suggestion), the rest as sibling values. Values the property
  * already holds elsewhere are skipped. Returns the value this widget holds afterwards.

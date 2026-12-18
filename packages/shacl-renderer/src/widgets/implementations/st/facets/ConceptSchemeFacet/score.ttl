@@ -1,0 +1,10 @@
+PREFIX st: <http://shapething.com/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Opt-in only, via an explicit st:facet declaration - a hierarchy of concept schemes (linked across
+# schemes by their concepts' skos:broadMatch/skos:narrowMatch) is a deliberate choice for a
+# property, never something a property shape's own constraints signal on their own. No WidgetScore
+# rule at all, therefore: select()'s own explicit-st:facet fast path is what makes it selectable.
+st:ConceptSchemeFacet a st:Facet ; rdfs:label "Concept scheme"@en, "Begrippenkader"@nl ;
+    rdfs:comment "Filter by concept schemes, shown as a hierarchy linked through their concepts' skos:broadMatch/skos:narrowMatch."@en,
+        "Filter op begrippenkaders, getoond als een hiërarchie die via de skos:broadMatch/skos:narrowMatch van hun begrippen is verbonden."@nl .

@@ -8,6 +8,7 @@ import {
   ontologyDescription,
   propertyLabel,
   termLabel,
+  valueNodeClassifications,
   valueNodeColor,
   valueNodeIcon,
   valueNodeLabel,
@@ -531,4 +532,48 @@ test("ontologyDescription: the term's rdfs:comment, data graph first, then shape
   expect(describe(ex("Widget"))).toBe("A widget");
   expect(describe(ex("Widget"), ["nl"])).toBe("Een widget");
   expect(describe(ex("Nothing"))).toBeUndefined();
+});
+
+// A classification value can be of a wholly different class than the enclosing property's - a
+// concept's skos:inScheme lands on a skos:ConceptScheme - so its label must come from the shape
+// describing the value (the ClassificationRole property shape's sh:class or sh:node), not the
+// concept shape's own LabelRole. The concept here is labelled ex:name, the scheme skos:prefLabel.
+const classificationShape = (classification: string) => `
+  ex:property1 a sh:PropertyShape ; sh:path ex:concept ; sh:class ex:Concept .
+  ex:ConceptShape a sh:NodeShape ; sh:targetClass ex:Concept ;
+    sh:property [ sh:path ex:name ; shui:propertyRole shui:LabelRole ] ,
+      [ sh:path skos:inScheme ; shui:propertyRole shui:ClassificationRole ; ${classification} ] .
+  ex:SchemeShape a sh:NodeShape ; sh:targetClass ex:Scheme ;
+    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
+`;
+
+const classificationData = `
+  ex:Alice ex:concept ex:ai .
+  ex:ai a ex:Concept ; ex:name "AI"@en ; skos:inScheme ex:tech .
+  ex:tech a ex:Scheme ; skos:prefLabel "Technology"@en .
+`;
+
+const classificationLabels = (shape: Awaited<ReturnType<typeof createShape>>): [string, string][] =>
+  valueNodeClassifications({ term: ex("ai"), propertyShape: shape, languages: ["en"] }).map(
+    ({ term, label }) => [term.value, label],
+  );
+
+test("valueNodeClassifications: a classification value is labelled by a shape targeting its own sh:class", async () => {
+  const shape = await createShape({
+    shapes: classificationShape("sh:class ex:Scheme"),
+    data: classificationData,
+    propertyShapes: [ex("property1")],
+  });
+
+  expect(classificationLabels(shape)).toEqual([["http://example.org/tech", "Technology"]]);
+});
+
+test("valueNodeClassifications: a classification value is labelled by its ClassificationRole property's sh:node", async () => {
+  const shape = await createShape({
+    shapes: classificationShape("sh:node ex:SchemeShape"),
+    data: classificationData,
+    propertyShapes: [ex("property1")],
+  });
+
+  expect(classificationLabels(shape)).toEqual([["http://example.org/tech", "Technology"]]);
 });

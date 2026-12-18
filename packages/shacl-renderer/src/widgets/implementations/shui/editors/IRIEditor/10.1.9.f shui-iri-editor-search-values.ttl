@@ -1,0 +1,33 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix ex: <http://example.org/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+
+    sh:property [
+        sh:name "Project graph"@en ;
+        sh:path ex:graph ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:IRIEditor ;
+        # The host's graphs, handed in to be searched (st:searchValues): offered only once something
+        # is typed, under their own group - never in the list a bare focus shows (st:suggestedValues).
+        st:searchValues (
+            [ rdfs:label "Graphs in this project" ; rdf:value ( ex:model-graph ex:data-graph ) ]
+        ) ;
+    ] ;
+    .
+
+# Named by the title the host would show them by, as a project's graphs are.
+ex:model-graph rdfs:label "Model graph" .
+ex:data-graph rdfs:label "Data graph" .
+
+<#data>
+    a schema:Person ;
+    schema:givenName "Hendrik" ;
+    .

@@ -1,3 +1,4 @@
+import type { Quad_Subject } from "@rdfjs/types";
 import {
   useContext,
   useEffect,
@@ -23,7 +24,9 @@ import {
   withoutUncheckableRemoteValueResults,
 } from "@/structure/federatedPropertyShapes.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
+import { useTargetWhereFragments } from "@/outputs/render/hooks/useTargetWhereFragments.tsx";
 import { validateDynamicInProperties } from "@/outputs/render/contexts/validateDynamicInProperties.ts";
+import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
 import {
   createValidationStore,
   validationContext,
@@ -69,9 +72,10 @@ type Props = {
 };
 
 /**
- * Revalidates `dataGraph` against `shapesGraph` (scoped to `focusNode`/`nodeShapes`, the entity
- * this edit session actually renders - see NodeUIComponent) once on mount, then again on every
- * `dataGraph` write, debounced the same way as useInstanceSearch's own search-as-you-type. Exposes
+ * Revalidates `dataGraph` against `shapesGraph` (scoped to `focusNode`/`effectiveNodeShapes` -
+ * `nodeShapes` plus whichever `sh:targetWhere` fragments currently attach, the entity this edit
+ * session actually renders, see NodeUIComponent) once on mount, then again on every `dataGraph`
+ * write, debounced the same way as useInstanceSearch's own search-as-you-type. Exposes
  * the flattened results, indexed per property (see validationIndex.ts), through a subscribable
  * store in validationContext - so a run only re-renders the properties whose own results changed
  * (see usePropertyValidationResults), never this provider or the whole tree. shacl-engine validates nested sh:property/sh:node shapes as part of validating their
@@ -88,6 +92,15 @@ export default function ValidationContextProvider({
   // Absent outside a ContentLanguageProvider, see useDeactivatedShapes.
   const contentLanguage = useContext(contentLanguageContext)?.activeLanguage;
   const [store] = useState<ValidationStore>(createValidationStore);
+
+  // The sh:targetWhere fragments that currently attach to this focus node (see
+  // useTargetWhereFragments) are part of what the form renders, so they are validated too: a
+  // required field on a fragment blocks submission exactly like one on an always-applied shape.
+  const targetWhereFragments = useTargetWhereFragments(shapesGraph, dataGraph, focusNode);
+  const effectiveNodeShapes = useMemo(
+    () => dedupeTerms([...nodeShapes, ...targetWhereFragments]) as Quad_Subject[],
+    [nodeShapes, targetWhereFragments],
+  );
 
   // shapesGraph is read-only for the lifetime of an Environment (see preprocess/index.ts), so one
   // engine per shapesGraph - which keeps its compiled shapes (see the shacl-engine patch) - serves
@@ -138,12 +151,12 @@ export default function ValidationContextProvider({
       try {
         const report = await engine.validate(
           { dataset: dataGraph.asDataset(), terms: [focusNode] },
-          nodeShapes.map((nodeShape) => ({ terms: [nodeShape] })),
+          effectiveNodeShapes.map((nodeShape) => ({ terms: [nodeShape] })),
         );
         const dynamicInResults = await validateDynamicInProperties(
           shapesGraph,
           dataGraph,
-          nodeShapes,
+          effectiveNodeShapes,
           focusNode,
           corsProxyUrl,
           dynamicInCacheRef.current,
@@ -207,7 +220,7 @@ export default function ValidationContextProvider({
     shapesGraph,
     dataGraph,
     focusNode,
-    nodeShapes,
+    effectiveNodeShapes,
     corsProxyUrl,
     store,
     latestResultsRef,

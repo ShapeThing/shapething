@@ -11,7 +11,7 @@ import {
   type LovTermType,
   searchLovTerms,
 } from "@/helpers/lovTermSearch.ts";
-import type { SuggestedBundle } from "@/helpers/suggestedValues.ts";
+import type { SearchGroup, SuggestedBundle } from "@/helpers/suggestedValues.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 
 const LOV_SEARCH_DEBOUNCE_MS = 200;
@@ -22,6 +22,9 @@ const MAX_LOCAL_SUGGESTIONS = 20;
 export type Suggestion =
   | { kind: "bundle"; bundle: SuggestedBundle }
   | { kind: "suggested" | "local"; iri: NamedNode }
+  // st:searchValues: a value a caller handed in to be searched, with the label of its group when it
+  // has one (see suggestedValues.ts's SearchGroup).
+  | { kind: "search"; iri: NamedNode; group?: string }
   | {
       kind: "lov";
       term: LovTerm;
@@ -59,6 +62,9 @@ export function useLovSuggestions(
     enabled?: boolean;
     suggested?: NamedNode[];
     bundles?: SuggestedBundle[];
+    // st:searchValues: IRIs searched alongside the candidates, each offered under its group's label
+    // (a generic heading when it has none) - only once a query is typed, unlike `suggested`.
+    searchGroups?: SearchGroup[];
     // Each candidate's label by IRI, for matching a typed word against it too (labelMatches):
     // "expr" finds RDA's C10006 "expression", whose IRI says nothing.
     labels?: ReadonlyMap<string, string>;
@@ -67,7 +73,14 @@ export function useLovSuggestions(
   suggestions: Suggestion[];
   isSearchingLov: boolean;
 } {
-  const { lovTypes, enabled = true, suggested = [], bundles = [], labels } = options ?? {};
+  const {
+    lovTypes,
+    enabled = true,
+    suggested = [],
+    bundles = [],
+    searchGroups = [],
+    labels,
+  } = options ?? {};
   const { sourcePrefixes } = useEnvironment();
   const [debounced, setDebounced] = useState<string>();
 
@@ -120,17 +133,38 @@ export function useLovSuggestions(
   const suggestedMatches = query ? suggested.filter(matchesQuery) : suggested;
   const suggestedUris = new Set(suggestedMatches.map((iri) => iri.value));
 
+  // st:searchValues: searched like the candidates, but never on a bare focus (a search source, not
+  // a suggestion), and each offered under its own group (its bundle's label, or a generic heading).
+  const searchMatches: Suggestion[] = query
+    ? searchGroups.flatMap((group) =>
+        group.values
+          .filter((value) => !suggestedUris.has(value.value) && matchesQuery(value))
+          .map((iri): Suggestion => ({ kind: "search", iri, group: group.label })),
+      )
+    : [];
+  const searchUris = new Set(
+    searchMatches.flatMap((suggestion) =>
+      suggestion.kind === "search" ? [suggestion.iri.value] : [],
+    ),
+  );
+
   const localMatches = query
     ? candidates
-        .filter((candidate) => !suggestedUris.has(candidate.value) && matchesQuery(candidate))
+        .filter(
+          (candidate) =>
+            !suggestedUris.has(candidate.value) &&
+            !searchUris.has(candidate.value) &&
+            matchesQuery(candidate),
+        )
         .slice(0, MAX_LOCAL_SUGGESTIONS)
     : [];
 
-  // A candidate already offered as a "suggested" or "local" match can also come back from the
-  // LOV mirror - its prefix search finds an already-in-use skos:broader just as reliably as a
+  // A candidate already offered as a "suggested", "search" or "local" match can also come back from
+  // the LOV mirror - its prefix search finds an already-in-use skos:broader just as reliably as a
   // brand-new one. Drop it from the "lov" half so it doesn't render twice.
   const shownUris = new Set([
     ...suggestedUris,
+    ...searchUris,
     ...localMatches.map((candidate) => candidate.value),
   ]);
   const lovMatches = (lovResults ?? []).filter((term) => !shownUris.has(term.uri.value));
@@ -138,6 +172,7 @@ export function useLovSuggestions(
   const suggestions: Suggestion[] = [
     ...bundleMatches.map((bundle): Suggestion => ({ kind: "bundle", bundle })),
     ...suggestedMatches.map((iri): Suggestion => ({ kind: "suggested", iri })),
+    ...searchMatches,
     ...localMatches.map((iri): Suggestion => ({ kind: "local", iri })),
     ...lovMatches.map((term): Suggestion => ({ kind: "lov", term })),
   ];

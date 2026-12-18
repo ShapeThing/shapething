@@ -10,7 +10,7 @@ import { bestByLanguage } from "@/helpers/bestByLanguage.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import { expandPrefixed, prefixedIri } from "@/helpers/prefixedIri.ts";
-import { applyBundle, suggestedIriOptions } from "@/helpers/suggestedValues.ts";
+import { applyBundle, searchGroupsFor, suggestedIriOptions } from "@/helpers/suggestedValues.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import ResourceEditButton, {
@@ -76,7 +76,11 @@ function suggestionKey(suggestion: Suggestion): string {
 // A bundle (see helpers/suggestedValues.ts) is one of the shape author's own suggestions, so it
 // shares the "Suggested" group heading with them.
 const suggestionGroup = (suggestion: Suggestion) =>
-  suggestion.kind === "bundle" ? "suggested" : suggestion.kind;
+  suggestion.kind === "bundle"
+    ? "suggested"
+    : suggestion.kind === "search"
+      ? `search:${suggestion.group ?? ""}`
+      : suggestion.kind;
 
 function IriOption({
   suggestion,
@@ -160,13 +164,31 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   // st:iriType (see iriType.ts) lets the shape scope suggestions to just classes or just
   // properties; undefined (the default) searches LOV for both.
   const lovTypes = iriTypesFor(shape);
+  // st:searchValues: IRIs this field searches in addition to the ones its graphs already hold,
+  // each under its own group in the results (see helpers/suggestedValues.ts) - the graphs of the
+  // project the form is edited in, say.
+  const searchGroups = useMemo(
+    () => searchGroupsFor(shape, [activeLanguage]),
+    [shape, activeLanguage],
+  );
+  // Such an IRI is a declared search source, not one in use: it is offered in its own group, so
+  // keep it out of the known-IRI candidates ("already in use", see useLovSuggestions).
+  const searchValues = useMemo(
+    () => new Set(searchGroups.flatMap((group) => group.values.map((value) => value.value))),
+    [searchGroups],
+  );
   // A full scan of both graphs - only worth doing once a search actually starts (an empty query
   // matches no local candidates, see useLovSuggestions), and then once per search rather than per
   // keystroke: nothing is written to the graphs while typing, the value commits on blur.
   const isSearching = searchQuery !== "";
   const candidates = useMemo(
-    () => (isSearching ? knownIris(shape.dataGraph, shape.shapesGraph) : []),
-    [isSearching, shape.dataGraph, shape.shapesGraph],
+    () =>
+      isSearching
+        ? knownIris(shape.dataGraph, shape.shapesGraph).filter(
+            (iri) => !searchValues.has(iri.value),
+          )
+        : [],
+    [isSearching, shape.dataGraph, shape.shapesGraph, searchValues],
   );
   // st:suggestedValues (only when there's no sh:in, same as AutoCompleteEditor/EnumSelectEditor):
   // offered first, all of them on a bare focus. Only NamedNodes - this editor only writes IRIs. A
@@ -205,18 +227,20 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
   // like `candidates`; only the ones with a label of their own (suggestionLabel below).
   const candidateLabels = useMemo(() => {
     const labels = new Map<string, string>();
-    for (const candidate of [...candidates, ...suggestedValues]) {
+    const searchSources = searchGroups.flatMap((group) => group.values);
+    for (const candidate of [...candidates, ...suggestedValues, ...searchSources]) {
       const label = suggestionLabel(candidate);
       if (label !== undefined) labels.set(candidate.value, label);
     }
     return labels;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestionLabel reads these graphs in activeLanguage
-  }, [candidates, suggestedValues, activeLanguage]);
+  }, [candidates, suggestedValues, searchGroups, activeLanguage]);
   const { suggestions, isSearchingLov } = useLovSuggestions(candidates, searchQuery, {
     lovTypes,
     enabled: suggestionsOpen,
     suggested: suggestedValues,
     bundles,
+    searchGroups,
     labels: candidateLabels,
   });
   const dropdownOpen = suggestionsOpen && (suggestions.length > 0 || isSearchingLov);
@@ -415,6 +439,13 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
                               <Localized id="iri-editor-suggestion-in-use">
                                 Already in use
                               </Localized>
+                            ) : suggestion.kind === "search" ? (
+                              // The host's own group name (e.g. "Project graphs"), or a generic one.
+                              (suggestion.group ?? (
+                                <Localized id="iri-editor-suggestion-search">
+                                  Search results
+                                </Localized>
+                              ))
                             ) : (
                               <Localized id="iri-editor-suggestion-from-lov">Suggestions</Localized>
                             )}

@@ -8,10 +8,38 @@
   gap: var(--size-1);
 }
 
-.st-autocomplete-facet__selected {
+/* One textfield look: the picked chips and the search input share one bordered box, wrapping, the
+   way shui:SubClassEditor/st:SubClassFacet's own combobox does - rather than chips above a separate
+   input. The focus ring lives here (:focus-within), since the input has no border of its own once
+   it shares this box. */
+.st-autocomplete-facet__field {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--size-1);
+  padding: var(--size-1) var(--size-2);
+  border: 1px solid var(--gray-5);
+  border-radius: var(--radius-2);
+  background-color: white;
+  /* The dropdown panel anchors to this box (see .st-autocomplete-facet > .st-combo-results). */
+  anchor-name: var(--st-autocomplete-facet-anchor);
+
+  &:hover,
+  &:focus-within {
+    outline: 2px solid var(--st-primary-color);
+    box-shadow: none;
+  }
+}
+
+/* Shares the field with whatever chips are picked - never shrinks to nothing when they wrap, and
+   grows to fill the rest of the row when there are none. */
+.st-autocomplete-facet__input {
+  flex: 1 1 auto;
+  min-width: 6rem;
+  border: none;
+  outline: none;
+  background: none;
+  padding: var(--size-1) 0;
 }
 
 .st-autocomplete-facet__result {
@@ -30,17 +58,9 @@
   color: var(--st-color-text-muted);
 }
 
-.st-autocomplete-facet > .st-input {
-  width: 100%;
-}
-
-/* Over what follows, anchored to the search box (CSS anchor positioning, as Tooltip): fixed, so a
+/* Over what follows, anchored to the field box (CSS anchor positioning, as Tooltip): fixed, so a
    scrolling filter panel around the facet doesn't clip it; above the box when there's no room
    below, and hidden when the box scrolls out of view. */
-.st-autocomplete-facet > .st-input {
-  anchor-name: var(--st-autocomplete-facet-anchor);
-}
-
 .st-autocomplete-facet > .st-combo-results {
   position: fixed;
   position-anchor: var(--st-autocomplete-facet-anchor);

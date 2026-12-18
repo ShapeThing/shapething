@@ -9,29 +9,46 @@ type Props = {
   onRemove?: () => void;
   colors?: string[];
   size?: "small" | "medium" | "large";
+  // Whether a NamedNode term's IRI renders as a link (the little link icon). False when the chip
+  // sits inside a host's own link (a tree row's <a>), where a nested link would be invalid: the
+  // icon still shows, just as a non-interactive mark.
+  iriLink?: boolean;
 };
 
 // A compact, fixed-height stand-in for AutoCompleteOption where several values render side by
 // side in one widget (see SubClassEditor's multi-value pills) - AutoCompleteOption's optional
 // depiction/classification make its height vary per value, which looks inconsistent repeated inline;
 // this instead always renders at the same height as every other widget's single-value row.
-export default function ValueChip({ term, label, colors, onRemove, size = "medium" }: Props) {
+export default function ValueChip({
+  term,
+  label,
+  colors,
+  onRemove,
+  size = "medium",
+  iriLink = true,
+}: Props) {
+  const icon = <Link />;
   return (
     <span
       className={`st-value-chip ${size ? `st-value-chip--${size}` : ""} ${colors ? `st-value-chip--colored--${colors.length}` : ""}`}
       style={Object.fromEntries(colors?.map((color, index) => [`--color-${index}`, color]) ?? [])}
     >
       <span className="st-value-chip__label">{label}</span>
-      {term.termType === "NamedNode" && (
-        <a
-          className="st-value-chip__iri"
-          href={term.value}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Link />
-        </a>
-      )}
+      {term.termType === "NamedNode" &&
+        (iriLink ? (
+          <a
+            className="st-value-chip__iri"
+            href={term.value}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {icon}
+          </a>
+        ) : (
+          <span className="st-value-chip__iri" aria-hidden="true">
+            {icon}
+          </span>
+        ))}
       {onRemove && (
         <Localized id="property-remove-value" attrs={{ "aria-label": true }}>
           <button

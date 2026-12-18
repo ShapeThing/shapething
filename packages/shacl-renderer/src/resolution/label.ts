@@ -398,6 +398,10 @@ type ValueNodeLabelOptions = {
   term: Term;
   propertyShape: PropertyUIElement;
   languages?: BCP47[];
+  // The node shapes to read shui:LabelRole paths from, instead of propertyShape's own value node
+  // shapes (its sh:node/sh:class). For a value that is not of the property's class - a
+  // shui:ClassificationRole landing on a concept scheme - whose own shape is what labels it.
+  labelRoleNodeShapes?: Quad_Subject[];
 };
 
 /**
@@ -570,9 +574,20 @@ function labelRolePathEntries(propertyShape: PropertyUIElement): LabelRolePath[]
 }
 
 function computeLabelRolePathEntries(propertyShape: PropertyUIElement): LabelRolePath[] {
-  const { shapesGraph } = propertyShape;
+  return labelRolePathEntriesForNodeShapes(
+    valueNodeShapes(propertyShape),
+    propertyShape.shapesGraph,
+  );
+}
 
-  return valueNodeShapes(propertyShape).flatMap((node) =>
+// computeLabelRolePathEntries' match, for node shapes the caller has directly rather than derived
+// from a property shape's own sh:node/sh:class - e.g. the shapes describing a ClassificationRole
+// value (see classificationRolePropertyShapes).
+function labelRolePathEntriesForNodeShapes(
+  nodeShapes: Quad_Subject[],
+  shapesGraph: RdfStore,
+): LabelRolePath[] {
+  return nodeShapes.flatMap((node) =>
     shapesGraph
       .getQuads(node, sh("property"))
       .filter(
@@ -613,6 +628,54 @@ export function depictionRolePropertyPaths(propertyShape: PropertyUIElement): Pr
  */
 export function classificationRolePropertyPaths(propertyShape: PropertyUIElement): PropertyPath[] {
   return propertyPathsByRole(propertyShape, shui("ClassificationRole"));
+}
+
+// valueNodeShapes' computation, for a property shape the caller holds as a plain term rather than a
+// PropertyUIElement: its explicit sh:node, plus the node shapes targeting its sh:class.
+function valueNodeShapesOfProperty(property: Term, shapesGraph: RdfStore): Quad_Subject[] {
+  return [
+    ...shapesGraph.getQuads(property as Quad_Subject, sh("node")).map(({ object }) => object),
+    ...shapesGraph
+      .getQuads(property as Quad_Subject, sh("class"))
+      .flatMap(({ object }) => shapesTargetingClass(object, shapesGraph)),
+  ] as Quad_Subject[];
+}
+
+/**
+ * The shui:ClassificationRole property shapes on propertyShape's own value node shapes, each with
+ * the path from V to its value and the node shape(s) describing that value (the classification
+ * property shape's own sh:node, or a shape targeting its sh:class). A classification value is often
+ * of a wholly different class than the enclosing property's (a concept's skos:inScheme lands on a
+ * skos:ConceptScheme), so its label is resolved against these, not propertyShape's value shapes.
+ */
+function classificationRolePropertyShapes(propertyShape: PropertyUIElement): {
+  path: PropertyPath;
+  valueNodeShapes: Quad_Subject[];
+}[] {
+  return memoByShapes(propertyShape, "classificationRolePropertyShapes", () =>
+    computeClassificationRolePropertyShapes(propertyShape),
+  );
+}
+
+function computeClassificationRolePropertyShapes(propertyShape: PropertyUIElement): {
+  path: PropertyPath;
+  valueNodeShapes: Quad_Subject[];
+}[] {
+  const { shapesGraph } = propertyShape;
+  return valueNodeShapes(propertyShape).flatMap((node) =>
+    shapesGraph
+      .getQuads(node, sh("property"))
+      .filter(
+        ({ object: property }) =>
+          shapesGraph.getQuads(property, shui("propertyRole"), shui("ClassificationRole")).length >
+          0,
+      )
+      .flatMap(({ object: property }) => {
+        const path = parsePropertyPath(property, shapesGraph);
+        if (!path) return [];
+        return [{ path, valueNodeShapes: valueNodeShapesOfProperty(property, shapesGraph) }];
+      }),
+  );
 }
 
 /**
@@ -681,7 +744,7 @@ export function valueNodeLabel(options: ValueNodeLabelOptions): Literal {
 // path (A -> B -> A, none with a literal label) would otherwise recurse forever. A term reached a
 // second time skips step 2 and falls through to steps 3-6 instead.
 function resolveValueNodeLabel(
-  { term, propertyShape, languages }: ValueNodeLabelOptions,
+  { term, propertyShape, languages, labelRoleNodeShapes }: ValueNodeLabelOptions,
   visiting: Set<string>,
 ): Literal {
   const { shapesGraph, dataGraph } = propertyShape;
@@ -706,31 +769,38 @@ function resolveValueNodeLabel(
   if (!visiting.has(key)) {
     visiting.add(key);
     try {
-      roleLabelParts = labelRolePathEntries(propertyShape).flatMap(
-        ({ path, mergeAlternatives, mergeTemplates }) => {
-          if (mergeAlternatives && path.type === "alternative") {
-            const composed = composeAlternatives({
-              branches: path.items,
-              term,
-              dataGraph,
-              languages: effLanguages,
-              locale: compositionLocale(languages, effLanguages),
-              template: bestTemplate(mergeTemplates, effLanguages),
-              labelOf: (resource) =>
-                resolveValueNodeLabel({ term: resource, propertyShape, languages }, visiting).value,
-            });
-            return composed ? [composed] : [];
-          }
-          return resolveLabelRolePathParts(
-            path,
+      // A classification value is labelled by its own shape (labelRoleNodeShapes), everything else
+      // by propertyShape's value node shapes.
+      const entries = labelRoleNodeShapes
+        ? labelRolePathEntriesForNodeShapes(labelRoleNodeShapes, shapesGraph)
+        : labelRolePathEntries(propertyShape);
+      roleLabelParts = entries.flatMap(({ path, mergeAlternatives, mergeTemplates }) => {
+        if (mergeAlternatives && path.type === "alternative") {
+          const composed = composeAlternatives({
+            branches: path.items,
             term,
-            propertyShape,
-            effLanguages,
-            languages,
-            visiting,
-          );
-        },
-      );
+            dataGraph,
+            languages: effLanguages,
+            locale: compositionLocale(languages, effLanguages),
+            template: bestTemplate(mergeTemplates, effLanguages),
+            labelOf: (resource) =>
+              resolveValueNodeLabel(
+                { term: resource, propertyShape, languages, labelRoleNodeShapes },
+                visiting,
+              ).value,
+          });
+          return composed ? [composed] : [];
+        }
+        return resolveLabelRolePathParts(
+          path,
+          term,
+          propertyShape,
+          effLanguages,
+          languages,
+          labelRoleNodeShapes,
+          visiting,
+        );
+      });
     } finally {
       visiting.delete(key);
     }
@@ -783,6 +853,7 @@ function resolveLabelRolePathParts(
   propertyShape: PropertyUIElement,
   effLanguages: LanguageRange[],
   languages: BCP47[] | undefined,
+  labelRoleNodeShapes: Quad_Subject[] | undefined,
   visiting: Set<string>,
 ): string[] {
   if (path.type === "alternative") {
@@ -793,6 +864,7 @@ function resolveLabelRolePathParts(
         propertyShape,
         effLanguages,
         languages,
+        labelRoleNodeShapes,
         visiting,
       );
       if (parts.length > 0) return parts;
@@ -809,7 +881,12 @@ function resolveLabelRolePathParts(
 
   const resource = values.find((v) => v.termType !== "Literal");
   return resource
-    ? [resolveValueNodeLabel({ term: resource, propertyShape, languages }, visiting).value]
+    ? [
+        resolveValueNodeLabel(
+          { term: resource, propertyShape, languages, labelRoleNodeShapes },
+          visiting,
+        ).value,
+      ]
     : [];
 }
 
@@ -893,12 +970,13 @@ type ValueNodeClassificationOptions = {
  * concept's own schemes). The path's end can be either a literal directly (e.g. skos:definition)
  * or a resource (e.g. skos:inScheme, landing on a skos:ConceptScheme) - every distinct resource is
  * kept, as `term` as-is (so e.g. a chip can still link out to it), with `label` resolved via
- * valueNodeLabel *again*, this time rooted at that resource rather than V - the same recursive
- * "find this term's own label" step a resource's own LabelRole/rdfs:label would otherwise apply to
- * V itself. Literals are language alternatives of one another rather than separate
- * classifications, so only the best-language match among them is kept. Not part of the spec; a
- * project-specific extension mirroring valueNodeLabel's step 2 only for the initial
- * ClassificationRole hop.
+ * valueNodeLabel *again*, this time rooted at that resource rather than V, and against the node
+ * shape(s) describing that resource (the classification property shape's own sh:node, or a shape
+ * targeting its sh:class) rather than propertyShape's - so a concept scheme shows its own label
+ * (dct:title), not the concept shape's skos:prefLabel. Literals are language alternatives of one
+ * another rather than separate classifications, so only the best-language match among them is kept.
+ * Not part of the spec; a project-specific extension mirroring valueNodeLabel's step 2 only for the
+ * initial ClassificationRole hop.
  */
 export function valueNodeClassifications({
   term,
@@ -909,23 +987,30 @@ export function valueNodeClassifications({
 
   const { dataGraph } = propertyShape;
   const effLanguages = effectiveLanguages(propertyShape, languages ?? []);
-  const values = classificationRolePropertyPaths(propertyShape).flatMap((path) =>
-    walkPropertyPath(path, term, dataGraph),
-  );
-
-  const literals = values.filter((value) => value.termType === "Literal");
-  const resources = values.filter(
-    (value, index) =>
-      value.termType !== "Literal" && values.findIndex((other) => other.equals(value)) === index,
-  );
+  const literals: Term[] = [];
+  const resources: { term: Term; labelRoleNodeShapes: Quad_Subject[] }[] = [];
+  for (const { path, valueNodeShapes: shapes } of classificationRolePropertyShapes(propertyShape)) {
+    for (const value of walkPropertyPath(path, term, dataGraph)) {
+      if (value.termType === "Literal") literals.push(value);
+      else if (!resources.some(({ term: seen }) => seen.equals(value))) {
+        resources.push({ term: value, labelRoleNodeShapes: shapes });
+      }
+    }
+  }
 
   const bestLiteral = literals.length > 0 ? language(literals, effLanguages) : undefined;
 
   return [
     ...(bestLiteral ? [{ term: bestLiteral, label: bestLiteral.value }] : []),
-    ...resources.map((resource) => ({
+    ...resources.map(({ term: resource, labelRoleNodeShapes }) => ({
       term: resource,
-      label: valueNodeLabel({ term: resource, propertyShape, languages }).value,
+      label: valueNodeLabel({
+        term: resource,
+        propertyShape,
+        languages,
+        // Fall back to propertyShape's value shapes when the classification property declares none.
+        ...(labelRoleNodeShapes.length > 0 && { labelRoleNodeShapes }),
+      }).value,
     })),
   ];
 }

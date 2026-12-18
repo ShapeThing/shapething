@@ -54,6 +54,14 @@ export type FacetWidgetProps = {
     entries: ReadonlyArray<readonly [NamedNode, Term | Term[] | undefined]>,
   ) => void;
   labelledBy?: string;
+  // Reports how many options this facet currently offers - its pickable values, or a taxonomy
+  // tree's nodes. FacetPropertyComponent hides the whole facet when Environment's
+  // enableFacetSingleOptionHiding is on and this reports one or none: with nothing to choose
+  // between, it can only ever narrow to that one value. Only option-list facets (CategoryFacet,
+  // AutoCompleteFacet, SubClassFacet, ConceptSchemeFacet) ever call it - a range, text search,
+  // count or map facet has no option list and simply never does, so it is never hidden. A widget
+  // reports only once its options have loaded, so a facet isn't hidden on its first, empty render.
+  reportOptionCount?: (count: number) => void;
 };
 
 export type FacetWidgetComponent = ComponentType<FacetWidgetProps>;

@@ -1,0 +1,81 @@
+.st-concept-scheme-facet {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  background-color: white;
+  flex-direction: column;
+
+  .st-option {
+    white-space: nowrap;
+  }
+}
+
+/* Looks like a single .st-input (same border/radius) but wraps its own chips plus the bare search
+   input - the focus ring lives here (:focus-within) rather than on the input itself, since the
+   input has no border of its own once it's sharing this box with the pills. Same shape as
+   shui:SubClassEditor's own .st-subclass__chips. */
+.st-concept-scheme-facet__chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2);
+  padding: var(--size-1) var(--size-2);
+  border: 1px solid var(--gray-5);
+  border-radius: var(--radius-2);
+  /* The panel below anchors to this box (see .st-concept-scheme-facet__panel). */
+  anchor-name: var(--st-concept-scheme-facet-anchor);
+
+  &:hover,
+  &:focus-within {
+    outline: 2px solid var(--st-primary-color);
+    box-shadow: none;
+  }
+}
+
+/* The "›" of a trail, or the "," of a set - sits in the flex gap between two chips, so the picks
+   read as one breadcrumb when they form a hierarchy and as a plain list when they don't. */
+.st-concept-scheme-facet__separator {
+  color: var(--gray-6);
+}
+
+/* Shares the row with whatever chips already exist - never shrinks to nothing when they wrap,
+   and grows to fill the rest of the row when there's only one or none. */
+.st-concept-scheme-facet__input {
+  flex: 1 1 auto;
+  min-width: 6rem;
+  border: none;
+  outline: none;
+  background: none;
+  padding: var(--size-1) 0;
+}
+
+/* Over what follows, anchored to the facet's chips box (CSS anchor positioning, as
+   AutoCompleteFacet). Fixed, so a scrolling filter panel around the facet - the manager's own
+   .st-hierarchy__facets { overflow: auto } - doesn't clip it; above the box when there's no room
+   below, and hidden when the box scrolls out of view. */
+@layer overlay {
+  .st-concept-scheme-facet__panel {
+    position: fixed;
+    position-anchor: var(--st-concept-scheme-facet-anchor);
+    inset: auto;
+    top: calc(anchor(bottom) + var(--size-2));
+    left: anchor(left);
+    width: anchor-size(width);
+    max-height: 16rem;
+    overflow-y: auto;
+    position-try-fallbacks: flip-block;
+    position-visibility: anchors-visible;
+    z-index: var(--st-z-overlay);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2);
+    background-color: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-3);
+  }
+}

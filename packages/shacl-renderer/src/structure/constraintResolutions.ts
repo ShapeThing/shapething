@@ -285,6 +285,8 @@ export const resolutions = new Map<string, ResolutionFunction<any>>([
   // Unlike sh:in, not a constraint - just a hint of values worth offering first (see
   // EnumSelectEditor/AutoCompleteEditor), so every grouped shape's suggestions are kept.
   [st("suggestedValues").value, keepAllListItems],
+  // Like st:suggestedValues, not a constraint - every grouped shape's search values are kept.
+  [st("searchValues").value, keepAllListItems],
   // A property path (like sh:path), read by structure/orderByValues.ts - one per property.
   [st("orderBy").value, keepFirst],
   [st("orderDirection").value, keepFirst],

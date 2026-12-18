@@ -1,7 +1,7 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { ShaclManager, type GraphLink } from "./manager/index.tsx";
-import { sh, type BCP47 } from "@shapething/shacl-renderer";
+import { ShaclManager, type GraphLink, type GraphSuggestion } from "./manager/index.tsx";
+import { sh } from "@shapething/shacl-renderer";
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   foldersSupported,
@@ -37,6 +37,7 @@ import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
+import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
 import { ProjectForm, ProjectSettings, readBaseIri, readConnection } from "./ProjectForm.tsx";
 
 // The project and data model are kept in the query string; the hash belongs to the manager.
@@ -77,11 +78,19 @@ const initialProject: Promise<Project | undefined> = (() => {
     : Promise.resolve(undefined);
 })();
 
-// The browser's languages, as the manager takes them by default.
-const languages = navigator.languages as BCP47[];
-
-// The outer boundary only while the interface's bundles load, which the built-in ones do at once.
+// The app's chrome and the manager both take the interface language from here, chosen in the
+// settings dialog (see language.tsx).
 export function App() {
+  return (
+    <AppLanguageProvider>
+      <AppInLanguage />
+    </AppLanguageProvider>
+  );
+}
+
+function AppInLanguage() {
+  const { languages } = useAppLanguage();
+  // The outer boundary only while the interface's bundles load, which the built-in ones do at once.
   return (
     <Suspense fallback={null}>
       <L10nProvider languages={languages}>
@@ -509,7 +518,11 @@ function Workspace({ project, onClose, onEdit }: WorkspaceProps) {
             <img src="/logo.svg" alt="" className="app-logo" />
             SHACL manager
           </span>
-          <span ref={setSearchContainer} className="app-search" />
+          {/* The manager's search button and the app's settings button, side by side. */}
+          <span className="app-bar-actions">
+            <span ref={setSearchContainer} className="app-search" />
+            <AppSettingsButton />
+          </span>
         </div>
         <FilePath
           project={project}
@@ -704,7 +717,9 @@ function GraphPicker({ project, modelsPromise, onSelect, onEdit }: GraphPickerPr
             <Localized id="new-model" />
           </button>
         </header>
-        {graphs.models.length === 0 && graphs.dataGraphs.length === 0 ? (
+        {graphs.models.length === 0 &&
+        graphs.dataGraphs.length === 0 &&
+        graphs.plain.length === 0 ? (
           <p>
             <Localized id="no-models" vars={{ kind: project.kind }} />
           </p>
@@ -788,7 +803,8 @@ function Manager({
   onSaveFailed,
   searchContainer,
 }: ManagerProps) {
-  const { models, dataGraphs } = use(modelsPromise);
+  const { languages } = useAppLanguage();
+  const { models, dataGraphs, plain } = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file. A data graph opens
   // in the manager too, by the IRI it declares.
   const data = dataGraphs.find(({ file }) => file.equals(selection.file));
@@ -816,6 +832,17 @@ function Manager({
     },
     [models, dataGraphs, model, project, onOpenGraph],
   );
+  // Every graph of the project a link field may offer, named by the IRI it is linked by: a graph
+  // that declares itself is named by that IRI, else by its own name (see listProjectGraphs). The
+  // graph being edited is not one to link to.
+  const graphs = useMemo(() => {
+    const found = new Map<string, GraphSuggestion>();
+    for (const { iri, title } of [...models, ...dataGraphs, ...plain]) {
+      if (!found.has(iri.value)) found.set(iri.value, { iri, label: title });
+    }
+    for (const iri of [model.iri, model.file]) found.delete(iri.value);
+    return [...found.values()];
+  }, [models, dataGraphs, plain, model]);
   // A graph a shapes graph names, or that names one, is a data graph whether it says so or not.
   const linkedGraphTypes = useMemo(() => (data ? [sh("DataGraph")] : []), [data]);
   // Its shapes graphs, by the IRI each declares.
@@ -833,8 +860,10 @@ function Manager({
       linkedGraphTypes={linkedGraphTypes}
       shapesGraphIRIs={shapesGraphIRIs}
       graphLink={graphLink}
+      graphs={graphs}
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
+      languages={languages}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {
