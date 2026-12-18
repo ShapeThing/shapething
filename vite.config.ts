@@ -33,11 +33,11 @@ export default defineConfig({
         plugins: ["react"],
       },
       {
-        files: ["packages/shacl-renderer/**", "apps/shacl-manager.shapething.com/**"],
+        files: ["packages/shacl-renderer/**", "apps/manager.shapething.com/**"],
         plugins: ["jsx-a11y"],
       },
       {
-        files: ["apps/shacl-manager.shapething.com/**"],
+        files: ["apps/manager.shapething.com/**"],
         plugins: ["react"],
         rules: { "react/rules-of-hooks": "error", "react/exhaustive-deps": "warn" },
       },

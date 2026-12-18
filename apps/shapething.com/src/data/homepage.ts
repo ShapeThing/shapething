@@ -1,7 +1,7 @@
 // The block of each package on the homepage: a heading, what it gives you, and a short piece of
 // code or a screenshot. Name, summary and links come from packages.ts.
 import type { ImageMetadata } from "astro";
-import shaclManagerEdit from "../assets/screenshots/app-shacl-manager-edit.png";
+import managerEdit from "../assets/screenshots/app-manager-edit.png";
 import type { packages } from "./packages";
 
 type PackageDirectory = (typeof packages)[number]["directory"];
@@ -129,7 +129,7 @@ await store.mount();
 await engine.queryBindings(query, { sources: [store] });`,
     },
   },
-  "shacl-manager": {
+  manager: {
     heading: "Your data model, in the browser",
     features: [
       "SHACL shapes and OWL classes side by side",
@@ -138,8 +138,8 @@ await engine.queryBindings(query, { sources: [store] });`,
       "Its own forms are made from shapes, by the SHACL renderer",
     ],
     screenshot: {
-      image: shaclManagerEdit,
-      alt: "The SHACL Manager editing a property shape, in a form made from SHACL shapes.",
+      image: managerEdit,
+      alt: "The Manager editing a property shape, in a form made from SHACL shapes.",
     },
   },
 };

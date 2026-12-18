@@ -6,7 +6,7 @@ import type { Plugin } from "vite";
 // target itself, server to server, and hands the bytes back same-origin, so the browser never
 // sees a cross-origin response in the first place. Point a loadGraph's corsProxyUrl at
 // `${CORS_PROXY_PATH}` (a relative path resolves against the page's own origin) to use it - see
-// src/stories/shacl-manager.stories.tsx.
+// src/stories/manager.stories.tsx.
 export const CORS_PROXY_PATH = "/cors-proxy";
 
 // Ontology namespace IRIs (skos:, dct:, foaf:, ...) are content-negotiated: without an RDF-shaped

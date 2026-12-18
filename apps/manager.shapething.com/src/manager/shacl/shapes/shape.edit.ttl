@@ -1,0 +1,9 @@
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/manager/meta#>.
+
+# The edit dialog shows the meta shape's groups as vertical tabs.
+meta:general a st:VerticalTabbedPropertyGroup .
+meta:targets a st:VerticalTabbedPropertyGroup .
+meta:constraints a st:VerticalTabbedPropertyGroup .
+meta:report a st:VerticalTabbedPropertyGroup .
+meta:other a st:VerticalTabbedPropertyGroup .

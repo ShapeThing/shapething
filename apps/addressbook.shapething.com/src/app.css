@@ -279,7 +279,7 @@ code {
   background: var(--paper);
 }
 
-/* The logo and the app's name, as in the SHACL manager. */
+/* The logo and the app's name, as in the Manager. */
 .book__brand {
   display: flex;
   align-items: center;

@@ -23,7 +23,7 @@ export { groupLabel } from "@/resolution/label.ts";
 export { localName } from "@/helpers/localName.ts";
 // The same label + language resolution (shui:labelPreference, shui:languagePreference, 8.1/8.2)
 // for a bare term and store, no PropertyUIElement needed - for tools that list a shapes graph's
-// contents, e.g. the shacl-manager. termLabel picks the right one for the term; bestByLanguage +
+// contents, e.g. the manager. termLabel picks the right one for the term; bestByLanguage +
 // configuredLanguages pick among any other literals (e.g. sh:message) the same way.
 export {
   graphTermLabel,
@@ -50,7 +50,7 @@ export { prefixes as wellKnownPrefixes } from "@/helpers/namespaces.ts";
 // The renderer's tooltip, for tools around it to look the same.
 export { default as Tooltip } from "@/outputs/render/components/Tooltip/index.tsx";
 // The renderer's shui:ClassificationRole chip, for a host that shows the same chips in its own
-// trees (the SHACL manager's hierarchy) - so they look and read identically to a page's.
+// trees (the Manager's hierarchy) - so they look and read identically to a page's.
 export {
   default as ClassificationChip,
   type Classification,

@@ -9,5 +9,5 @@ SKOS application profile.
   own (every concept needs a `:beleidsdomein`) on top of the imported `skosapnl:Concept`
   shape, and ships two example concepts.
 - `imports/skosapnl.ttl` - **read-only**. A vendored copy of the real NL-SBB / SKOS-AP-NL
-  profile (Geonovum). shacl-manager does not edit this file - it's loaded because `model.ttl`
+  profile (Geonovum). manager does not edit this file - it's loaded because `model.ttl`
   imports it, and changes belong upstream.

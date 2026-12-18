@@ -13,5 +13,5 @@ profile, which itself builds on the EU DCAT-AP baseline.
 - `imports/dcat-ap-eu-SHACL.ttl` - **read-only**. A vendored copy of the real DCAT-AP 3.0.0
   SHACL shapes (SEMICeu) that DCAT-AP-NL builds on.
 
-Neither file under `imports/` is edited by shacl-manager - they're loaded because `model.ttl`
+Neither file under `imports/` is edited by manager - they're loaded because `model.ttl`
 imports them, and changes belong upstream.

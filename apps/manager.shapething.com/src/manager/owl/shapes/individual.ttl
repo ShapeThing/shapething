@@ -1,0 +1,144 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/manager/owl-individual-meta#>.
+@prefix expr: <http://shapething.com/manager/owl-class-expression#>.
+
+# How an individual is shown: a named instance of a class in the ontology itself, such as a
+# status value or a member of an owl:oneOf. Predicates not declared here are generated into
+# meta:other: its property values.
+meta:individual
+    a sh:NodeShape ;
+    st:missingPropertiesGroup meta:other ;
+
+    # General
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path [ sh:alternativePath ( rdfs:label skos:prefLabel ) ] ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:path [ sh:alternativePath ( rdfs:comment skos:definition ) ] ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:singleLine false ;
+    ] ;
+
+    # Its classes, owl:NamedIndividual among them.
+    sh:property [
+        sh:order 2 ;
+        sh:name "Type"@en, "Type"@nl ;
+        sh:path rdf:type ;
+        sh:group meta:general ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node expr:classExpression ;
+    ] ;
+
+    # Identity
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Same as"@en, "Hetzelfde als"@nl ;
+        sh:path owl:sameAs ;
+        sh:group meta:identity ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Different from"@en, "Verschillend van"@nl ;
+        sh:path owl:differentFrom ;
+        sh:group meta:identity ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property meta:allDifferent, meta:negativeAssertions ;
+
+    # Annotations: about the individual, not part of its definition
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Deprecated"@en, "Verouderd"@nl ;
+        sh:path owl:deprecated ;
+        sh:group meta:annotations ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Defined by"@en, "Gedefinieerd door"@nl ;
+        sh:path rdfs:isDefinedBy ;
+        sh:group meta:annotations ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "See also"@en, "Zie ook"@nl ;
+        sh:path rdfs:seeAlso ;
+        sh:group meta:annotations ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property meta:annotatedAxioms ;
+
+    .
+
+# An owl:AllDifferent with this individual among its members (axioms.ttl), shown, not edited: the
+# edit dialog deactivates it.
+meta:allDifferent
+    sh:order 2 ;
+    sh:name "All different"@en, "Allemaal verschillend"@nl ;
+    sh:path ( [ sh:inversePath rdf:first ] [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ] [ sh:inversePath [ sh:alternativePath ( owl:members owl:distinctMembers ) ] ] ) ;
+    sh:group meta:identity ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:allAxiom .
+
+# What does not hold of this individual (axioms.ttl), shown, not edited.
+meta:negativeAssertions
+    sh:order 3 ;
+    sh:name "Does not hold"@en, "Geldt niet"@nl ;
+    sh:path [ sh:inversePath owl:sourceIndividual ] ;
+    sh:group meta:identity ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:negativeAssertion .
+
+# Annotations on one of this individual's triples (axioms.ttl), shown, not edited.
+meta:annotatedAxioms
+    sh:order 10 ;
+    sh:name "Annotated statements"@en, "Geannoteerde uitspraken"@nl ;
+    sh:path [ sh:inversePath owl:annotatedSource ] ;
+    sh:group meta:annotations ;
+    sh:nodeKind sh:BlankNode ;
+    sh:node expr:axiom .
+
+meta:general
+    a sh:PropertyGroup ;
+    sh:name "General"@en, "Algemeen"@nl ;
+    sh:order 0 .
+
+meta:identity
+    a sh:PropertyGroup ;
+    sh:name "Identity"@en, "Identiteit"@nl ;
+    sh:order 1 .
+
+meta:annotations
+    a sh:PropertyGroup ;
+    sh:name "Annotations"@en, "Annotaties"@nl ;
+    sh:order 2 .
+
+meta:other
+    a sh:PropertyGroup ;
+    sh:name "Property values"@en, "Eigenschapswaarden"@nl ;
+    sh:order 3 .

@@ -1,0 +1,190 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix expr: <http://shapething.com/manager/owl-class-expression#>.
+
+# An anonymous class, e.g. [ owl:unionOf ( A B ) ] as a range or a restriction as a superclass:
+# shown in place, since a blank node has no page of its own. Loaded with the class and property
+# shapes (metaShapes.ts), whose class-valued properties point here with sh:node.
+expr:classExpression
+    a sh:NodeShape ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Union of"@en, "Vereniging van"@nl ;
+        sh:path owl:unionOf ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node expr:classExpression ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Intersection of"@en, "Doorsnede van"@nl ;
+        sh:path owl:intersectionOf ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node expr:classExpression ] ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Complement of"@en, "Complement van"@nl ;
+        sh:path owl:complementOf ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "One of"@en, "Een van"@nl ;
+        sh:path owl:oneOf ;
+        sh:maxCount 1 ;
+        # Individuals, or literals in a data range: [ a rdfs:Datatype ; owl:oneOf ( "a" "b" ) ].
+        sh:memberShape [ sh:nodeKind sh:IRIOrLiteral ] ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "On property"@en, "Op eigenschap"@nl ;
+        sh:path owl:onProperty ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Some values from"@en, "Sommige waarden uit"@nl ;
+        sh:path owl:someValuesFrom ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "All values from"@en, "Alle waarden uit"@nl ;
+        sh:path owl:allValuesFrom ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "Has value"@en, "Heeft waarde"@nl ;
+        sh:path owl:hasValue ;
+    ] ;
+
+    sh:property [
+        sh:order 8.1 ;
+        sh:name "On class"@en, "Op klasse"@nl ;
+        sh:path owl:onClass ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 9 ;
+        sh:name "Cardinality"@en, "Kardinaliteit"@nl ;
+        sh:path owl:cardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 10 ;
+        sh:name "Min cardinality"@en, "Minimale kardinaliteit"@nl ;
+        sh:path owl:minCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 11 ;
+        sh:name "Max cardinality"@en, "Maximale kardinaliteit"@nl ;
+        sh:path owl:maxCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 12 ;
+        sh:name "Qualified cardinality"@en, "Gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:qualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 13 ;
+        sh:name "Min qualified cardinality"@en, "Minimale gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:minQualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 14 ;
+        sh:name "Max qualified cardinality"@en, "Maximale gekwalificeerde kardinaliteit"@nl ;
+        sh:path owl:maxQualifiedCardinality ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:maxCount 1 ;
+    ] ;
+
+
+    sh:property [
+        sh:order 7.5 ;
+        sh:name "Has self"@en, "Heeft zichzelf"@nl ;
+        sh:path owl:hasSelf ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 8.2 ;
+        sh:name "On data range"@en, "Op databereik"@nl ;
+        sh:path owl:onDataRange ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    # An n-ary data restriction: its properties as a list, instead of owl:onProperty.
+    sh:property [
+        sh:order 4.5 ;
+        sh:name "On properties"@en, "Op eigenschappen"@nl ;
+        sh:path owl:onProperties ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:IRI ] ;
+    ] ;
+
+    # A data range: a datatype narrowed by facets, e.g. an integer from 0 to 100, or its complement.
+
+    sh:property [
+        sh:order 15 ;
+        sh:name "On datatype"@en, "Op datatype"@nl ;
+        sh:path owl:onDatatype ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 16 ;
+        sh:name "With restrictions"@en, "Met beperkingen"@nl ;
+        sh:path owl:withRestrictions ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:nodeKind sh:BlankNode ; sh:node expr:facet ] ;
+    ] ;
+
+    sh:property [
+        sh:order 17 ;
+        sh:name "Datatype complement of"@en, "Datatypecomplement van"@nl ;
+        sh:path owl:datatypeComplementOf ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+    .
+
+# One facet of a data range's owl:withRestrictions, e.g. [ xsd:minInclusive 0 ].
+expr:facet
+    a sh:NodeShape ;
+    sh:property [ sh:order 0 ; sh:path xsd:minInclusive ; sh:name "≥" ] ;
+    sh:property [ sh:order 1 ; sh:path xsd:minExclusive ; sh:name ">" ] ;
+    sh:property [ sh:order 2 ; sh:path xsd:maxInclusive ; sh:name "≤" ] ;
+    sh:property [ sh:order 3 ; sh:path xsd:maxExclusive ; sh:name "<" ] ;
+    sh:property [ sh:order 4 ; sh:path xsd:length ; sh:name "Length"@en, "Lengte"@nl ] ;
+    sh:property [ sh:order 5 ; sh:path xsd:minLength ; sh:name "Min length"@en, "Minimale lengte"@nl ] ;
+    sh:property [ sh:order 6 ; sh:path xsd:maxLength ; sh:name "Max length"@en, "Maximale lengte"@nl ] ;
+    sh:property [ sh:order 7 ; sh:path xsd:pattern ; sh:name "Pattern"@en, "Patroon"@nl ] ;
+    sh:property [ sh:order 8 ; sh:path rdf:langRange ; sh:name "Language range"@en, "Taalbereik"@nl ] ;
+    sh:property [ sh:order 9 ; sh:path xsd:totalDigits ; sh:name "Total digits"@en, "Totaal aantal cijfers"@nl ] ;
+    sh:property [ sh:order 10 ; sh:path xsd:fractionDigits ; sh:name "Fraction digits"@en, "Decimalen"@nl ] ;
+    .

@@ -1,0 +1,2425 @@
+/* The manager's chrome, built on the renderer's theme (open-props and the --st-* tokens), so the
+   pages around the renderer read as one product with it. Rules stay scoped to the manager's own
+   elements: these rules are unlayered, so a bare `a` or `h2` rule here would beat the renderer's
+   layered widget styles inside the pages. */
+.st-manager-root {
+  /* Set it above the root to line up chrome around the manager with its columns. */
+  --st-manager-sidebar-width: max(
+    var(--st-sidebar-min-width, 24.5rem),
+    var(--st-sidebar-width, 22rem)
+  );
+  --st-manager-surface: var(--gray-1);
+  --st-manager-text-muted: var(--gray-7);
+  --st-manager-gutter: var(--size-5);
+  /* The data model link and the toolbar beside it: one line across the sidebar and the page. */
+  --st-manager-bar-height: 3.5rem;
+  /* Below that line, the sidebar's filter and a page's heading with its tabs: one more line across
+     both, as long as neither grows (wrapped chips, a long IRI, the Knowledge/Shapes tabs). */
+  --st-manager-header-height: 8.75rem;
+  --st-manager-tabs-height: 2.5rem;
+  --st-manager-row-hover: hsl(from var(--st-primary-color) h s l / 0.1);
+  /* A colour per vocabulary: chips of its types, the sidebar's marks and its filter. A
+     .vocabulary-* class puts one in the renderer's contextual --color, like .severity-*.
+     Apart from the primary colour (indigo); RDF and RDFS share OWL's green, all of them knowledge. */
+  --st-color-owl: var(--green-9);
+  --st-color-rdfs: var(--st-color-owl);
+  --st-color-shacl: var(--yellow-10);
+
+  /* The viewport's height, not more: every column scrolls on its own, the page never does. */
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: var(--st-font-family);
+  color: var(--st-color-text);
+  background-color: white;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A button's text stays on one line: a narrow column squeezes what is around it instead. */
+.st-manager-root :is(button, .st-button) {
+  white-space: nowrap;
+}
+
+.st-manager {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--st-manager-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* The sidebar collapsed (its button in its header): the page takes its room. It stays in the DOM,
+   as it was left, to come back the same. */
+.st-manager[data-sidebar="collapsed"] {
+  --st-manager-sidebar-width: 0px;
+}
+
+/* Still in its grid column (now none wide), so the page keeps its own. */
+.st-manager[data-sidebar="collapsed"] > .st-manager__sidebar {
+  visibility: hidden;
+  overflow: hidden;
+  border: 0;
+}
+
+/* Bringing it back, at the start of the toolbar, where the sidebar's edge was. */
+.st-manager__sidebar-expand {
+  margin-inline-start: calc(var(--size-2) * -1);
+}
+
+/* Small uppercase labels above the lists in the sidebar and a list column. */
+.st-manager__sidebar-content h3,
+.st-hierarchy__header h3,
+.st-list-detail__title {
+  margin: 0;
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-8);
+}
+
+/* While the data model loads, before the manager is there (ShaclManager's default fallback). */
+.st-manager-loading {
+  margin: 0;
+  padding: var(--size-4) var(--size-5);
+  color: var(--gray-7);
+}
+
+/* Empty states and loading text in the side columns. */
+:is(.st-manager__sidebar-content, .st-manager__graph-panel, .st-list-detail__tabs) p {
+  margin: 0;
+  padding: var(--size-1) var(--size-2);
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}
+
+/* Sidebar */
+
+.st-manager__sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* A strip over the sidebar's border to drag it wider or narrower; it lights up on hover. */
+.st-manager__resizer {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.st-manager__resizer::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  width: 3px;
+  background-color: transparent;
+  transition: background-color 0.15s;
+}
+
+.st-manager__resizer--end {
+  inset-inline-end: -4px;
+}
+
+.st-manager__resizer--start {
+  inset-inline-start: -4px;
+}
+
+.st-manager__resizer:hover::after,
+.st-manager__resizer:active::after,
+.st-manager__resizer:focus-visible::after {
+  background-color: var(--st-primary-color);
+}
+
+.st-manager__resizer:focus-visible {
+  outline: none;
+}
+
+/* While dragging, the pointer may cross text: don't select it, and keep the resize cursor. */
+:root:has(.st-manager__resizer:active) {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* The bar at the top of the sidebar, with the search button on the left. */
+.st-manager__named-graph {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+  min-height: var(--st-manager-bar-height);
+  padding-inline: var(--size-3) var(--size-2);
+  border-block-end: 1px solid var(--st-color-border);
+  color: var(--st-color-text);
+}
+
+/* Nothing left in it when the host shows the search button elsewhere: no empty bar. */
+.st-manager__named-graph:empty {
+  display: none;
+}
+
+.st-manager__icon-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-2);
+  color: var(--st-manager-text-muted);
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+/* The same as a link, as a <button>: none of the browser's own button look. */
+button.st-manager__icon-button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.st-manager__icon-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-manager__icon-button:hover {
+  color: var(--st-color-text);
+  background-color: var(--st-manager-row-hover);
+}
+
+.st-manager__icon-button.active {
+  color: var(--st-primary-color);
+  background-color: var(--st-primary-color-lighter);
+}
+
+.st-manager__icon-button:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+}
+
+/* The filter under the header: a text field, and which origins to show. */
+.st-manager__filter {
+  display: grid;
+  gap: var(--size-2);
+  align-content: center;
+  box-sizing: border-box;
+  padding: var(--size-3) var(--size-2) var(--size-2);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
+/* The sidebar's search field with its filter settings button after it. */
+.st-manager__filter-search {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+/* A data graph's sidebar: the lens's name where the data model's has its search field. */
+.st-manager__lens-title {
+  flex: 1;
+  font-weight: var(--font-weight-6);
+}
+
+/* A data graph's hierarchy: only the rows on screen are built, placed in a space as tall as all
+   of them (HierarchyTree). */
+.st-hierarchy {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--size-1);
+  font-size: var(--st-font-size-small);
+}
+
+/* The filters above the tree: they keep to the top part, scrolling on their own when long. */
+.st-hierarchy__facets {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  padding: var(--size-2) var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
+/* The resources tree's own header, between the filters and the rows, with its New resource button. */
+.st-hierarchy__header {
+  flex: none;
+  padding: var(--size-3) var(--size-3) var(--size-1);
+}
+
+/* The hierarchy view's panel (DataSidebar): transparent to layout, so the header and the tree stay
+   the sidebar's own flex children, the tree filling what is left below the tabs. */
+.st-hierarchy-panel {
+  display: contents;
+}
+
+.st-hierarchy__space {
+  position: relative;
+}
+
+.st-hierarchy__line {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  padding-inline-start: calc(var(--depth) * 1.25rem);
+}
+
+.st-hierarchy__line--status {
+  padding-block: 0.3rem;
+  padding-inline-start: calc(var(--depth) * 1.25rem + 1.25rem + var(--size-2));
+  color: var(--st-manager-text-muted);
+}
+
+.st-hierarchy__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75ch;
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem var(--size-2);
+  border-radius: var(--radius-2);
+  color: var(--st-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+
+  &:hover {
+    background-color: var(--st-manager-row-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+
+  /* The open page, as the other trees mark it. */
+  &.active {
+    background-color: var(--st-primary-color-lighter);
+    color: var(--st-primary-color);
+    font-weight: 600;
+  }
+}
+
+/* A row's shui:ClassificationRole chips (such as a concept's skos:inScheme scheme): the renderer's
+   own value chips, so they look identical to a resource page's, inside the row's link at its end. */
+.st-hierarchy__label {
+  margin-inline-end: auto;
+}
+
+.st-hierarchy__item > .st-value-chip {
+  flex: none;
+  align-self: center;
+  max-width: 45%;
+}
+
+/* The disclosure chevron, as the other trees have it, in a gutter leaf rows keep free too. */
+.st-hierarchy__toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 1.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-2);
+  background: none;
+}
+
+button.st-hierarchy__toggle {
+  cursor: pointer;
+
+  &::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-inline-end: 1.5px solid var(--st-manager-text-muted);
+    border-block-end: 1.5px solid var(--st-manager-text-muted);
+    rotate: -45deg;
+    transition: rotate 0.15s;
+  }
+
+  &[aria-expanded="true"]::before {
+    rotate: 45deg;
+  }
+
+  &:hover {
+    background-color: var(--st-manager-row-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.st-manager__lens-empty {
+  margin: var(--size-3);
+  color: var(--st-color-text-muted);
+}
+
+.st-manager__filter-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--size-1) var(--size-2);
+  font: inherit;
+  font-size: var(--st-font-size-small);
+  color: var(--st-color-text);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+.st-manager__filter-input:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -1px;
+}
+
+/* A row of chips per question, its label in front; the labels share a column so the chips line up.
+   A label sits on the baseline of its first line of chips, also when they wrap. */
+/* Nothing to filter with (see the sidebar's settings): no empty band either. */
+.st-manager__filter:not(
+  :has(.st-manager__filter-input, .st-manager__lens-title, .st-manager__filter-rows > *)
+) {
+  display: none;
+}
+
+.st-manager__filter-rows:empty {
+  display: none;
+}
+
+.st-manager__filter-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--size-2);
+}
+
+.st-manager__filter-label {
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--st-manager-text-muted);
+}
+
+/* A label that turns all of its row's chips on or off. */
+.st-manager__filter-label--button {
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--st-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+/* Knowledge and Shapes, Managed and Imported: toggles, each on or off on its own. */
+.st-manager__filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-1);
+}
+
+.st-manager__filter-chips > button {
+  display: flex;
+  align-items: center;
+  padding: 2px var(--size-2);
+  font: inherit;
+  font-size: var(--st-font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--st-manager-text-muted);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-round);
+  cursor: pointer;
+}
+
+.st-manager__filter-chips > button:hover {
+  color: var(--st-color-text);
+}
+
+.st-manager__filter-chips > button[aria-pressed="true"] {
+  color: var(--color);
+  border-color: currentColor;
+  background-color: color-mix(in srgb, var(--color) 8%, white);
+}
+
+/* A checkbox before the label, so a chip reads as something to switch on and off: an empty box
+   while it is off, a filled one with a tick while it is on. */
+.st-manager__filter-chips > button[aria-pressed]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.st-manager__filter-chips > button[aria-pressed="true"]::before {
+  background: currentColor
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3l4.7 -4.7' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+
+/* Imports and prefixes can be many: one row that scrolls sideways, which the button at its end
+   wraps onto more rows. The button shows only when the row scrolls, and while it is wrapped. */
+.st-manager__filter-chips--one-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  container-type: scroll-state;
+
+  &.is-expanded {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.st-manager__chips-more {
+  display: none;
+  position: sticky;
+  inset-inline-end: 0;
+  margin-inline-start: auto;
+  /* A long fade before the button, so the chips under it read as cut off: into the background the
+     row sits on, the sidebar's by default (see .st-list-detail__filter). */
+  padding-inline-start: var(--size-9);
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--st-chips-background, var(--st-manager-surface)) calc(var(--size-9) - var(--size-2))
+  );
+  /* The fade lets clicks through to the chips under it; only the button takes them. */
+  pointer-events: none;
+
+  .is-expanded > & {
+    display: flex;
+    position: static;
+    padding-inline-start: 0;
+    background: none;
+  }
+
+  & button {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    color: var(--st-manager-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-round);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--st-color-text);
+      background-color: var(--st-color-border);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--st-primary-color);
+    }
+  }
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .is-expanded > & svg {
+    rotate: 180deg;
+  }
+}
+
+@container scroll-state(scrollable: inline) {
+  .st-manager__chips-more {
+    display: flex;
+  }
+}
+
+.vocabulary-owl {
+  --color: var(--st-color-owl);
+}
+
+.vocabulary-rdfs {
+  --color: var(--st-color-rdfs);
+}
+
+.vocabulary-shacl {
+  --color: var(--st-color-shacl);
+}
+
+.st-manager__filter-chips > button:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 1px;
+}
+
+.st-section__tabs {
+  display: flex;
+  border-block-end: 1px solid var(--st-color-border);
+}
+
+.st-section__tabs > :is(a, [role="tab"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75ch;
+  padding: var(--size-2) var(--size-3);
+  color: var(--st-manager-text-muted);
+  font-size: var(--st-font-size-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-block-end: 2px solid transparent;
+  margin-block-end: -1px;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.st-section__tabs > :is(a, [role="tab"]):hover {
+  color: var(--st-color-text);
+}
+
+.st-section__tabs > :is(a, [role="tab"]):focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+}
+
+.st-section__tabs > :is(a.active, [aria-selected="true"]) {
+  color: var(--st-primary-color);
+  border-block-end-color: currentColor;
+}
+
+/* Knowledge or Shapes, for a class that is a shape too: tabs like the subject's own just below
+   (.st-section__tabs), the selected one in its vocabulary's colour. */
+/* Apart from the subject's tabs below it, so the two rows read as two levels. */
+.st-section__tabs.st-perspective-tabs {
+  margin-block-end: var(--size-3);
+}
+
+.st-section__tabs.st-perspective-tabs > a:is(:hover, [aria-current="page"]) {
+  color: var(--color);
+}
+
+.st-section__tabs.st-perspective-tabs > a[aria-current="page"] {
+  border-block-end-color: currentColor;
+}
+
+.st-section__tabs.st-perspective-tabs > a:focus-visible {
+  outline-color: var(--color);
+}
+
+.st-manager__tab-count {
+  min-width: 1.6em;
+  padding-inline: 0.5em;
+  border-radius: var(--radius-round);
+  background-color: var(--gray-3);
+  color: var(--gray-8);
+  font-size: var(--st-font-size-smallest);
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-manager__tab-count:empty {
+  display: none;
+}
+
+a.active > .st-manager__tab-count {
+  background-color: var(--st-primary-color);
+  color: white;
+}
+
+.st-manager__sidebar-content {
+  flex: 1;
+  overflow: auto;
+  padding: var(--size-2) var(--size-2) var(--size-6);
+}
+
+.st-manager__sidebar-content > section + section {
+  margin-block-start: var(--size-4);
+}
+
+.st-manager__sidebar-content h3 {
+  padding: var(--size-2);
+}
+
+.st-manager__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2);
+}
+
+.st-manager__section-header > .st-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Navigation rows: the sidebar tree, a list column's items and the related shapes. */
+
+.st-tree,
+.st-related {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--st-font-size-small);
+}
+
+/* One chevron gutter deeper per level, so children start right of their parent's chevron. */
+.st-tree .st-tree {
+  padding-inline-start: 1.25rem;
+}
+
+:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button),
+.st-tree__inert {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75ch;
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem var(--size-2);
+  border-radius: var(--radius-2);
+  color: var(--st-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button):hover {
+  background-color: var(--st-manager-row-hover);
+}
+
+:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button):focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+}
+
+:is(.st-tree, .st-list-detail__tabs, .st-related) a:not(.st-button).active {
+  background-color: var(--st-primary-color-lighter);
+  color: var(--st-primary-color);
+  font-weight: 600;
+}
+
+/* The sidebar's Hierarchy and Graph tabs, with Expand all and Collapse all at their end: a row
+   that stays put while the tree scrolls. */
+.st-manager__sidebar-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--size-2);
+  padding-inline-end: var(--size-2);
+  border-block-end: 1px solid var(--st-color-border);
+
+  & > .st-section__tabs {
+    flex: 1;
+    min-width: 0;
+    border-block-end: none;
+  }
+}
+
+/* Expand all, Collapse all and the sidebar's settings: at the end, with or without the tabs. */
+.st-manager__sidebar-tools {
+  display: flex;
+  gap: var(--size-1);
+  margin-inline-start: auto;
+  padding-block: var(--size-1);
+}
+
+/* Expand all and Collapse all, in a row that doesn't scroll with the tree. */
+.st-tree__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-1);
+}
+
+.st-tree__actions .st-manager__icon-button {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.st-tree__count {
+  margin-inline-start: auto;
+  padding-inline-start: var(--size-2);
+  color: var(--st-manager-text-muted);
+  font-size: var(--st-font-size-smallest);
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+  /* Room for two digits, so the badges before it line up. */
+  box-sizing: content-box;
+  min-width: 2ch;
+  text-align: end;
+}
+
+.st-tree summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.st-tree summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The disclosure chevron, in a gutter that leaf rows on the same level keep free too. */
+.st-tree summary::before {
+  content: "";
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline: 0.4rem 0.45rem;
+  border-inline-end: 1.5px solid var(--st-manager-text-muted);
+  border-block-end: 1.5px solid var(--st-manager-text-muted);
+  rotate: -45deg;
+  transition: rotate 0.15s;
+}
+
+.st-tree details[open] > summary::before {
+  rotate: 45deg;
+}
+
+/* Only a flat top level goes without the gutter. */
+.st-tree:has(> li > details) > li > :is(a:not(.st-button), .st-tree__inert, .st-tree__row),
+.st-tree .st-tree > li > :is(a:not(.st-button), .st-tree__inert, .st-tree__row) {
+  margin-inline-start: 1.25rem;
+}
+
+/* The shapes under a class that a form for its instances merges, and the link to that form below
+   them (Tree's bundleLink): a line in the gutter joins them, with a tick to each. */
+.st-tree > li[data-bundle] {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.55rem;
+    background-color: var(--st-color-shacl);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* The line: from the first row's middle to the last row's. */
+  &::before {
+    inset-block: 0;
+    width: 1.5px;
+  }
+
+  &:not(li[data-bundle] + *)::before {
+    inset-block-start: 50%;
+  }
+
+  &:not(:has(+ li[data-bundle]))::before {
+    inset-block-end: 50%;
+  }
+
+  /* The tick to the row. */
+  &::after {
+    inset-block-start: calc(50% - 0.75px);
+    width: 0.5rem;
+    height: 1.5px;
+  }
+}
+
+/* The link to what the bundled shapes make together: quieter than the rows it sums up. */
+.st-tree > li.st-tree__bundle-link > a {
+  font-style: italic;
+  color: var(--gray-6);
+
+  &:hover,
+  &.active {
+    color: var(--st-manager-text-muted);
+  }
+}
+
+/* A row with something after its link (Tree's aside): the link takes the room that is left. */
+.st-tree__row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--size-1);
+  min-width: 0;
+}
+
+/* The sidebar mixes classes, shapes and groups: a small mark says which. A class is a filled
+   circle, a shape a filled square, a group an open square with a line through it. */
+.st-tree__icon {
+  flex: none;
+  align-self: center;
+  width: 0.55rem;
+  height: 0.55rem;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+
+/* A class is OWL's (or RDFS's) colour, a shape or group SHACL's. */
+.st-tree__icon--class {
+  border-radius: 50%;
+  color: var(--st-color-owl);
+  background-color: currentColor;
+}
+
+.st-tree__icon--shape {
+  border-radius: 1px;
+  color: var(--st-color-shacl);
+  background-color: currentColor;
+}
+
+.st-tree__icon--group {
+  border-radius: 1px;
+  color: var(--st-color-shacl);
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+}
+
+.st-tree__label {
+  min-width: 0;
+}
+
+/* Imported (and only referenced) rows step back; the data model's own read as normal text. */
+:is(.st-tree) :is(a, .st-tree__inert).st-tree__item--imported:not(.active) {
+  color: var(--st-manager-text-muted);
+}
+
+/* Shown only as the way to a match. */
+:is(.st-tree) :is(a, .st-tree__inert).st-tree__item--context:not(.active) {
+  opacity: 0.6;
+}
+
+/* Which import a row comes from. */
+.st-tree__source {
+  flex: none;
+  align-self: center;
+  max-width: 8rem;
+  margin-inline-start: auto;
+  padding: 0 0.45em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--st-font-size-smallest);
+  font-weight: normal;
+  line-height: 1.6;
+  color: var(--st-manager-text-muted);
+  background-color: var(--gray-3);
+  border-radius: var(--radius-1, 3px);
+}
+
+/* The data model's own prefix, set apart from the imports'. */
+.st-tree__source--own {
+  color: var(--st-primary-color);
+  background-color: var(--st-primary-color-lighter);
+}
+
+/* The active row already has that background. */
+:is(.st-tree) a.active .st-tree__source--own {
+  color: var(--st-manager-surface);
+  background-color: var(--st-primary-color);
+}
+
+/* The tooltip's wrapper (PrefixChip) stands where the chip did: at the row's end. */
+.st-prefix-chip {
+  flex: none;
+  align-self: center;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.st-prefix-chip > .st-tree__source {
+  margin-inline-start: 0;
+}
+
+/* The vocabulary's label over its IRI, plain text at the list's size. */
+.st-prefix-chip .tooltip {
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+
+  & p {
+    margin: 0;
+  }
+}
+
+.st-prefix-chip__label {
+  font-weight: 600;
+}
+
+.st-prefix-chip__iri {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-size-smallest);
+}
+
+.st-prefix-chip + .st-tree__count {
+  margin-inline-start: 0;
+}
+
+/* Two create buttons side by side in a section's header. */
+.st-manager__section-actions {
+  display: flex;
+  flex: none;
+  gap: var(--size-1);
+}
+
+.st-manager__section-actions > .st-button {
+  white-space: nowrap;
+}
+
+.st-manager__section-count {
+  margin-inline-start: 0.5ch;
+  font-weight: normal;
+  color: var(--st-manager-text-muted);
+}
+
+/* A secondary section that folds away, its header the toggle. */
+.st-manager__collapsible > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.st-manager__collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.st-manager__collapsible > summary > :is(h3, h4)::before {
+  content: "";
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-inline-end: 0.6rem;
+  vertical-align: 0.15em;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: -45deg;
+  transition: rotate 0.15s;
+}
+
+.st-manager__collapsible[open] > summary > :is(h3, h4)::before {
+  rotate: 45deg;
+}
+
+/* Main column */
+
+.st-manager__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.st-manager__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+  min-height: var(--st-manager-bar-height);
+  padding-inline: var(--st-manager-gutter) var(--size-3);
+  border-block-end: 1px solid var(--st-color-border);
+}
+
+.st-breadcrumb {
+  min-width: 0;
+}
+
+.st-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--st-font-size-small);
+}
+
+.st-breadcrumb li + li::before {
+  content: "/";
+  padding-inline: 0.9ch;
+  color: var(--gray-6);
+}
+
+.st-breadcrumb a {
+  color: var(--st-manager-text-muted);
+  text-decoration: none;
+}
+
+.st-breadcrumb a:hover {
+  color: var(--st-primary-color);
+}
+
+.st-breadcrumb li:last-child a {
+  color: var(--st-color-text);
+  font-weight: 600;
+}
+
+/* A crumb's mark sits on the text's line, before its label. */
+.st-breadcrumb .st-tree__icon {
+  display: inline-block;
+  margin-inline-end: 0.4em;
+  vertical-align: 0.05em;
+}
+
+/* Knowledge or Shapes: which one the page is in, at a glance. Its colour (OWL's or SHACL's, the
+   sidebar's marks) runs along the top of the page, marks the selected row and tab, and the first
+   crumb is a chip with the sidebar's mark: a circle for a class, a square for a shape. */
+.st-manager[data-perspective="knowledge"] {
+  --st-perspective-color: var(--st-color-owl);
+  --st-perspective-mark-radius: 50%;
+}
+
+.st-manager[data-perspective="shapes"] {
+  --st-perspective-color: var(--st-color-shacl);
+  --st-perspective-mark-radius: 1px;
+}
+
+/* The start page, the named graph itself, is in neither: its own colour, purple. */
+.st-manager[data-perspective="named-graph"] {
+  --st-perspective-color: var(--purple-7);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* A data graph's start page: teal, as the app's list marks data. */
+.st-manager[data-perspective="data-graph"] {
+  --st-perspective-color: var(--teal-7);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* A graph that is neither a data model nor a data graph, such as a file that declares no kind:
+   neutral grey, so it is not marked as a data model. */
+.st-manager[data-perspective="plain"] {
+  --st-perspective-color: var(--gray-7);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* Its chip carries no mark: there is no perspective to show, only the graph's own name. */
+.st-manager[data-perspective="plain"] .st-breadcrumb__perspective a::before {
+  display: none;
+}
+
+.st-manager[data-perspective] .st-manager__main {
+  box-shadow: inset 0 3px var(--st-perspective-color);
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6ch;
+  padding: 0.1em 0.7em;
+  border-radius: var(--radius-round);
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.12);
+  color: var(--st-perspective-color);
+  font-weight: 700;
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: var(--st-perspective-mark-radius);
+  background-color: currentColor;
+}
+
+.st-manager[data-perspective] .st-breadcrumb__perspective a:hover {
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.2);
+}
+
+.st-manager[data-perspective] :is(.st-tree, .st-list-detail__tabs) a:not(.st-button).active {
+  background-color: hsl(from var(--st-perspective-color) h s l / 0.12);
+  color: var(--st-perspective-color);
+}
+
+.st-manager[data-perspective]
+  .st-manager__main
+  .st-section__tabs
+  > :is(a.active, [aria-selected="true"]) {
+  color: var(--st-perspective-color);
+}
+
+.st-manager[data-perspective] .st-manager__main a.active > .st-manager__tab-count {
+  background-color: var(--st-perspective-color);
+}
+
+/* The content language, at the start of the toolbar's right-hand side. */
+/* The content language: one box like the toolbar's buttons, a globe, the language, a chevron. The
+   select fills the box, so all of it opens the list. */
+.st-manager__content-language {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--gray-8);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+
+  &:hover,
+  &:focus-within {
+    color: var(--st-primary-color);
+    outline: 2px solid var(--st-primary-color);
+  }
+
+  & > svg {
+    position: absolute;
+    inset-inline-start: var(--size-2);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    pointer-events: none;
+  }
+
+  & select {
+    appearance: none;
+    padding-block: var(--size-1);
+    padding-inline: calc(var(--size-2) + 16px + var(--size-2))
+      calc(var(--size-2) + 12px + var(--size-2));
+    font-family: var(--st-font-family);
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+    color: inherit;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E")
+      right var(--size-2) center / 12px no-repeat;
+    border: 0;
+    outline: none;
+    cursor: pointer;
+  }
+}
+
+/* Where the browser lets the list be styled too (customizable select): the manager's own font,
+   a border and shadow like its menus, and the chosen language marked. */
+@supports (appearance: base-select) {
+  .st-manager__content-language select,
+  .st-manager__content-language select::picker(select) {
+    appearance: base-select;
+  }
+
+  .st-manager__content-language select::picker-icon {
+    display: none;
+  }
+
+  .st-manager__content-language select::picker(select) {
+    margin-block-start: var(--size-1);
+    padding: var(--size-1);
+    max-height: 60vh;
+    font-family: var(--st-font-family);
+    font-size: var(--st-font-size-small);
+    color: var(--st-color-text);
+    background: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-3);
+  }
+
+  .st-manager__content-language option {
+    padding: var(--size-1) var(--size-2);
+    border-radius: var(--radius-1);
+    cursor: pointer;
+
+    &:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--st-primary-color) 8%, white);
+    }
+
+    &:checked {
+      font-weight: 600;
+      color: var(--st-primary-color);
+    }
+
+    &::checkmark {
+      display: none;
+    }
+  }
+}
+
+.st-manager__save-area {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+  margin-inline-start: auto;
+}
+
+.st-manager__content-language + .st-manager__save-area {
+  margin-inline-start: 0;
+}
+
+.st-manager__status {
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+  white-space: nowrap;
+}
+
+.st-manager__cancel {
+  font-family: var(--st-font-family);
+  white-space: nowrap;
+}
+
+.st-manager__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75ch;
+  font-family: var(--st-font-family);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Filled, like the renderer's own submit button, as soon as there is something to save. */
+.st-manager__save:not([disabled]) {
+  border-color: var(--st-primary-color);
+  background-color: var(--st-primary-color);
+  color: white;
+}
+
+.st-manager__save:not([disabled]):is(:hover, :focus-visible) {
+  background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
+  color: white;
+}
+
+.st-manager__save .st-manager__tab-count {
+  background-color: white;
+  color: var(--st-primary-color);
+}
+
+/* Passes the remaining height on, so the list/detail columns reach the bottom. */
+.st-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.st-section > h2,
+.st-heading h2 {
+  margin: 0;
+  font-size: var(--font-size-4);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.st-section > h2 {
+  padding: var(--size-5) var(--st-manager-gutter) var(--size-3);
+}
+
+/* A node's heading: its classes as chips before its label, and its IRI on a line below. */
+.st-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-1) var(--size-2);
+}
+
+.st-section > .st-heading {
+  align-content: center;
+  box-sizing: border-box;
+  /* With the tabs below it, a steady height from page to page. */
+  min-height: calc(var(--st-manager-header-height) - var(--st-manager-tabs-height));
+  padding: var(--size-5) var(--st-manager-gutter) var(--size-3);
+}
+
+/* Above the renderer on a detail page. */
+.st-meta > .st-heading {
+  margin-block-end: var(--size-4);
+}
+
+.st-meta > .st-heading h2 {
+  font-size: var(--font-size-3);
+}
+
+/* Edit or Disable/Enable, and the ⋮ menu, at the end of the heading's first line. */
+.st-heading__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+  margin-inline-start: auto;
+}
+
+/* The ⋮ menu: under its button, right edges lined up; above it when there is no room below. */
+.st-actions-menu {
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: var(--size-1) 0;
+  min-inline-size: 10rem;
+  padding: var(--size-1);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Out of sight behind a dialog opened from it: hidden by hand, it would take the dialog along. */
+  &:has(dialog[open]) {
+    visibility: hidden;
+
+    & dialog[open] {
+      visibility: visible;
+    }
+  }
+
+  /* The actions' buttons as menu rows. */
+  & > .st-button {
+    justify-content: flex-start;
+    padding: var(--size-1) var(--size-2);
+    border: 0;
+    border-radius: var(--radius-1);
+    background: none;
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: var(--st-manager-row-hover);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  /* Delete last, under a line. */
+  & > .st-button.st-button--delete {
+    order: 1;
+    margin-block-start: var(--size-1);
+    border-block-start: 1px solid var(--st-color-border);
+    border-radius: 0 0 var(--radius-1) var(--radius-1);
+  }
+}
+
+.st-heading--deactivated h2 {
+  color: var(--st-manager-text-muted);
+  text-decoration: line-through;
+}
+
+/* After a deprecated term's name. */
+.st-heading__deprecated {
+  margin-inline-start: var(--size-2);
+  padding: 1px var(--size-2);
+  vertical-align: middle;
+  font-size: var(--st-font-size-small);
+  font-weight: 600;
+  color: var(--st-manager-text-muted);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-round);
+}
+
+.st-heading__types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.125rem var(--size-2);
+  border-radius: var(--radius-round);
+  background-color: hsl(from var(--color) h s l / 0.1);
+  color: var(--color);
+  font-size: var(--st-font-size-smallest);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+/* A chip's mark takes the chip's colour, its vocabulary's. */
+.st-chip > .st-tree__icon {
+  color: inherit;
+}
+
+.st-heading__iri {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* An origin's title only heads its own intro page; deeper down the breadcrumb already says it. */
+.st-section:has(.st-section) > :is(h2, .st-heading) {
+  display: none;
+}
+
+.st-section__tabs {
+  /* A scroll container's min-height is 0: without this a tall panel below squashes the tabs. */
+  flex: none;
+  box-sizing: border-box;
+  height: var(--st-manager-tabs-height);
+  gap: var(--size-2);
+  padding-inline: calc(var(--st-manager-gutter) - var(--size-3));
+  overflow-x: auto;
+  /* The active tab's underline overlaps the border by 1px; that must not become a scrollbar. */
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.st-meta {
+  position: relative;
+  padding: var(--size-4) var(--st-manager-gutter) var(--size-7);
+  /* The aside beside the view needs room, see .st-meta__body. */
+  container-type: inline-size;
+}
+
+.st-meta__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-3);
+}
+
+/* The view, with an aside next to it when there is one; below it when there is no room. */
+/* A grid rather than flex: the renderer's wrappers are display: contents once it has loaded, so
+   which element ends up as the item differs while loading and after. */
+.st-meta__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--size-5);
+}
+
+.st-meta__aside {
+  padding: var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+/* With room, the aside sits next to the view; without, below it. */
+@container (min-width: 40rem) {
+  .st-meta__body:has(> .st-meta__aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+  }
+
+  .st-meta__aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.st-related-properties h3 {
+  margin: 0 0 var(--size-2);
+}
+
+.st-related-properties ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--st-font-size-small);
+}
+
+.st-related-properties a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--size-1) var(--size-2);
+  border-radius: var(--radius-2);
+  color: var(--st-color-text);
+  text-decoration: none;
+}
+
+.st-related-properties a:hover {
+  background-color: var(--st-manager-row-hover);
+}
+
+.st-related-properties a:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: -2px;
+}
+
+.st-related-properties__shape {
+  font-size: var(--st-font-size-smallest);
+  color: var(--st-manager-text-muted);
+}
+
+/* Where a property shape is used: a row of links to the shapes holding it. */
+.st-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-2);
+  margin-inline-end: auto;
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}
+
+.st-usage__label {
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-8);
+}
+
+.st-usage__shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-usage__shapes a {
+  display: inline-block;
+  padding: 0.1rem var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-round);
+  color: var(--st-color-text);
+  text-decoration: none;
+}
+
+.st-usage__shapes a:hover {
+  background-color: var(--st-manager-row-hover);
+}
+
+.st-usage__shapes a:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 1px;
+}
+
+.st-usage__shapes a.active {
+  border-color: var(--st-primary-color);
+  background-color: var(--st-primary-color-lighter);
+  color: var(--st-primary-color);
+  font-weight: 600;
+}
+
+a.st-button {
+  text-decoration: none;
+  font-family: var(--st-font-family);
+}
+
+/* A member of a list of shapes (sh:or, sh:and, sh:xone) shows its properties without its group's
+   chrome - no heading, rule, border or indent - so its labels start in the value column of the
+   property holding the list, right under the values above it. The root in front outranks
+   DetailsViewer's own indent, which the renderer loads after this file. */
+.st-manager-root .st-member-shape-list__item > .st-property-object__widget > .st-details-viewer {
+  padding-inline-start: 0;
+}
+
+.st-member-shape-list__item .st-details-viewer__body {
+  margin-top: 0;
+}
+
+/* Each member shown inline is an alternative or a part of its own: a rule between them, so two
+   members' fields don't read as one block. */
+.st-member-shape-list__item:has(> .st-property-object__widget > .st-details-viewer)
+  + .st-member-shape-list__item {
+  padding-top: var(--size-2);
+  border-top: 1px dashed var(--st-color-border);
+}
+
+/* Only the outermost labelled group's title sticks: one inside it would stick at the same top and
+   cover it. A group without a title of its own in between, such as a vertical tab's panel, doesn't
+   count as labelled. */
+.st-property-group:has(> .st-property-group__legend) .st-property-group .st-property-group__legend {
+  position: static;
+}
+
+.st-member-shape-list__item .st-property-group__legend {
+  display: none;
+}
+
+.st-member-shape-list__item .st-property-group__body {
+  border-left: none;
+  padding-left: 0;
+}
+
+/* Below a shape's Meta (RelatedShapesSection): headed as the renderer heads its groups. */
+.st-related-shapes {
+  margin-block-start: var(--size-5);
+}
+
+.st-related-shapes__title {
+  margin: 0 0 var(--size-5);
+  padding-block: var(--size-3);
+  border-bottom: 1px solid var(--st-color-text-muted);
+  font-size: var(--st-font-size-big);
+  font-weight: 600;
+  color: var(--st-primary-color);
+}
+
+.st-related-shapes > .st-related {
+  border-left: 1px solid var(--st-primary-color-lighter);
+  padding-left: var(--size-5);
+}
+
+/* A sh:deactivated shape, constraint or rule, wherever it is linked. The selected one keeps the
+   selection's colour. */
+/* A deprecated term (owl:deprecated, or the registry status Deprecated) looks the same. */
+:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes)
+  a:is(.st-deactivated, .st-deprecated) {
+  text-decoration: line-through;
+}
+
+:is(.st-tree, .st-list-detail__tabs, .st-related, .st-usage__shapes)
+  a:is(.st-deactivated, .st-deprecated):not(.active) {
+  color: var(--st-manager-text-muted);
+}
+
+/* A question before a destructive action: its text, then Cancel and the action on the right. */
+/* Outweighs the manager's 800px width for every modal (.st-manager-root .st-modal, below). */
+.st-manager-root .st-modal.st-confirm {
+  max-width: min(90vw, 32rem);
+}
+
+.st-confirm .st-modal__title {
+  font-size: var(--font-size-2);
+}
+
+.st-confirm .st-modal__content {
+  overflow-y: auto;
+}
+
+.st-confirm p {
+  margin: 0;
+}
+
+.st-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-2);
+  margin-block-start: var(--size-4);
+}
+
+/* Delete: red line and text, no red fill, so it doesn't outweigh Edit next to it. */
+.st-button.st-button--delete {
+  border-color: var(--st-severity-error);
+  color: var(--st-severity-error);
+
+  &:hover,
+  &:focus {
+    outline-color: var(--st-severity-error);
+    color: var(--st-severity-error);
+  }
+}
+
+/* Edit, Delete, Disable and Enable: one size and font, whether a <button> or a link, so they
+   line up and Disable/Enable don't jump. */
+:is(.st-heading__actions, .st-confirm__actions) > .st-button {
+  min-inline-size: 5.5rem;
+  justify-content: center;
+  padding: var(--size-1) var(--size-3);
+  font: inherit;
+  font-size: var(--st-font-size-small);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Tabs that switch in place rather than navigate. */
+.st-section__tabs > [role="tab"] {
+  background: none;
+  border-inline: none;
+  border-block-start: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* The panel scrolls on its own, so the tabs stay in view above it. */
+.st-preview-dialog .st-modal__content {
+  overflow-y: hidden;
+}
+
+.st-preview-dialog .st-section__tabs {
+  padding-inline: 0;
+}
+
+/* A shape's preview: this shape alone, or the whole form it is merged into, and which shapes that
+   form has (ShapePreviewButton). */
+.st-preview-dialog__scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-2) var(--size-3);
+  margin-block-end: var(--size-3);
+
+  & > p {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+  }
+
+  & > p a {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-preview-dialog__switch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: var(--size-1) var(--size-3);
+    border: none;
+    background: white;
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+    cursor: pointer;
+  }
+
+  & > button + button {
+    border-inline-start: 1px solid var(--st-color-border);
+  }
+
+  & > button[aria-pressed="true"] {
+    color: var(--st-primary-color);
+    background-color: var(--st-primary-color-lighter);
+    font-weight: 600;
+  }
+}
+
+.st-preview-dialog__panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A margin, not padding: sticky property group titles stick inside the padding. */
+  margin-block-start: var(--size-3);
+}
+
+/* Every modal in the manager, the renderer's own included, stays a readable width. */
+.st-manager-root .st-modal {
+  max-width: min(90vw, 1040px);
+}
+
+/* A scrollbar only when the content is taller than the modal (the renderer's is always shown). */
+.st-manager-root .st-modal__content {
+  overflow-y: auto;
+}
+
+/* The form's Create/Update bar sticks to the dialog's bottom edge over a solid background, so
+   fields scrolling under it don't show through. A sticky element stops at its scroll container's
+   padding: the bar's own padding replaces the dialog's at the bottom. Its own content only (>):
+   a modal opened from inside the form, such as the delete confirmation, keeps its padding. */
+.st-edit-dialog > .st-modal__content {
+  padding-block-end: 0;
+}
+
+/* As tall as its form, up to the large modal's 90vh - not always 90vh, which leaves a short form
+   (a few fields, or a tab with little in it) above an empty white area. fit-content, not auto: a
+   modal <dialog> is inset on all sides, so auto would stretch it to its max-height all the same. */
+.st-manager-root .st-edit-dialog {
+  height: fit-content;
+  /* Its top stays put when another tab makes it taller or shorter: only the bottom edge moves. */
+  margin-block: 5vh auto;
+}
+
+.st-manager-root .st-edit-dialog > .st-modal__content {
+  height: auto;
+}
+
+.st-edit-dialog .st-edit-mode--actions {
+  bottom: 0;
+  padding-block: var(--size-3);
+  background-color: white;
+  border-block-start: 1px solid var(--st-color-border);
+}
+
+/* Prefix declarations (shapes/prefixes.ttl) when viewed: each one a row of its prefix and its
+   namespace, like a Turtle @prefix line, without a label per field. Fixed first column, so the
+   namespaces of consecutive declarations line up. */
+.st-view-mode
+  .st-property-group[data-iri="http://shapething.com/manager/prefixes-meta#fields"]
+  > .st-property-group__body {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  column-gap: var(--size-3);
+  align-items: baseline;
+
+  > .st-form-element {
+    display: block;
+    padding: 0;
+  }
+
+  .st-form-element__header {
+    display: none;
+  }
+
+  .st-literal-viewer::after {
+    content: ":";
+  }
+}
+
+/* The nested views around them start level with their label instead of a line lower. */
+.st-view-mode
+  .st-details-viewer__body:has(
+    .st-property-group[data-iri="http://shapething.com/manager/prefixes-meta#fields"]
+  ) {
+  margin-top: 0;
+}
+
+/* In a query or rule, sh:prefixes points to the node that declares them: its "Prefix
+   declarations" label adds nothing below "Prefixes", so the declarations take its place. */
+.st-view-mode
+  .st-details-viewer__body
+  > .st-form-element:has(
+    .st-property-group[data-iri="http://shapething.com/manager/prefixes-meta#fields"]
+  ) {
+  display: block;
+  padding: 0;
+
+  > .st-form-element__header {
+    display: none;
+  }
+}
+
+/* The Turtle view: as tall as its code, up to the large modal's height; each graph's part under
+   its name, the code scrolling on its own. */
+.st-manager-root .st-modal--large.st-turtle {
+  width: min(90vw, 60rem);
+  height: auto;
+}
+
+.st-turtle .st-modal__content {
+  overflow-y: hidden;
+}
+
+.st-turtle__sections {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.st-turtle__graph {
+  margin: var(--size-3) 0 var(--size-1);
+  font-size: var(--st-font-size-small);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--st-manager-text-muted);
+}
+
+.st-turtle__code {
+  margin: 0;
+  padding: var(--size-3) var(--size-4);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: var(--gray-0, #f8f9fa);
+  font-size: var(--st-font-size-small);
+  line-height: 1.6;
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* The new IRI in the rename dialog, and what it reads as below it. */
+.st-rename__input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-mono, monospace);
+}
+
+.st-confirm p.st-rename__help,
+.st-confirm p.st-rename__error {
+  margin-block-start: var(--size-1);
+  font-size: var(--st-font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.st-confirm p.st-rename__help {
+  color: var(--st-manager-text-muted);
+}
+
+.st-confirm p.st-rename__error {
+  color: var(--st-severity-error);
+}
+
+/* A node with problems (see ProblemShield): a shield after its name, what is wrong as its tooltip. */
+.st-problem {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  margin-inline-start: var(--size-1);
+  /* The warning colour's darker end: the light yellow is hard to see on the grey sidebar. */
+  color: var(--yellow-9);
+  cursor: help;
+}
+
+/* The tree's rows line up on the baseline, which would put the shield's bottom on it; centred on
+   the label instead. */
+.st-tree .st-problem {
+  align-self: center;
+}
+
+.st-problem svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The icon inside the tooltip's wrapper: as tall as the icon, not a line of text. */
+.st-problem > [role="img"] {
+  display: flex;
+}
+
+/* Its tooltip sits inside the heading and would take the heading's size and line height. */
+.st-problem .tooltip {
+  font-size: var(--st-font-size-small);
+  line-height: 1.5;
+}
+
+/* Its prefix first in the heading's line, as in the tree (.st-tree__source). */
+.st-heading__prefix {
+  display: flex;
+}
+
+.st-heading h2 .st-problem svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Turtle's tokens (see TurtleCode), in the colours of the renderer's Storybook. */
+.st-turtle-token--comment {
+  color: #6e7781;
+  font-style: italic;
+}
+
+.st-turtle-token--string {
+  color: #116329;
+}
+
+.st-turtle-token--iri {
+  color: #0550ae;
+}
+
+.st-turtle-token--directive {
+  color: #8250df;
+  font-weight: 600;
+}
+
+.st-turtle-token--prefixedName {
+  color: #953800;
+}
+
+.st-turtle-token--keyword {
+  color: #cf222e;
+  font-weight: 600;
+}
+
+.st-turtle-token--number {
+  color: #0b7285;
+}
+
+.st-turtle-token--punctuation {
+  color: #6e7781;
+}
+
+/* A dialog's close button: an icon, not the ✕ character, which no font centers in its box. */
+.st-modal__header .st-icon-button {
+  padding: 0;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* A link the manager's resolveLink left alone leaves the app (e.g. a vocabulary term's IRI, in a new
+   tab): an external-link icon after its text, in its color. Not on a link around an image. */
+.st-link--unresolved:not(:has(img))::after {
+  content: "";
+  display: inline-block;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  margin-inline-start: 0.2em;
+  vertical-align: -0.05em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6'/%3E%3Cpath d='M11 13l9 -9'/%3E%3Cpath d='M15 4h5v5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* The sidebar's Graph view: the graph fills what is left below the tabs. */
+.st-manager__graph-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* At the bottom, in line with the graph's zoom buttons (.st-graph__controls), at the other end:
+   the graph over the main page, and back. */
+.st-manager__graph-expand.st-manager__icon-button {
+  position: absolute;
+  inset-inline-end: var(--size-2);
+  inset-block-end: var(--size-2);
+  /* The same frame as theirs: a 1px border, 2px around the button. */
+  box-sizing: content-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 2px;
+  border: 1px solid var(--st-color-border);
+  background-color: white;
+}
+
+/* As the renderer's .st-icon-button: the primary colour with an outline. */
+.st-manager__graph-expand.st-manager__icon-button:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: var(--st-primary-color);
+  background-color: white;
+  outline: 2px solid var(--st-primary-color);
+}
+
+/* Expanded, it is filled with the primary colour, hovered or not. */
+.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"] {
+  color: white;
+  background-color: var(--st-primary-color);
+  border-color: var(--st-primary-color);
+}
+
+/* Hovered, a shade darker, as the renderer's filled buttons. */
+.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"]:hover {
+  background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
+}
+
+/* Expanded, the sidebar takes the whole width: the page waits behind it. */
+/* Only with the sidebar shown: a hidden sidebar's expanded graph would hide the page, and show
+   nothing in its place. */
+.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
+  > .st-manager__main {
+  display: none;
+}
+
+/* ...the graph filling the whole sidebar, up to the bar above; the data model's header, the
+   filters and the tabs keep the sidebar's width and lie on top of it. */
+.st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
+  position: absolute;
+  inset: 0;
+}
+
+/* A data graph's own filters and tabs (DataSidebar): the data model keeps them in its header, a
+   data graph renders them apart, so they are lifted over the expanded graph the same way. */
+.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving)
+  > :is(.st-hierarchy__facets, .st-manager__sidebar-tabs) {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--st-manager-sidebar-width);
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* The save button, where the page's toolbar has it: at the top right, over the graph. */
+.st-manager__graph-save {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--size-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: var(--st-manager-tabs-height);
+  margin-block-start: var(--size-2);
+}
+
+/* Collapsing or expanding (Sidebar.tsx), the page is laid out as collapsed, and the graph lies over
+   it at the whole page's width, cut off at an edge that moves between the sidebar's width and the
+   page's: the panel slides left and what is in it slides right as far, so the graph stays put and
+   only the edge moves. Transforms only, so the browser runs it without waiting for the page. */
+.st-manager {
+  container: st-manager / inline-size;
+}
+
+.st-manager__sidebar.is-graph-moving {
+  z-index: 2;
+}
+
+/* ...and nothing on the page comes over it, not the sticky property group titles either: the page
+   is a layer of its own meanwhile. */
+.st-manager:has(> .st-manager__sidebar.is-graph-moving) > .st-manager__main {
+  isolation: isolate;
+}
+
+.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel {
+  --st-graph-travel: calc(100cqw - var(--st-manager-sidebar-width));
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100cqw;
+  overflow: clip;
+  background-color: var(--st-manager-surface);
+  animation: st-graph-collapse 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
+  animation: st-graph-collapse-content 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel {
+  animation-name: st-graph-expand;
+}
+
+.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel > * {
+  animation-name: st-graph-expand-content;
+}
+
+@keyframes st-graph-collapse {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--st-graph-travel)));
+  }
+}
+
+@keyframes st-graph-collapse-content {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--st-graph-travel));
+  }
+}
+
+@keyframes st-graph-expand {
+  from {
+    transform: translateX(calc(-1 * var(--st-graph-travel)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes st-graph-expand-content {
+  from {
+    transform: translateX(var(--st-graph-travel));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Without motion it still ends, so the graph takes its place. */
+@media (prefers-reduced-motion: reduce) {
+  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel,
+  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
+    animation-duration: 1ms;
+  }
+}
+
+.st-manager__sidebar-top {
+  display: contents;
+}
+
+.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving) > .st-manager__sidebar-top {
+  display: block;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--st-manager-sidebar-width);
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* Which filters a place shows (FilterSettingsButton): a popover under its button. */
+.st-filter-settings {
+  inset: auto;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block;
+  margin: var(--size-1) 0;
+  inline-size: 16rem;
+  padding: var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+  font-size: var(--st-font-size-small);
+
+  & ul {
+    margin: 0 0 var(--size-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  & label {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    padding-block: var(--size-1);
+    cursor: pointer;
+  }
+}
+
+/* A count of properties, own + inherited (PropertyCount): the inherited ones muted. Its tooltip
+   reads as text, not as the uppercase title or the tab it sits in. */
+.st-property-count__inherited {
+  margin-inline-start: 0.5ch;
+  color: var(--gray-6);
+}
+
+.st-property-count .tooltip {
+  max-width: 24rem;
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+}
+
+.st-property-count .tooltip p {
+  margin: 0;
+}
+
+.st-property-count .tooltip p + p {
+  margin-block-start: var(--size-2);
+}
+
+/* The profile marks' tooltips (ClassProperties' ProfileMark): plain text at the list's size. */
+.st-profile-mark-tooltip .tooltip {
+  font-size: var(--st-font-size-small);
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+/* What a setting does (FilterSettings), in the renderer's tooltip: at the panel's own size. */
+.st-filter-settings__tooltip .tooltip {
+  font-size: var(--st-font-size-small);
+  line-height: 1.5;
+}
+
+.st-filter-settings__description {
+  margin: 0;
+  color: var(--st-manager-text-muted);
+}
+
+.st-filter-settings__heading {
+  margin: 0 0 var(--size-1);
+  font-size: var(--st-font-size-smallest);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-7);
+}
+
+/* The form for a class: its shapes merged (FormPage). */
+.st-form__body {
+  padding: 0 var(--st-manager-gutter) var(--size-6);
+  max-width: 60rem;
+}
+
+.st-form__intro {
+  margin-block: 0 var(--size-2);
+  color: var(--st-manager-text-muted);
+}
+
+.st-form__shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2);
+  margin: 0 0 var(--size-5);
+  padding: 0;
+  list-style: none;
+}
+
+.st-form__shape {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-form__shapes .st-form__shape {
+  padding: var(--size-1) var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+.st-form__properties {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--st-color-border);
+}
+
+.st-form__properties > li {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+  padding: var(--size-1) 0 var(--size-1) calc(var(--depth, 0) * var(--size-5));
+  min-height: 2rem;
+  border-bottom: 1px solid var(--st-color-border);
+}
+
+.st-form__properties > .st-form__group {
+  gap: 0.5em;
+  padding-block-start: var(--size-3);
+  font-weight: 600;
+  color: var(--st-primary-color);
+}
+
+.st-form__property > a:first-child {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+}
+
+.st-form__property .st-form__shape {
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}

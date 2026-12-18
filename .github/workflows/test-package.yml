@@ -64,7 +64,7 @@ jobs:
         run: pnpm --filter ${{ inputs.package }} exec playwright install --with-deps chromium
 
       # turbo.json's test task depends on ^build, so workspace dependencies (resource-fetcher's
-      # dist for shacl-renderer's Storybook fixtures, shacl-renderer's dist for shacl-manager)
+      # dist for shacl-renderer's Storybook fixtures, shacl-renderer's dist for manager)
       # are built first.
       - name: Run tests
         if: inputs.shards == 0

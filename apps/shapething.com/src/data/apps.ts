@@ -12,12 +12,12 @@ import influenceIdeas from "../assets/screenshots/app-influence-ideas.png";
 import influencePerson from "../assets/screenshots/app-influence-person.png";
 import influenceSearch from "../assets/screenshots/app-influence-search.png";
 import influenceTimeline from "../assets/screenshots/app-influence-timeline.png";
-import shaclManager from "../assets/screenshots/app-shacl-manager.png";
-import shaclManagerEdit from "../assets/screenshots/app-shacl-manager-edit.png";
-import shaclManagerGraph from "../assets/screenshots/app-shacl-manager-graph.png";
-import shaclManagerOverview from "../assets/screenshots/app-shacl-manager-overview.png";
-import shaclManagerPreview from "../assets/screenshots/app-shacl-manager-preview.png";
-import shaclManagerResources from "../assets/screenshots/app-shacl-manager-resources.png";
+import manager from "../assets/screenshots/app-manager.png";
+import managerEdit from "../assets/screenshots/app-manager-edit.png";
+import managerGraph from "../assets/screenshots/app-manager-graph.png";
+import managerOverview from "../assets/screenshots/app-manager-overview.png";
+import managerPreview from "../assets/screenshots/app-manager-preview.png";
+import managerResources from "../assets/screenshots/app-manager-resources.png";
 import { packages } from "./packages";
 
 type PackageDirectory = (typeof packages)[number]["directory"];
@@ -38,36 +38,36 @@ export type App = {
 
 export const apps: App[] = [
   {
-    title: "SHACL Manager",
-    url: "https://shacl-manager.shapething.com",
-    directory: "shacl-manager.shapething.com",
+    title: "Manager",
+    url: "https://manager.shapething.com",
+    directory: "manager.shapething.com",
     summary: "Edit SHACL shapes and OWL ontologies.",
     description:
       "Works on a folder of Turtle files on your computer or on the named graphs of a SPARQL endpoint. A folder that is a git repository can be committed and pushed from the browser. Its forms are themselves made from shapes.",
-    screenshot: shaclManager,
+    screenshot: manager,
     gallery: [
       {
-        image: shaclManagerOverview,
+        image: managerOverview,
         caption:
           "The data model's own page: its shapes, property groups and classes counted, next to the hierarchy of classes and shapes.",
       },
       {
-        image: shaclManagerResources,
+        image: managerResources,
         caption:
           "The data graph's own page: its chefs and recipes in the Resources hierarchy the shapes' roles describe, with a recipe shown through its shape.",
       },
       {
-        image: shaclManagerGraph,
+        image: managerGraph,
         caption:
           "The Graph view: shapes with their properties and how they relate, such as a recipe's author being a chef.",
       },
       {
-        image: shaclManagerEdit,
+        image: managerEdit,
         caption:
           "Editing a property shape, in a form that is itself made from SHACL shapes by @shapething/shacl-renderer.",
       },
       {
-        image: shaclManagerPreview,
+        image: managerPreview,
         caption:
           "A preview of the form the Chef shape makes, filled with generated test data by @shapething/shacl-renderer.",
       },

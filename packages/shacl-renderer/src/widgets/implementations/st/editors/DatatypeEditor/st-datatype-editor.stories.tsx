@@ -10,7 +10,7 @@ type Story = StoryObj<ShaclRendererProps>;
 // shui: extension proposal, so it lives alongside the other st: editors rather than the
 // spec-conformance suite. It only ever activates for a property shape whose own sh:path is
 // literally sh:datatype (see score.ttl) - i.e. a "meta shape" describing sh:PropertyShape itself,
-// the way shacl-manager's own shape.ttl does, which every fixture here mirrors in miniature.
+// the way manager's own shape.ttl does, which every fixture here mirrors in miniature.
 export default {
   title: "Specifications/ShapeThing (living document)/Editors/st:DatatypeEditor",
   component: ShaclRenderer,

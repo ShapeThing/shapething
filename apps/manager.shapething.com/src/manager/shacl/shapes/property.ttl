@@ -1,0 +1,634 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>.
+@prefix meta: <http://shapething.com/manager/property-meta#>.
+
+# How a property shape is shown. Predicates not declared here are generated into meta:other.
+meta:shape
+    a sh:NodeShape ;
+    st:missingPropertiesGroup meta:other ;
+
+    # General
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path [ sh:alternativePath ( sh:name rdfs:label ) ] ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:path [ sh:alternativePath ( sh:description rdfs:comment ) ] ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:singleLine false ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Path"@en, "Pad"@nl ;
+        sh:path sh:path ;
+        sh:group meta:general ;
+        sh:maxCount 1 ;
+        # Offered first: the properties of the class the shape targets (or is) and its superclasses,
+        # by rdfs:domain, a union's members too.
+        st:suggestedValues (
+            [ shnex:pathValues (
+                [ sh:inversePath sh:property ]
+                [ sh:zeroOrOnePath sh:targetClass ]
+                [ sh:zeroOrMorePath rdfs:subClassOf ]
+                [ sh:inversePath rdfs:domain ]
+            ) ]
+            [ shnex:pathValues (
+                [ sh:inversePath sh:property ]
+                [ sh:zeroOrOnePath sh:targetClass ]
+                [ sh:zeroOrMorePath rdfs:subClassOf ]
+                [ sh:inversePath rdf:first ]
+                [ sh:zeroOrMorePath [ sh:inversePath rdf:rest ] ]
+                [ sh:inversePath owl:unionOf ]
+                [ sh:inversePath rdfs:domain ]
+            ) ]
+        ) ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Type"@en, "Type"@nl ;
+        sh:path rdf:type ;
+        sh:group meta:general ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Deactivated"@en, "Gedeactiveerd"@nl ;
+        sh:path sh:deactivated ;
+        sh:group meta:general ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+    ] ;
+
+    # Value type (SHACL 1.2 Core 7.1)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Class"@en, "Klasse"@nl ;
+        sh:path sh:class ;
+        sh:group meta:valueType ;
+        sh:nodeKind sh:IRI ;
+        # A literal is no instance of a class.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:class ] ] ; shnex:then false ; shnex:else _:metaLiterals ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Node kind"@en, "Knoopsoort"@nl ;
+        sh:path sh:nodeKind ;
+        sh:group meta:valueType ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:in ( sh:IRI sh:BlankNode sh:Literal sh:BlankNodeOrIRI sh:BlankNodeOrLiteral sh:IRIOrLiteral ) ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Datatype"@en, "Datatype"@nl ;
+        sh:path sh:datatype ;
+        sh:group meta:valueType ;
+        # Only literals have a datatype.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:datatype ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Node"@en, "Knoop"@nl ;
+        sh:path sh:node ;
+        sh:group meta:valueType ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    # Cardinality (7.2) and qualified value shapes (7.8.3)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Minimum count"@en, "Minimum aantal"@nl ;
+        sh:path sh:minCount ;
+        sh:group meta:cardinality ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Maximum count"@en, "Maximum aantal"@nl ;
+        sh:path sh:maxCount ;
+        sh:group meta:cardinality ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Qualified value shape"@en, "Gekwalificeerde waardevorm"@nl ;
+        sh:path sh:qualifiedValueShape ;
+        sh:group meta:cardinality ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Qualified minimum count"@en, "Gekwalificeerd minimum aantal"@nl ;
+        sh:path sh:qualifiedMinCount ;
+        sh:group meta:cardinality ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        # Counts the values that conform to the qualified value shape: only with one.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:qualifiedMinCount ] ] ; shnex:then false ; shnex:else [ shnex:if [ shnex:exists [ shnex:pathValues sh:qualifiedValueShape ] ] ; shnex:then false ; shnex:else true ] ] ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Qualified maximum count"@en, "Gekwalificeerd maximum aantal"@nl ;
+        sh:path sh:qualifiedMaxCount ;
+        sh:group meta:cardinality ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        # Counts the values that conform to the qualified value shape: only with one.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:qualifiedMaxCount ] ] ; shnex:then false ; shnex:else [ shnex:if [ shnex:exists [ shnex:pathValues sh:qualifiedValueShape ] ] ; shnex:then false ; shnex:else true ] ] ;
+    ] ;
+
+    # Values: allowed and required values (7.8)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Allowed values"@en, "Toegestane waarden"@nl ;
+        sh:path sh:in ;
+        sh:group meta:values ;
+        sh:maxCount 1 ;
+        sh:memberShape [
+            st:logicalBranchSwitching true ;
+            sh:or (
+                [ sh:name "Text"@en, "Tekst"@nl ; sh:datatype xsd:string ]
+                [ sh:name "IRI"@en, "IRI"@nl ; sh:nodeKind sh:IRI ]
+            ) ;
+        ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Has value"@en, "Heeft waarde"@nl ;
+        sh:path sh:hasValue ;
+        sh:group meta:values ;
+        st:logicalBranchSwitching true ;
+        sh:or (
+            [ sh:name "Text"@en, "Tekst"@nl ; sh:datatype xsd:string ]
+            [ sh:name "IRI"@en, "IRI"@nl ; sh:nodeKind sh:IRI ]
+        ) ;
+    ] ;
+
+    # Range (7.3)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Minimum (inclusive)"@en, "Minimum (inclusief)"@nl ;
+        sh:path sh:minInclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+        # Compares literals: an IRI or blank node is never in range.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:minInclusive ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Minimum (exclusive)"@en, "Minimum (exclusief)"@nl ;
+        sh:path sh:minExclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+        # Compares literals: an IRI or blank node is never in range.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:minExclusive ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Maximum (inclusive)"@en, "Maximum (inclusief)"@nl ;
+        sh:path sh:maxInclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+        # Compares literals: an IRI or blank node is never in range.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:maxInclusive ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Maximum (exclusive)"@en, "Maximum (exclusief)"@nl ;
+        sh:path sh:maxExclusive ;
+        sh:group meta:range ;
+        sh:maxCount 1 ;
+        # Compares literals: an IRI or blank node is never in range.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:maxExclusive ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    # Text: string-based constraints (7.4)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Minimum length"@en, "Minimale lengte"@nl ;
+        sh:path sh:minLength ;
+        sh:group meta:text ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        # A blank node has no text to measure or match.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:minLength ] ] ; shnex:then false ; shnex:else _:metaBlankNodes ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Maximum length"@en, "Maximale lengte"@nl ;
+        sh:path sh:maxLength ;
+        sh:group meta:text ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        # A blank node has no text to measure or match.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:maxLength ] ] ; shnex:then false ; shnex:else _:metaBlankNodes ] ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Pattern"@en, "Patroon"@nl ;
+        sh:path sh:pattern ;
+        sh:group meta:text ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        # A blank node has no text to measure or match.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:pattern ] ] ; shnex:then false ; shnex:else _:metaBlankNodes ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Flags"@en, "Vlaggen"@nl ;
+        sh:path sh:flags ;
+        sh:group meta:text ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+        # Flags for sh:pattern: only with a pattern.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:flags ] ] ; shnex:then false ; shnex:else [ shnex:if [ shnex:exists [ shnex:pathValues sh:pattern ] ] ; shnex:then false ; shnex:else true ] ] ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Allowed languages"@en, "Toegestane talen"@nl ;
+        sh:path sh:languageIn ;
+        sh:group meta:text ;
+        sh:maxCount 1 ;
+        sh:description "Language tags, one per field, such as nl, en or en-GB."@en,
+            "Taalcodes, één per veld, zoals nl, en of en-GB."@nl ;
+        # A list of language tags (BCP 47), each its own field.
+        sh:memberShape [
+            sh:datatype xsd:string ;
+            sh:pattern "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$" ;
+        ] ;
+        # Only language-tagged strings have a language.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:languageIn ] ] ; shnex:then false ; shnex:else _:metaNoLanguageTags ] ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Unique language"@en, "Unieke taal"@nl ;
+        sh:path sh:uniqueLang ;
+        sh:group meta:text ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        # Only language-tagged strings have a language.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:uniqueLang ] ] ; shnex:then false ; shnex:else _:metaNoLanguageTags ] ;
+    ] ;
+
+    # Property pairs (7.5)
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Equals"@en, "Gelijk aan"@nl ;
+        sh:path sh:equals ;
+        sh:group meta:pairs ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Disjoint"@en, "Disjunct"@nl ;
+        sh:path sh:disjoint ;
+        sh:group meta:pairs ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Less than"@en, "Kleiner dan"@nl ;
+        sh:path sh:lessThan ;
+        sh:group meta:pairs ;
+        sh:nodeKind sh:IRI ;
+        # Compares literals: an IRI or blank node is never less than another value.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:lessThan ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Less than or equals"@en, "Kleiner dan of gelijk aan"@nl ;
+        sh:path sh:lessThanOrEquals ;
+        sh:group meta:pairs ;
+        sh:nodeKind sh:IRI ;
+        # Compares literals: an IRI or blank node is never less than another value.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:lessThanOrEquals ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    # Logical constraints (7.6) and SPARQL-based constraints. Their members are shapes themselves,
+    # often blank nodes: shown inline with their own constraints, as this shape shows them.
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "And"@en, "En"@nl ;
+        sh:path sh:and ;
+        sh:group meta:logical ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Or"@en, "Of"@nl ;
+        sh:path sh:or ;
+        sh:group meta:logical ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Exactly one of"@en, "Precies één van"@nl ;
+        sh:path sh:xone ;
+        sh:group meta:logical ;
+        sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Not"@en, "Niet"@nl ;
+        sh:path sh:not ;
+        sh:group meta:logical ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node meta:shape ;
+        shui:viewer shui:DetailsViewer ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "SPARQL constraints"@en, "SPARQL-beperkingen"@nl ;
+        sh:path sh:sparql ;
+        sh:group meta:logical ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] ;
+
+    # Presentation (SHACL UI), and the non-validating characteristics forms use (Core 5.6)
+
+    # Their sh:in, every editor and viewer the renderer ships, is added in shacl/metaShapes.ts.
+    sh:property meta:editor, meta:viewer ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Single line"@en, "Enkele regel"@nl ;
+        sh:path sh:singleLine ;
+        sh:group meta:presentation ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        # Text fields only: no literals, no text.
+        sh:deactivated [ shnex:if [ shnex:exists [ shnex:pathValues sh:singleLine ] ] ; shnex:then false ; shnex:else _:metaResources ] ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Group"@en, "Groep"@nl ;
+        sh:path sh:group ;
+        sh:group meta:presentation ;
+        sh:maxCount 1 ;
+        # A dropdown of every property group the data model and its imports declare.
+        sh:class sh:PropertyGroup ;
+        sh:node meta:groupLabel ;
+        shui:editor shui:InstancesSelectEditor ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Order"@en, "Volgorde"@nl ;
+        sh:path sh:order ;
+        sh:group meta:presentation ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Default value"@en, "Standaardwaarde"@nl ;
+        sh:path sh:defaultValue ;
+        sh:group meta:presentation ;
+    ] ;
+
+    # What the property's values are to whatever shows the shape's instances: their label, picture,
+    # place in a hierarchy, a filter. The roles the renderer and the manager know.
+    sh:property [
+        sh:order 6 ;
+        sh:name "Roles"@en, "Rollen"@nl ;
+        sh:description "What the values are to whatever shows the instances: their label, their picture, their place in a hierarchy, a filter above it."@en,
+            "Wat de waarden zijn voor wat de instanties toont: hun label, hun afbeelding, hun plaats in een hiërarchie, een filter erboven."@nl ;
+        sh:path shui:propertyRole ;
+        sh:group meta:presentation ;
+        sh:nodeKind sh:IRI ;
+        sh:in (
+            shui:LabelRole shui:DescriptionRole shui:IconRole shui:DepictionRole shui:ClassificationRole
+            st:ColorRole st:GeoRole st:StartDateRole st:EndDateRole
+            st:ParentRole st:ChildRole st:RootRole st:FacetRole
+        ) ;
+    ] ;
+
+    # How a violation of this shape is reported.
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Severity"@en, "Ernst"@nl ;
+        sh:path sh:severity ;
+        sh:group meta:report ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+        sh:in ( sh:Info sh:Warning sh:Violation ) ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Message"@en, "Melding"@nl ;
+        sh:path sh:message ;
+        sh:group meta:report ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
+    .
+
+# A group's label, as the tree reads it: rdfs:label, then sh:name. Without it, the group's value
+# reads as its IRI's local name, as sh:name is no label of a value.
+meta:groupLabel
+    a sh:NodeShape ;
+    sh:property [
+        sh:path [ sh:alternativePath ( rdfs:label sh:name ) ] ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
+meta:general
+    a sh:PropertyGroup ;
+    sh:name "General"@en, "Algemeen"@nl ;
+    sh:order 0 .
+
+meta:valueType
+    a sh:PropertyGroup ;
+    sh:name "Value type"@en, "Waardetype"@nl ;
+    sh:order 1 .
+
+meta:cardinality
+    a sh:PropertyGroup ;
+    sh:name "Cardinality"@en, "Kardinaliteit"@nl ;
+    sh:order 2 .
+
+meta:values
+    a sh:PropertyGroup ;
+    sh:name "Values"@en, "Waarden"@nl ;
+    sh:order 3 .
+
+meta:range
+    a sh:PropertyGroup ;
+    sh:name "Range"@en, "Waardebereik"@nl ;
+    sh:order 4 .
+
+meta:text
+    a sh:PropertyGroup ;
+    sh:name "Text"@en, "Tekst"@nl ;
+    sh:order 5 .
+
+meta:pairs
+    a sh:PropertyGroup ;
+    sh:name "Property pairs"@en, "Eigenschapsparen"@nl ;
+    sh:order 6 .
+
+meta:logical
+    a sh:PropertyGroup ;
+    sh:name "Logical and SPARQL constraints"@en, "Logische en SPARQL-beperkingen"@nl ;
+    sh:order 7 .
+
+meta:presentation
+    a sh:PropertyGroup ;
+    sh:name "Presentation"@en, "Weergave"@nl ;
+    sh:order 8 .
+
+meta:report
+    a sh:PropertyGroup ;
+    sh:name "Validation results"@en, "Validatieresultaten"@nl ;
+    sh:order 9 .
+
+meta:other
+    a sh:PropertyGroup ;
+    sh:name "Other properties"@en, "Overige eigenschappen"@nl ;
+    sh:order 10 .
+
+meta:editor
+    sh:order 0 ;
+    sh:name "Editor"@en, "Editor"@nl ;
+    sh:path shui:editor ;
+    sh:group meta:presentation ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
+
+meta:viewer
+    sh:order 1 ;
+    sh:name "Viewer"@en, "Viewer"@nl ;
+    sh:path shui:viewer ;
+    sh:group meta:presentation ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
+
+sh:IRI rdfs:label "IRI"@en, "IRI"@nl ;
+    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde bron, geïdentificeerd door een IRI."@nl .
+sh:BlankNode rdfs:label "Blank node"@en, "Blanco knoop"@nl ;
+    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme bron zonder IRI."@nl .
+sh:Literal rdfs:label "Literal"@en, "Literal"@nl ;
+    rdfs:comment "A value such as text, a number or a date."@en, "Een waarde zoals tekst, een getal of een datum."@nl .
+sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blanco knoop of IRI"@nl ;
+    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke bron, benoemd of anoniem, maar geen literal."@nl .
+sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blanco knoop of literal"@nl ;
+    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde bron."@nl .
+sh:IRIOrLiteral rdfs:label "IRI or literal"@en, "IRI of literal"@nl ;
+    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde bron of een waarde, maar geen blanco knoop."@nl .
+
+sh:Info rdfs:label "Info"@en, "Informatie"@nl ;
+    rdfs:comment "Reported for information only."@en, "Alleen ter informatie gemeld."@nl .
+sh:Warning rdfs:label "Warning"@en, "Waarschuwing"@nl ;
+    rdfs:comment "Reported as a warning: the data may still be used."@en, "Gemeld als waarschuwing: de data is nog bruikbaar."@nl .
+sh:Violation rdfs:label "Violation"@en, "Overtreding"@nl ;
+    rdfs:comment "Reported as an error, the default severity."@en, "Gemeld als fout, de standaard ernst."@nl .
+
+# Conditions the fields above are deactivated by: each true only when the shape itself says so.
+# A field that has a value always stays (see its shnex:if), so nothing is hidden that the shape
+# uses. Labelled, as property.ttl is joined with shape.ttl into one document.
+
+# The values are resources: the node kind rules literals out, or sh:class asks for instances.
+_:metaResources shnex:exists [ shnex:concat (
+    [ shnex:intersection ( [ shnex:pathValues sh:nodeKind ] ( sh:IRI sh:BlankNode sh:BlankNodeOrIRI ) ) ]
+    [ shnex:pathValues sh:class ]
+) ] .
+
+# The values are literals: the node kind says so, or a datatype is given.
+_:metaLiterals shnex:exists [ shnex:concat (
+    [ shnex:intersection ( [ shnex:pathValues sh:nodeKind ] ( sh:Literal ) ) ]
+    [ shnex:pathValues sh:datatype ]
+) ] .
+
+# The values are blank nodes.
+_:metaBlankNodes shnex:exists [
+    shnex:intersection ( [ shnex:pathValues sh:nodeKind ] ( sh:BlankNode ) )
+] .
+
+# The values carry no language tag: they are resources, or a datatype is given (a list of them too)
+# without rdf:langString or rdf:dirLangString.
+_:metaNoLanguageTags
+    shnex:if [ shnex:exists [ shnex:intersection (
+        [ shnex:pathValues [ sh:alternativePath ( sh:datatype ( sh:datatype [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ) ] ]
+        ( rdf:langString rdf:dirLangString )
+    ) ] ] ;
+    shnex:then false ;
+    shnex:else [ shnex:exists [ shnex:concat (
+        [ shnex:pathValues sh:datatype ]
+        [ shnex:intersection ( [ shnex:pathValues sh:nodeKind ] ( sh:IRI sh:BlankNode sh:BlankNodeOrIRI ) ) ]
+        [ shnex:pathValues sh:class ]
+    ) ] ] .
+
+# The property roles, named for the Roles field's options.
+shui:LabelRole rdfs:label "Label"@en, "Label"@nl .
+shui:DescriptionRole rdfs:label "Description"@en, "Beschrijving"@nl .
+shui:IconRole rdfs:label "Icon"@en, "Icoon"@nl .
+shui:DepictionRole rdfs:label "Picture"@en, "Afbeelding"@nl .
+shui:ClassificationRole rdfs:label "Classification"@en, "Classificatie"@nl .
+st:ColorRole rdfs:label "Colour"@en, "Kleur"@nl .
+st:GeoRole rdfs:label "Location"@en, "Locatie"@nl .
+st:StartDateRole rdfs:label "Start date"@en, "Begindatum"@nl .
+st:EndDateRole rdfs:label "End date"@en, "Einddatum"@nl .
+st:ParentRole rdfs:label "Parent in a hierarchy"@en, "Bovenliggende in een hiërarchie"@nl .
+st:ChildRole rdfs:label "Child in a hierarchy"@en, "Onderliggende in een hiërarchie"@nl .
+st:RootRole rdfs:label "Top of a hierarchy"@en, "Top van een hiërarchie"@nl .
+st:FacetRole rdfs:label "Filter"@en, "Filter"@nl .

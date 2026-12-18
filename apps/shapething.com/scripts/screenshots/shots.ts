@@ -5,7 +5,7 @@
 import type { Page } from "playwright";
 import { addressbookShots } from "./shots/addressbook.ts";
 import { influenceShots } from "./shots/influence.ts";
-import { shaclManagerShots } from "./shots/shacl-manager.ts";
+import { managerShots } from "./shots/manager.ts";
 
 export type Shot = {
   // The file name, without .png.
@@ -25,4 +25,4 @@ export type Shot = {
   element?: string;
 };
 
-export const shots: Shot[] = [...shaclManagerShots, ...influenceShots, ...addressbookShots];
+export const shots: Shot[] = [...managerShots, ...influenceShots, ...addressbookShots];

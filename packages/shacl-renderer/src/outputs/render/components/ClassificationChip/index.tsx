@@ -20,7 +20,7 @@ type Props = {
 // when the classification's own class declares one - the hash-derived gradient is only a fallback
 // for the (far more common) case where no such role is declared. The gradient is keyed on the
 // classification's IRI rather than its label, so the same value reads the same colour in every
-// language and in every host (the SHACL manager's hierarchy tree tints its own chips the same way).
+// language and in every host (the Manager's hierarchy tree tints its own chips the same way).
 export default function ClassificationChip({
   classification,
   size = "small",

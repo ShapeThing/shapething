@@ -1,4 +1,4 @@
-### The data model - the one graph shacl-manager is allowed to write to.
+### The data model - the one graph manager is allowed to write to.
 ###
 ### Its subject (`:`) is both an owl:Ontology and an sh:ShapesGraph - this is what makes it
 ### *the* data model. owl:imports points at imports/skosapnl.ttl's own subject (`skosapnl:`),

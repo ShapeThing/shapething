@@ -11,7 +11,7 @@ st:DatatypeEditor
 
 # Only true when the property shape being edited is itself describing a datatype constraint - i.e.
 # its own sh:path is literally sh:datatype. That only happens for a "meta shape" that edits SHACL
-# shapes themselves (see shacl-manager's shape.ttl), so this never fires for an ordinary
+# shapes themselves (see manager's shape.ttl), so this never fires for an ordinary
 # application-data property. Scored the same tier (30) IconifyEditor uses over its own generic
 # competitors - comfortably beats shui:IRIEditor's own top rule (20, see its score.ttl), which would
 # otherwise win this bare sh:nodeKind sh:IRI property.

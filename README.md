@@ -18,9 +18,9 @@ A toolkit to render SHACL. It can render forms, displays and facets. There are a
 
 Fetches resources via CBD (concise bounded description) and SHACL shapes from SPARQL endpoints or in-memory stores.
 
-## SHACL manager
+## Manager
 
-[![Unit tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-shacl-manager-unit.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-shacl-manager.yml) [![Storybook tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-shacl-manager-storybook.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-shacl-manager.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-manager-unit.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-manager.yml) [![Storybook tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-manager-storybook.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-manager.yml)
 
 A tool yet to be developed to create and manage SHACL shapes.
 

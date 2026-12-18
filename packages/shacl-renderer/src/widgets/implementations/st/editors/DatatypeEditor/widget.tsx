@@ -11,7 +11,7 @@ import "./style.css";
 /**
  * Edits a `sh:datatype` value - i.e. this widget only ever appears when the property shape *being
  * edited* is itself describing a datatype constraint (see score.ttl), the "meta shape" scenario
- * shacl-manager uses to let a user edit SHACL shapes visually. `sh:in` isn't used here even though
+ * manager uses to let a user edit SHACL shapes visually. `sh:in` isn't used here even though
  * it's the established closed-enumeration mechanism (see EnumSelectEditor) - it would also become a
  * real validation constraint on every shape edited through this form, wrongly rejecting any valid
  * datatype outside whatever list is curated. Instead: a curated list for the common case, plus a

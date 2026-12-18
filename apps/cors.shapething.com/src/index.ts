@@ -74,7 +74,7 @@ async function handleRequest(request: Request): Promise<Response> {
   const headers = new Headers();
   const accept = request.headers.get("Accept");
   if (accept) headers.set("Accept", accept);
-  // Pushing from the browser (shacl-manager.shapething.com) authenticates against the git host.
+  // Pushing from the browser (manager.shapething.com) authenticates against the git host.
   // Only git's smart HTTP endpoints get the client's Authorization, nothing else does.
   const authorization = request.headers.get("Authorization");
   if (authorization && isGitSmartHttp(targetUrl)) headers.set("Authorization", authorization);
