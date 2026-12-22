@@ -6,9 +6,11 @@ import { SaveButton } from "./SaveButton.tsx";
 import { DataSidebar } from "./DataSidebar.tsx";
 import { GraphLensProvider, useGraphLens } from "./graphLens.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
+import { PanelButtons, type Panel } from "./PanelButtons.tsx";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
 import { Localized } from "@fluent/react";
+import { useState } from "react";
 import { Navigate, useLocation, useMatch } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { compactPath } from "../data-model/prefixes.ts";
@@ -57,12 +59,19 @@ function Frame() {
         : undefined);
   // Hidden for more room for the page, as last left in this browser. It stays rendered, as it was.
   const [collapsed, setCollapsed] = useStored("st-sidebar-collapsed", parseCollapsed, String);
+  // The panel over the page on a narrow screen (PanelButtons), until another page is opened, such as
+  // the resource picked in it.
+  const { key: page } = useLocation();
+  const [opened, setOpened] = useState<{ panel?: Panel; page: string }>();
+  const panel = opened?.page === page ? opened.panel : undefined;
   return (
     <div
       className="st-manager"
       data-perspective={perspective}
       data-sidebar={collapsed ? "collapsed" : undefined}
+      data-panel={panel ?? "none"}
     >
+      <PanelButtons lens={lens} open={panel} onOpen={(panel) => setOpened({ panel, page })} />
       {lens === "data" ? (
         <DataSidebar onCollapse={() => setCollapsed(true)} />
       ) : (

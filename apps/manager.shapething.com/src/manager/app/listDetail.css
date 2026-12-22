@@ -114,3 +114,37 @@
 .st-list-detail__empty > p {
   margin: 0;
 }
+
+/* The button for the list on a narrow screen. */
+.st-list-detail__toggle {
+  display: none;
+}
+
+/* A narrow screen: the list or the selected item, with a button to go from one to the other. The
+   list also stays for a dialog opened from it, which is inside it. */
+@media (width <= 48rem) {
+  .st-list-detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  /* With nothing selected, the list is there already. */
+  .st-list-detail[data-list] > .st-list-detail__toggle {
+    display: grid;
+    padding: var(--size-3) var(--st-manager-gutter) 0;
+  }
+
+  .st-list-detail__list {
+    border-inline-end: 0;
+  }
+
+  .st-list-detail[data-list="closed"] > .st-list-detail__list:not(:has(dialog[open])),
+  .st-list-detail[data-list="open"] > .st-list-detail__content {
+    display: none;
+  }
+
+  .st-list-detail__tabs,
+  .st-list-detail__content {
+    overflow: visible;
+  }
+}

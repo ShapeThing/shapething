@@ -399,7 +399,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
               <button
                 type="button"
-                className="st-manager__icon-button"
+                className="st-manager__icon-button st-manager__sidebar-collapse"
                 aria-expanded="true"
                 onClick={onCollapse}
               >

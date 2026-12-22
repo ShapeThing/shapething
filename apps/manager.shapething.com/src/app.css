@@ -185,6 +185,32 @@ a.app-path__segment {
   font-weight: var(--font-weight-6);
 }
 
+/* A narrow screen: the name with its buttons, and the path on a line of its own below it. */
+@media (width <= 48rem) {
+  .app > .app-bar.app-bar {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline-end: 0;
+  }
+
+  .app-brand-box {
+    grid-column: 1 / -1;
+    min-height: 3rem;
+    border-inline-end: 0;
+  }
+
+  .app-path {
+    padding: 0 var(--size-3) var(--size-2);
+    font-size: var(--st-font-size-small);
+  }
+
+  /* The graph's own name stays, the dataset's is cut off. */
+  .app-path li:last-child {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+}
+
 .app-message,
 .app-start {
   padding: var(--size-6) var(--app-gutter);

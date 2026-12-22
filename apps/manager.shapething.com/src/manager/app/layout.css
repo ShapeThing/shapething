@@ -52,17 +52,19 @@
   min-height: 0;
 }
 
-/* The sidebar collapsed (its button in its header): the page takes its room. It stays in the DOM,
+@media (width > 48rem) {
+  /* The sidebar collapsed (its button in its header): the page takes its room. It stays in the DOM,
    as it was left, to come back the same. */
-.st-manager[data-sidebar="collapsed"] {
-  --st-manager-sidebar-width: 0px;
-}
+  .st-manager[data-sidebar="collapsed"] {
+    --st-manager-sidebar-width: 0px;
+  }
 
-/* Still in its grid column (now none wide), so the page keeps its own. */
-.st-manager[data-sidebar="collapsed"] > .st-manager__sidebar {
-  visibility: hidden;
-  overflow: hidden;
-  border: 0;
+  /* Still in its grid column (now none wide), so the page keeps its own. */
+  .st-manager[data-sidebar="collapsed"] > .st-manager__sidebar {
+    visibility: hidden;
+    overflow: hidden;
+    border: 0;
+  }
 }
 
 /* A data graph's filters, in a column of their own before the sidebar (DataSidebar's
@@ -74,9 +76,11 @@
     minmax(0, 1fr);
 }
 
-/* Hidden with the sidebar: none wide, as the collapsed sidebar. */
-.st-manager[data-sidebar="collapsed"]:has(> .st-manager__facets) {
-  --st-manager-facets-width: 0px;
+@media (width > 48rem) {
+  /* Hidden with the sidebar: none wide, as the collapsed sidebar. */
+  .st-manager[data-sidebar="collapsed"]:has(> .st-manager__facets) {
+    --st-manager-facets-width: 0px;
+  }
 }
 
 .st-manager__facets {
@@ -89,11 +93,13 @@
   border-inline-end: 1px solid var(--st-color-border);
 }
 
-/* Still rendered, so the facets keep what was chosen. */
-.st-manager[data-sidebar="collapsed"] > .st-manager__facets {
-  visibility: hidden;
-  overflow: hidden;
-  border: 0;
+@media (width > 48rem) {
+  /* Still rendered, so the facets keep what was chosen. */
+  .st-manager[data-sidebar="collapsed"] > .st-manager__facets {
+    visibility: hidden;
+    overflow: hidden;
+    border: 0;
+  }
 }
 
 /* Bringing it back, at the start of the toolbar, where the sidebar's edge was. */
@@ -1198,8 +1204,14 @@ a.active > .st-manager__tab-count {
   --st-perspective-mark-radius: 30%;
 }
 
+/* A border, so what scrolls stays below it, a sticky property group title too. The toolbar keeps its
+   place as if there were none, level with the top of the columns beside it. */
 .st-manager[data-perspective] .st-manager__main {
-  box-shadow: inset 0 3px var(--st-perspective-color);
+  border-block-start: 3px solid var(--st-perspective-color);
+
+  & > .st-manager__toolbar {
+    margin-block-start: -3px;
+  }
 }
 
 .st-manager[data-perspective] :is(.st-tree, .st-list-detail__tabs) a:not(.st-button).active {
@@ -1411,6 +1423,11 @@ a.active > .st-manager__tab-count {
   margin-inline-start: auto;
 }
 
+/* The actions that are buttons beside the ⋮ menu where there is room. */
+.st-actions-menu__narrow {
+  display: none;
+}
+
 /* The ⋮ menu: under its button, right edges lined up; above it when there is no room below. */
 .st-actions-menu {
   inset: auto;
@@ -1438,7 +1455,10 @@ a.active > .st-manager__tab-count {
   }
 
   /* The actions' buttons as menu rows. */
-  & > .st-button {
+  & > .st-button,
+  & > .st-actions-menu__narrow > .st-button {
+    color: var(--st-color-text);
+    text-decoration: none;
     justify-content: flex-start;
     padding: var(--size-1) var(--size-2);
     border: 0;
@@ -2191,30 +2211,32 @@ a.st-button {
   background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
 }
 
-/* Expanded, the sidebar takes the whole width: the page waits behind it. */
-/* Only with the sidebar shown: a hidden sidebar's expanded graph would hide the page, and show
+@media (width > 48rem) {
+  /* Expanded, the sidebar takes the whole width: the page waits behind it. */
+  /* Only with the sidebar shown: a hidden sidebar's expanded graph would hide the page, and show
    nothing in its place. */
-.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded) {
-  grid-template-columns: minmax(0, 1fr);
-}
+  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-/* With the filters' column, that stays: the graph takes the rest. */
-.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__facets):has(
-    > .st-manager__sidebar.is-graph-expanded
-  ) {
-  grid-template-columns: var(--st-manager-facets-width) minmax(0, 1fr);
-}
+  /* With the filters' column, that stays: the graph takes the rest. */
+  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__facets):has(
+      > .st-manager__sidebar.is-graph-expanded
+    ) {
+    grid-template-columns: var(--st-manager-facets-width) minmax(0, 1fr);
+  }
 
-.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
-  > .st-manager__main {
-  display: none;
-}
+  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
+    > .st-manager__main {
+    display: none;
+  }
 
-/* ...the graph filling the whole sidebar, up to the bar above; the data model's header, the
+  /* ...the graph filling the whole sidebar, up to the bar above; the data model's header, the
    filters and the tabs keep the sidebar's width and lie on top of it. */
-.st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
-  position: absolute;
-  inset: 0;
+  .st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
+    position: absolute;
+    inset: 0;
+  }
 }
 
 /* A data graph's own filters (when above the resources) and tabs (DataSidebar): the data model
@@ -2342,6 +2364,243 @@ a.st-button {
   width: var(--st-manager-sidebar-width);
   background-color: var(--st-manager-surface);
   border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* A narrow screen: the page has it all, and what is beside it otherwise, such as a data graph's
+   filters and resources, shows over the page with a button of its own (PanelButtons). They are laid
+   out all the while, so the resources keep their place and the filters what was chosen. */
+.st-manager__panel-buttons {
+  display: none;
+}
+
+@media (width <= 48rem) {
+  .st-manager-root {
+    --st-manager-gutter: var(--size-3);
+  }
+
+  .st-manager[data-panel] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+
+    & > :is(.st-manager__main, .st-manager__facets, .st-manager__sidebar) {
+      grid-area: 2 / 1;
+    }
+
+    & > :is(.st-manager__facets, .st-manager__sidebar) {
+      border: 0;
+      visibility: hidden;
+    }
+
+    /* The buttons say which panel it is; nothing to resize, hide or move here. */
+    & .st-manager__filter:has(.st-manager__lens-title),
+    & .st-manager__sidebar-collapse,
+    & .st-manager__resizer,
+    & .st-manager__sidebar-expand,
+    & .st-manager__graph-expand,
+    & .st-manager__graph-save {
+      display: none;
+    }
+
+    /* Filters above the resources are the filters' panel too, by themselves. */
+    & > .st-manager__sidebar > .st-hierarchy__facets {
+      display: none;
+    }
+  }
+
+  .st-manager[data-panel="filters"] {
+    & > .st-manager__facets,
+    &:not(:has(> .st-manager__facets)) > .st-manager__sidebar {
+      visibility: visible;
+    }
+
+    & > .st-manager__sidebar > * {
+      display: none;
+    }
+
+    & > .st-manager__sidebar > .st-hierarchy__facets {
+      display: revert-layer;
+      flex: 1;
+      max-height: none;
+      border: 0;
+    }
+  }
+
+  .st-manager[data-panel="sidebar"] > .st-manager__sidebar {
+    visibility: visible;
+  }
+
+  .st-manager:is([data-panel="filters"], [data-panel="sidebar"]) > .st-manager__main {
+    visibility: hidden;
+  }
+
+  .st-manager__panel-buttons {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: var(--size-2);
+    padding: var(--size-2) var(--size-3);
+    border-block-end: 1px solid var(--st-color-border);
+    background-color: var(--st-manager-surface);
+  }
+
+  .st-manager__panel-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--size-2);
+    min-height: 2.5rem;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+    color: var(--st-color-text);
+    background-color: white;
+    cursor: pointer;
+
+    &[aria-expanded="true"] {
+      color: white;
+      background-color: var(--st-primary-color);
+      border-color: var(--st-primary-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--st-primary-color);
+      outline-offset: 2px;
+    }
+
+    & > svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .st-manager:not(:has(.st-hierarchy__facets)) [data-panel="filters"] {
+    display: none;
+  }
+
+  /* The page's own name in full as far as it fits, after the first step of its path only. The
+     buttons for changes only take room when there are any, on a line of their own when they need
+     it. */
+  .st-manager__toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: var(--size-2);
+    flex-shrink: 0;
+    box-sizing: border-box;
+    padding-block: var(--size-2);
+  }
+
+  .st-manager__toolbar > .st-manager__save-area {
+    margin-inline-start: auto;
+
+    &:not(:has(> .st-manager__cancel)) {
+      display: none;
+    }
+  }
+
+  .st-manager__toolbar > .st-breadcrumb {
+    flex: 1 1 10rem;
+  }
+
+  .st-breadcrumb ol {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .st-breadcrumb li {
+    flex-shrink: 20;
+    min-width: 6ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:last-child {
+      flex-shrink: 1;
+    }
+
+    &:not(:first-child, :last-child) {
+      display: none;
+    }
+  }
+
+  /* The chips with the ⋮ menu at their end, which has all the actions here; then the name and the
+     IRI, each on a line of its own. The IRI never breaks; one too long for its line is cut off. */
+  .st-section > .st-heading,
+  .st-meta > .st-heading {
+    flex-shrink: 0;
+    min-height: 0;
+
+    & > .st-heading__types {
+      flex: 1;
+    }
+
+    & > h2 {
+      flex: 1 0 100%;
+      order: 1;
+    }
+
+    & > .st-heading__iri {
+      order: 2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--st-font-size-smallest);
+    }
+  }
+
+  .st-heading__actions:has(> .st-actions-menu) > .st-button {
+    display: none;
+  }
+
+  .st-actions-menu__narrow {
+    display: contents;
+  }
+
+  /* The page scrolls as one, rather than the part below its tabs by itself. */
+  .st-section {
+    flex: none;
+  }
+
+  /* The renderer's tabs beside a group go in a row above it, scrolling sideways. The row lies over
+     the panel's top border: the active tab covers it, open to the panel, the others end above it. */
+  .st-manager-root .st-vertical-tabbed-group {
+    flex-direction: column;
+  }
+
+  .st-manager-root .st-vertical-tabbed-group-nav {
+    flex-direction: row;
+    position: relative;
+    z-index: 1;
+    width: auto;
+    margin-block-end: -2px;
+    padding-block-end: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .st-manager-root .st-vertical-tabbed-group-nav__tab {
+    flex: none;
+    width: auto;
+    max-width: none;
+    margin-block-end: 2px;
+    border: 1px solid var(--st-color-border);
+    border-block-end: 0;
+    border-radius: var(--radius-2) var(--radius-2) 0 0;
+
+    &[aria-selected="true"] {
+      margin-block-end: 0;
+      border: 2px solid var(--st-primary-color);
+      border-block-end: 0;
+    }
+  }
+
+  .st-manager-root .st-vertical-tabbed-group__panel.st-property-group {
+    margin-inline-start: 0;
+    border-start-end-radius: 0;
+  }
 }
 
 /* Which filters a place shows (FilterSettingsButton): a popover under its button. */

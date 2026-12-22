@@ -57,6 +57,16 @@ export function EditButton({ term, at = ".", small, startingQuads, ...shape }: E
   );
 }
 
+// Only the way to the dialog of an EditButton elsewhere on the page, as a row of its ⋮ menu.
+export function EditLink({ at = "." }: { at?: string }) {
+  const { link } = useRouteDialog(`${at}/${EDIT}`, at, true);
+  return (
+    <Link className="st-button" {...link}>
+      <Localized id="edit" />
+    </Link>
+  );
+}
+
 function replaceSegment(pathname: string, from: string, to: string): string {
   return pathname
     .split("/")

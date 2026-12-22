@@ -15,7 +15,7 @@ import { ActionsMenu } from "./ActionsMenu.tsx";
 import { CreateShapeButton } from "./edit/CreateShapeButton.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
-import { EditButton } from "./edit/EditButton.tsx";
+import { EditButton, EditLink } from "./edit/EditButton.tsx";
 import { RenameButton } from "./edit/RenameButton.tsx";
 import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
 import { useClassLink } from "../owl/classLink.ts";
@@ -242,6 +242,13 @@ export function SubjectHeading({
         {actions.createShape && <CreateShapeButton term={term} />}
         {/* Delete last, under a line: see .st-actions-menu. */}
         <ActionsMenu>
+          {/* The buttons beside the menu, in it on a narrow screen (layout.css). The dialog stays
+              EditButton's: in a closed menu it could not open by its URL. */}
+          <div className="st-actions-menu__narrow">
+            {origin === "managed" && actions.edit && <EditLink at={actions.edit.at} />}
+            {origin === "imported" && actions.deactivate && <DeactivateButton term={term} />}
+            {actions.createShape && <CreateShapeButton term={term} />}
+          </div>
           {origin === "managed" && actions.delete && term.termType === "NamedNode" && (
             <RenameButton term={term} />
           )}

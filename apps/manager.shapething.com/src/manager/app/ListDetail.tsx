@@ -1,8 +1,9 @@
 import { Localized } from "@fluent/react";
-import { Suspense, useId, type ReactNode } from "react";
-import { Navigate, useOutlet } from "react-router";
+import { Suspense, useId, useState, type ReactNode } from "react";
+import { Navigate, useLocation, useOutlet } from "react-router";
 import { useKeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import "./listDetail.css";
+import { listIcon, PanelButton } from "./PanelButtons.tsx";
 import { createResizer } from "./Resizer.tsx";
 
 // One width for every list column, so switching between Properties, Queries and Rules keeps it.
@@ -48,6 +49,11 @@ export function ListDetail({
 }) {
   const { outlet, kept } = useKeepAliveOutlet();
   const titleId = useId();
+  // On a narrow screen the list is behind a button, until another item is opened, as the panels of
+  // PanelButtons. With nothing selected it shows by itself (listDetail.css).
+  const { key: page } = useLocation();
+  const [openedOn, setOpenedOn] = useState<string>();
+  const open = openedOn === page;
   const heading = (
     <h3 id={titleId} className="st-list-detail__title">
       <Localized id={title} />
@@ -70,7 +76,15 @@ export function ListDetail({
   );
 
   return (
-    <div className="st-list-detail">
+    <div className="st-list-detail" data-list={open ? "open" : outlet ? "closed" : undefined}>
+      <div className="st-list-detail__toggle">
+        <PanelButton
+          label={title}
+          icon={listIcon}
+          open={open}
+          onClick={() => setOpenedOn(open ? undefined : page)}
+        />
+      </div>
       <div className="st-list-detail__list">
         <header className="st-list-detail__header">
           {search ?? heading}
