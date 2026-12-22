@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "storybook tests",
-  "message": "629 passed, 1 failed",
-  "color": "red"
+  "message": "630 passed",
+  "color": "brightgreen"
 }
