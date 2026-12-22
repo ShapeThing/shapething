@@ -248,9 +248,11 @@ export function ShapePropertyTree({
     return items.filter((item) => keep.has(item.id));
   };
   const shown = filter(tree.items);
-  // Filtering is when a filter hides something: Status leaves out deprecated terms by default, and
-  // with none of those the tree still moves, and its groups still open and close.
-  const filtering = !!query || shown.length !== tree.items.length;
+  // Filtering is when a filter hides something. Hiding deprecated terms, on by default, isn't counted
+  // as one, as in the sidebar (useFilteredNavigation): the tree still moves (moveItem gets the hidden
+  // rows too), and its groups still open and close.
+  const filtering =
+    !!query || !toggles.current || [...nodes.values()].some((node) => !place.matches(node));
   const movable = origin === "managed" && !filtering;
   // What isn't the data model's own stays where its sh:order puts it. An inherited property shape
   // of its own moves too: its order and group are its shape's as well, so it moves there with it.
