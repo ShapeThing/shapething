@@ -1,0 +1,314 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+
+# How the Kitchen Atlas editors record an ingredient: the form of the ingredient catalogue. The
+# ingredients ontology says what an ingredient can be; this says what an editor fills in, in which
+# order and with which widget, and which mistakes are caught.
+#
+# The ingredients form a tree by ing:specializationOf (shui:propertyRole st:ParentRole): San Marzano
+# under tomato, bomba under rice. The st:FacetRole properties are the filters above that tree.
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Ingredient shapes"@en, "Ingrediënt-shapes"@nl ;
+    dct:description "The form of the ingredient catalogue."@en, "Het formulier van de ingrediëntencatalogus."@nl ;
+    owl:imports <ingredients> ;
+    sh:dataGraph <ingredient-catalogue> ;
+    sh:declare [
+        sh:prefix "ing" ;
+        sh:namespace "http://demo.manager.shapething.com/ingredients#"^^xsd:anyURI ;
+    ] .
+
+################################################################################################
+# Ingredients
+################################################################################################
+
+ing:identityGroup
+    a sh:PropertyGroup ;
+    sh:name "Ingredient"@en, "Ingrediënt"@nl ;
+    sh:order 0 .
+
+ing:nutritionGroup
+    a sh:PropertyGroup, st:HorizontalPropertyGroup ;
+    sh:name "Nutrition per 100 g"@en, "Voedingswaarde per 100 g"@nl ;
+    sh:order 1 .
+
+ing:allergenGroup
+    a sh:PropertyGroup ;
+    sh:name "Allergens"@en, "Allergenen"@nl ;
+    st:icon "mdi:alert-octagon-outline"^^<https://iconify.design> ;
+    st:color [ st:hue "4"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    sh:order 2 .
+
+ing:kitchenGroup
+    a sh:PropertyGroup ;
+    sh:name "In the kitchen"@en, "In de keuken"@nl ;
+    st:icon "mdi:chef-hat"^^<https://iconify.design> ;
+    sh:order 3 .
+
+ing:linksGroup
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Links"@en, "Links"@nl ;
+    st:collapsed true ;
+    sh:order 4 .
+
+ing:IngredientShape
+    a sh:NodeShape ;
+    sh:targetClass ing:Ingredient ;
+    rdfs:label "Ingredient"@en, "Ingrediënt"@nl ;
+    st:orderBy skos:prefLabel ;
+    sh:property
+        ing:Ingredient-prefLabel,
+        ing:Ingredient-altLabel,
+        ing:Ingredient-type,
+        ing:Ingredient-depiction,
+        ing:Ingredient-description,
+        ing:Ingredient-specializationOf,
+        ing:Ingredient-madeFrom,
+        ing:Ingredient-energy,
+        ing:Ingredient-protein,
+        ing:Ingredient-fat,
+        ing:Ingredient-carbohydrate,
+        ing:Ingredient-kcal,
+        ing:Ingredient-containsAllergen,
+        ing:Ingredient-mayContainAllergen,
+        ing:Ingredient-inSeason,
+        ing:Ingredient-storage,
+        ing:Ingredient-shelfLife,
+        ing:Ingredient-colour,
+        ing:Ingredient-wikidata ;
+    sh:sparql ing:Ingredient-notItsOwnSource .
+
+ing:Ingredient-prefLabel
+    sh:path skos:prefLabel ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:minCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:group ing:identityGroup ;
+    sh:order 0 .
+
+ing:Ingredient-altLabel
+    sh:path skos:altLabel ;
+    sh:name "Also known as"@en, "Ook bekend als"@nl ;
+    sh:description "Other names on menus and in shops, such as eggplant for aubergine."@en,
+        "Andere namen op menukaarten en in winkels, zoals eggplant voor aubergine."@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:group ing:identityGroup ;
+    sh:order 1 .
+
+ing:Ingredient-type
+    sh:path rdf:type ;
+    sh:name "Kind"@en, "Soort"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:rootClass ing:Ingredient ;
+    shui:editor shui:SubClassEditor ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole ;
+    st:facet st:SubClassFacet ;
+    sh:group ing:identityGroup ;
+    sh:order 2 .
+
+ing:Ingredient-depiction
+    sh:path foaf:depiction ;
+    sh:name "Photo"@en, "Foto"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:viewer shui:ImageViewer ;
+    shui:propertyRole shui:DepictionRole ;
+    st:imageWidth 640 ;
+    sh:group ing:identityGroup ;
+    sh:order 3 .
+
+ing:Ingredient-description
+    sh:path dct:description ;
+    sh:name "Description"@en, "Beschrijving"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:singleLine false ;
+    shui:propertyRole shui:DescriptionRole ;
+    sh:group ing:identityGroup ;
+    sh:order 4 .
+
+ing:Ingredient-specializationOf
+    sh:path ing:specializationOf ;
+    sh:name "Specialization of"@en, "Specialisatie van"@nl ;
+    sh:class ing:Ingredient ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:ParentRole ;
+    sh:group ing:identityGroup ;
+    sh:order 5 .
+
+ing:Ingredient-madeFrom
+    sh:path ing:madeFrom ;
+    sh:name "Made from"@en, "Gemaakt van"@nl ;
+    sh:class ing:Ingredient ;
+    sh:nodeKind sh:IRI ;
+    shui:editor shui:AutoCompleteEditor ;
+    sh:group ing:identityGroup ;
+    sh:order 6 .
+
+ing:Ingredient-energy
+    sh:path ing:energy ;
+    sh:name "Energy (kcal)"@en, "Energie (kcal)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 900 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:NumberRangeFacet ;
+    sh:group ing:nutritionGroup ;
+    sh:order 0 .
+
+ing:Ingredient-protein
+    sh:path ing:protein ;
+    sh:name "Protein (g)"@en, "Eiwit (g)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 100 ;
+    sh:maxCount 1 ;
+    sh:group ing:nutritionGroup ;
+    sh:order 1 .
+
+ing:Ingredient-fat
+    sh:path ing:fat ;
+    sh:name "Fat (g)"@en, "Vet (g)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 100 ;
+    sh:maxCount 1 ;
+    sh:group ing:nutritionGroup ;
+    sh:order 2 .
+
+ing:Ingredient-carbohydrate
+    sh:path ing:carbohydrate ;
+    sh:name "Carbohydrate (g)"@en, "Koolhydraten (g)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 100 ;
+    sh:maxCount 1 ;
+    sh:group ing:nutritionGroup ;
+    sh:order 3 .
+
+# Kept for data written before 1.3.0, but no longer asked for.
+ing:Ingredient-kcal
+    sh:path ing:kcal ;
+    sh:name "kcal (deprecated)"@en, "kcal (vervallen)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:deactivated true ;
+    sh:group ing:nutritionGroup ;
+    sh:order 9 .
+
+ing:Ingredient-containsAllergen
+    sh:path ing:containsAllergen ;
+    sh:name "Contains"@en, "Bevat"@nl ;
+    sh:class ing:Allergen ;
+    sh:node ing:AllergenName ;
+    sh:nodeKind sh:IRI ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:group ing:allergenGroup ;
+    sh:order 0 .
+
+ing:Ingredient-mayContainAllergen
+    sh:path ing:mayContainAllergen ;
+    sh:name "May contain traces of"@en, "Kan sporen bevatten van"@nl ;
+    sh:class ing:Allergen ;
+    sh:node ing:AllergenName ;
+    sh:nodeKind sh:IRI ;
+    shui:editor shui:AutoCompleteEditor ;
+    sh:group ing:allergenGroup ;
+    sh:order 1 .
+
+ing:Ingredient-inSeason
+    sh:path ing:inSeason ;
+    sh:name "In season"@en, "In het seizoen"@nl ;
+    sh:class ing:Season ;
+    sh:in ( ing:spring ing:summer ing:autumn ing:winter ) ;
+    shui:editor st:RadiosCheckboxesEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    st:orderBy ing:order ;
+    sh:group ing:kitchenGroup ;
+    sh:order 0 .
+
+ing:Ingredient-storage
+    sh:path ing:storage ;
+    sh:name "Keep in the"@en, "Bewaren in de"@nl ;
+    sh:class ing:StorageLocation ;
+    sh:in ( ing:pantry ing:fridge ing:freezer ) ;
+    sh:maxCount 1 ;
+    shui:editor shui:EnumSelectEditor ;
+    sh:group ing:kitchenGroup ;
+    sh:order 1 .
+
+ing:Ingredient-shelfLife
+    sh:path ing:shelfLife ;
+    sh:name "Keeps for"@en, "Houdbaar"@nl ;
+    sh:datatype xsd:duration ;
+    sh:maxCount 1 ;
+    shui:editor st:DurationEditor ;
+    st:durationPattern "{dd}" ;
+    sh:group ing:kitchenGroup ;
+    sh:order 2 .
+
+ing:Ingredient-colour
+    sh:path ing:colour ;
+    sh:name "Colour"@en, "Kleur"@nl ;
+    sh:maxCount 1 ;
+    shui:editor st:ColorEditor ;
+    shui:viewer st:ColorViewer ;
+    shui:propertyRole st:ColorRole, st:FacetRole ;
+    st:facet st:ColorFacet ;
+    sh:group ing:kitchenGroup ;
+    sh:order 3 .
+
+ing:Ingredient-wikidata
+    sh:path ing:wikidata ;
+    sh:name "Wikidata"@en, "Wikidata"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    sh:pattern "^http://www\\.wikidata\\.org/entity/Q[0-9]+$" ;
+    sh:message "A Wikidata entity, such as http://www.wikidata.org/entity/Q81."@en,
+        "Een Wikidata-entiteit, zoals http://www.wikidata.org/entity/Q81."@nl ;
+    shui:viewer shui:HyperlinkViewer ;
+    sh:group ing:linksGroup ;
+    sh:order 0 .
+
+ing:Ingredient-notItsOwnSource
+    a sh:SPARQLConstraint ;
+    rdfs:label "Not made from itself"@en, "Niet van zichzelf gemaakt"@nl ;
+    sh:message "{$this} is made from, or a specialization of, itself."@en,
+        "{$this} is van zichzelf gemaakt, of een specialisatie van zichzelf."@nl ;
+    sh:prefixes <> ;
+    sh:select """
+        SELECT $this WHERE {
+            $this (ing:madeFrom|ing:specializationOf)+ $this .
+        }
+    """ .
+
+# An allergen as the ingredient form names it: its skos:prefLabel. The allergens' own form is in
+# allergen-shapes; this graph only needs to know what an allergen is called.
+ing:AllergenName
+    a sh:NodeShape ;
+    rdfs:label "Allergen name"@en, "Naam van een allergeen"@nl ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        shui:propertyRole shui:LabelRole ;
+    ] .

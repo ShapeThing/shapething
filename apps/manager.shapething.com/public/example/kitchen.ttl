@@ -1,0 +1,286 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix prov: <http://www.w3.org/ns/prov#>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix geo: <http://www.opengis.net/ont/geosparql#>.
+@prefix unit: <http://qudt.org/vocab/unit/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The Kitchen Atlas ontology: chefs, the restaurants they cook in, their recipes and the cuisines
+# those belong to. It builds on schema.org wherever schema.org already has the word (a ka:Recipe is
+# a schema:Recipe, a chef a schema:Person) and only adds what schema.org leaves as free text:
+# ingredient lines that point at real ingredients, the steps of a method, a chef's training.
+#
+# Imports: the ingredients ontology (for ing:Ingredient and ing:Allergen), the schema.org terms it
+# builds on (schema-org, a subset of the schema.org release), PROV-O for where a recipe comes from,
+# and Dublin Core terms.
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Kitchen Atlas"@en, "Kitchen Atlas"@nl ;
+    dct:title "Kitchen Atlas ontology"@en, "Kitchen Atlas-ontologie"@nl ;
+    dct:description "Chefs, restaurants, recipes and cuisines, on top of schema.org and the ingredients ontology."@en,
+        "Chef-koks, restaurants, recepten en keukens, bovenop schema.org en de ingrediëntenontologie."@nl ;
+    dct:creator "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+    dct:created "2025-09-02"^^xsd:date ;
+    dct:modified "2026-12-18"^^xsd:date ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "2.1.0" ;
+    owl:versionIRI <http://demo.manager.shapething.com/kitchen/2.1.0> ;
+    vann:preferredNamespacePrefix "ka" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/kitchen#" ;
+    owl:imports
+        <ingredients>,
+        <schema-org>,
+        <http://www.w3.org/ns/prov-o>,
+        <http://purl.org/dc/terms/> .
+
+################################################################################################
+# Classes
+################################################################################################
+
+ka:Chef
+    a owl:Class ;
+    rdfs:subClassOf schema:Person ;
+    rdfs:label "Chef"@en, "Chef-kok"@nl ;
+    skos:definition "Someone who cooks professionally or writes recipes for others to cook."@en,
+        "Iemand die beroepsmatig kookt of recepten schrijft die anderen koken."@nl .
+
+ka:Restaurant
+    a owl:Class ;
+    rdfs:subClassOf schema:Restaurant ;
+    rdfs:label "Restaurant"@en, "Restaurant"@nl .
+
+ka:Recipe
+    a owl:Class ;
+    rdfs:subClassOf schema:Recipe, prov:Entity ;
+    rdfs:label "Recipe"@en, "Recept"@nl ;
+    skos:definition "A dish as one chef writes it down. A variation of another recipe says so with prov:wasDerivedFrom."@en,
+        "Een gerecht zoals één chef het opschrijft. Een variatie op een ander recept zegt dat met prov:wasDerivedFrom."@nl .
+
+ka:IngredientLine
+    a owl:Class ;
+    rdfs:label "Ingredient line"@en, "Ingrediëntregel"@nl ;
+    skos:definition "One line of a recipe's ingredient list: how much of which ingredient, prepared how."@en,
+        "Eén regel van de ingrediëntenlijst van een recept: hoeveel van welk ingrediënt, hoe voorbereid."@nl ;
+    skos:example "200 g shallots, finely chopped"@en, "200 g sjalotten, fijngesneden"@nl .
+
+ka:Step
+    a owl:Class ;
+    rdfs:subClassOf schema:HowToStep ;
+    rdfs:label "Step"@en, "Stap"@nl .
+
+ka:Cuisine
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Cuisine"@en, "Keuken"@nl ;
+    skos:definition "A style of cooking tied to a place or tradition, from a continent down to a city."@en,
+        "Een kookstijl verbonden aan een plaats of traditie, van een werelddeel tot een stad."@nl .
+
+ka:Course
+    a owl:Class ;
+    rdfs:label "Course"@en, "Gang"@nl .
+
+ka:KitchenRole
+    a owl:Class ;
+    rdfs:label "Kitchen role"@en, "Functie in de keuken"@nl .
+
+ka:Unit
+    a owl:Class ;
+    rdfs:label "Unit"@en, "Eenheid"@nl ;
+    rdfs:comment "A unit an amount is given in. Metric units are QUDT's; the cook's own measures (a clove, a pinch) are this ontology's."@en,
+        "Een eenheid waarin een hoeveelheid wordt opgegeven. Metrische eenheden zijn die van QUDT; de eigen maten van de kok (een teentje, een snufje) zijn van deze ontologie."@nl .
+
+################################################################################################
+# Individuals
+################################################################################################
+
+ka:starter a owl:NamedIndividual, ka:Course ; rdfs:label "Starter"@en, "Voorgerecht"@nl ; ka:position 1 .
+ka:soup a owl:NamedIndividual, ka:Course ; rdfs:label "Soup"@en, "Soep"@nl ; ka:position 2 .
+ka:main a owl:NamedIndividual, ka:Course ; rdfs:label "Main course"@en, "Hoofdgerecht"@nl ; ka:position 3 .
+ka:side a owl:NamedIndividual, ka:Course ; rdfs:label "Side dish"@en, "Bijgerecht"@nl ; ka:position 4 .
+ka:dessert a owl:NamedIndividual, ka:Course ; rdfs:label "Dessert"@en, "Nagerecht"@nl ; ka:position 5 .
+ka:baking a owl:NamedIndividual, ka:Course ; rdfs:label "Baking"@en, "Bakken"@nl ; ka:position 6 .
+
+ka:owner a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Chef-owner"@en, "Chef-eigenaar"@nl .
+ka:headChef a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Head chef"@en, "Chef de cuisine"@nl .
+ka:sousChef a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Sous chef"@en, "Souschef"@nl .
+ka:pastryChef a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Pastry chef"@en, "Patissier"@nl .
+ka:chefDePartie a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Chef de partie"@en, "Chef de partie"@nl .
+ka:author a owl:NamedIndividual, ka:KitchenRole ; rdfs:label "Cookbook author"@en, "Kookboekauteur"@nl .
+
+# QUDT's units, labelled here for the forms: qudt.org is reused for the IRIs, not loaded.
+unit:GM a ka:Unit ; rdfs:label "g"@en, "g"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+unit:KiloGM a ka:Unit ; rdfs:label "kg"@en, "kg"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+unit:MilliL a ka:Unit ; rdfs:label "ml"@en, "ml"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+unit:L a ka:Unit ; rdfs:label "l"@en, "l"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+unit:TBSP a ka:Unit ; rdfs:label "tbsp"@en, "el"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+unit:TSP a ka:Unit ; rdfs:label "tsp"@en, "tl"@nl ; rdfs:isDefinedBy <http://qudt.org/vocab/unit/> .
+ka:piece a owl:NamedIndividual, ka:Unit ; rdfs:label "×"@en, "×"@nl .
+ka:clove a owl:NamedIndividual, ka:Unit ; rdfs:label "cloves"@en, "teentjes"@nl .
+ka:pinch a owl:NamedIndividual, ka:Unit ; rdfs:label "pinch"@en, "snufje"@nl .
+ka:sprig a owl:NamedIndividual, ka:Unit ; rdfs:label "sprigs"@en, "takjes"@nl .
+ka:bunch a owl:NamedIndividual, ka:Unit ; rdfs:label "bunch"@en, "bos"@nl .
+ka:sheet a owl:NamedIndividual, ka:Unit ; rdfs:label "sheets"@en, "vellen"@nl .
+ka:leaf a owl:NamedIndividual, ka:Unit ; rdfs:label "leaves"@en, "blaadjes"@nl .
+
+# schema.org's own diet and event status values, named for the forms in both languages.
+schema:VeganDiet rdfs:label "Vegan"@en, "Veganistisch"@nl .
+schema:VegetarianDiet rdfs:label "Vegetarian"@en, "Vegetarisch"@nl .
+schema:GlutenFreeDiet rdfs:label "Gluten-free"@en, "Glutenvrij"@nl .
+schema:LowLactoseDiet rdfs:label "Low lactose"@en, "Lactosearm"@nl .
+schema:HalalDiet rdfs:label "Halal"@en, "Halal"@nl .
+schema:EventScheduled rdfs:label "Scheduled"@en, "Gepland"@nl .
+schema:EventPostponed rdfs:label "Postponed"@en, "Uitgesteld"@nl .
+schema:EventCancelled rdfs:label "Cancelled"@en, "Geannuleerd"@nl .
+
+################################################################################################
+# Properties
+################################################################################################
+
+ka:cuisine
+    a owl:ObjectProperty ;
+    rdfs:label "cuisine"@en, "keuken"@nl ;
+    rdfs:comment "The cuisine a recipe belongs to, or a chef or restaurant cooks. Unlike schema:recipeCuisine and schema:servesCuisine, a concept rather than text."@en,
+        "De keuken waartoe een recept behoort, of die een chef of restaurant kookt. Anders dan schema:recipeCuisine en schema:servesCuisine een begrip in plaats van tekst."@nl ;
+    rdfs:range ka:Cuisine .
+
+ka:course
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "course"@en, "gang"@nl ;
+    rdfs:subPropertyOf schema:recipeCategory ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range ka:Course .
+
+ka:difficulty
+    a owl:DatatypeProperty ;
+    rdfs:label "difficulty"@en, "moeilijkheid"@nl ;
+    rdfs:comment "From 1, anyone can make it, to 5, a day of work for a trained cook."@en,
+        "Van 1, iedereen kan het, tot 5, een dag werk voor een geschoolde kok."@nl ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range xsd:integer .
+
+ka:ingredientLine
+    a owl:ObjectProperty ;
+    rdfs:label "ingredients"@en, "ingrediënten"@nl ;
+    rdfs:comment "The ingredient list, in the order of the recipe: an rdf:List of ka:IngredientLine."@en,
+        "De ingrediëntenlijst, in de volgorde van het recept: een rdf:List van ka:IngredientLine."@nl ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range rdf:List .
+
+ka:ingredient
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "ingredient"@en, "ingrediënt"@nl ;
+    rdfs:domain ka:IngredientLine ;
+    rdfs:range ing:Ingredient .
+
+ka:quantity
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "quantity"@en, "hoeveelheid"@nl ;
+    rdfs:domain ka:IngredientLine ;
+    rdfs:range xsd:decimal .
+
+ka:unit
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "unit"@en, "eenheid"@nl ;
+    rdfs:domain ka:IngredientLine ;
+    rdfs:range ka:Unit .
+
+ka:preparation
+    a owl:DatatypeProperty ;
+    rdfs:label "preparation"@en, "voorbereiding"@nl ;
+    rdfs:domain ka:IngredientLine ;
+    rdfs:range rdf:langString .
+
+ka:optional
+    a owl:DatatypeProperty ;
+    rdfs:label "optional"@en, "optioneel"@nl ;
+    rdfs:domain ka:IngredientLine ;
+    rdfs:range xsd:boolean .
+
+ka:chefsNote
+    a owl:DatatypeProperty ;
+    rdfs:label "chef's note"@en, "tip van de chef"@nl ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range rdf:HTML .
+
+ka:energyPerServing
+    a owl:DatatypeProperty ;
+    rdfs:label "energy per serving (kcal)"@en, "energie per portie (kcal)"@nl ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range xsd:decimal .
+
+ka:allergen
+    a owl:ObjectProperty ;
+    rdfs:label "allergen"@en, "allergeen"@nl ;
+    rdfs:comment "An allergen a recipe contains: inferred from its ingredients by the rule in recipe-shapes, never typed in."@en,
+        "Een allergeen dat een recept bevat: afgeleid uit de ingrediënten door de regel in recipe-shapes, nooit ingetypt."@nl ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range ing:Allergen .
+
+# Replaced in 2.0.0 by schema:recipeYield, which also takes "one 24 cm tart".
+ka:servings
+    a owl:DatatypeProperty ;
+    rdfs:label "servings"@en, "porties"@nl ;
+    owl:deprecated true ;
+    dct:isReplacedBy schema:recipeYield ;
+    rdfs:domain ka:Recipe ;
+    rdfs:range xsd:integer .
+
+ka:trainedUnder
+    a owl:ObjectProperty ;
+    rdfs:label "trained under"@en, "opgeleid door"@nl ;
+    rdfs:comment "The chef in whose kitchen a chef learned the trade."@en,
+        "De chef in wiens keuken een chef het vak leerde."@nl ;
+    rdfs:domain ka:Chef ;
+    rdfs:range ka:Chef .
+
+ka:role
+    a owl:ObjectProperty ;
+    rdfs:label "role"@en, "functie"@nl ;
+    rdfs:domain ka:Chef ;
+    rdfs:range ka:KitchenRole .
+
+ka:stars
+    a owl:DatatypeProperty ;
+    rdfs:label "stars"@en, "sterren"@nl ;
+    rdfs:comment "Stars in the Kitchen Atlas guide, from 0 to 3."@en,
+        "Sterren in de Kitchen Atlas-gids, van 0 tot 3."@nl ;
+    rdfs:domain ka:Restaurant ;
+    rdfs:range xsd:integer .
+
+ka:seats
+    a owl:DatatypeProperty ;
+    rdfs:label "seats"@en, "zitplaatsen"@nl ;
+    rdfs:domain ka:Restaurant ;
+    rdfs:range xsd:integer .
+
+ka:location
+    a owl:DatatypeProperty ;
+    rdfs:label "location"@en, "locatie"@nl ;
+    rdfs:comment "Where a restaurant is, as a GeoSPARQL WKT point (longitude latitude)."@en,
+        "Waar een restaurant is, als GeoSPARQL WKT-punt (lengtegraad breedtegraad)."@nl ;
+    rdfs:domain ka:Restaurant ;
+    rdfs:range geo:wktLiteral .
+
+ka:colour
+    a owl:ObjectProperty ;
+    rdfs:label "colour"@en, "kleur"@nl ;
+    rdfs:domain ka:Cuisine .
+
+ka:typicalIngredient
+    a owl:ObjectProperty ;
+    rdfs:label "typical ingredient"@en, "kenmerkend ingrediënt"@nl ;
+    rdfs:domain ka:Cuisine ;
+    rdfs:range ing:Ingredient .
+
+ka:position
+    a owl:DatatypeProperty ;
+    rdfs:label "position"@en, "positie"@nl ;
+    rdfs:range xsd:integer .

@@ -60,9 +60,9 @@ export const stSubClassFacet: Story = {
       ]);
     });
 
-    // Multi-select: checking a box leaves the panel open for further picks (unlike the
-    // single-select case below) - picking a second, unrelated node keeps the first one checked
-    // too, both in the DOM and in the resulting sh:in list.
+    // Multi-select: checking a box leaves the panel open for further picks - picking a second,
+    // unrelated node keeps the first one checked too, both in the DOM and in the resulting sh:in
+    // list.
     const books = (await canvas.findByLabelText("Books")) as HTMLInputElement;
     await userEvent.click(books);
     await waitFor(() => expect(books.checked).toBe(true));
@@ -158,31 +158,25 @@ export const stSubClassFacetNarrowsSiblingFacetsByHierarchy: Story = {
   },
 };
 
-export const stSubClassFacetSingleSelect: Story = {
-  name: "sh:maxCount 1 - single choice, radio buttons shared across the whole tree",
-  args: argsByTestFile("st-sub-class-facet-single-select.ttl", import.meta.url),
+export const stSubClassFacetMaxCountOne: Story = {
+  name: "sh:maxCount 1 - still checkboxes: a filter may match several classes",
+  args: argsByTestFile("st-sub-class-facet-max-count-one.ttl", import.meta.url),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const searchInput = await canvas.findByPlaceholderText("Search…");
     await userEvent.click(searchInput);
 
+    // sh:maxCount 1 says a product has one category, not that a filter may only match one.
     const electronics = (await canvas.findByLabelText("Electronics")) as HTMLInputElement;
-    expect(electronics.type).toBe("radio");
-
+    expect(electronics.type).toBe("checkbox");
     await userEvent.click(electronics);
-    // Picking a value closes the panel and clears the search text, same as shui:SubClassEditor's
-    // own single-valued case - the pick then shows up as this field's only chip.
-    await waitFor(() => expect(canvas.queryByLabelText("Electronics")).toBeNull());
-    await canvas.findByText("Electronics");
 
-    // Reopening and picking a node elsewhere in the tree (not just a sibling of the same parent)
-    // replaces the previous pick outright - every radio in the tree shares the same native `name`.
-    await userEvent.click(searchInput);
+    // The panel stays open for a second pick, and both stay picked - and either can be unpicked.
     const books = (await canvas.findByLabelText("Books")) as HTMLInputElement;
     await userEvent.click(books);
-
-    await waitFor(() => expect(canvas.queryByLabelText("Books")).toBeNull());
-    await canvas.findByText("Books");
-    expect(canvas.queryByText("Electronics")).toBeNull();
+    expect(electronics.checked).toBe(true);
+    expect(books.checked).toBe(true);
+    await userEvent.click(electronics);
+    expect(electronics.checked).toBe(false);
   },
 };

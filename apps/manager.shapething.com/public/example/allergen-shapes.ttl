@@ -1,0 +1,58 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The form of the allergen list: the fourteen allergens of EU Regulation 1169/2011, Annex II, and
+# the narrower ones a label may name (wheat, almond, cow's milk protein). The SKOS fields come from
+# vocabulary-shapes; an allergen adds its Annex II number and icon.
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Allergen shapes"@en, "Allergeen-shapes"@nl ;
+    dct:description "The form of the allergen list."@en, "Het formulier van de allergenenlijst."@nl ;
+    owl:imports <vocabulary-shapes> ;
+    sh:dataGraph <allergens> .
+
+ing:AllergenShape
+    a sh:NodeShape ;
+    sh:targetClass ing:Allergen ;
+    rdfs:label "Allergen"@en, "Allergeen"@nl ;
+    st:orderBy skos:notation ;
+    sh:property
+        ing:Concept-prefLabel,
+        ing:Concept-altLabel,
+        ing:Concept-definition,
+        ing:Concept-broader,
+        ing:Concept-narrower,
+        ing:Concept-topConceptOf,
+        ing:Concept-inScheme,
+        ing:Allergen-notation,
+        ing:Allergen-icon .
+
+ing:Allergen-notation
+    sh:path skos:notation ;
+    sh:name "Annex II number"@en, "Nummer in bijlage II"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:maxInclusive 14 ;
+    sh:maxCount 1 ;
+    sh:order 3 .
+
+ing:Allergen-icon
+    sh:path ing:icon ;
+    sh:name "Icon"@en, "Pictogram"@nl ;
+    sh:datatype <https://iconify.design> ;
+    sh:maxCount 1 ;
+    shui:editor st:IconifyEditor ;
+    shui:viewer st:IconifyViewer ;
+    st:iconifyCollections "lucide", "mdi" ;
+    sh:order 4 .

@@ -1,7 +1,17 @@
+/* As wide as the form element it is in (a column that aligns its items to the start, so they
+   would otherwise be as wide as their content). */
 .st-number-range-facet {
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: var(--size-2);
+}
+
+/* The two boxes share the row, whatever the browser sizes a number input to by itself (wider with
+   a decimal step): they shrink with a narrow column instead of running out of it. */
+.st-number-range-facet > .st-input {
+  flex: 1;
+  min-width: 0;
 }
 
 .st-number-range-facet__separator {

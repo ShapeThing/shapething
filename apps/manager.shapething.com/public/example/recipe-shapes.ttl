@@ -1,0 +1,525 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix prov: <http://www.w3.org/ns/prov#>.
+@prefix schema: <https://schema.org/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The recipe form. A recipe points into three other graphs: its chef (chefs), its cuisine (cuisines)
+# and, line by line, its ingredients (ingredient-catalogue). Each of those is named here by a small
+# node shape with a shui:LabelRole, so this form needs none of the other forms.
+#
+# Recipes form a tree of variations: prov:wasDerivedFrom is the parent role, so a weeknight version
+# sits under the restaurant dish it was adapted from.
+#
+# Two SPARQL constraints compare a recipe's claims with its ingredients (a vegetarian dish without
+# meat or fish, a gluten-free one without gluten), and a SPARQL rule works out its allergens.
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Recipe shapes"@en, "Recept-shapes"@nl ;
+    dct:description "The recipe form, its checks and the rule that works out a recipe's allergens."@en,
+        "Het receptformulier, zijn controles en de regel die de allergenen van een recept afleidt."@nl ;
+    owl:imports <kitchen> ;
+    sh:declare [
+        sh:prefix "ka" ;
+        sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ;
+    ], [
+        sh:prefix "ing" ;
+        sh:namespace "http://demo.manager.shapething.com/ingredients#"^^xsd:anyURI ;
+    ], [
+        sh:prefix "schema" ;
+        sh:namespace "https://schema.org/"^^xsd:anyURI ;
+    ], [
+        sh:prefix "skos" ;
+        sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ;
+    ], [
+        sh:prefix "rdf" ;
+        sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ;
+    ], [
+        sh:prefix "rdfs" ;
+        sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ;
+    ] .
+
+################################################################################################
+# Groups: one tab each
+################################################################################################
+
+ka:overviewGroup
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Overview"@en, "Overzicht"@nl ;
+    st:icon "mdi:information-outline"^^<https://iconify.design> ;
+    sh:order 0 .
+
+ka:ingredientsGroup
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Ingredients"@en, "Ingrediënten"@nl ;
+    st:icon "mdi:basket-outline"^^<https://iconify.design> ;
+    sh:order 1 .
+
+ka:methodGroup
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Method"@en, "Bereiding"@nl ;
+    st:icon "mdi:chef-hat"^^<https://iconify.design> ;
+    sh:order 2 .
+
+ka:dietGroup
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "Diet and allergens"@en, "Dieet en allergenen"@nl ;
+    st:icon "mdi:alert-octagon-outline"^^<https://iconify.design> ;
+    st:color [ st:hue "4"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    sh:order 3 .
+
+ka:historyGroup
+    a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;
+    sh:name "History"@en, "Herkomst"@nl ;
+    st:icon "mdi:history"^^<https://iconify.design> ;
+    sh:order 4 .
+
+ka:lineFields
+    a sh:PropertyGroup, st:HorizontalPropertyGroup ;
+    sh:order 0 .
+
+################################################################################################
+# How a linked resource is named
+################################################################################################
+
+ka:ChefName
+    a sh:NodeShape ;
+    rdfs:label "Chef name"@en, "Naam van een chef"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] .
+
+ka:CuisineName
+    a sh:NodeShape ;
+    rdfs:label "Cuisine name"@en, "Naam van een keuken"@nl ;
+    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
+
+ka:IngredientName
+    a sh:NodeShape ;
+    rdfs:label "Ingredient name"@en, "Naam van een ingrediënt"@nl ;
+    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
+
+ka:AllergenName
+    a sh:NodeShape ;
+    rdfs:label "Allergen name"@en, "Naam van een allergeen"@nl ;
+    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
+
+################################################################################################
+# Recipes
+################################################################################################
+
+ka:RecipeShape
+    a sh:NodeShape ;
+    sh:targetClass ka:Recipe ;
+    rdfs:label "Recipe"@en, "Recept"@nl ;
+    st:orderBy schema:name ;
+    sh:property
+        ka:Recipe-name,
+        ka:Recipe-image,
+        ka:Recipe-description,
+        ka:Recipe-author,
+        ka:Recipe-cuisine,
+        ka:Recipe-course,
+        ka:Recipe-keywords,
+        ka:Recipe-prepTime,
+        ka:Recipe-cookTime,
+        ka:Recipe-yield,
+        ka:Recipe-servings,
+        ka:Recipe-difficulty,
+        ka:Recipe-ingredients,
+        ka:Recipe-steps,
+        ka:Recipe-chefsNote,
+        ka:Recipe-diet,
+        ka:Recipe-allergen,
+        ka:Recipe-energy,
+        ka:Recipe-derivedFrom,
+        ka:Recipe-variations,
+        ka:Recipe-created ;
+    sh:rule ka:Recipe-allergensFromIngredients .
+
+ka:Recipe-name
+    sh:path schema:name ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:minCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:group ka:overviewGroup ;
+    sh:order 0 .
+
+ka:Recipe-image
+    sh:path schema:image ;
+    sh:name "Photo"@en, "Foto"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:viewer shui:ImageViewer ;
+    shui:propertyRole shui:DepictionRole ;
+    st:imageWidth 960 ;
+    sh:group ka:overviewGroup ;
+    sh:order 1 .
+
+ka:Recipe-description
+    sh:path schema:description ;
+    sh:name "Introduction"@en, "Inleiding"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:singleLine false ;
+    shui:propertyRole shui:DescriptionRole ;
+    sh:group ka:overviewGroup ;
+    sh:order 2 .
+
+ka:Recipe-author
+    sh:path schema:author ;
+    sh:name "Chef"@en, "Chef-kok"@nl ;
+    sh:class ka:Chef ;
+    sh:node ka:ChefName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:group ka:overviewGroup ;
+    sh:order 3 .
+
+ka:Recipe-cuisine
+    sh:path ka:cuisine ;
+    sh:name "Cuisine"@en, "Keuken"@nl ;
+    sh:class ka:Cuisine ;
+    sh:node ka:CuisineName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:group ka:overviewGroup ;
+    sh:order 4 .
+
+ka:Recipe-course
+    sh:path ka:course ;
+    sh:name "Course"@en, "Gang"@nl ;
+    sh:class ka:Course ;
+    sh:in ( ka:starter ka:soup ka:main ka:side ka:dessert ka:baking ) ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor st:RadiosCheckboxesEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group ka:overviewGroup ;
+    sh:order 5 .
+
+ka:Recipe-keywords
+    sh:path schema:keywords ;
+    sh:name "Tags"@en, "Labels"@nl ;
+    sh:datatype xsd:string ;
+    st:suggestedValues ( "weeknight" "make-ahead" "one-pot" "festive" "comfort food" "street food" "for a crowd" ) ;
+    sh:group ka:overviewGroup ;
+    sh:order 6 .
+
+ka:Recipe-prepTime
+    sh:path schema:prepTime ;
+    sh:name "Preparation"@en, "Voorbereiding"@nl ;
+    sh:datatype xsd:duration ;
+    sh:maxCount 1 ;
+    shui:editor st:DurationEditor ;
+    shui:viewer st:DurationViewer ;
+    st:durationPattern "{hh}{mm}" ;
+    sh:group ka:overviewGroup ;
+    sh:order 7 .
+
+ka:Recipe-cookTime
+    sh:path schema:cookTime ;
+    sh:name "Cooking"@en, "Kooktijd"@nl ;
+    sh:datatype xsd:duration ;
+    sh:maxCount 1 ;
+    shui:editor st:DurationEditor ;
+    shui:viewer st:DurationViewer ;
+    st:durationPattern "{dd}{hh}{mm}" ;
+    sh:group ka:overviewGroup ;
+    sh:order 8 .
+
+# Servings as a number, or what it makes in words: "one 24 cm tart".
+ka:Recipe-yield
+    sh:path schema:recipeYield ;
+    sh:name "Makes"@en, "Voor"@nl ;
+    sh:or ( [ sh:datatype xsd:integer ; sh:minInclusive 1 ] [ sh:datatype rdf:langString ] ) ;
+    st:logicalBranchSwitching true ;
+    sh:minCount 1 ;
+    sh:group ka:overviewGroup ;
+    sh:order 9 .
+
+# Written before 2.0.0; schema:recipeYield took its place.
+ka:Recipe-servings
+    sh:path ka:servings ;
+    sh:name "Servings (deprecated)"@en, "Porties (vervallen)"@nl ;
+    sh:datatype xsd:integer ;
+    sh:deactivated true ;
+    sh:group ka:overviewGroup ;
+    sh:order 99 .
+
+ka:Recipe-difficulty
+    sh:path ka:difficulty ;
+    sh:name "Difficulty"@en, "Moeilijkheid"@nl ;
+    sh:description "1: anyone can make it. 5: a day's work for a trained cook."@en,
+        "1: iedereen kan het. 5: een dag werk voor een geschoolde kok."@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:maxInclusive 5 ;
+    sh:maxCount 1 ;
+    shui:editor shui:NumberFieldEditor ;
+    sh:group ka:overviewGroup ;
+    sh:order 10 .
+
+# The ingredient list keeps the recipe's order: an rdf:List of ingredient lines.
+ka:Recipe-ingredients
+    sh:path ka:ingredientLine ;
+    sh:name "Ingredients"@en, "Ingrediënten"@nl ;
+    sh:maxCount 1 ;
+    sh:minListLength 1 ;
+    sh:memberShape [
+        sh:node ka:IngredientLineShape ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+    ] ;
+    sh:group ka:ingredientsGroup ;
+    sh:order 0 .
+
+ka:Recipe-steps
+    sh:path schema:step ;
+    sh:name "Steps"@en, "Stappen"@nl ;
+    sh:node ka:StepShape ;
+    sh:minCount 1 ;
+    shui:editor shui:DetailsEditor ;
+    shui:viewer shui:DetailsViewer ;
+    st:orderBy schema:position ;
+    sh:group ka:methodGroup ;
+    sh:order 0 .
+
+ka:Recipe-chefsNote
+    sh:path ka:chefsNote ;
+    sh:name "Chef's note"@en, "Tip van de chef"@nl ;
+    sh:datatype rdf:HTML ;
+    sh:maxCount 1 ;
+    shui:editor shui:RichTextEditor ;
+    shui:viewer shui:HTMLViewer ;
+    sh:group ka:methodGroup ;
+    sh:order 1 .
+
+ka:Recipe-diet
+    sh:path schema:suitableForDiet ;
+    sh:name "Suitable for"@en, "Geschikt voor"@nl ;
+    sh:class schema:RestrictedDiet ;
+    sh:in ( schema:VegetarianDiet schema:VeganDiet schema:GlutenFreeDiet schema:LowLactoseDiet schema:HalalDiet ) ;
+    shui:editor st:RadiosCheckboxesEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group ka:dietGroup ;
+    sh:order 0 .
+
+# Filled in by ka:Recipe-allergensFromIngredients, not by hand.
+ka:Recipe-allergen
+    sh:path ka:allergen ;
+    sh:name "Contains (worked out)"@en, "Bevat (afgeleid)"@nl ;
+    sh:class ing:Allergen ;
+    sh:node ka:AllergenName ;
+    sh:nodeKind sh:IRI ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group ka:dietGroup ;
+    sh:order 1 .
+
+ka:Recipe-energy
+    sh:path ka:energyPerServing ;
+    sh:name "Energy per serving (kcal)"@en, "Energie per portie (kcal)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:NumberRangeFacet ;
+    sh:group ka:dietGroup ;
+    sh:order 2 .
+
+ka:Recipe-derivedFrom
+    sh:path prov:wasDerivedFrom ;
+    sh:name "Adapted from"@en, "Bewerking van"@nl ;
+    sh:class ka:Recipe ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:ParentRole ;
+    sh:group ka:historyGroup ;
+    sh:order 0 .
+
+ka:Recipe-variations
+    sh:path [ sh:inversePath prov:wasDerivedFrom ] ;
+    sh:name "Variations"@en, "Variaties"@nl ;
+    sh:class ka:Recipe ;
+    sh:group ka:historyGroup ;
+    sh:order 1 .
+
+ka:Recipe-created
+    sh:path dct:created ;
+    sh:name "First published"@en, "Eerst gepubliceerd"@nl ;
+    sh:datatype xsd:date ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:DateRangeFacet ;
+    sh:group ka:historyGroup ;
+    sh:order 2 .
+
+################################################################################################
+# Checks and rules
+################################################################################################
+
+# The diet checks are warnings, not errors: a SPARQL constraint reports with the severity of its
+# shape, so they get a shape of their own. It targets every recipe that claims a diet.
+ka:RecipeDietCheck
+    a sh:NodeShape ;
+    rdfs:label "Diet check"@en, "Dieetcontrole"@nl ;
+    sh:targetSubjectsOf schema:suitableForDiet ;
+    sh:severity sh:Warning ;
+    sh:sparql ka:Recipe-dietMatchesIngredients, ka:Recipe-glutenFreeMatchesIngredients .
+
+# Optional lines (rookworst in the pea soup) do not count: the dish is vegetarian without them.
+ka:Recipe-dietMatchesIngredients
+    a sh:SPARQLConstraint ;
+    rdfs:label "A vegetarian or vegan dish has no ingredients that rule it out"@en,
+        "Een vegetarisch of veganistisch gerecht heeft geen ingrediënten die dat uitsluiten"@nl ;
+    sh:message "Marked {?dietEn}, but {?ingredientEn} is not optional."@en,
+        "Gemarkeerd als {?dietNl}, maar {?ingredientNl} is niet optioneel."@nl ;
+    sh:prefixes <> ;
+    sh:select """
+        SELECT $this ?diet (?ingredient AS ?value) (STR(?dietEnLiteral) AS ?dietEn) (STR(?dietNlLiteral) AS ?dietNl) (STR(?ingredientEnLiteral) AS ?ingredientEn) (STR(?ingredientNlLiteral) AS ?ingredientNl) WHERE {
+            VALUES (?diet ?ruledOut) {
+                (schema:VeganDiet ing:AnimalIngredient)
+                (schema:VegetarianDiet ing:Meat)
+                (schema:VegetarianDiet ing:Seafood)
+            }
+            $this schema:suitableForDiet ?diet ;
+                ka:ingredientLine/rdf:rest*/rdf:first ?line .
+            ?line ka:ingredient ?ingredient .
+            FILTER NOT EXISTS { ?line ka:optional true }
+            ?ingredient a/rdfs:subClassOf* ?ruledOut .
+            ?diet rdfs:label ?dietEnLiteral, ?dietNlLiteral .
+            ?ingredient skos:prefLabel ?ingredientEnLiteral, ?ingredientNlLiteral .
+            FILTER(lang(?dietEnLiteral) = "en" && lang(?dietNlLiteral) = "nl" && lang(?ingredientEnLiteral) = "en" && lang(?ingredientNlLiteral) = "nl")
+        }
+    """ .
+
+ka:Recipe-glutenFreeMatchesIngredients
+    a sh:SPARQLConstraint ;
+    rdfs:label "A gluten-free dish has no ingredient with gluten"@en,
+        "Een glutenvrij gerecht heeft geen ingrediënt met gluten"@nl ;
+    sh:message "Marked gluten-free, but {?ingredientEn} contains {?allergenEn}."@en,
+        "Gemarkeerd als glutenvrij, maar {?ingredientNl} bevat {?allergenNl}."@nl ;
+    sh:prefixes <> ;
+    sh:select """
+        SELECT $this (?ingredient AS ?value) (STR(?ingredientEnLiteral) AS ?ingredientEn) (STR(?ingredientNlLiteral) AS ?ingredientNl) (STR(?allergenEnLiteral) AS ?allergenEn) (STR(?allergenNlLiteral) AS ?allergenNl) WHERE {
+            $this schema:suitableForDiet schema:GlutenFreeDiet ;
+                ka:ingredientLine/rdf:rest*/rdf:first/ka:ingredient ?ingredient .
+            ?ingredient ing:containsAllergen ?allergen .
+            ?allergen skos:broader* <http://demo.manager.shapething.com/id/allergen/gluten> .
+            ?ingredient skos:prefLabel ?ingredientEnLiteral, ?ingredientNlLiteral .
+            ?allergen skos:prefLabel ?allergenEnLiteral, ?allergenNlLiteral .
+            FILTER(lang(?ingredientEnLiteral) = "en" && lang(?ingredientNlLiteral) = "nl" && lang(?allergenEnLiteral) = "en" && lang(?allergenNlLiteral) = "nl")
+        }
+    """ .
+
+# What a menu has to say: every allergen of every ingredient, rolled up to the fourteen of the
+# regulation (spelt and rye both say "cereals containing gluten").
+ka:Recipe-allergensFromIngredients
+    a sh:SPARQLRule ;
+    rdfs:label "A recipe contains the allergens of its ingredients"@en,
+        "Een recept bevat de allergenen van zijn ingrediënten"@nl ;
+    sh:prefixes <> ;
+    sh:construct """
+        CONSTRUCT { $this ka:allergen ?top } WHERE {
+            $this ka:ingredientLine/rdf:rest*/rdf:first/ka:ingredient/ing:containsAllergen ?allergen .
+            ?allergen skos:broader* ?top .
+            FILTER NOT EXISTS { ?top skos:broader ?above }
+        }
+    """ .
+
+################################################################################################
+# Ingredient lines and steps
+################################################################################################
+
+ka:IngredientLineShape
+    a sh:NodeShape ;
+    rdfs:label "Ingredient line"@en, "Ingrediëntregel"@nl ;
+    sh:property [
+        sh:path ka:quantity ;
+        sh:name "Amount"@en, "Hoeveelheid"@nl ;
+        sh:datatype xsd:decimal ;
+        sh:minExclusive 0 ;
+        sh:maxCount 1 ;
+        sh:group ka:lineFields ;
+        sh:order 0 ;
+    ], [
+        sh:path ka:unit ;
+        sh:name "Unit"@en, "Eenheid"@nl ;
+        sh:class ka:Unit ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+        shui:editor shui:EnumSelectEditor ;
+        sh:group ka:lineFields ;
+        sh:order 1 ;
+    ], [
+        sh:path ka:ingredient ;
+        sh:name "Ingredient"@en, "Ingrediënt"@nl ;
+        sh:class ing:Ingredient ;
+        sh:node ka:IngredientName ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        shui:editor shui:AutoCompleteEditor ;
+        sh:group ka:lineFields ;
+        sh:order 2 ;
+    ], [
+        sh:path ka:preparation ;
+        sh:name "Prepared"@en, "Voorbereid"@nl ;
+        sh:datatype rdf:langString ;
+        sh:languageIn ( "en" "nl" ) ;
+        sh:uniqueLang true ;
+        sh:group ka:lineFields ;
+        sh:order 3 ;
+    ], [
+        sh:path ka:optional ;
+        sh:name "Optional"@en, "Optioneel"@nl ;
+        sh:datatype xsd:boolean ;
+        sh:maxCount 1 ;
+        sh:group ka:lineFields ;
+        sh:order 4 ;
+    ] .
+
+ka:StepShape
+    a sh:NodeShape ;
+    rdfs:label "Step"@en, "Stap"@nl ;
+    sh:property [
+        sh:path schema:position ;
+        sh:name "Step"@en, "Stap"@nl ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:order 0 ;
+    ], [
+        sh:path schema:text ;
+        sh:name "What to do"@en, "Wat te doen"@nl ;
+        sh:datatype rdf:langString ;
+        sh:languageIn ( "en" "nl" ) ;
+        sh:uniqueLang true ;
+        sh:singleLine false ;
+        sh:minCount 1 ;
+        sh:order 1 ;
+    ] .

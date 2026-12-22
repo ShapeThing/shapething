@@ -1,5 +1,5 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { localName } from "@shapething/shacl-renderer";
+import { localName, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import {
   Suspense,
@@ -11,7 +11,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
-import { facetShapeOf, filterPattern } from "../hierarchy/facetShape.ts";
+import { facetShapeOf, filterPattern, type FacetShape } from "../hierarchy/facetShape.ts";
 import { parseFilterShape, serializeFilterShape } from "../hierarchy/filterStorage.ts";
 import { HierarchyFacets } from "../hierarchy/HierarchyFacets.tsx";
 import { HierarchyGraph } from "../hierarchy/HierarchyGraph.tsx";
@@ -32,15 +32,41 @@ import {
   expansionValues,
   type View,
 } from "./Sidebar.tsx";
-import { SidebarResizer } from "./SidebarResizer.tsx";
+import { FacetsResizer, SidebarResizer } from "./SidebarResizer.tsx";
 import { useStored } from "./storage.ts";
 
+// The hierarchy of the data graph its shapes graphs describe, and the shape of its filters, with
+// whether there are any: undefined without a hierarchy. Suspends while the shapes graphs load.
+function useHierarchy():
+  | {
+      shapesGraph: RdfStore;
+      hierarchy: Hierarchy;
+      facetShape: FacetShape;
+      // The filters its shapes declare (st:FacetRole), not counting the text search added to them.
+      facetCount: number;
+      hasFacets: boolean;
+    }
+  | { shapesGraph: RdfStore | undefined; hierarchy: undefined } {
+  const shapes = useShapesGraphs();
+  const shapesGraph = shapes && use(shapes);
+  const [hierarchy] = shapesGraph ? hierarchiesOfShapes(shapesGraph) : [];
+  const { store: data } = useDataModel();
+  if (!shapesGraph || !hierarchy) return { shapesGraph, hierarchy: undefined };
+  const facetShape = facetShapeOf(shapesGraph, data, hierarchy);
+  const facetCount = hierarchy.facets.length;
+  // Any filter at all, the text search included: without one there are no filters to place.
+  const hasFacets =
+    facetShape.shapesGraph.countQuads(facetShape.nodeShape, sh("property"), null, null) > 0;
+  return { shapesGraph, hierarchy, facetShape, facetCount, hasFacets };
+}
+
 // The sidebar of a data graph: its data in the hierarchy its shapes graphs describe with property
-// roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, below
-// the filters its st:FacetRole property shapes make. Two views of the same hierarchy: the tree, and
-// a graph built from it (HierarchyGraph), which can also open over the page, as the data model's
-// graph does. Without a parent or child role there is no hierarchy: the shapes' target classes show
-// as one flat list, and only the tree.
+// roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, and
+// the filters its st:FacetRole property shapes make: in a column of their own before it
+// (FacetsColumn), or above the resources, as the filters' button last left them.
+// Two views of the same hierarchy: the tree, and a graph built from it (HierarchyGraph), which can
+// also open over the page, as the data model's graph does. Without a parent or child role there is
+// no hierarchy: the shapes' target classes show as one flat list, and only the tree.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // The lens is named after the data graph itself: its label, or plain Data when it declares none.
   const { dataModelIRI } = useDataModel();
@@ -64,6 +90,21 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     if (moving === "expand") setExpansion("expanded");
     setMoving(undefined);
   };
+  // What the facets make: the tree shows only what it lets through. Kept per browser and data model
+  // (storage.ts), so a reload reopens the same narrowing instead of the facets starting empty.
+  const [filterShape, setFilterShape] = useStored(
+    "st-data-sidebar-filters",
+    parseFilterShape,
+    serializeFilterShape,
+  );
+  // Where the filters are, as last left for this data model: their own column, or above the
+  // resources, which gives the page the column's room. Until moved, it depends on how many there
+  // are (facetsPlaceOf).
+  const [storedFacetsPlace, setFacetsPlace] = useStored(
+    "st-data-sidebar-facets",
+    parseFacetsPlace,
+    serializeFacetsPlace,
+  );
   // A resource clicked in the expanded graph opens its page: the graph steps aside for it.
   const collapseOnOpen = (event: MouseEvent) => {
     if (expanded && (event.target as Element).closest(".st-graph__node a")) {
@@ -71,56 +112,164 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     }
   };
   return (
-    <aside
-      className={[
-        "st-manager__sidebar",
-        !flat && view === "graph" && expanded && "is-graph-expanded",
-        !flat && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <div className="st-manager__sidebar-top">
-        <SidebarHeader />
-        <GraphLensTabs />
-        <div className="st-manager__filter">
-          <div className="st-manager__filter-search">
-            <span className="st-manager__lens-title" title={dataModelIRI.value}>
-              {termLabel(dataModelIRI, l10n.getString("data-sidebar-title"))}
-            </span>
-            <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
-              <button
-                type="button"
-                className="st-manager__icon-button"
-                aria-expanded="true"
-                onClick={onCollapse}
-              >
-                <SidebarIcon />
-              </button>
-            </Localized>
-          </div>
-        </div>
-      </div>
-      <Suspense
-        fallback={
-          <p className="st-manager__lens-empty">
-            <Localized id="loading" />
-          </p>
-        }
-      >
-        <Hierarchies
-          view={view}
-          setView={setView}
-          expanded={expanded}
-          expandGraph={expandGraph}
-          moving={moving}
-          moved={moved}
-          collapseOnOpen={collapseOnOpen}
-          onFlat={setFlat}
+    <>
+      <Suspense fallback={null}>
+        <FacetsColumn
+          storedPlace={storedFacetsPlace}
+          onMove={setFacetsPlace}
+          filterShape={filterShape}
+          onChange={setFilterShape}
         />
       </Suspense>
-      <SidebarResizer />
+      <aside
+        className={[
+          "st-manager__sidebar",
+          !flat && view === "graph" && expanded && "is-graph-expanded",
+          !flat && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <div className="st-manager__sidebar-top">
+          <SidebarHeader />
+          <GraphLensTabs />
+          <div className="st-manager__filter">
+            <div className="st-manager__filter-search">
+              <span className="st-manager__lens-title" title={dataModelIRI.value}>
+                {termLabel(dataModelIRI, l10n.getString("data-sidebar-title"))}
+              </span>
+              <Suspense fallback={null}>
+                <FacetsPlaceButton
+                  place="above"
+                  storedPlace={storedFacetsPlace}
+                  onMove={setFacetsPlace}
+                />
+              </Suspense>
+              <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
+                <button
+                  type="button"
+                  className="st-manager__icon-button"
+                  aria-expanded="true"
+                  onClick={onCollapse}
+                >
+                  <SidebarIcon />
+                </button>
+              </Localized>
+            </div>
+          </div>
+        </div>
+        <Suspense
+          fallback={
+            <p className="st-manager__lens-empty">
+              <Localized id="loading" />
+            </p>
+          }
+        >
+          <Hierarchies
+            view={view}
+            setView={setView}
+            expanded={expanded}
+            expandGraph={expandGraph}
+            moving={moving}
+            moved={moved}
+            collapseOnOpen={collapseOnOpen}
+            onFlat={setFlat}
+            filterShape={filterShape}
+            storedFacetsPlace={storedFacetsPlace}
+            onFilterChange={setFilterShape}
+          />
+        </Suspense>
+        <SidebarResizer />
+      </aside>
+    </>
+  );
+}
+
+const facetsPlaces = ["column", "above"] as const;
+type FacetsPlace = (typeof facetsPlaces)[number];
+
+// Nothing stored: the place follows the number of filters.
+const parseFacetsPlace = (stored: string | null): FacetsPlace | undefined =>
+  facetsPlaces.find((place) => place === stored);
+const serializeFacetsPlace = (place: FacetsPlace | undefined) => place ?? "";
+
+// Where the filters are: where they were last moved to, else their own column when the shapes
+// declare two or more (a column's room is worth it then), else above the resources. Undefined
+// without filters.
+function facetsPlaceOf(
+  found: ReturnType<typeof useHierarchy>,
+  stored: FacetsPlace | undefined,
+): FacetsPlace | undefined {
+  if (!found.hierarchy || !found.hasFacets) return undefined;
+  return stored ?? (found.facetCount >= 2 ? "column" : "above");
+}
+
+// The filters of the data graph's resources, in a column of their own before the resources: room
+// for a map or a range, and the resources keep the sidebar's whole height. Not there without
+// filters.
+function FacetsColumn({
+  storedPlace,
+  onMove,
+  filterShape,
+  onChange,
+}: {
+  storedPlace: FacetsPlace | undefined;
+  onMove: (to: FacetsPlace) => void;
+  filterShape: RdfStore | undefined;
+  onChange: (filterShape: RdfStore) => void;
+}) {
+  const found = useHierarchy();
+  const { l10n } = useLocalization();
+  if (!found.hierarchy || facetsPlaceOf(found, storedPlace) !== "column") return null;
+  return (
+    <aside className="st-manager__facets" aria-label={l10n.getString("facets-title")}>
+      <div className="st-manager__filter">
+        <div className="st-manager__filter-search">
+          <span className="st-manager__lens-title">
+            <Localized id="facets-title" />
+          </span>
+          <FacetsPlaceButton place="column" storedPlace={storedPlace} onMove={onMove} />
+        </div>
+      </div>
+      <HierarchyFacets
+        facetShape={found.facetShape}
+        restoredFilter={filterShape}
+        onChange={onChange}
+      />
+      <FacetsResizer />
     </aside>
+  );
+}
+
+// Moves the filters from `place`, where this button is, to the other place: from their column to
+// above the resources, or back, its title says which. Only there while the filters are at `place`.
+// A funnel, as filters are drawn, apart from the sidebar's own button beside it.
+function FacetsPlaceButton({
+  place,
+  storedPlace,
+  onMove,
+}: {
+  place: FacetsPlace;
+  storedPlace: FacetsPlace | undefined;
+  onMove: (to: FacetsPlace) => void;
+}) {
+  const found = useHierarchy();
+  if (facetsPlaceOf(found, storedPlace) !== place) return null;
+  return (
+    <Localized
+      id={place === "column" ? "facets-move-above" : "facets-move-column"}
+      attrs={{ "aria-label": true, title: true }}
+    >
+      <button
+        type="button"
+        className="st-manager__icon-button"
+        onClick={() => onMove(place === "column" ? "above" : "column")}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z" />
+        </svg>
+      </button>
+    </Localized>
   );
 }
 
@@ -133,6 +282,9 @@ function Hierarchies({
   moved,
   collapseOnOpen,
   onFlat,
+  filterShape,
+  storedFacetsPlace,
+  onFilterChange,
 }: {
   view: View;
   setView: (value: View) => void;
@@ -142,23 +294,18 @@ function Hierarchies({
   moved: (event: AnimationEvent) => void;
   collapseOnOpen: (event: MouseEvent) => void;
   onFlat: (flat: boolean) => void;
+  // What the facets make: the tree and graph show only what it lets through.
+  filterShape: RdfStore | undefined;
+  // Where the filters were last moved to, if anywhere (facetsPlaceOf): above the resources, they
+  // are rendered here rather than in their own column (FacetsColumn).
+  storedFacetsPlace: FacetsPlace | undefined;
+  onFilterChange: (filterShape: RdfStore) => void;
 }) {
-  const shapes = useShapesGraphs();
-  const store = shapes && use(shapes);
-  const [hierarchy] = store ? hierarchiesOfShapes(store) : [];
+  const found = useHierarchy();
+  const { shapesGraph: store, hierarchy } = found;
   const { store: data } = useDataModel();
   // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs.
   const flat = hierarchy?.up === undefined;
-  // What the facets make: the tree shows only what it lets through. Kept per browser and data model
-  // (storage.ts), so a reload reopens the same narrowing instead of the facets starting empty.
-  const [filterShape, setFilterShape] = useStored(
-    "st-data-sidebar-filters",
-    parseFilterShape,
-    serializeFilterShape,
-  );
-  // The value the facets first mount with, for the renderer to seed its own shape from once: later
-  // changes flow back through onChange, never into this snapshot.
-  const [restoredFilter] = useState(filterShape);
   const id = useId();
   // The sidebar outside needs to know: an expanded graph over a flat list would hide the page.
   useEffect(() => onFlat(flat), [flat, onFlat]);
@@ -169,15 +316,16 @@ function Hierarchies({
       </p>
     );
   }
-  const facetShape = facetShapeOf(store!, data, hierarchy);
   const filter = filterPattern(filterShape, store!, data);
   return (
     <>
-      <HierarchyFacets
-        facetShape={facetShape}
-        restoredFilter={restoredFilter}
-        onChange={setFilterShape}
-      />
+      {found.hierarchy && facetsPlaceOf(found, storedFacetsPlace) === "above" && (
+        <HierarchyFacets
+          facetShape={found.facetShape}
+          restoredFilter={filterShape}
+          onChange={onFilterChange}
+        />
+      )}
       {/* A flat list alone is no choice: the tabs are there whenever there is a hierarchy to show. */}
       {!flat && (
         <div className="st-manager__sidebar-tabs">

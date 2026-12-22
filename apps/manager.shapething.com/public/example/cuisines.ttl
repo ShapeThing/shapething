@@ -1,0 +1,239 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix st: <http://shapething.com/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
+@prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
+
+# The world cuisines Kitchen Atlas files recipes, chefs and restaurants under: a SKOS concept scheme
+# from continent down to city. Each cuisine has a colour, used for its chip wherever it is named, and
+# the ingredients typical of it, which link into the ingredient catalogue (imported for their names).
+# Described by cuisine-shapes.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "cuisine" ;
+    rdfs:label "World cuisines"@en, "Wereldkeukens"@nl ;
+    dct:description "The cuisines of Kitchen Atlas, from continent down to city."@en,
+        "De keukens van Kitchen Atlas, van werelddeel tot stad."@nl ;
+    owl:imports <ingredient-catalogue> .
+
+cuisine:scheme
+    a skos:ConceptScheme ;
+    skos:prefLabel "World cuisines"@en, "Wereldkeukens"@nl ;
+    skos:definition "Styles of cooking by place, as Kitchen Atlas files them. Narrower means more local, not a sub-style."@en,
+        "Kookstijlen naar plaats, zoals Kitchen Atlas ze indeelt. Smaller betekent lokaler, niet een substijl."@nl ;
+    skos:hasTopConcept cuisine:european, cuisine:asian, cuisine:african, cuisine:latin-american .
+
+cuisine:european
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "European"@en, "Europees"@nl ;
+    skos:notation "01" ;
+    skos:topConceptOf cuisine:scheme ;
+    skos:narrower cuisine:french, cuisine:british, cuisine:dutch, cuisine:spanish, cuisine:polish, cuisine:greek, cuisine:nordic ;
+    ka:colour [ st:hue "220"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:french
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "French"@en, "Frans"@nl ;
+    skos:notation "02" ;
+    skos:broader cuisine:european ;
+    skos:narrower cuisine:lyonnaise ;
+    ka:colour [ st:hue "225"^^xsd:decimal ; st:saturation "65"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ka:typicalIngredient food:butter, food:shallot, food:thyme, food:red-wine, food:creme-fraiche ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:lyonnaise
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Lyonnaise"@en, "Lyonees"@nl ;
+    skos:notation "03" ;
+    skos:definition "The cooking of Lyon and its bouchons: onions, pork, wine from Beaujolais and the Rhône."@en,
+        "De keuken van Lyon en zijn bouchons: uien, varkensvlees, wijn uit de Beaujolais en de Rhône."@nl ;
+    skos:broader cuisine:french ;
+    ka:colour [ st:hue "230"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "32"^^xsd:decimal ] ;
+    ka:typicalIngredient food:lardons, food:onion, food:red-wine, food:butter ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:british
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "British"@en, "Brits"@nl ;
+    skos:notation "04" ;
+    skos:broader cuisine:european ;
+    ka:colour [ st:hue "0"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "42"^^xsd:decimal ] ;
+    ka:typicalIngredient food:beef, food:ale, food:potato ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:dutch
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Dutch"@en, "Nederlands"@nl ;
+    skos:notation "05" ;
+    skos:definition "Winter food above all: stamppot, pea soup, smoked sausage, and bread with everything."@en,
+        "Vooral winterkost: stamppot, erwtensoep, rookworst, en brood bij alles."@nl ;
+    skos:broader cuisine:european ;
+    ka:colour [ st:hue "28"^^xsd:decimal ; st:saturation "85"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
+    ka:typicalIngredient food:potato, food:kale, food:rookworst, food:split-pea ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:spanish
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Spanish"@en, "Spaans"@nl ;
+    skos:notation "06" ;
+    skos:broader cuisine:european ;
+    skos:narrower cuisine:valencian ;
+    ka:colour [ st:hue "45"^^xsd:decimal ; st:saturation "90"^^xsd:decimal ; st:lightness "48"^^xsd:decimal ] ;
+    ka:typicalIngredient food:olive-oil, food:saffron, food:smoked-paprika ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:valencian
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Valencian"@en, "Valenciaans"@nl ;
+    skos:notation "07" ;
+    skos:definition "The rice dishes of the huerta around Valencia, cooked over orange-wood fire in a wide flat pan."@en,
+        "De rijstgerechten van de huerta rond Valencia, gekookt boven vuur van sinaasappelhout in een brede platte pan."@nl ;
+    skos:broader cuisine:spanish ;
+    ka:colour [ st:hue "40"^^xsd:decimal ; st:saturation "95"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ka:typicalIngredient food:bomba-rice, food:saffron, food:garrofo, food:rabbit ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:polish
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Polish"@en, "Pools"@nl ;
+    skos:notation "08" ;
+    skos:broader cuisine:european ;
+    ka:colour [ st:hue "350"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ka:typicalIngredient food:twarog, food:potato, food:dill, food:onion ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:greek
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Greek"@en, "Grieks"@nl ;
+    skos:notation "09" ;
+    skos:broader cuisine:european ;
+    ka:colour [ st:hue "200"^^xsd:decimal ; st:saturation "75"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ka:typicalIngredient food:feta, food:olive-oil, food:filo, food:dill, food:lemon ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:nordic
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Nordic"@en, "Noords"@nl ;
+    skos:notation "10" ;
+    skos:broader cuisine:european ;
+    skos:narrower cuisine:swedish ;
+    ka:colour [ st:hue "190"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ka:typicalIngredient food:dill, food:cardamom, food:butter ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:swedish
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Swedish"@en, "Zweeds"@nl ;
+    skos:notation "11" ;
+    skos:broader cuisine:nordic ;
+    ka:colour [ st:hue "195"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "38"^^xsd:decimal ] ;
+    ka:typicalIngredient food:cardamom, food:cinnamon, food:dill ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:asian
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Asian"@en, "Aziatisch"@nl ;
+    skos:notation "12" ;
+    skos:topConceptOf cuisine:scheme ;
+    skos:narrower cuisine:japanese, cuisine:indian ;
+    ka:colour [ st:hue "0"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:japanese
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Japanese"@en, "Japans"@nl ;
+    skos:notation "13" ;
+    skos:broader cuisine:asian ;
+    skos:narrower cuisine:kyoto ;
+    ka:colour [ st:hue "355"^^xsd:decimal ; st:saturation "75"^^xsd:decimal ; st:lightness "48"^^xsd:decimal ] ;
+    ka:typicalIngredient food:japanese-rice, food:kombu, food:katsuobushi, food:miso, food:soy-sauce, food:mirin ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:kyoto
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Kyoto kaiseki"@en, "Kyoto-kaiseki"@nl ;
+    skos:notation "14" ;
+    skos:definition "The seasonal multi-course cooking of Kyoto, built on dashi and on what the market has that week."@en,
+        "De seizoensgebonden gangenkeuken van Kyoto, gebouwd op dashi en op wat de markt die week heeft."@nl ;
+    skos:broader cuisine:japanese ;
+    ka:colour [ st:hue "340"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ka:typicalIngredient food:kombu, food:shiitake, food:japanese-rice ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:indian
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Indian"@en, "Indiaas"@nl ;
+    skos:notation "15" ;
+    skos:broader cuisine:asian ;
+    skos:narrower cuisine:south-indian ;
+    ka:colour [ st:hue "30"^^xsd:decimal ; st:saturation "90"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ka:typicalIngredient food:cumin, food:cardamom, food:ginger ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:south-indian
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "South Indian"@en, "Zuid-Indiaas"@nl ;
+    skos:notation "16" ;
+    skos:broader cuisine:indian ;
+    ka:colour [ st:hue "25"^^xsd:decimal ; st:saturation "85"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ka:typicalIngredient food:toor-dal, food:tamarind, food:curry-leaf, food:mustard-seed, food:rice ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:african
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "African"@en, "Afrikaans"@nl ;
+    skos:notation "17" ;
+    skos:topConceptOf cuisine:scheme ;
+    skos:narrower cuisine:west-african ;
+    ka:colour [ st:hue "140"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:west-african
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "West African"@en, "West-Afrikaans"@nl ;
+    skos:notation "18" ;
+    skos:broader cuisine:african ;
+    skos:narrower cuisine:senegalese ;
+    ka:colour [ st:hue "130"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "32"^^xsd:decimal ] ;
+    ka:typicalIngredient food:cassava, food:rice, food:bell-pepper ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:senegalese
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Senegalese"@en, "Senegalees"@nl ;
+    skos:notation "19" ;
+    skos:definition "Rice and fish above all, from the coast of Dakar and Saint-Louis: thieboudienne is the national dish."@en,
+        "Vooral rijst en vis, van de kust bij Dakar en Saint-Louis: thieboudienne is het nationale gerecht."@nl ;
+    skos:broader cuisine:west-african ;
+    ka:colour [ st:hue "120"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "30"^^xsd:decimal ] ;
+    ka:typicalIngredient food:broken-rice, food:grouper, food:cassava, food:tomato ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:latin-american
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Latin American"@en, "Latijns-Amerikaans"@nl ;
+    skos:notation "20" ;
+    skos:topConceptOf cuisine:scheme ;
+    skos:narrower cuisine:peruvian ;
+    ka:colour [ st:hue "300"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    skos:inScheme cuisine:scheme .
+
+cuisine:peruvian
+    a skos:Concept, ka:Cuisine ;
+    skos:prefLabel "Peruvian"@en, "Peruaans"@nl ;
+    skos:notation "21" ;
+    skos:definition "Andean produce, Pacific fish and the influence of Japanese and Chinese migrants: ceviche, lomo saltado, causa."@en,
+        "Producten uit de Andes, vis uit de Grote Oceaan en de invloed van Japanse en Chinese migranten: ceviche, lomo saltado, causa."@nl ;
+    skos:broader cuisine:latin-american ;
+    ka:colour [ st:hue "310"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ka:typicalIngredient food:aji-amarillo, food:lime, food:sweet-potato, food:red-onion ;
+    skos:inScheme cuisine:scheme .

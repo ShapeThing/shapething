@@ -46,6 +46,17 @@ body {
   border-bottom: 1px solid var(--st-color-border);
 }
 
+/* With a data graph's filters in a column before the sidebar (the manager's .st-manager__facets),
+   the name spans both, so the path still starts over the page. */
+.app:has(.st-manager__facets) > .app-bar {
+  grid-template-columns:
+    calc(
+      max(var(--st-facets-min-width, 14rem), var(--st-facets-width, 18rem)) +
+        max(var(--st-sidebar-min-width), var(--st-sidebar-width))
+    )
+    minmax(0, 1fr) auto;
+}
+
 .app-bar > :nth-child(n + 3) {
   margin-inline-start: var(--size-2);
 }

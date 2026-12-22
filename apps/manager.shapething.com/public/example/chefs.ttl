@@ -1,0 +1,387 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix geo: <http://www.opengis.net/ont/geosparql#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
+@prefix chef: <http://demo.manager.shapething.com/id/chef/>.
+@prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
+
+# The chefs of Kitchen Atlas and the restaurants they cook in. Every person and restaurant here is
+# made up; the cities and their coordinates are real. Who trained whom (ka:trainedUnder) runs from
+# Lyon through London, Utrecht and Kyoto to Dakar, Stockholm and Lima.
+#
+# This graph names its own shapes graph (sh:shapesGraph), and imports the kitchen ontology for the
+# kitchen roles and the cuisines for their names.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "chef" ;
+    rdfs:label "Chefs and restaurants"@en, "Chef-koks en restaurants"@nl ;
+    dct:description "The chefs of Kitchen Atlas, the restaurants they cook in and who trained whom."@en,
+        "De chef-koks van Kitchen Atlas, de restaurants waar ze koken en wie wie opleidde."@nl ;
+    sh:shapesGraph <chef-shapes> ;
+    owl:imports <kitchen>, <cuisines> .
+
+################################################################################################
+# Chefs
+################################################################################################
+
+chef:margot-vellacourt
+    a ka:Chef ;
+    schema:name "Margot Vellacourt" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:lyonnaise ;
+    schema:birthDate "1966-03-14"^^xsd:date ;
+    schema:worksFor restaurant:maison-vellacourt ;
+    schema:email "margot@maison-vellacourt.example" ;
+    schema:url <https://maison-vellacourt.example> ;
+    schema:description "Took over her father's bouchon on the Saône in 1998 and turned it into one of Lyon's most quietly ambitious kitchens. Half the chefs in this atlas passed through it."@en,
+        "Nam in 1998 de bouchon van haar vader aan de Saône over en maakte er een van de stilste ambitieuze keukens van Lyon van. De helft van de chefs in deze atlas kwam er langs."@nl .
+
+chef:idris-okonkwo-hale
+    a ka:Chef ;
+    schema:name "Idris Okonkwo-Hale" ;
+    ka:role ka:headChef ;
+    ka:cuisine cuisine:british ;
+    schema:birthDate "1981-07-02"^^xsd:date ;
+    schema:worksFor restaurant:ember-and-ash ;
+    ka:trainedUnder chef:margot-vellacourt ;
+    schema:email "idris@emberandash.example" ;
+    schema:description "Cooks British classics over wood fire in Bermondsey, with the sauce work he learned in Lyon."@en,
+        "Kookt Britse klassiekers boven houtvuur in Bermondsey, met het sauswerk dat hij in Lyon leerde."@nl .
+
+chef:saskia-van-dalen
+    a ka:Chef ;
+    schema:name "Saskia van Dalen" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:dutch ;
+    schema:birthDate "1985-11-23"^^xsd:date ;
+    schema:worksFor restaurant:de-groene-lepel ;
+    ka:trainedUnder chef:margot-vellacourt ;
+    schema:url <https://degroenelepel.example> ;
+    schema:description "Back from Lyon, she opened a canal-side restaurant in Utrecht that treats stamppot and snert with the care of a tasting menu."@en,
+        "Terug uit Lyon opende ze aan de Oudegracht een restaurant dat stamppot en snert behandelt met de zorg van een proeverijmenu."@nl .
+
+chef:jonas-de-wit
+    a ka:Chef ;
+    schema:name "Jonas de Wit" ;
+    ka:role ka:sousChef ;
+    ka:cuisine cuisine:dutch ;
+    schema:birthDate "1993-01-09"^^xsd:date ;
+    schema:worksFor restaurant:de-groene-lepel ;
+    ka:trainedUnder chef:saskia-van-dalen .
+
+chef:kenji-aramaki
+    a ka:Chef ;
+    schema:name "Kenji Aramaki" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:kyoto ;
+    schema:birthDate "1959-01-30"^^xsd:date ;
+    schema:worksFor restaurant:kaiseki-aramaki ;
+    schema:description "Third generation at a twelve-seat kaiseki counter in Gion. Changes the menu with every one of the 72 micro-seasons of the old calendar."@en,
+        "Derde generatie aan een kaiseki-toonbank met twaalf plaatsen in Gion. Verandert het menu met elk van de 72 microseizoenen van de oude kalender."@nl .
+
+chef:yui-morimoto
+    a ka:Chef ;
+    schema:name "Yui Morimoto" ;
+    ka:role ka:sousChef ;
+    ka:cuisine cuisine:kyoto ;
+    schema:birthDate "--05-08"^^xsd:gMonthDay ;
+    schema:worksFor restaurant:kaiseki-aramaki ;
+    ka:trainedUnder chef:kenji-aramaki .
+
+chef:lucia-ferrandis
+    a ka:Chef ;
+    schema:name "Lucía Ferrandis" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:valencian ;
+    schema:birthDate "1977-09-10"^^xsd:date ;
+    schema:worksFor restaurant:taberna-lucia ;
+    schema:description "Cooks paella the way her grandmother did in the huerta: over orange wood, with rabbit, chicken and garrofó, never with chorizo."@en,
+        "Kookt paella zoals haar grootmoeder in de huerta deed: boven sinaasappelhout, met konijn, kip en garrofó, nooit met chorizo."@nl .
+
+chef:tomasz-wierzbicki
+    a ka:Chef ;
+    schema:name "Tomasz Wierzbicki" ;
+    ka:role ka:pastryChef ;
+    ka:cuisine cuisine:polish ;
+    schema:birthDate "1990-04-04"^^xsd:date ;
+    schema:worksFor restaurant:cukiernia-wierzba ;
+    ka:trainedUnder chef:saskia-van-dalen .
+
+chef:amara-diallo
+    a ka:Chef ;
+    schema:name "Amara Diallo" ;
+    ka:role ka:headChef ;
+    ka:cuisine cuisine:senegalese ;
+    schema:birthDate "1983-12-18"^^xsd:date ;
+    schema:worksFor restaurant:teranga-table ;
+    ka:trainedUnder chef:idris-okonkwo-hale ;
+    schema:description "Came home to Dakar after six years in London kitchens to cook the fish of the morning catch at Soumbédioune."@en,
+        "Kwam na zes jaar in Londense keukens terug naar Dakar om de vis van de ochtendvangst van Soumbédioune te koken."@nl .
+
+chef:nikos-petrakis
+    a ka:Chef ;
+    schema:name "Nikos Petrakis" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:greek ;
+    schema:birthDate "1972-06-21"^^xsd:date ;
+    schema:worksFor restaurant:thalassa .
+
+chef:priya-raman
+    a ka:Chef ;
+    schema:name "Priya Raman" ;
+    ka:role ka:headChef ;
+    ka:cuisine cuisine:south-indian ;
+    schema:birthDate "1988-02-29"^^xsd:date ;
+    schema:worksFor restaurant:curry-leaf-atelier ;
+    ka:trainedUnder chef:kenji-aramaki ;
+    schema:description "Spent two years at a kaiseki counter in Kyoto and came back to Chennai convinced that sambar deserves the same patience as dashi."@en,
+        "Werkte twee jaar aan een kaiseki-toonbank in Kyoto en kwam terug naar Chennai, overtuigd dat sambar hetzelfde geduld verdient als dashi."@nl .
+
+chef:elsa-lindqvist
+    a ka:Chef ;
+    schema:name "Elsa Lindqvist" ;
+    ka:role ka:headChef ;
+    ka:cuisine cuisine:swedish ;
+    schema:birthDate "1986-10-05"^^xsd:date ;
+    schema:worksFor restaurant:kvarn ;
+    ka:trainedUnder chef:saskia-van-dalen .
+
+chef:mateo-quispe
+    a ka:Chef ;
+    schema:name "Mateo Quispe" ;
+    ka:role ka:owner ;
+    ka:cuisine cuisine:peruvian ;
+    schema:birthDate "1984-08-15"^^xsd:date ;
+    schema:worksFor restaurant:raiz-andina ;
+    ka:trainedUnder chef:lucia-ferrandis .
+
+chef:hannah-brookfield
+    a ka:Chef ;
+    schema:name "Hannah Brookfield" ;
+    ka:role ka:author ;
+    ka:cuisine cuisine:british, cuisine:japanese ;
+    schema:birthDate "1979-03-03"^^xsd:date ;
+    schema:url <https://hannahbrookfield.example> ;
+    schema:description "Writes weeknight versions of restaurant dishes for home cooks: fewer pans, the same idea."@en,
+        "Schrijft doordeweekse versies van restaurantgerechten voor thuiskoks: minder pannen, hetzelfde idee."@nl .
+
+################################################################################################
+# Restaurants
+################################################################################################
+
+restaurant:maison-vellacourt
+    a ka:Restaurant ;
+    schema:name "Maison Vellacourt" ;
+    ka:cuisine cuisine:lyonnaise ;
+    ka:stars 2 ;
+    schema:priceRange "€€€€" ;
+    ka:seats 34 ;
+    schema:foundingDate "1998-04-01"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "18 quai Saint-Vincent" ;
+        schema:postalCode "69001" ;
+        schema:addressLocality "Lyon" ;
+        schema:addressCountry "France" ;
+    ] ;
+    ka:location "POINT (4.8236 45.7681)"^^geo:wktLiteral ;
+    schema:telephone "+33 4 72 00 18 18" ;
+    schema:openingHours "Tu-Sa 19:00-23:00" ;
+    schema:url <https://maison-vellacourt.example> ;
+    schema:description "A former bouchon on the Saône: quenelles, poulet de Bresse and a cheese trolley that takes two people to push."@en,
+        "Een voormalige bouchon aan de Saône: quenelles, poulet de Bresse en een kaaswagen die door twee mensen geduwd moet worden."@nl .
+
+restaurant:ember-and-ash
+    a ka:Restaurant ;
+    schema:name "Ember & Ash" ;
+    ka:cuisine cuisine:british ;
+    ka:stars 1 ;
+    schema:priceRange "€€€" ;
+    ka:seats 48 ;
+    schema:foundingDate "2016-09-15"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "41 Bermondsey Street" ;
+        schema:postalCode "SE1 3XF" ;
+        schema:addressLocality "London" ;
+        schema:addressCountry "United Kingdom" ;
+    ] ;
+    ka:location "POINT (-0.0815 51.5005)"^^geo:wktLiteral ;
+    schema:telephone "+44 20 7946 0412" ;
+    schema:openingHours "We-Su 12:00-22:30" .
+
+restaurant:de-groene-lepel
+    a ka:Restaurant ;
+    schema:name "De Groene Lepel" ;
+    ka:cuisine cuisine:dutch ;
+    ka:stars 0 ;
+    schema:priceRange "€€" ;
+    ka:seats 40 ;
+    schema:foundingDate "2019-03-01"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Oudegracht 211" ;
+        schema:postalCode "3511 NH" ;
+        schema:addressLocality "Utrecht" ;
+        schema:addressCountry "Netherlands" ;
+    ] ;
+    ka:location "POINT (5.1205 52.0880)"^^geo:wktLiteral ;
+    schema:telephone "+31 30 799 2110" ;
+    schema:openingHours "We-Sa 17:30-22:00" ;
+    schema:url <https://degroenelepel.example> ;
+    schema:description "A wharf cellar on the Oudegracht serving Dutch winter food, most of it vegetarian."@en,
+        "Een werfkelder aan de Oudegracht met Hollandse winterkost, het meeste vegetarisch."@nl .
+
+restaurant:kaiseki-aramaki
+    a ka:Restaurant ;
+    schema:name "Kaiseki Aramaki" ;
+    ka:cuisine cuisine:kyoto ;
+    ka:stars 3 ;
+    schema:priceRange "€€€€" ;
+    ka:seats 12 ;
+    schema:foundingDate "1951-10-01"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Gionmachi Minamigawa 570" ;
+        schema:postalCode "605-0074" ;
+        schema:addressLocality "Kyoto" ;
+        schema:addressCountry "Japan" ;
+    ] ;
+    ka:location "POINT (135.7752 35.0037)"^^geo:wktLiteral ;
+    schema:telephone "+81 75 555 0170" ;
+    schema:openingHours "Mo-Sa 18:00-22:00" .
+
+restaurant:taberna-lucia
+    a ka:Restaurant ;
+    schema:name "Taberna Lucía" ;
+    ka:cuisine cuisine:valencian ;
+    ka:stars 0 ;
+    schema:priceRange "€€" ;
+    ka:seats 60 ;
+    schema:foundingDate "2008-06-24"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Carrer de la Reina 77" ;
+        schema:postalCode "46011" ;
+        schema:addressLocality "València" ;
+        schema:addressCountry "Spain" ;
+    ] ;
+    ka:location "POINT (-0.3263 39.4695)"^^geo:wktLiteral ;
+    schema:telephone "+34 963 55 01 77" ;
+    schema:openingHours "Tu-Su 13:00-16:30" .
+
+restaurant:cukiernia-wierzba
+    a ka:Restaurant ;
+    schema:name "Cukiernia Wierzba" ;
+    ka:cuisine cuisine:polish ;
+    ka:stars 0 ;
+    schema:priceRange "€" ;
+    ka:seats 22 ;
+    schema:foundingDate "2021-11-11"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "ul. Józefa 14" ;
+        schema:postalCode "31-056" ;
+        schema:addressLocality "Kraków" ;
+        schema:addressCountry "Poland" ;
+    ] ;
+    ka:location "POINT (19.9465 50.0515)"^^geo:wktLiteral ;
+    schema:openingHours "Mo-Sa 08:00-18:00" .
+
+restaurant:teranga-table
+    a ka:Restaurant ;
+    schema:name "Teranga Table" ;
+    ka:cuisine cuisine:senegalese ;
+    ka:stars 0 ;
+    schema:priceRange "€€" ;
+    ka:seats 55 ;
+    schema:foundingDate "2022-02-04"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Route de la Corniche Ouest" ;
+        schema:addressLocality "Dakar" ;
+        schema:addressCountry "Senegal" ;
+    ] ;
+    ka:location "POINT (-17.4677 14.6928)"^^geo:wktLiteral ;
+    schema:telephone "+221 33 555 01 40" ;
+    schema:openingHours "Tu-Su 12:00-23:00" .
+
+restaurant:thalassa
+    a ka:Restaurant ;
+    schema:name "Thalassa" ;
+    ka:cuisine cuisine:greek ;
+    ka:stars 0 ;
+    schema:priceRange "€€" ;
+    ka:seats 70 ;
+    schema:foundingDate "2003-05-20"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Leoforos Nikis 9" ;
+        schema:postalCode "546 24" ;
+        schema:addressLocality "Thessaloniki" ;
+        schema:addressCountry "Greece" ;
+    ] ;
+    ka:location "POINT (22.9415 40.6327)"^^geo:wktLiteral ;
+    schema:openingHours "Mo-Su 12:00-00:00" .
+
+restaurant:curry-leaf-atelier
+    a ka:Restaurant ;
+    schema:name "Curry Leaf Atelier" ;
+    ka:cuisine cuisine:south-indian ;
+    ka:stars 1 ;
+    schema:priceRange "€€" ;
+    ka:seats 36 ;
+    schema:foundingDate "2020-01-15"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "4th Avenue, Besant Nagar" ;
+        schema:postalCode "600090" ;
+        schema:addressLocality "Chennai" ;
+        schema:addressCountry "India" ;
+    ] ;
+    ka:location "POINT (80.2707 13.0002)"^^geo:wktLiteral ;
+    schema:openingHours "Tu-Su 12:00-15:00" .
+
+restaurant:kvarn
+    a ka:Restaurant ;
+    schema:name "Kvarn" ;
+    ka:cuisine cuisine:swedish ;
+    ka:stars 1 ;
+    schema:priceRange "€€€" ;
+    ka:seats 28 ;
+    schema:foundingDate "2018-08-30"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Hornsgatan 66" ;
+        schema:postalCode "118 21" ;
+        schema:addressLocality "Stockholm" ;
+        schema:addressCountry "Sweden" ;
+    ] ;
+    ka:location "POINT (18.0590 59.3170)"^^geo:wktLiteral ;
+    schema:telephone "+46 8 555 120 66" ;
+    schema:openingHours "Th-Sa 18:00-23:00" .
+
+restaurant:raiz-andina
+    a ka:Restaurant ;
+    schema:name "Raíz Andina" ;
+    ka:cuisine cuisine:peruvian ;
+    ka:stars 0 ;
+    schema:priceRange "€€" ;
+    ka:seats 44 ;
+    schema:foundingDate "2017-07-28"^^xsd:date ;
+    schema:address [
+        a schema:PostalAddress ;
+        schema:streetAddress "Jirón Ayacucho 120, Barranco" ;
+        schema:addressLocality "Lima" ;
+        schema:addressCountry "Peru" ;
+    ] ;
+    ka:location "POINT (-77.0219 -12.1494)"^^geo:wktLiteral ;
+    schema:openingHours "Mo-Sa 12:30-16:30" .

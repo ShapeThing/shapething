@@ -3,7 +3,7 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject, Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { factory } from "@/helpers/factory.ts";
-import { rdf, sh, st, xsd } from "@/helpers/namespaces.ts";
+import { rdf, sh, st } from "@/helpers/namespaces.ts";
 import { rebuildRdfList } from "@/helpers/rdfList.ts";
 import { termToSparql } from "@/helpers/sparqlLiteral.ts";
 import { compileTargets } from "@/facets/compileFilter.ts";
@@ -43,8 +43,8 @@ type Props = {
  * The root "what kind of thing am I filtering" facet, shown only when more than one facetable root
  * shape was discovered (see NodeUIComponent). Not a real property declared anywhere in
  * shapesGraph - a synthetic one (sh:path rdf:type, sh:in the class every discovered root shape
- * represents, sh:maxCount 1 so CategoryFacet renders it single-select - multiple simultaneous root
- * shapes is out of this plan's scope), rendered through the exact same st:facet widget-resolution
+ * represents, rendered single-select via the widget's singleSelect prop - multiple simultaneous
+ * root shapes is out of this plan's scope), rendered through the exact same st:facet widget-resolution
  * path as any real property. Picking a value both writes the normal sh:property [sh:path rdf:type;
  * sh:in (...)] constraint onto filterShape (an ordinary facet constraint, nothing special) and
  * drives which root shape's own properties render below (onSelectRootShape).
@@ -71,9 +71,6 @@ export default function TypeSelector({
 
     syntheticGraph.addQuad(factory.quad(shapeNode, sh("path"), rdf("type")));
     syntheticGraph.addQuad(factory.quad(shapeNode, sh("in"), list as never));
-    syntheticGraph.addQuad(
-      factory.quad(shapeNode, sh("maxCount"), factory.literal("1", xsd("integer"))),
-    );
 
     return new PropertyUIElement({
       shapesGraph: syntheticGraph,
@@ -154,6 +151,7 @@ export default function TypeSelector({
           getConstraint={getConstraint}
           setConstraint={setConstraint}
           labelledBy={labelId}
+          singleSelect
         />
       </FacetPropertyDataProvider>
     </FormElement>

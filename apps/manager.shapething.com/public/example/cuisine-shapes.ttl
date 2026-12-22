@@ -1,0 +1,62 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The form of the world cuisines. The SKOS fields come from vocabulary-shapes; a cuisine adds its
+# colour and its typical ingredients, which link into the ingredient catalogue.
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Cuisine shapes"@en, "Keuken-shapes"@nl ;
+    dct:description "The form of the world cuisines."@en, "Het formulier van de wereldkeukens."@nl ;
+    owl:imports <vocabulary-shapes> ;
+    sh:dataGraph <cuisines> .
+
+ka:CuisineShape
+    a sh:NodeShape ;
+    sh:targetClass ka:Cuisine ;
+    rdfs:label "Cuisine"@en, "Keuken"@nl ;
+    st:orderBy skos:notation ;
+    sh:property
+        ing:Concept-prefLabel,
+        ing:Concept-altLabel,
+        ing:Concept-definition,
+        ing:Concept-broader,
+        ing:Concept-narrower,
+        ing:Concept-topConceptOf,
+        ing:Concept-inScheme ;
+    sh:property [
+        sh:path ka:colour ;
+        sh:name "Colour"@en, "Kleur"@nl ;
+        sh:maxCount 1 ;
+        shui:editor st:ColorEditor ;
+        shui:viewer st:ColorViewer ;
+        shui:propertyRole st:ColorRole ;
+        sh:order 5 ;
+    ], [
+        sh:path ka:typicalIngredient ;
+        sh:name "Typical ingredients"@en, "Kenmerkende ingrediënten"@nl ;
+        sh:class ing:Ingredient ;
+        sh:node ka:IngredientName ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:AutoCompleteEditor ;
+        sh:order 6 ;
+    ] .
+
+# An ingredient as a cuisine names it: its skos:prefLabel, as the ingredient catalogue has it.
+ka:IngredientName
+    a sh:NodeShape ;
+    rdfs:label "Ingredient name"@en, "Naam van een ingrediënt"@nl ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        shui:propertyRole shui:LabelRole ;
+    ] .

@@ -1,0 +1,358 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix schema: <https://schema.org/>.
+@prefix geo: <http://www.opengis.net/ont/geosparql#>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The forms of the chefs graph: chefs and the restaurants they cook in. Neither has a parent role,
+# so the chefs graph lists them side by side, filtered by the st:FacetRole properties of both: a
+# chef's role and cuisine, a restaurant's stars, price range and place on the map.
+#
+# A chef's birthday repeats every year (st:recurrence st:Yearly) and may be known without a year.
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Chef shapes"@en, "Chef-shapes"@nl ;
+    dct:description "The forms of chefs and restaurants."@en, "De formulieren van chef-koks en restaurants."@nl ;
+    owl:imports <kitchen> .
+
+################################################################################################
+# Groups
+################################################################################################
+
+ka:profileGroup
+    a sh:PropertyGroup ;
+    sh:name "Profile"@en, "Profiel"@nl ;
+    sh:order 0 .
+
+ka:careerGroup
+    a sh:PropertyGroup ;
+    sh:name "Career"@en, "Loopbaan"@nl ;
+    st:icon "mdi:chef-hat"^^<https://iconify.design> ;
+    sh:order 1 .
+
+ka:contactGroup
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Contact"@en, "Contact"@nl ;
+    st:collapsed true ;
+    sh:order 2 .
+
+ka:restaurantGroup
+    a sh:PropertyGroup ;
+    sh:name "Restaurant"@en, "Restaurant"@nl ;
+    sh:order 0 .
+
+ka:visitGroup
+    a sh:PropertyGroup ;
+    sh:name "Visit"@en, "Bezoek"@nl ;
+    st:icon "mdi:map-marker-outline"^^<https://iconify.design> ;
+    sh:order 1 .
+
+ka:kitchenTeamGroup
+    a sh:PropertyGroup ;
+    sh:name "Kitchen team"@en, "Keukenteam"@nl ;
+    sh:order 2 .
+
+################################################################################################
+# How a linked resource is named
+################################################################################################
+
+ka:CuisineName
+    a sh:NodeShape ;
+    rdfs:label "Cuisine name"@en, "Naam van een keuken"@nl ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
+################################################################################################
+# Chefs
+################################################################################################
+
+ka:ChefShape
+    a sh:NodeShape ;
+    sh:targetClass ka:Chef ;
+    rdfs:label "Chef"@en, "Chef-kok"@nl ;
+    st:orderBy schema:name ;
+    sh:property
+        ka:Chef-name,
+        ka:Chef-role,
+        ka:Chef-description,
+        ka:Chef-cuisine,
+        ka:Chef-birthDate,
+        ka:Chef-worksFor,
+        ka:Chef-trainedUnder,
+        ka:Chef-trained,
+        ka:Chef-email,
+        ka:Chef-url .
+
+ka:Chef-name
+    sh:path schema:name ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:group ka:profileGroup ;
+    sh:order 0 .
+
+ka:Chef-role
+    sh:path ka:role ;
+    sh:name "Role"@en, "Functie"@nl ;
+    sh:class ka:KitchenRole ;
+    sh:in ( ka:owner ka:headChef ka:sousChef ka:pastryChef ka:chefDePartie ka:author ) ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor shui:EnumSelectEditor ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group ka:profileGroup ;
+    sh:order 1 .
+
+ka:Chef-description
+    sh:path schema:description ;
+    sh:name "Biography"@en, "Biografie"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:singleLine false ;
+    shui:propertyRole shui:DescriptionRole ;
+    sh:group ka:profileGroup ;
+    sh:order 2 .
+
+ka:Chef-cuisine
+    sh:path ka:cuisine ;
+    sh:name "Cooks"@en, "Kookt"@nl ;
+    sh:class ka:Cuisine ;
+    sh:node ka:CuisineName ;
+    sh:nodeKind sh:IRI ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:group ka:profileGroup ;
+    sh:order 3 .
+
+# Some chefs only tell the day: the year is then left out (xsd:gMonthDay).
+ka:Chef-birthDate
+    sh:path schema:birthDate ;
+    sh:name "Birthday"@en, "Verjaardag"@nl ;
+    sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:gMonthDay ] ) ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:StartDateRole ;
+    st:recurrence st:Yearly ;
+    sh:group ka:profileGroup ;
+    sh:order 4 .
+
+ka:Chef-worksFor
+    sh:path schema:worksFor ;
+    sh:name "Cooks at"@en, "Kookt bij"@nl ;
+    sh:class ka:Restaurant ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:editor shui:InstancesSelectEditor ;
+    sh:group ka:careerGroup ;
+    sh:order 0 .
+
+ka:Chef-trainedUnder
+    sh:path ka:trainedUnder ;
+    sh:name "Trained under"@en, "Opgeleid door"@nl ;
+    sh:class ka:Chef ;
+    sh:nodeKind sh:IRI ;
+    shui:editor shui:AutoCompleteEditor ;
+    sh:group ka:careerGroup ;
+    sh:order 1 .
+
+# The same link read the other way: the chefs who learned the trade in this chef's kitchen.
+ka:Chef-trained
+    sh:path [ sh:inversePath ka:trainedUnder ] ;
+    sh:name "Trained"@en, "Leidde op"@nl ;
+    sh:class ka:Chef ;
+    sh:group ka:careerGroup ;
+    sh:order 2 .
+
+ka:Chef-email
+    sh:path schema:email ;
+    sh:name "Email"@en, "E-mail"@nl ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:pattern "^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$" ;
+    sh:message "An email address, such as chef@example.com."@en, "Een e-mailadres, zoals chef@example.com."@nl ;
+    sh:group ka:contactGroup ;
+    sh:order 0 .
+
+ka:Chef-url
+    sh:path schema:url ;
+    sh:name "Website"@en, "Website"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:viewer shui:HyperlinkViewer ;
+    sh:group ka:contactGroup ;
+    sh:order 1 .
+
+################################################################################################
+# Restaurants
+################################################################################################
+
+# Listed from the most stars down.
+ka:RestaurantShape
+    a sh:NodeShape ;
+    sh:targetClass ka:Restaurant ;
+    rdfs:label "Restaurant"@en, "Restaurant"@nl ;
+    st:orderBy ka:stars ;
+    st:orderDirection st:Descending ;
+    sh:property
+        ka:Restaurant-name,
+        ka:Restaurant-description,
+        ka:Restaurant-cuisine,
+        ka:Restaurant-stars,
+        ka:Restaurant-priceRange,
+        ka:Restaurant-seats,
+        ka:Restaurant-foundingDate,
+        ka:Restaurant-address,
+        ka:Restaurant-location,
+        ka:Restaurant-telephone,
+        ka:Restaurant-openingHours,
+        ka:Restaurant-url,
+        ka:Restaurant-team .
+
+ka:Restaurant-name
+    sh:path schema:name ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:group ka:restaurantGroup ;
+    sh:order 0 .
+
+ka:Restaurant-description
+    sh:path schema:description ;
+    sh:name "Description"@en, "Beschrijving"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:singleLine false ;
+    shui:propertyRole shui:DescriptionRole ;
+    sh:group ka:restaurantGroup ;
+    sh:order 1 .
+
+ka:Restaurant-cuisine
+    sh:path ka:cuisine ;
+    sh:name "Cuisine"@en, "Keuken"@nl ;
+    sh:class ka:Cuisine ;
+    sh:node ka:CuisineName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole shui:ClassificationRole ;
+    sh:group ka:restaurantGroup ;
+    sh:order 2 .
+
+ka:Restaurant-stars
+    sh:path ka:stars ;
+    sh:name "Stars"@en, "Sterren"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 3 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:NumberRangeFacet ;
+    sh:group ka:restaurantGroup ;
+    sh:order 3 .
+
+ka:Restaurant-priceRange
+    sh:path schema:priceRange ;
+    sh:name "Price range"@en, "Prijsklasse"@nl ;
+    sh:datatype xsd:string ;
+    sh:in ( "€" "€€" "€€€" "€€€€" ) ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group ka:restaurantGroup ;
+    sh:order 4 .
+
+ka:Restaurant-seats
+    sh:path ka:seats ;
+    sh:name "Seats"@en, "Zitplaatsen"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:maxCount 1 ;
+    sh:group ka:restaurantGroup ;
+    sh:order 5 .
+
+ka:Restaurant-foundingDate
+    sh:path schema:foundingDate ;
+    sh:name "Opened"@en, "Geopend"@nl ;
+    sh:datatype xsd:date ;
+    sh:maxCount 1 ;
+    sh:group ka:restaurantGroup ;
+    sh:order 6 .
+
+ka:Restaurant-address
+    sh:path schema:address ;
+    sh:name "Address"@en, "Adres"@nl ;
+    sh:maxCount 1 ;
+    shui:editor st:AddressEditor ;
+    shui:viewer st:AddressViewer ;
+    sh:group ka:visitGroup ;
+    sh:order 0 .
+
+ka:Restaurant-location
+    sh:path ka:location ;
+    sh:name "On the map"@en, "Op de kaart"@nl ;
+    sh:datatype geo:wktLiteral ;
+    sh:maxCount 1 ;
+    shui:editor st:GeoEditor ;
+    shui:viewer st:MapViewer ;
+    st:mapMaxZoom 15 ;
+    shui:propertyRole st:GeoRole, st:FacetRole ;
+    st:facet st:MapFacet ;
+    sh:group ka:visitGroup ;
+    sh:order 1 .
+
+ka:Restaurant-telephone
+    sh:path schema:telephone ;
+    sh:name "Telephone"@en, "Telefoon"@nl ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:pattern "^\\+[0-9][0-9 ]{6,18}$" ;
+    sh:message "An international number, starting with + and the country code."@en,
+        "Een internationaal nummer, beginnend met + en het landnummer."@nl ;
+    sh:group ka:visitGroup ;
+    sh:order 2 .
+
+ka:Restaurant-openingHours
+    sh:path schema:openingHours ;
+    sh:name "Opening hours"@en, "Openingstijden"@nl ;
+    sh:description "As schema.org writes them: days and hours, such as Tu-Sa 18:00-23:00."@en,
+        "Zoals schema.org ze schrijft: dagen en uren, zoals Tu-Sa 18:00-23:00."@nl ;
+    sh:datatype xsd:string ;
+    sh:pattern "^(Mo|Tu|We|Th|Fr|Sa|Su)(-(Mo|Tu|We|Th|Fr|Sa|Su))?(,(Mo|Tu|We|Th|Fr|Sa|Su)(-(Mo|Tu|We|Th|Fr|Sa|Su))?)* [0-2][0-9]:[0-5][0-9]-[0-2][0-9]:[0-5][0-9]$" ;
+    sh:message "Days and hours, such as Tu-Sa 18:00-23:00."@en, "Dagen en uren, zoals Tu-Sa 18:00-23:00."@nl ;
+    sh:group ka:visitGroup ;
+    sh:order 3 .
+
+ka:Restaurant-url
+    sh:path schema:url ;
+    sh:name "Website"@en, "Website"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:viewer shui:HyperlinkViewer ;
+    sh:group ka:visitGroup ;
+    sh:order 4 .
+
+# Who cooks here, read from the chefs' own schema:worksFor, grouped by their role.
+ka:Restaurant-team
+    sh:path [ sh:inversePath schema:worksFor ] ;
+    sh:name "Kitchen team"@en, "Keukenteam"@nl ;
+    sh:class ka:Chef ;
+    st:groupBy ( ka:role rdfs:label ) ;
+    sh:group ka:kitchenTeamGroup ;
+    sh:order 0 .

@@ -23,3 +23,13 @@ export const SidebarResizer = createResizer({
   max: () => window.innerWidth * 0.8,
   label: "resize-sidebar",
 });
+
+// The data graph's filters' column (DataSidebar's FacetsColumn), in --st-facets-width, as the
+// sidebar's.
+export const FacetsResizer = createResizer({
+  property: "--st-facets-width",
+  storageKey: "st-facets-width",
+  min: () => 14 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+  max: () => window.innerWidth * 0.4,
+  label: "resize-facets",
+});

@@ -30,9 +30,9 @@ import "./style.css";
  * keyed by termKey - an option no instance currently holds simply falls back to this component's
  * own `?? 0`, the same as any other zero-count option.
  *
- * `sh:maxCount 1` renders as single-select (used by TypeSelector's own synthetic root-shape
- * picker) - every other cardinality renders multi-select checkboxes, since picking more than one
- * category value is an ordinary OR-filter (sh:in already means "any of these"). `valueCounts`,
+ * Multi-select checkboxes, whatever the property's sh:maxCount: picking more than one category
+ * value is an ordinary OR-filter (sh:in already means "any of these"). Only the `singleSelect`
+ * prop (TypeSelector's synthetic root-shape picker) renders radio buttons. `valueCounts`,
  * only given when Environment.enableFacetOptionCounts is on, shows a count after each option's
  * label.
  *
@@ -48,6 +48,7 @@ export default function CategoryFacet({
   setConstraint,
   labelledBy,
   reportOptionCount,
+  singleSelect = false,
 }: FacetWidgetProps) {
   const { activeLanguage } = useContentLanguage();
   const { dataEndpoint } = useEnvironment();
@@ -65,7 +66,6 @@ export default function CategoryFacet({
     if (selectQuery) return dedupeTerms((federatedOptions ?? []).map((option) => option.term));
     return dedupeTerms(declared.length > 0 ? declared : values);
   }, [selectQuery, federatedOptions, declared, values]);
-  const singleSelect = shape.get(sh("maxCount")) === 1;
 
   // How many options this facet offers, for Environment.enableFacetSingleOptionHiding - reported
   // once they have loaded (a declared sh:in needs no wait).

@@ -1,0 +1,654 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix prov: <http://www.w3.org/ns/prov#>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix unit: <http://qudt.org/vocab/unit/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
+@prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
+@prefix chef: <http://demo.manager.shapething.com/id/chef/>.
+@prefix recipe: <http://demo.manager.shapething.com/id/recipe/>.
+
+# The recipes of Kitchen Atlas. The dishes are real; the chefs who wrote these versions are not.
+# Every recipe links into three other graphs: its chef (chefs), its cuisine (cuisines) and, line by
+# line, its ingredients (ingredient-catalogue). Those graphs are imported, so their names show here.
+#
+# Adapted recipes point at their original with prov:wasDerivedFrom, which recipe-shapes makes the
+# parent role: Hannah Brookfield's weeknight versions sit under the restaurant dishes.
+#
+# On purpose, "Weeknight miso soup" is marked vegan while its dashi is made with katsuobushi (fish):
+# the diet check of recipe-shapes flags it.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "recipe" ;
+    rdfs:label "Recipes"@en, "Recepten"@nl ;
+    dct:description "Recipes from the chefs of Kitchen Atlas, with their ingredients, steps and the dishes they were adapted from."@en,
+        "Recepten van de chef-koks van Kitchen Atlas, met hun ingrediënten, stappen en de gerechten waarvan ze zijn afgeleid."@nl ;
+    sh:shapesGraph <recipe-shapes> ;
+    owl:imports <kitchen>, <ingredient-catalogue>, <chefs>, <cuisines> .
+
+recipe:coq-au-vin
+    a ka:Recipe ;
+    schema:name "Coq au vin"@en, "Coq au vin"@nl ;
+    schema:description "Chicken braised in a whole bottle of Beaujolais with lardons, mushrooms and small onions, the way it was served at Maison Vellacourt from the first winter."@en,
+        "Kip gestoofd in een hele fles Beaujolais met spekjes, champignons en zilveruitjes, zoals het vanaf de eerste winter in Maison Vellacourt werd geserveerd."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Gourmet_coq_au_vin.jpg/960px-Gourmet_coq_au_vin.jpg> ;
+    schema:author chef:margot-vellacourt ;
+    ka:cuisine cuisine:lyonnaise ;
+    ka:course ka:main ;
+    schema:keywords "make-ahead", "for a crowd", "festive" ;
+    schema:prepTime "PT40M"^^xsd:duration ;
+    schema:cookTime "PT2H30M"^^xsd:duration ;
+    schema:recipeYield 6 ;
+    ka:difficulty 3 ;
+    ka:energyPerServing "640"^^xsd:decimal ;
+    dct:created "1999-02-10"^^xsd:date ;
+    ka:chefsNote "<p>Use a <strong>young, fruity</strong> red. An expensive Burgundy is wasted here; a Beaujolais-Villages is what my father used.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "1.8"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:chicken ; ka:preparation "in 8 pieces"@en, "in 8 stukken"@nl ]
+        [ ka:quantity "750"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:red-wine ; ka:preparation "Beaujolais"@en, "Beaujolais"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:lardons ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ; ka:preparation "quartered"@en, "in kwarten"@nl ]
+        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shallot ; ka:preparation "peeled"@en, "gepeld"@nl ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ; ka:preparation "crushed"@en, "geplet"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ]
+        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:leaf ; ka:ingredient food:bay-leaf ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "chicken"@en, "kippen-"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Marinate the chicken overnight in the wine with the thyme, bay and garlic."@en,
+            "Marineer de kip een nacht in de wijn met tijm, laurier en knoflook."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Lift the chicken out, pat it dry and brown it in butter in batches. Keep the marinade."@en,
+            "Haal de kip eruit, dep droog en bak bruin in boter, in porties. Bewaar de marinade."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Fry the lardons, shallots and mushrooms in the same pan; dust with flour."@en,
+            "Bak spekjes, sjalotten en champignons in dezelfde pan; bestuif met bloem."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Pour in the marinade and stock, return the chicken and simmer covered for two hours."@en,
+            "Giet marinade en bouillon erbij, doe de kip terug en laat twee uur afgedekt sudderen."@nl ],
+        [ a ka:Step ; schema:position 5 ; schema:text "Reduce the sauce until it coats a spoon. Better the next day."@en,
+            "Laat de saus inkoken tot die een lepel bedekt. De volgende dag nog beter."@nl ] .
+
+recipe:tarte-tatin
+    a ka:Recipe ;
+    schema:name "Tarte Tatin"@en, "Tarte Tatin"@nl ;
+    schema:description "Apples caramelised in butter and sugar under a lid of puff pastry, turned out upside down while still warm."@en,
+        "Appels gekarameliseerd in boter en suiker onder een deksel van bladerdeeg, warm omgekeerd op een schaal."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Franse_tarte_tatin.jpg/960px-Franse_tarte_tatin.jpg> ;
+    schema:author chef:margot-vellacourt ;
+    ka:cuisine cuisine:french ;
+    ka:course ka:dessert ;
+    schema:keywords "festive" ;
+    schema:prepTime "PT30M"^^xsd:duration ;
+    schema:cookTime "PT45M"^^xsd:duration ;
+    schema:recipeYield "one 24 cm tart"@en, "één taart van 24 cm"@nl ;
+    ka:difficulty 3 ;
+    schema:suitableForDiet schema:VegetarianDiet ;
+    ka:energyPerServing "420"^^xsd:decimal ;
+    dct:created "2001-10-03"^^xsd:date ;
+    ka:chefsNote "<p>The caramel should be <em>darker than you dare</em>. Pale caramel makes a sweet, flat tart.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "8"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:apple ; ka:preparation "peeled, halved"@en, "geschild, gehalveerd"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ]
+        [ ka:quantity "80"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "cold, in cubes"@en, "koud, in blokjes"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ; ka:preparation "all-butter"@en, "roomboter"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:creme-fraiche ; ka:preparation "to serve"@en, "om bij te serveren"@nl ; ka:optional true ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Melt the sugar dry in an ovenproof pan to a deep amber caramel; stir in the butter."@en,
+            "Smelt de suiker droog in een ovenvaste pan tot donkere karamel; roer de boter erdoor."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Pack the apple halves in tightly, rounded side down, and cook for 15 minutes."@en,
+            "Leg de appelhelften er strak in, bolle kant onder, en kook 15 minuten."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Cover with the pastry, tuck in the edges and bake 30 minutes at 200 °C."@en,
+            "Dek af met het deeg, stop de randen in en bak 30 minuten op 200 °C."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Rest five minutes, then turn out onto a plate in one movement."@en,
+            "Laat vijf minuten rusten en keer in één beweging om op een bord."@nl ] .
+
+recipe:steak-and-ale-pie
+    a ka:Recipe ;
+    schema:name "Steak and ale pie"@en, "Pastei van rundvlees en bier"@nl ;
+    schema:description "Beef chuck braised for hours in dark ale, finished under puff pastry in the wood oven."@en,
+        "Runderschenkel urenlang gestoofd in donker bier, afgebakken onder bladerdeeg in de houtoven."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Steak_and_onion_pie.jpg/960px-Steak_and_onion_pie.jpg> ;
+    schema:author chef:idris-okonkwo-hale ;
+    ka:cuisine cuisine:british ;
+    ka:course ka:main ;
+    schema:keywords "comfort food", "make-ahead" ;
+    schema:prepTime "PT30M"^^xsd:duration ;
+    schema:cookTime "PT3H"^^xsd:duration ;
+    schema:recipeYield 6 ;
+    ka:difficulty 3 ;
+    ka:energyPerServing "780"^^xsd:decimal ;
+    dct:created "2017-01-20"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:beef ; ka:preparation "chuck, in large cubes"@en, "sukadelap, in grote blokken"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:ale ; ka:preparation "dark"@en, "donker"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "sliced"@en, "in ringen"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "beef"@en, "runder-"@nl ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Toss the beef in flour and brown it hard in batches."@en,
+            "Wentel het vlees door de bloem en bak het in porties flink bruin."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Soften the onions and carrots, add the ale, stock and thyme, return the beef."@en,
+            "Fruit ui en wortel, voeg bier, bouillon en tijm toe en doe het vlees terug."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Braise covered at 150 °C for two and a half hours; add the mushrooms for the last half hour."@en,
+            "Stoof afgedekt op 150 °C tweeënhalf uur; voeg het laatste halfuur de champignons toe."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Cool the filling, top with pastry, glaze with egg and bake 30 minutes at 200 °C."@en,
+            "Laat de vulling afkoelen, dek af met deeg, bestrijk met ei en bak 30 minuten op 200 °C."@nl ] .
+
+recipe:stamppot-boerenkool
+    a ka:Recipe ;
+    schema:name "Kale stamppot with rookworst"@en, "Boerenkoolstamppot met rookworst"@nl ;
+    schema:description "Mashed potatoes with finely chopped curly kale, a smoked sausage on top and a hollow of gravy in the middle."@en,
+        "Aardappelpuree met fijngesneden boerenkool, een rookworst erop en een kuiltje jus in het midden."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Boerenkool_stamppot.jpg/960px-Boerenkool_stamppot.jpg> ;
+    schema:author chef:saskia-van-dalen ;
+    ka:cuisine cuisine:dutch ;
+    ka:course ka:main ;
+    schema:keywords "comfort food", "weeknight", "one-pot" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT30M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    ka:difficulty 1 ;
+    ka:energyPerServing "610"^^xsd:decimal ;
+    dct:created "2019-11-15"^^xsd:date ;
+    ka:chefsNote "<p>Kale is best <strong>after the first frost</strong>: the cold turns its starch into sugar.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:rookworst ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ]
+        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:lardons ; ka:preparation "fried crisp"@en, "krokant gebakken"@nl ; ka:optional true ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Boil the potatoes with the kale on top for 20 minutes."@en,
+            "Kook de aardappelen 20 minuten met de boerenkool erbovenop."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Heat the rookworst in barely simmering water."@en,
+            "Verwarm de rookworst in tegen de kook aan gehouden water."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Drain, mash with milk and butter, season and fold in the lardons."@en,
+            "Giet af, stamp met melk en boter, breng op smaak en schep de spekjes erdoor."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Serve with the sliced sausage and a well of gravy."@en,
+            "Serveer met de worst in plakken en een kuiltje jus."@nl ] .
+
+recipe:stamppot-vegan
+    a ka:Recipe ;
+    schema:name "Vegan kale stamppot"@en, "Vegan boerenkoolstamppot"@nl ;
+    schema:description "The restaurant's own stamppot without meat or dairy: olive oil instead of butter, smoked paprika where the sausage was."@en,
+        "De stamppot van het restaurant zonder vlees of zuivel: olijfolie in plaats van boter, gerookte paprika waar de worst zat."@nl ;
+    schema:author chef:saskia-van-dalen ;
+    ka:cuisine cuisine:dutch ;
+    ka:course ka:main ;
+    schema:keywords "weeknight", "one-pot" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT30M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    ka:difficulty 1 ;
+    schema:suitableForDiet schema:VeganDiet, schema:VegetarianDiet, schema:LowLactoseDiet ;
+    ka:energyPerServing "470"^^xsd:decimal ;
+    prov:wasDerivedFrom recipe:stamppot-boerenkool ;
+    dct:created "2023-01-12"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:olive-oil ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "vegetable, warm"@en, "groente-, warm"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Boil the potatoes with the kale on top for 20 minutes."@en,
+            "Kook de aardappelen 20 minuten met de boerenkool erbovenop."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Drain, mash with the warm stock and olive oil."@en,
+            "Giet af en stamp met de warme bouillon en olijfolie."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Season with smoked paprika and pepper."@en,
+            "Breng op smaak met gerookte paprika en peper."@nl ] .
+
+recipe:snert
+    a ka:Recipe ;
+    schema:name "Snert (Dutch pea soup)"@en, "Snert"@nl ;
+    schema:description "Split peas, celeriac, leek and carrot cooked until a spoon stands up in it. Vegetarian unless you add the rookworst."@en,
+        "Spliterwten, knolselderij, prei en wortel gekookt tot de lepel erin blijft staan. Vegetarisch, tenzij je de rookworst toevoegt."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Hernekeitto.jpg/960px-Hernekeitto.jpg> ;
+    schema:author chef:saskia-van-dalen ;
+    ka:cuisine cuisine:dutch ;
+    ka:course ka:soup ;
+    schema:keywords "make-ahead", "for a crowd", "comfort food" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT2H30M"^^xsd:duration ;
+    schema:recipeYield 8 ;
+    ka:difficulty 2 ;
+    schema:suitableForDiet schema:VegetarianDiet ;
+    ka:energyPerServing "380"^^xsd:decimal ;
+    dct:created "2019-12-01"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:split-pea ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:L ; ka:ingredient food:stock ; ka:preparation "vegetable"@en, "groente-"@nl ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:celeriac ; ka:preparation "diced"@en, "in blokjes"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:leek ; ka:preparation "in rings"@en, "in ringen"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "diced"@en, "in blokjes"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:celery ; ka:preparation "leaves only, chopped"@en, "alleen het blad, gehakt"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:rookworst ; ka:preparation "sliced"@en, "in plakjes"@nl ; ka:optional true ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Simmer the peas in the stock for an hour, skimming."@en,
+            "Laat de erwten een uur sudderen in de bouillon; schep het schuim af."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Add the vegetables and cook another hour and a half, stirring often."@en,
+            "Voeg de groenten toe en kook nog anderhalf uur; roer regelmatig."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Stir in the celery leaves, and the rookworst if using."@en,
+            "Roer het selderijblad erdoor, en de rookworst als je die gebruikt."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Leave overnight: it thickens and tastes better."@en,
+            "Laat een nacht staan: dan wordt hij dikker en lekkerder."@nl ] .
+
+recipe:miso-soup
+    a ka:Recipe ;
+    schema:name "Miso soup with tofu and wakame"@en, "Misosoep"@nl ;
+    schema:description "Ichiban dashi from kombu and freshly shaved katsuobushi, white Kyoto miso whisked in off the heat."@en,
+        "Ichiban-dashi van kombu en vers geschaafde katsuobushi, witte Kyoto-miso van het vuur erdoor geroerd."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Miso_Soup_001.jpg/960px-Miso_Soup_001.jpg> ;
+    schema:author chef:kenji-aramaki ;
+    ka:cuisine cuisine:kyoto ;
+    ka:course ka:soup ;
+    schema:prepTime "PT10M"^^xsd:duration ;
+    schema:cookTime "PT40M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    ka:difficulty 2 ;
+    ka:energyPerServing "90"^^xsd:decimal ;
+    dct:created "2002-04-01"^^xsd:date ;
+    ka:chefsNote "<p>Never let miso boil: the aroma goes first, then the body.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ]
+        [ ka:quantity "20"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "freshly shaved"@en, "vers geschaafd"@nl ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ; ka:preparation "white saikyo"@en, "witte saikyo"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Soak the kombu in a litre of soft water for 30 minutes, then heat to just below boiling and lift it out."@en,
+            "Week de kombu 30 minuten in een liter zacht water, verwarm tot net onder de kook en haal hem eruit."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Add the katsuobushi, turn off the heat and let it sink, then strain without pressing."@en,
+            "Voeg de katsuobushi toe, zet het vuur uit, laat zinken en zeef zonder te drukken."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Warm the shiitake in the dashi; dissolve the miso in a ladle of it and stir back in. Do not boil again."@en,
+            "Verwarm de shiitake in de dashi; los de miso op in een soeplepel en roer terug. Niet meer koken."@nl ] .
+
+recipe:weeknight-miso-soup
+    a ka:Recipe ;
+    schema:name "Weeknight miso soup"@en, "Doordeweekse misosoep"@nl ;
+    schema:description "Kenji Aramaki's miso soup made in a quarter of an hour, with dashi from a small handful of flakes. Labelled vegan by mistake: the katsuobushi is fish. The recipe check flags this."@en,
+        "De misosoep van Kenji Aramaki in een kwartier, met dashi van een handje vlokken. Per ongeluk als vegan gemarkeerd: katsuobushi is vis. De receptcontrole meldt dit."@nl ;
+    schema:author chef:hannah-brookfield ;
+    ka:cuisine cuisine:japanese ;
+    ka:course ka:soup ;
+    schema:keywords "weeknight", "one-pot" ;
+    schema:prepTime "PT5M"^^xsd:duration ;
+    schema:cookTime "PT15M"^^xsd:duration ;
+    schema:recipeYield 2 ;
+    ka:difficulty 1 ;
+    schema:suitableForDiet schema:VeganDiet, schema:VegetarianDiet ;
+    ka:energyPerServing "80"^^xsd:decimal ;
+    prov:wasDerivedFrom recipe:miso-soup ;
+    dct:created "2024-09-18"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ]
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Bring 500 ml water and the kombu to a simmer; take off the heat, add the flakes, strain after two minutes."@en,
+            "Breng 500 ml water en de kombu tegen de kook; van het vuur, vlokken erbij, na twee minuten zeven."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Whisk in the miso and serve straight away."@en,
+            "Klop de miso erdoor en serveer meteen."@nl ] .
+
+recipe:chawanmushi
+    a ka:Recipe ;
+    schema:name "Chawanmushi"@en, "Chawanmushi"@nl ;
+    schema:description "A savoury egg custard steamed in its cup, so soft it barely holds together, with shiitake hidden at the bottom."@en,
+        "Een hartige eiercustard gestoomd in het kopje, zo zacht dat hij nauwelijks samenhoudt, met shiitake onderin."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Chawan-mushi.JPG/960px-Chawan-mushi.JPG> ;
+    schema:author chef:kenji-aramaki ;
+    ka:cuisine cuisine:kyoto ;
+    ka:course ka:starter ;
+    schema:prepTime "PT15M"^^xsd:duration ;
+    schema:cookTime "PT20M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    ka:difficulty 4 ;
+    ka:energyPerServing "110"^^xsd:decimal ;
+    dct:created "2005-06-10"^^xsd:date ;
+    ka:chefsNote "<p>Egg to dashi is <strong>1 to 3</strong> by volume. More dashi and it will not set; less and it turns rubbery.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ]
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:soy-sauce ; ka:preparation "light"@en, "licht"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mirin ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:salt ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Make 360 ml dashi from the kombu and katsuobushi and let it cool."@en,
+            "Trek 360 ml dashi van de kombu en katsuobushi en laat afkoelen."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Beat the eggs without making foam; stir in the dashi, soy, mirin and salt and strain twice."@en,
+            "Klop de eieren zonder schuim; roer dashi, sojasaus, mirin en zout erdoor en zeef twee keer."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Put the shiitake in four cups and pour the custard over."@en,
+            "Verdeel de shiitake over vier kopjes en giet de custard erover."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Cover and steam over the gentlest heat for 15 to 20 minutes, until just set."@en,
+            "Dek af en stoom op het zachtste vuur 15 tot 20 minuten, tot net gestold."@nl ] .
+
+recipe:paella-valenciana
+    a ka:Recipe ;
+    schema:name "Paella valenciana"@en, "Paella valenciana"@nl ;
+    schema:description "Chicken, rabbit, flat green beans and garrofó in saffron rice, cooked until it forms a socarrat at the bottom of the pan."@en,
+        "Kip, konijn, platte bonen en garrofó in saffraanrijst, gekookt tot er een socarrat op de bodem van de pan zit."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/01_Paella_Valenciana_original.jpg/960px-01_Paella_Valenciana_original.jpg> ;
+    schema:author chef:lucia-ferrandis ;
+    ka:cuisine cuisine:valencian ;
+    ka:course ka:main ;
+    schema:keywords "for a crowd", "festive" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT50M"^^xsd:duration ;
+    schema:recipeYield 6 ;
+    ka:difficulty 4 ;
+    schema:suitableForDiet schema:GlutenFreeDiet, schema:LowLactoseDiet ;
+    ka:energyPerServing "690"^^xsd:decimal ;
+    dct:created "2009-03-19"^^xsd:date ;
+    ka:chefsNote "<p>No chorizo, no seafood, no peas. <em>That is another dish.</em></p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "400"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:bomba-rice ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:chicken ; ka:preparation "in pieces"@en, "in stukken"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:rabbit ; ka:preparation "in pieces"@en, "in stukken"@nl ]
+        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "flat, in lengths"@en, "plat, in stukken"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:garrofo ; ka:preparation "fresh or soaked"@en, "vers of geweld"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "grated"@en, "geraspt"@nl ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ; ka:preparation "sweet"@en, "zoet"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:saffron ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:rosemary ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Brown the chicken and rabbit slowly in the oil across the whole pan."@en,
+            "Bak kip en konijn langzaam bruin in de olie, verspreid over de hele pan."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Add the beans, then the tomato and paprika; fry briefly."@en,
+            "Voeg de bonen toe, dan tomaat en paprika; kort meebakken."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Pour in 1.5 litres of water, add saffron and salt and boil for 20 minutes."@en,
+            "Giet er anderhalve liter water bij, voeg saffraan en zout toe en kook 20 minuten."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Scatter the rice evenly and do not stir again. Cook 18 minutes, rosemary on top for the last five."@en,
+            "Strooi de rijst gelijkmatig uit en roer niet meer. Kook 18 minuten, de laatste vijf met rozemarijn erop."@nl ],
+        [ a ka:Step ; schema:position 5 ; schema:text "Turn up the heat for the last minute until the rice crackles: that is the socarrat."@en,
+            "Zet het vuur de laatste minuut hoog tot de rijst knispert: dat is de socarrat."@nl ] .
+
+recipe:pierogi-ruskie
+    a ka:Recipe ;
+    schema:name "Pierogi ruskie"@en, "Pierogi ruskie"@nl ;
+    schema:description "Dumplings filled with potato, twaróg and fried onion, boiled and then crisped in butter."@en,
+        "Deegflappen gevuld met aardappel, twaróg en gebakken ui, gekookt en daarna krokant gebakken in boter."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Pierogi_z_mas%C5%82em_-_2023.03.31.jpg/960px-Pierogi_z_mas%C5%82em_-_2023.03.31.jpg> ;
+    schema:author chef:tomasz-wierzbicki ;
+    ka:cuisine cuisine:polish ;
+    ka:course ka:main ;
+    schema:keywords "make-ahead", "for a crowd" ;
+    schema:prepTime "PT1H"^^xsd:duration ;
+    schema:cookTime "PT20M"^^xsd:duration ;
+    schema:recipeYield "about 40 dumplings"@en, "ongeveer 40 stuks"@nl ;
+    ka:difficulty 3 ;
+    schema:suitableForDiet schema:VegetarianDiet ;
+    ka:energyPerServing "520"^^xsd:decimal ;
+    dct:created "2022-02-14"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:potato ; ka:preparation "boiled and mashed"@en, "gekookt en gestampt"@nl ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:twarog ; ka:preparation "crumbled"@en, "verkruimeld"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "finely chopped"@en, "fijngesnipperd"@nl ]
+        [ ka:quantity "60"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:dill ; ka:preparation "to serve"@en, "om te serveren"@nl ; ka:optional true ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Knead flour, milk, egg and a pinch of salt into a soft dough; rest 30 minutes."@en,
+            "Kneed bloem, melk, ei en een snuf zout tot een soepel deeg; 30 minuten laten rusten."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Fry the onion golden in half the butter and mix half of it with the potato and twaróg."@en,
+            "Bak de ui goudbruin in de helft van de boter en meng de helft door aardappel en twaróg."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Roll thin, cut rounds, fill and pinch closed."@en,
+            "Rol dun uit, steek rondjes, vul en knijp dicht."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Boil until they float, then fry in the rest of the butter with the remaining onion."@en,
+            "Kook tot ze bovendrijven en bak ze in de rest van de boter met de overige ui."@nl ] .
+
+recipe:thieboudienne
+    a ka:Recipe ;
+    schema:name "Thieboudienne"@en, "Thieboudienne"@nl ;
+    schema:description "Grouper stuffed with parsley and garlic, simmered with cassava, carrot and aubergine; the broken rice is cooked in what remains."@en,
+        "Tandbaars gevuld met peterselie en knoflook, gestoofd met cassave, wortel en aubergine; de breukrijst gaart in wat overblijft."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Thieboudienne.JPG/960px-Thieboudienne.JPG> ;
+    schema:author chef:amara-diallo ;
+    ka:cuisine cuisine:senegalese ;
+    ka:course ka:main ;
+    schema:keywords "for a crowd", "festive" ;
+    schema:prepTime "PT45M"^^xsd:duration ;
+    schema:cookTime "PT1H30M"^^xsd:duration ;
+    schema:recipeYield 6 ;
+    ka:difficulty 4 ;
+    schema:suitableForDiet schema:GlutenFreeDiet, schema:HalalDiet ;
+    ka:energyPerServing "720"^^xsd:decimal ;
+    dct:created "2022-04-04"^^xsd:date ;
+    ka:chefsNote "<p>The crust at the bottom of the pot is the <em>xooñ</em>; it goes to whoever is quickest.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:grouper ; ka:preparation "in steaks"@en, "in moten"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:broken-rice ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:parsley ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:tomato ; ka:preparation "paste"@en, "puree"@nl ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:cassava ; ka:preparation "in chunks"@en, "in stukken"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "halved"@en, "gehalveerd"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "quartered"@en, "in kwarten"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:bell-pepper ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:sunflower-oil ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:black-pepper ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Pound parsley, garlic and pepper; push the paste into slits in the fish."@en,
+            "Stamp peterselie, knoflook en peper fijn; druk de pasta in insnijdingen in de vis."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Brown the fish in the oil and set aside. Fry the onion and tomato paste in the same oil."@en,
+            "Bak de vis bruin in de olie en zet apart. Bak ui en tomatenpuree in dezelfde olie."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Add water, the vegetables and the fish; simmer until the vegetables are tender, then lift everything out."@en,
+            "Voeg water, de groenten en de vis toe; laat garen tot de groenten zacht zijn en haal alles eruit."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Cook the rice in the broth, covered, until it has drunk it all. Serve with the fish and vegetables on top."@en,
+            "Kook de rijst afgedekt in de bouillon tot die alles heeft opgenomen. Serveer met vis en groenten erop."@nl ] .
+
+recipe:spanakopita
+    a ka:Recipe ;
+    schema:name "Spanakopita"@en, "Spanakopita"@nl ;
+    schema:description "Spinach, feta, dill and spring onion between layers of buttered filo, baked until it shatters."@en,
+        "Spinazie, feta, dille en lente-ui tussen lagen ingevette filo, gebakken tot het knispert."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spanakopita.jpg/960px-Spanakopita.jpg> ;
+    schema:author chef:nikos-petrakis ;
+    ka:cuisine cuisine:greek ;
+    ka:course ka:starter ;
+    schema:keywords "make-ahead", "for a crowd" ;
+    schema:prepTime "PT40M"^^xsd:duration ;
+    schema:cookTime "PT45M"^^xsd:duration ;
+    schema:recipeYield 8 ;
+    ka:difficulty 2 ;
+    schema:suitableForDiet schema:VegetarianDiet ;
+    ka:energyPerServing "360"^^xsd:decimal ;
+    dct:created "2004-05-01"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:spinach ; ka:preparation "washed"@en, "gewassen"@nl ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:feta ; ka:preparation "crumbled"@en, "verkruimeld"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:dill ; ka:preparation "chopped"@en, "gehakt"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
+        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:filo ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lemon ; ka:preparation "zest"@en, "rasp"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Wilt the spinach, squeeze it hard and chop."@en,
+            "Laat de spinazie slinken, knijp hem goed uit en hak fijn."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Soften the onion, then mix with spinach, feta, dill, eggs and lemon zest."@en,
+            "Fruit de ui en meng met spinazie, feta, dille, eieren en citroenrasp."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Layer six sheets of filo, brushing each with oil, spread the filling and top with six more."@en,
+            "Leg zes vellen filo, elk ingevet, verdeel de vulling en dek af met nog zes."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Score the top into portions and bake 45 minutes at 180 °C."@en,
+            "Snij de bovenkant in porties in en bak 45 minuten op 180 °C."@nl ] .
+
+recipe:sambar
+    a ka:Recipe ;
+    schema:name "Sambar"@en, "Sambar"@nl ;
+    schema:description "Toor dal and vegetables in a tamarind broth, finished with a tempering of mustard seed and curry leaves in hot oil."@en,
+        "Toor dal en groenten in een bouillon van tamarinde, afgemaakt met mosterdzaad en kerrieblad in hete olie."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Pumpkin_sambar.JPG/960px-Pumpkin_sambar.JPG> ;
+    schema:author chef:priya-raman ;
+    ka:cuisine cuisine:south-indian ;
+    ka:course ka:main ;
+    schema:keywords "one-pot", "weeknight" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT45M"^^xsd:duration ;
+    schema:recipeYield 6 ;
+    ka:difficulty 2 ;
+    schema:suitableForDiet schema:VeganDiet, schema:VegetarianDiet, schema:GlutenFreeDiet, schema:LowLactoseDiet ;
+    ka:energyPerServing "240"^^xsd:decimal ;
+    dct:created "2020-02-20"^^xsd:date ;
+    ka:chefsNote "<p>The tempering, <em>tadka</em>, goes in <strong>last</strong> and sizzling; it is the first thing you smell at the table.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:toor-dal ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
+        [ ka:quantity "30"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:tamarind ; ka:preparation "soaked in warm water"@en, "geweld in warm water"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "in chunks"@en, "in stukken"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "in lengths"@en, "in stukken"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "chopped"@en, "in stukken"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "sliced"@en, "in ringen"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mustard-seed ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cumin ; ka:preparation "seeds"@en, "zaad"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:curry-leaf ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Cook the dal in three times its volume of water until it falls apart; whisk smooth."@en,
+            "Kook de dal in drie keer zijn volume water tot hij uit elkaar valt; klop glad."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Simmer the vegetables and tomato in the strained tamarind water until tender."@en,
+            "Laat groenten en tomaat zacht koken in het gezeefde tamarindewater."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Stir the dal into the vegetables and simmer ten minutes."@en,
+            "Roer de dal door de groenten en laat tien minuten sudderen."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Heat the oil, pop the mustard seed, add cumin and curry leaves and pour it over."@en,
+            "Verhit de olie, laat het mosterdzaad knallen, voeg komijn en kerrieblad toe en giet het erover."@nl ] .
+
+recipe:kanelbullar
+    a ka:Recipe ;
+    schema:name "Kanelbullar"@en, "Kanelbullar"@nl ;
+    schema:description "Cardamom dough rolled with butter, cinnamon and sugar, knotted and baked until just golden. Served at Kvarn on 4 October, Cinnamon Bun Day."@en,
+        "Kardemomdeeg opgerold met boter, kaneel en suiker, geknoopt en net goudbruin gebakken. In Kvarn geserveerd op 4 oktober, de dag van het kaneelbroodje."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Cinnamon_roll_in_Stockholm.jpg/960px-Cinnamon_roll_in_Stockholm.jpg> ;
+    schema:author chef:elsa-lindqvist ;
+    ka:cuisine cuisine:swedish ;
+    ka:course ka:baking ;
+    schema:keywords "make-ahead" ;
+    schema:prepTime "PT1H30M"^^xsd:duration ;
+    schema:cookTime "PT12M"^^xsd:duration ;
+    schema:recipeYield "24 buns"@en, "24 broodjes"@nl ;
+    ka:difficulty 2 ;
+    schema:suitableForDiet schema:VegetarianDiet ;
+    ka:energyPerServing "210"^^xsd:decimal ;
+    dct:created "2018-10-04"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "lukewarm"@en, "lauw"@nl ]
+        [ ka:quantity "25"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:yeast ; ka:preparation "fresh"@en, "vers"@nl ]
+        [ ka:quantity "75"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cardamom ; ka:preparation "freshly ground"@en, "vers gemalen"@nl ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "soft, divided"@en, "zacht, verdeeld"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:cinnamon ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Make a dough of flour, milk, yeast, half the sugar, cardamom and 75 g butter; prove one hour."@en,
+            "Maak een deeg van bloem, melk, gist, de helft van de suiker, kardemom en 75 g boter; laat een uur rijzen."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Roll out, spread with the rest of the butter, sugar and cinnamon, fold and cut in strips."@en,
+            "Rol uit, besmeer met de rest van de boter, suiker en kaneel, vouw dubbel en snijd in repen."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Twist each strip into a knot and prove 30 minutes more."@en,
+            "Draai elke reep tot een knoop en laat nog 30 minuten rijzen."@nl ],
+        [ a ka:Step ; schema:position 4 ; schema:text "Glaze with egg and bake 10 to 12 minutes at 225 °C."@en,
+            "Bestrijk met ei en bak 10 tot 12 minuten op 225 °C."@nl ] .
+
+recipe:ceviche
+    a ka:Recipe ;
+    schema:name "Ceviche"@en, "Ceviche"@nl ;
+    schema:description "Sea bass cured for minutes in lime juice with ají amarillo and red onion, served with sweet potato."@en,
+        "Zeebaars een paar minuten gegaard in limoensap met ají amarillo en rode ui, geserveerd met zoete aardappel."@nl ;
+    schema:image <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Cebiche_de_corvina.JPG/960px-Cebiche_de_corvina.JPG> ;
+    schema:author chef:mateo-quispe ;
+    ka:cuisine cuisine:peruvian ;
+    ka:course ka:starter ;
+    schema:keywords "street food" ;
+    schema:prepTime "PT20M"^^xsd:duration ;
+    schema:cookTime "PT5M"^^xsd:duration ;
+    schema:recipeYield 4 ;
+    ka:difficulty 2 ;
+    schema:suitableForDiet schema:GlutenFreeDiet, schema:LowLactoseDiet ;
+    ka:energyPerServing "210"^^xsd:decimal ;
+    dct:created "2017-08-01"^^xsd:date ;
+    ka:chefsNote "<p>Keep the juice: <em>leche de tigre</em>, drunk from a small glass.</p>"^^rdf:HTML ;
+    ka:ingredientLine (
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sea-bass ; ka:preparation "very fresh, in cubes"@en, "zeer vers, in blokjes"@nl ]
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lime ; ka:preparation "juiced"@en, "geperst"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aji-amarillo ; ka:preparation "seeded, chopped"@en, "zonder zaad, gehakt"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "in thin slivers"@en, "in dunne reepjes"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:coriander ; ka:preparation "chopped"@en, "gehakt"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:sweet-potato ; ka:preparation "boiled, sliced"@en, "gekookt, in plakken"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Salt the fish and leave for one minute."@en,
+            "Zout de vis en laat een minuut staan."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Add the lime juice and chilli, stir and leave for two to five minutes."@en,
+            "Voeg limoensap en peper toe, roer om en laat twee tot vijf minuten staan."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Fold in the onion and coriander and serve at once with the sweet potato."@en,
+            "Schep ui en koriander erdoor en serveer meteen met de zoete aardappel."@nl ] .
+
+recipe:miso-aubergine
+    a ka:Recipe ;
+    schema:name "Miso-glazed aubergine"@en, "Aubergine met misoglazuur"@nl ;
+    schema:description "A home version of nasu dengaku: halved aubergine roasted soft and grilled under a sweet miso glaze."@en,
+        "Een thuisversie van nasu dengaku: gehalveerde aubergine zacht geroosterd en gegrild onder een zoet misoglazuur."@nl ;
+    schema:author chef:hannah-brookfield ;
+    ka:cuisine cuisine:japanese ;
+    ka:course ka:side ;
+    schema:keywords "weeknight" ;
+    schema:prepTime "PT10M"^^xsd:duration ;
+    schema:cookTime "PT25M"^^xsd:duration ;
+    schema:recipeYield 2 ;
+    ka:difficulty 1 ;
+    schema:suitableForDiet schema:VeganDiet, schema:VegetarianDiet ;
+    ka:energyPerServing "260"^^xsd:decimal ;
+    prov:wasDerivedFrom recipe:miso-soup ;
+    dct:created "2025-03-02"^^xsd:date ;
+    ka:ingredientLine (
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "halved, scored"@en, "gehalveerd, ingesneden"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:mirin ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sugar ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:sesame ; ka:preparation "toasted"@en, "geroosterd"@nl ]
+    ) ;
+    schema:step
+        [ a ka:Step ; schema:position 1 ; schema:text "Brush the aubergine with oil and roast cut side down for 20 minutes at 200 °C."@en,
+            "Bestrijk de aubergine met olie en rooster 20 minuten met de snijkant onder op 200 °C."@nl ],
+        [ a ka:Step ; schema:position 2 ; schema:text "Stir miso, mirin and sugar to a paste and spread over the cut sides."@en,
+            "Roer miso, mirin en suiker tot een pasta en smeer over de snijvlakken."@nl ],
+        [ a ka:Step ; schema:position 3 ; schema:text "Grill for three minutes until bubbling; scatter with sesame."@en,
+            "Gril drie minuten tot het borrelt; bestrooi met sesam."@nl ] .

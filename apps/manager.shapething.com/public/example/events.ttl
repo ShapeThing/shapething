@@ -1,0 +1,238 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix evt: <http://demo.manager.shapething.com/event-model#>.
+@prefix chef: <http://demo.manager.shapething.com/id/chef/>.
+@prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
+@prefix recipe: <http://demo.manager.shapething.com/id/recipe/>.
+@prefix event: <http://demo.manager.shapething.com/id/event/>.
+
+# Cooking classes and tasting dinners in the first months of 2027. Each names its host (chefs), its
+# restaurant (chefs) and its menu (recipes); both graphs are imported for their names.
+#
+# This graph points at its shapes itself (sh:shapesGraph <event-model>): the event model names no
+# data graph, so the link runs from here.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "event" ;
+    rdfs:label "Events"@en, "Evenementen"@nl ;
+    dct:description "Cooking classes and tasting dinners hosted by the chefs of Kitchen Atlas."@en,
+        "Kookcursussen en proefdiners van de chef-koks van Kitchen Atlas."@nl ;
+    sh:shapesGraph <event-model> ;
+    owl:imports <event-model>, <chefs>, <recipes> .
+
+event:winter-bouchon-dinner
+    a evt:TastingDinner ;
+    schema:name "Winter bouchon dinner"@en, "Winterdiner in de bouchon"@nl ;
+    schema:description "Five courses from the Lyon winter, with the cheese trolley between main and dessert."@en,
+        "Vijf gangen uit de Lyonese winter, met de kaaswagen tussen hoofdgerecht en dessert."@nl ;
+    schema:organizer chef:margot-vellacourt ;
+    schema:location restaurant:maison-vellacourt ;
+    evt:menu ( recipe:coq-au-vin recipe:tarte-tatin ) ;
+    schema:startDate "2027-01-15T19:30:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-01-15T23:30:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 34 ;
+    evt:bookedSeats 34 ;
+    evt:pricePerPerson "185"^^xsd:decimal .
+
+event:stamppot-class
+    a evt:CookingClass ;
+    schema:name "Stamppot, properly"@en, "Stamppot, zoals het hoort"@nl ;
+    schema:description "Three stamppots in an afternoon, with and without meat, and why the potato matters most."@en,
+        "Drie stamppotten in een middag, met en zonder vlees, en waarom de aardappel het belangrijkst is."@nl ;
+    schema:organizer chef:saskia-van-dalen ;
+    schema:location restaurant:de-groene-lepel ;
+    evt:menu ( recipe:stamppot-boerenkool recipe:stamppot-vegan ) ;
+    schema:startDate "2027-01-23T14:00:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-01-23T17:00:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 12 ;
+    evt:bookedSeats 9 ;
+    evt:pricePerPerson "65"^^xsd:decimal .
+
+event:snert-night
+    a evt:TastingDinner ;
+    schema:name "Snert night"@en, "Snertavond"@nl ;
+    schema:description "Pea soup that stood overnight, rye bread with katenspek, and a bowl for the way home."@en,
+        "Snert die een nacht heeft gestaan, roggebrood met katenspek, en een kom voor onderweg."@nl ;
+    schema:organizer chef:jonas-de-wit ;
+    schema:location restaurant:de-groene-lepel ;
+    evt:menu ( recipe:snert ) ;
+    schema:startDate "2027-01-29T18:30:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-01-29T22:00:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 40 ;
+    evt:bookedSeats 22 ;
+    evt:pricePerPerson "35"^^xsd:decimal .
+
+event:dashi-class
+    a evt:CookingClass ;
+    schema:name "Dashi from scratch"@en, "Dashi vanaf de basis"@nl ;
+    schema:description "Kombu, katsuobushi and water: the three ingredients behind half the Kyoto menu, and how to judge them."@en,
+        "Kombu, katsuobushi en water: de drie ingrediënten achter de helft van de Kyoto-keuken, en hoe je ze beoordeelt."@nl ;
+    schema:organizer chef:kenji-aramaki ;
+    schema:location restaurant:kaiseki-aramaki ;
+    evt:menu ( recipe:miso-soup recipe:chawanmushi ) ;
+    schema:startDate "2027-02-06T10:00:00+09:00"^^xsd:dateTime ;
+    schema:endDate "2027-02-06T13:00:00+09:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 8 ;
+    evt:bookedSeats 8 ;
+    evt:pricePerPerson "240"^^xsd:decimal .
+
+event:setsubun-kaiseki
+    a evt:TastingDinner ;
+    schema:name "Setsubun kaiseki"@en, "Setsubun-kaiseki"@nl ;
+    schema:description "The eve of spring in the old calendar, in nine courses."@en,
+        "De vooravond van de lente in de oude kalender, in negen gangen."@nl ;
+    schema:organizer chef:yui-morimoto ;
+    schema:location restaurant:kaiseki-aramaki ;
+    evt:menu ( recipe:chawanmushi recipe:miso-soup ) ;
+    schema:startDate "2027-02-03T18:00:00+09:00"^^xsd:dateTime ;
+    schema:endDate "2027-02-03T21:30:00+09:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 12 ;
+    evt:bookedSeats 12 ;
+    evt:pricePerPerson "320"^^xsd:decimal .
+
+event:pie-and-pint
+    a evt:TastingDinner ;
+    schema:name "Pie and a pint"@en, "Pastei en een pint"@nl ;
+    schema:description "Postponed while the wood oven is rebuilt; bookings move to the new date."@en,
+        "Uitgesteld terwijl de houtoven wordt herbouwd; reserveringen gaan mee naar de nieuwe datum."@nl ;
+    schema:organizer chef:idris-okonkwo-hale ;
+    schema:location restaurant:ember-and-ash ;
+    evt:menu ( recipe:steak-and-ale-pie ) ;
+    schema:startDate "2027-02-12T19:00:00+00:00"^^xsd:dateTime ;
+    schema:endDate "2027-02-12T22:30:00+00:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventPostponed ;
+    schema:maximumAttendeeCapacity 48 ;
+    evt:bookedSeats 31 ;
+    evt:pricePerPerson "55"^^xsd:decimal .
+
+event:paella-sunday
+    a evt:CookingClass ;
+    schema:name "Paella Sunday"@en, "Paellazondag"@nl ;
+    schema:description "Cook a paella for four over an orange-wood fire in the courtyard, then eat it together."@en,
+        "Kook een paella voor vier boven sinaasappelhout op de binnenplaats en eet hem samen op."@nl ;
+    schema:organizer chef:lucia-ferrandis ;
+    schema:location restaurant:taberna-lucia ;
+    evt:menu ( recipe:paella-valenciana ) ;
+    schema:startDate "2027-02-21T11:00:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-02-21T15:00:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 16 ;
+    evt:bookedSeats 14 ;
+    evt:pricePerPerson "70"^^xsd:decimal .
+
+event:tlusty-czwartek
+    a evt:CookingClass ;
+    schema:name "Fat Thursday doughs"@en, "Vette donderdag: deeg"@nl ;
+    schema:description "Cancelled: the bakery is closed for renovation in February."@en,
+        "Afgelast: de bakkerij is in februari gesloten voor verbouwing."@nl ;
+    schema:organizer chef:tomasz-wierzbicki ;
+    schema:location restaurant:cukiernia-wierzba ;
+    evt:menu ( recipe:pierogi-ruskie ) ;
+    schema:startDate "2027-02-04T09:00:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-02-04T12:00:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventCancelled ;
+    schema:maximumAttendeeCapacity 10 ;
+    evt:bookedSeats 0 ;
+    evt:pricePerPerson "45"^^xsd:decimal .
+
+event:thieb-for-twelve
+    a evt:TastingDinner ;
+    schema:name "Thieb for twelve"@en, "Thieb voor twaalf"@nl ;
+    schema:description "One great pot of thieboudienne, shared from the platter in the Senegalese way."@en,
+        "Eén grote pan thieboudienne, op Senegalese wijze van de schaal gedeeld."@nl ;
+    schema:organizer chef:amara-diallo ;
+    schema:location restaurant:teranga-table ;
+    evt:menu ( recipe:thieboudienne ) ;
+    schema:startDate "2027-03-06T13:00:00+00:00"^^xsd:dateTime ;
+    schema:endDate "2027-03-06T16:00:00+00:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 12 ;
+    evt:bookedSeats 7 ;
+    evt:pricePerPerson "40"^^xsd:decimal .
+
+event:filo-workshop
+    a evt:CookingClass ;
+    schema:name "Filo by hand"@en, "Filo met de hand"@nl ;
+    schema:description "Stretch filo over the table, then fill and bake a spanakopita to take home."@en,
+        "Trek filo uit over de tafel en vul en bak een spanakopita om mee naar huis te nemen."@nl ;
+    schema:organizer chef:nikos-petrakis ;
+    schema:location restaurant:thalassa ;
+    evt:menu ( recipe:spanakopita ) ;
+    schema:startDate "2027-03-13T10:00:00+02:00"^^xsd:dateTime ;
+    schema:endDate "2027-03-13T14:00:00+02:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 10 ;
+    evt:bookedSeats 4 ;
+    evt:pricePerPerson "80"^^xsd:decimal .
+
+event:tadka-class
+    a evt:CookingClass ;
+    schema:name "The tempering class"@en, "Les in tadka"@nl ;
+    schema:description "Six temperings, one sambar: how oil, seed and leaf change a dish in the last thirty seconds."@en,
+        "Zes tadka's, één sambar: hoe olie, zaad en blad een gerecht in de laatste dertig seconden veranderen."@nl ;
+    schema:organizer chef:priya-raman ;
+    schema:location restaurant:curry-leaf-atelier ;
+    evt:menu ( recipe:sambar ) ;
+    schema:startDate "2027-03-20T10:00:00+05:30"^^xsd:dateTime ;
+    schema:endDate "2027-03-20T13:00:00+05:30"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 14 ;
+    evt:bookedSeats 11 ;
+    evt:pricePerPerson "30"^^xsd:decimal .
+
+event:spring-at-kvarn
+    a evt:TastingDinner ;
+    schema:name "First spring menu"@en, "Eerste lentemenu"@nl ;
+    schema:description "The first wild greens of the year, and a cardamom bun with the coffee."@en,
+        "Het eerste wilde groen van het jaar, en een kardemombroodje bij de koffie."@nl ;
+    schema:organizer chef:elsa-lindqvist ;
+    schema:location restaurant:kvarn ;
+    evt:menu ( recipe:kanelbullar ) ;
+    schema:startDate "2027-04-02T18:30:00+02:00"^^xsd:dateTime ;
+    schema:endDate "2027-04-02T23:00:00+02:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 28 ;
+    evt:bookedSeats 19 ;
+    evt:pricePerPerson "145"^^xsd:decimal .
+
+event:ceviche-bar
+    a evt:CookingClass ;
+    schema:name "Ceviche at the bar"@en, "Ceviche aan de bar"@nl ;
+    schema:description "Cut, cure and plate ceviche at the counter, with leche de tigre to finish."@en,
+        "Snijd, gaar en serveer ceviche aan de toonbank, met leche de tigre als afsluiter."@nl ;
+    schema:organizer chef:mateo-quispe ;
+    schema:location restaurant:raiz-andina ;
+    evt:menu ( recipe:ceviche ) ;
+    schema:startDate "2027-04-10T12:30:00-05:00"^^xsd:dateTime ;
+    schema:endDate "2027-04-10T15:00:00-05:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 10 ;
+    evt:bookedSeats 10 ;
+    evt:pricePerPerson "50"^^xsd:decimal .
+
+event:weeknight-japanese
+    a evt:CookingClass ;
+    schema:name "Weeknight Japanese"@en, "Doordeweeks Japans"@nl ;
+    schema:description "Two dishes from the book in under an hour, on Ember & Ash's day off."@en,
+        "Twee gerechten uit het boek in minder dan een uur, op de vrije dag van Ember & Ash."@nl ;
+    schema:organizer chef:hannah-brookfield ;
+    schema:location restaurant:ember-and-ash ;
+    evt:menu ( recipe:weeknight-miso-soup recipe:miso-aubergine ) ;
+    schema:startDate "2027-04-17T18:30:00+01:00"^^xsd:dateTime ;
+    schema:endDate "2027-04-17T21:00:00+01:00"^^xsd:dateTime ;
+    schema:eventStatus schema:EventScheduled ;
+    schema:maximumAttendeeCapacity 20 ;
+    evt:bookedSeats 6 ;
+    evt:pricePerPerson "60"^^xsd:decimal .

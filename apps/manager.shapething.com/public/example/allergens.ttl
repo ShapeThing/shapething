@@ -1,0 +1,192 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
+
+# The fourteen allergens EU Regulation 1169/2011 requires on menus and labels, numbered as in its
+# Annex II. Cereals and tree nuts are named one by one in the regulation, so they have narrower
+# concepts here: an ingredient says it contains spelt, a menu can still say "gluten".
+# Described by allergen-shapes (see its sh:dataGraph).
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "allergen" ;
+    rdfs:label "Allergens"@en, "Allergenen"@nl ;
+    dct:description "The fourteen allergens of EU Regulation 1169/2011, Annex II."@en,
+        "De veertien allergenen van EU-verordening 1169/2011, bijlage II."@nl .
+
+allergen:scheme
+    a skos:ConceptScheme ;
+    skos:prefLabel "EU food allergens"@en, "EU-voedselallergenen"@nl ;
+    skos:definition "Substances or products causing allergies or intolerances that have to be declared when used in food, Annex II of Regulation (EU) No 1169/2011."@en,
+        "Stoffen of producten die allergieën of intoleranties veroorzaken en vermeld moeten worden als ze in voedsel gebruikt worden, bijlage II van Verordening (EU) nr. 1169/2011."@nl ;
+    dct:source <https://eur-lex.europa.eu/eli/reg/2011/1169/oj> ;
+    skos:hasTopConcept
+        allergen:gluten, allergen:crustaceans, allergen:eggs, allergen:fish, allergen:peanuts,
+        allergen:soybeans, allergen:milk, allergen:nuts, allergen:celery, allergen:mustard,
+        allergen:sesame, allergen:sulphites, allergen:lupin, allergen:molluscs .
+
+allergen:gluten
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Cereals containing gluten"@en, "Glutenbevattende granen"@nl ;
+    skos:altLabel "Gluten"@en, "Gluten"@nl ;
+    skos:notation 1 ;
+    ing:icon "lucide:wheat"^^<https://iconify.design> ;
+    skos:definition "Wheat (such as spelt and khorasan wheat), rye, barley, oats or their hybridised strains, and products thereof."@en,
+        "Tarwe (zoals spelt en khorasantarwe), rogge, gerst, haver of hun hybride soorten, en producten daarvan."@nl ;
+    skos:narrower allergen:wheat, allergen:rye, allergen:barley, allergen:oats ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:cows-milk-protein
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Cow's milk protein"@en, "Koemelkeiwit"@nl ;
+    skos:altLabel "Casein"@en, "Caseïne"@nl, "Whey protein"@en, "Wei-eiwit"@nl ;
+    skos:definition "The proteins of cow's milk, casein and whey, behind cow's milk allergy. Unlike lactose intolerance, even traces matter. Sheep's and goat's milk often cross-react."@en,
+        "De eiwitten in koemelk, caseïne en wei, die koemelkallergie veroorzaken. Anders dan bij lactose-intolerantie tellen ook sporen. Schapen- en geitenmelk geven vaak een kruisreactie."@nl ;
+    skos:broader allergen:milk ;
+    skos:inScheme allergen:scheme .
+
+allergen:wheat a ing:Allergen, skos:Concept ; skos:prefLabel "Wheat"@en, "Tarwe"@nl ; skos:altLabel "Spelt"@en, "Spelt"@nl ; skos:broader allergen:gluten ; skos:inScheme allergen:scheme .
+allergen:rye a ing:Allergen, skos:Concept ; skos:prefLabel "Rye"@en, "Rogge"@nl ; skos:broader allergen:gluten ; skos:inScheme allergen:scheme .
+allergen:barley a ing:Allergen, skos:Concept ; skos:prefLabel "Barley"@en, "Gerst"@nl ; skos:broader allergen:gluten ; skos:inScheme allergen:scheme .
+allergen:oats a ing:Allergen, skos:Concept ; skos:prefLabel "Oats"@en, "Haver"@nl ; skos:broader allergen:gluten ; skos:inScheme allergen:scheme .
+
+allergen:crustaceans
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Crustaceans"@en, "Schaaldieren"@nl ;
+    skos:notation 2 ;
+    ing:icon "lucide:shrimp"^^<https://iconify.design> ;
+    skos:definition "Crustaceans and products thereof: prawns, crab, lobster, crayfish."@en,
+        "Schaaldieren en producten daarvan: garnalen, krab, kreeft, rivierkreeft."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:eggs
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Eggs"@en, "Eieren"@nl ;
+    skos:notation 3 ;
+    ing:icon "lucide:egg"^^<https://iconify.design> ;
+    skos:definition "Eggs and products thereof."@en, "Eieren en producten daarvan."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:fish
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Fish"@en, "Vis"@nl ;
+    skos:notation 4 ;
+    ing:icon "lucide:fish"^^<https://iconify.design> ;
+    skos:definition "Fish and products thereof, except fish gelatine used as a carrier for vitamins and as a fining agent in beer and wine."@en,
+        "Vis en producten daarvan, behalve visgelatine als drager van vitaminen en als klaringsmiddel in bier en wijn."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:peanuts
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Peanuts"@en, "Pinda's"@nl ;
+    skos:notation 5 ;
+    ing:icon "mdi:peanut-outline"^^<https://iconify.design> ;
+    skos:definition "Peanuts and products thereof."@en, "Pinda's en producten daarvan."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:soybeans
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Soybeans"@en, "Soja"@nl ;
+    skos:notation 6 ;
+    ing:icon "lucide:bean"^^<https://iconify.design> ;
+    skos:definition "Soybeans and products thereof, except refined soybean oil and fat."@en,
+        "Sojabonen en producten daarvan, behalve geraffineerde sojaolie en -vet."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:milk
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Milk"@en, "Melk"@nl ;
+    skos:altLabel "Lactose"@en, "Lactose"@nl ;
+    skos:notation 7 ;
+    ing:icon "lucide:milk"^^<https://iconify.design> ;
+    skos:definition "Milk and products thereof, including lactose."@en, "Melk en producten daarvan, inclusief lactose."@nl ;
+    skos:narrower allergen:cows-milk-protein ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:nuts
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Tree nuts"@en, "Noten"@nl ;
+    skos:notation 8 ;
+    ing:icon "lucide:nut"^^<https://iconify.design> ;
+    skos:definition "Almonds, hazelnuts, walnuts, cashews, pecans, Brazil nuts, pistachios, macadamia nuts and products thereof."@en,
+        "Amandelen, hazelnoten, walnoten, cashewnoten, pecannoten, paranoten, pistachenoten, macadamianoten en producten daarvan."@nl ;
+    skos:narrower allergen:almond, allergen:hazelnut, allergen:walnut, allergen:cashew, allergen:pistachio ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:almond a ing:Allergen, skos:Concept ; skos:prefLabel "Almonds"@en, "Amandelen"@nl ; skos:broader allergen:nuts ; skos:inScheme allergen:scheme .
+allergen:hazelnut a ing:Allergen, skos:Concept ; skos:prefLabel "Hazelnuts"@en, "Hazelnoten"@nl ; skos:broader allergen:nuts ; skos:inScheme allergen:scheme .
+allergen:walnut a ing:Allergen, skos:Concept ; skos:prefLabel "Walnuts"@en, "Walnoten"@nl ; skos:broader allergen:nuts ; skos:inScheme allergen:scheme .
+allergen:cashew a ing:Allergen, skos:Concept ; skos:prefLabel "Cashews"@en, "Cashewnoten"@nl ; skos:broader allergen:nuts ; skos:inScheme allergen:scheme .
+allergen:pistachio a ing:Allergen, skos:Concept ; skos:prefLabel "Pistachios"@en, "Pistachenoten"@nl ; skos:broader allergen:nuts ; skos:inScheme allergen:scheme .
+
+allergen:celery
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Celery"@en, "Selderij"@nl ;
+    skos:notation 9 ;
+    ing:icon "lucide:leaf"^^<https://iconify.design> ;
+    skos:definition "Celery and products thereof, celeriac included."@en, "Selderij en producten daarvan, knolselderij inbegrepen."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:mustard
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Mustard"@en, "Mosterd"@nl ;
+    skos:notation 10 ;
+    ing:icon "mdi:shaker-outline"^^<https://iconify.design> ;
+    skos:definition "Mustard and products thereof."@en, "Mosterd en producten daarvan."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:sesame
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Sesame seeds"@en, "Sesamzaad"@nl ;
+    skos:notation 11 ;
+    ing:icon "mdi:seed-outline"^^<https://iconify.design> ;
+    skos:definition "Sesame seeds and products thereof."@en, "Sesamzaad en producten daarvan."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:sulphites
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Sulphur dioxide and sulphites"@en, "Zwaveldioxide en sulfieten"@nl ;
+    skos:altLabel "Sulphites"@en, "Sulfiet"@nl ;
+    skos:notation 12 ;
+    ing:icon "lucide:wine"^^<https://iconify.design> ;
+    skos:definition "Sulphur dioxide and sulphites at concentrations of more than 10 mg/kg or 10 mg/litre."@en,
+        "Zwaveldioxide en sulfieten in concentraties van meer dan 10 mg/kg of 10 mg/liter."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:lupin
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Lupin"@en, "Lupine"@nl ;
+    skos:notation 13 ;
+    ing:icon "lucide:flower"^^<https://iconify.design> ;
+    skos:definition "Lupin and products thereof."@en, "Lupine en producten daarvan."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .
+
+allergen:molluscs
+    a ing:Allergen, skos:Concept ;
+    skos:prefLabel "Molluscs"@en, "Weekdieren"@nl ;
+    skos:notation 14 ;
+    ing:icon "lucide:shell"^^<https://iconify.design> ;
+    skos:definition "Molluscs and products thereof: mussels, oysters, squid, snails."@en,
+        "Weekdieren en producten daarvan: mosselen, oesters, inktvis, slakken."@nl ;
+    skos:topConceptOf allergen:scheme ;
+    skos:inScheme allergen:scheme .

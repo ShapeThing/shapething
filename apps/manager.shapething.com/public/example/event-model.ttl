@@ -1,0 +1,257 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix evt: <http://demo.manager.shapething.com/event-model#>.
+
+# Cooking classes and tasting dinners, modelled and shaped in one graph: it is an ontology (the
+# classes and properties below) and a shapes graph (their form) at once, for a model small enough
+# not to need two files. Built on the kitchen ontology, so an event's organizer is a ka:Chef, its
+# location a ka:Restaurant and its menu a list of ka:Recipe.
+#
+# This graph names no data graph: the events graph points here with sh:shapesGraph instead.
+
+<>
+    a owl:Ontology, sh:ShapesGraph ;
+    rdfs:label "Event model"@en, "Evenementenmodel"@nl ;
+    dct:description "Cooking classes and tasting dinners: their classes, properties and form."@en,
+        "Kookcursussen en proefdiners: hun klassen, eigenschappen en formulier."@nl ;
+    vann:preferredNamespacePrefix "evt" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/event-model#" ;
+    owl:versionInfo "1.0.0" ;
+    owl:imports <kitchen> .
+
+################################################################################################
+# Classes and properties
+################################################################################################
+
+evt:Event
+    a owl:Class ;
+    rdfs:subClassOf schema:FoodEvent ;
+    rdfs:label "Event"@en, "Evenement"@nl ;
+    rdfs:comment "Something a chef hosts at a restaurant, on a date, for a number of guests."@en,
+        "Iets dat een chef-kok in een restaurant organiseert, op een datum, voor een aantal gasten."@nl .
+
+evt:CookingClass
+    a owl:Class ;
+    rdfs:subClassOf evt:Event, schema:EducationEvent ;
+    rdfs:label "Cooking class"@en, "Kookcursus"@nl ;
+    rdfs:comment "Guests cook along with the chef, and eat what they made."@en,
+        "Gasten koken mee met de chef en eten op wat ze maakten."@nl .
+
+evt:TastingDinner
+    a owl:Class ;
+    rdfs:subClassOf evt:Event ;
+    owl:disjointWith evt:CookingClass ;
+    rdfs:label "Tasting dinner"@en, "Proefdiner"@nl ;
+    rdfs:comment "A set menu, served course by course."@en, "Een vast menu, gang voor gang geserveerd."@nl .
+
+evt:menu
+    a owl:ObjectProperty ;
+    rdfs:label "menu"@en, "menu"@nl ;
+    rdfs:comment "The recipes served or taught, in order."@en, "De recepten die geserveerd of geleerd worden, op volgorde."@nl ;
+    rdfs:domain evt:Event ;
+    rdfs:range rdf:List .
+
+evt:bookedSeats
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "booked seats"@en, "geboekte plaatsen"@nl ;
+    rdfs:domain evt:Event ;
+    rdfs:range xsd:integer .
+
+evt:pricePerPerson
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "price per person"@en, "prijs per persoon"@nl ;
+    rdfs:comment "In euros, drinks not included."@en, "In euro, zonder drankjes."@nl ;
+    rdfs:domain evt:Event ;
+    rdfs:range xsd:decimal .
+
+################################################################################################
+# Form
+################################################################################################
+
+evt:whenGroup
+    a sh:PropertyGroup ;
+    sh:name "When and where"@en, "Wanneer en waar"@nl ;
+    st:icon "mdi:calendar-clock"^^<https://iconify.design> ;
+    sh:order 1 .
+
+evt:bookingGroup
+    a sh:PropertyGroup, st:HorizontalPropertyGroup ;
+    sh:name "Booking"@en, "Reservering"@nl ;
+    sh:order 2 .
+
+evt:ChefName
+    a sh:NodeShape ;
+    rdfs:label "Chef name"@en, "Naam van een chef"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] .
+
+evt:RestaurantName
+    a sh:NodeShape ;
+    rdfs:label "Restaurant name"@en, "Naam van een restaurant"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] .
+
+evt:RecipeName
+    a sh:NodeShape ;
+    rdfs:label "Recipe name"@en, "Naam van een recept"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ,
+        [ sh:path schema:image ; shui:propertyRole shui:DepictionRole ] .
+
+# Listed soonest first; the events graph has no hierarchy, so its list is flat. It targets the two
+# kinds rather than evt:Event: an event is typed with its kind only, which the Kind field edits.
+evt:EventShape
+    a sh:NodeShape ;
+    sh:targetClass evt:CookingClass, evt:TastingDinner ;
+    rdfs:label "Event"@en, "Evenement"@nl ;
+    st:orderBy schema:startDate ;
+    sh:property
+        evt:Event-name,
+        evt:Event-type,
+        evt:Event-description,
+        evt:Event-organizer,
+        evt:Event-menu,
+        evt:Event-startDate,
+        evt:Event-endDate,
+        evt:Event-location,
+        evt:Event-status,
+        evt:Event-capacity,
+        evt:Event-bookedSeats,
+        evt:Event-price .
+
+evt:Event-name
+    sh:path schema:name ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:minCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:order 0 .
+
+evt:Event-type
+    sh:path rdf:type ;
+    sh:name "Kind"@en, "Soort"@nl ;
+    sh:in ( evt:CookingClass evt:TastingDinner ) ;
+    sh:minCount 1 ;
+    shui:editor st:RadiosCheckboxesEditor ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:order 1 .
+
+evt:Event-description
+    sh:path schema:description ;
+    sh:name "Description"@en, "Beschrijving"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:singleLine false ;
+    shui:propertyRole shui:DescriptionRole ;
+    sh:order 2 .
+
+evt:Event-organizer
+    sh:path schema:organizer ;
+    sh:name "Hosted by"@en, "Georganiseerd door"@nl ;
+    sh:class ka:Chef ;
+    sh:node evt:ChefName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:order 3 .
+
+evt:Event-menu
+    sh:path evt:menu ;
+    sh:name "Menu"@en, "Menu"@nl ;
+    sh:maxCount 1 ;
+    sh:memberShape [
+        sh:class ka:Recipe ;
+        sh:node evt:RecipeName ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:AutoCompleteEditor ;
+    ] ;
+    sh:order 4 .
+
+evt:Event-startDate
+    sh:path schema:startDate ;
+    sh:name "Starts"@en, "Begint"@nl ;
+    sh:datatype xsd:dateTime ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:lessThan schema:endDate ;
+    shui:propertyRole st:StartDateRole, st:FacetRole ;
+    st:facet st:DateTimeRangeFacet ;
+    sh:group evt:whenGroup ;
+    sh:order 0 .
+
+evt:Event-endDate
+    sh:path schema:endDate ;
+    sh:name "Ends"@en, "Eindigt"@nl ;
+    sh:datatype xsd:dateTime ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:EndDateRole ;
+    sh:group evt:whenGroup ;
+    sh:order 1 .
+
+evt:Event-location
+    sh:path schema:location ;
+    sh:name "At"@en, "Bij"@nl ;
+    sh:class ka:Restaurant ;
+    sh:node evt:RestaurantName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor shui:InstancesSelectEditor ;
+    sh:group evt:whenGroup ;
+    sh:order 2 .
+
+evt:Event-status
+    sh:path schema:eventStatus ;
+    sh:name "Status"@en, "Status"@nl ;
+    sh:in ( schema:EventScheduled schema:EventPostponed schema:EventCancelled ) ;
+    sh:maxCount 1 ;
+    shui:editor shui:EnumSelectEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:CategoryFacet ;
+    sh:group evt:whenGroup ;
+    sh:order 3 .
+
+evt:Event-capacity
+    sh:path schema:maximumAttendeeCapacity ;
+    sh:name "Seats"@en, "Plaatsen"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:maxCount 1 ;
+    sh:group evt:bookingGroup ;
+    sh:order 0 .
+
+# Overbooking is an error.
+evt:Event-bookedSeats
+    sh:path evt:bookedSeats ;
+    sh:name "Booked"@en, "Geboekt"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:maxCount 1 ;
+    sh:lessThanOrEquals schema:maximumAttendeeCapacity ;
+    sh:message "More seats booked than there are."@en, "Meer plaatsen geboekt dan er zijn."@nl ;
+    sh:group evt:bookingGroup ;
+    sh:order 1 .
+
+evt:Event-price
+    sh:path evt:pricePerPerson ;
+    sh:name "Price per person (€)"@en, "Prijs per persoon (€)"@nl ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:NumberRangeFacet ;
+    sh:group evt:bookingGroup ;
+    sh:order 2 .

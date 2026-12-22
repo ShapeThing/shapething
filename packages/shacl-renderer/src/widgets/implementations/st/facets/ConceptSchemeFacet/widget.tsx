@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
-import { sh, st } from "@/helpers/namespaces.ts";
+import { st } from "@/helpers/namespaces.ts";
 import { valueNodeLabel } from "@/resolution/label.ts";
 import ClassHierarchyTree from "@/outputs/render/components/ClassHierarchyTree/index.tsx";
 import ValueChip from "@/outputs/render/components/ValueChip/index.tsx";
@@ -34,8 +34,9 @@ import "./style.css";
  * and comma-separated (A, B, C) when they're an unrelated set of siblings - layoutSchemeSelection
  * decides which, see its own doc comment. The tree opens from the same chips+search combobox
  * shui:SubClassEditor/st:SubClassFacet use, since a taxonomy of any real size doesn't fit a flat
- * always-expanded list; every node is independently selectable, and `sh:maxCount 1` renders as
- * single-select radio buttons that replace the previous pick and close the panel.
+ * always-expanded list; every node is independently selectable, whatever the property's
+ * sh:maxCount. The `singleSelect` prop renders radio buttons that replace the previous pick and
+ * close the panel instead.
  */
 export default function ConceptSchemeFacet({
   shape,
@@ -43,11 +44,11 @@ export default function ConceptSchemeFacet({
   setConstraint,
   labelledBy,
   reportOptionCount,
+  singleSelect = false,
 }: FacetWidgetProps) {
   const { activeInterfaceLanguage } = useInterfaceLanguage();
   const { values, isLoading } = useFacetValues();
   const valueCounts = useFacetValueCounts();
-  const singleSelect = shape.get(sh("maxCount")) === 1;
   const inputType: "checkbox" | "radio" = singleSelect ? "radio" : "checkbox";
   const selected = getConstraint(st("schemeIn"));
   const groupName = useId();

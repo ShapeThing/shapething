@@ -1,0 +1,950 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix st: <http://shapething.com/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix wd: <http://www.wikidata.org/entity/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
+@prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
+
+# The ingredients the Kitchen Atlas recipes are written with. Each is an instance of a class of the
+# ingredients ontology, points at the allergens of the allergen list, and links out to Wikidata.
+# Nutrition is per 100 g of the raw ingredient, rounded from public food composition tables.
+#
+# It imports the ontology and the allergen list, so the class hierarchy and the allergen names are
+# there for whoever reads this graph: the recipes, which import it in turn. Each ingredient states
+# ing:Ingredient besides its own kind, so a reader without a reasoner finds it too.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "food" ;
+    rdfs:label "Ingredient catalogue"@en, "Ingrediëntencatalogus"@nl ;
+    dct:description "Ingredients with their kind, nutrition, allergens, seasons and storage."@en,
+        "Ingrediënten met hun soort, voedingswaarde, allergenen, seizoenen en bewaring."@nl ;
+    owl:imports
+        <ingredients>,
+        <allergens> .
+
+food:carrot
+    a ing:Ingredient, ing:RootVegetable ;
+    skos:prefLabel "Carrot"@en, "Wortel"@nl ;
+    dct:description "Sweet root vegetable, eaten raw, roasted or as the base of a stock with onion and celery."@en,
+        "Zoete wortelgroente, rauw, geroosterd of als basis van een bouillon met ui en selderij."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Vegetable-Carrot-Bundle-wStalks.jpg/960px-Vegetable-Carrot-Bundle-wStalks.jpg> ;
+    ing:energy "41"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "9.6"^^xsd:decimal ;
+    ing:inSeason ing:summer, ing:autumn, ing:winter ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P21D"^^xsd:duration ;
+    ing:colour [ st:hue "28"^^xsd:decimal ; st:saturation "90"^^xsd:decimal ; st:lightness "52"^^xsd:decimal ] ;
+    ing:wikidata wd:Q81 .
+
+food:onion
+    a ing:Ingredient, ing:Allium ;
+    skos:prefLabel "Onion"@en, "Ui"@nl ;
+    dct:description "The yellow onion that starts most savoury dishes."@en,
+        "De gele ui waarmee de meeste hartige gerechten beginnen."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Mixed_onions.jpg/960px-Mixed_onions.jpg> ;
+    ing:energy "40"^^xsd:decimal ; ing:protein "1.1"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "9.3"^^xsd:decimal ;
+    ing:inSeason ing:summer, ing:autumn, ing:winter ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P60D"^^xsd:duration ;
+    ing:colour [ st:hue "38"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q23485 .
+
+food:red-onion
+    a ing:Ingredient, ing:Allium ;
+    skos:prefLabel "Red onion"@en, "Rode ui"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Red_onions_11.jpg/960px-Red_onions_11.jpg> ;
+    ing:specializationOf food:onion ;
+    ing:energy "40"^^xsd:decimal ; ing:protein "1.1"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "9.3"^^xsd:decimal ;
+    ing:inSeason ing:summer, ing:autumn ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P45D"^^xsd:duration ;
+    ing:colour [ st:hue "320"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q622350 .
+
+food:shallot
+    a ing:Ingredient, ing:Allium ;
+    skos:prefLabel "Shallot"@en, "Sjalot"@nl ;
+    dct:description "A small, mild onion that grows in clusters; the onion of French sauces."@en,
+        "Een kleine, milde ui die in trossen groeit; de ui van Franse sauzen."@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/2/22/Shallots_-_sliced_and_whole.jpg> ;
+    ing:specializationOf food:onion ;
+    ing:energy "72"^^xsd:decimal ; ing:protein "2.5"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "16.8"^^xsd:decimal ;
+    ing:inSeason ing:summer, ing:autumn ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P45D"^^xsd:duration ;
+    ing:colour [ st:hue "15"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q193498 .
+
+food:garlic
+    a ing:Ingredient, ing:Allium ;
+    skos:prefLabel "Garlic"@en, "Knoflook"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/3/39/Allium_sativum_Woodwill_1793.jpg> ;
+    ing:energy "149"^^xsd:decimal ; ing:protein "6.4"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "33"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P120D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "90"^^xsd:decimal ] ;
+    ing:wikidata wd:Q23400 .
+
+food:leek
+    a ing:Ingredient, ing:Allium ;
+    skos:prefLabel "Leek"@en, "Prei"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Leek_on_white_background_-_0947.jpg/960px-Leek_on_white_background_-_0947.jpg> ;
+    ing:energy "61"^^xsd:decimal ; ing:protein "1.5"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "14.2"^^xsd:decimal ;
+    ing:inSeason ing:autumn, ing:winter ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "95"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1807269 .
+
+food:potato
+    a ing:Ingredient, ing:Tuber ;
+    skos:prefLabel "Potato"@en, "Aardappel"@nl ;
+    dct:description "Floury varieties fall apart for mash and stamppot, waxy ones hold their shape."@en,
+        "Kruimige rassen vallen uit elkaar voor puree en stamppot, vastkokende houden hun vorm."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Patates.jpg/960px-Patates.jpg> ;
+    ing:energy "77"^^xsd:decimal ; ing:protein "2.0"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "17.5"^^xsd:decimal ;
+    ing:inSeason ing:summer, ing:autumn, ing:winter ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P60D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "65"^^xsd:decimal ] ;
+    ing:wikidata wd:Q10998 .
+
+food:kale
+    a ing:Ingredient, ing:LeafyGreen ;
+    skos:prefLabel "Kale"@en, "Boerenkool"@nl ;
+    skos:altLabel "Curly kale"@en, "Krulkool"@nl ;
+    dct:description "Curly winter cabbage, at its sweetest after the first frost."@en,
+        "Gekrulde winterkool, het zoetst na de eerste vorst."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Boerenkool.jpg/960px-Boerenkool.jpg> ;
+    ing:energy "49"^^xsd:decimal ; ing:protein "4.3"^^xsd:decimal ; ing:fat "0.9"^^xsd:decimal ; ing:carbohydrate "8.8"^^xsd:decimal ;
+    ing:inSeason ing:winter ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P5D"^^xsd:duration ;
+    ing:colour [ st:hue "120"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "30"^^xsd:decimal ] ;
+    ing:wikidata wd:Q45989 .
+
+food:spinach
+    a ing:Ingredient, ing:LeafyGreen ;
+    skos:prefLabel "Spinach"@en, "Spinazie"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/3/37/Spinacia_oleracea_Spinazie_bloeiend.jpg> ;
+    ing:energy "23"^^xsd:decimal ; ing:protein "2.9"^^xsd:decimal ; ing:fat "0.4"^^xsd:decimal ; ing:carbohydrate "3.6"^^xsd:decimal ;
+    ing:inSeason ing:spring, ing:autumn ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P4D"^^xsd:duration ;
+    ing:colour [ st:hue "110"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "28"^^xsd:decimal ] ;
+    ing:wikidata wd:Q81464 .
+
+food:celeriac
+    a ing:Ingredient, ing:RootVegetable ;
+    skos:prefLabel "Celeriac"@en, "Knolselderij"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/C%C3%A9leri-rave-fendu.jpg/960px-C%C3%A9leri-rave-fendu.jpg> ;
+    ing:energy "42"^^xsd:decimal ; ing:protein "1.5"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "9.2"^^xsd:decimal ;
+    ing:containsAllergen allergen:celery ;
+    ing:inSeason ing:autumn, ing:winter ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P30D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "25"^^xsd:decimal ; st:lightness "80"^^xsd:decimal ] ;
+    ing:wikidata wd:Q575174 .
+
+food:celery
+    a ing:Ingredient, ing:StalkVegetable ;
+    skos:prefLabel "Celery"@en, "Bleekselderij"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Celery_1.jpg/960px-Celery_1.jpg> ;
+    ing:energy "16"^^xsd:decimal ; ing:protein "0.7"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.0"^^xsd:decimal ;
+    ing:containsAllergen allergen:celery ;
+    ing:inSeason ing:summer, ing:autumn ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "90"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q23012379 .
+
+food:tomato
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "Tomato"@en, "Tomaat"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/960px-Tomato_je.jpg> ;
+    ing:energy "18"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.9"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "5"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
+    ing:wikidata wd:Q23501 .
+
+food:san-marzano
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "San Marzano tomato"@en, "San Marzano-tomaat"@nl ;
+    dct:description "A long plum tomato from the volcanic plain south of Vesuvius, mostly sold peeled in tins."@en,
+        "Een langwerpige pruimtomaat van de vulkanische vlakte ten zuiden van de Vesuvius, meestal gepeld in blik."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/TomateSanMarzano.jpg/960px-TomateSanMarzano.jpg> ;
+    ing:specializationOf food:tomato ;
+    ing:energy "18"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.9"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "2"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1060347 .
+
+food:cherry-tomato
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "Cherry tomato"@en, "Cherrytomaat"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tomates_cerises_Luc_Viatour.jpg/960px-Tomates_cerises_Luc_Viatour.jpg> ;
+    ing:specializationOf food:tomato ;
+    ing:energy "18"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.9"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "0"^^xsd:decimal ; st:saturation "85"^^xsd:decimal ; st:lightness "48"^^xsd:decimal ] ;
+    ing:wikidata wd:Q6540634 .
+
+food:aubergine
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "Aubergine"@en, "Aubergine"@nl ;
+    skos:altLabel "Eggplant"@en, "Eierplant"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Solanum_melongena_24_08_2012_%281%29.JPG/960px-Solanum_melongena_24_08_2012_%281%29.JPG> ;
+    ing:energy "25"^^xsd:decimal ; ing:protein "1.0"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "5.9"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "280"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] ;
+    ing:wikidata wd:Q7540 .
+
+food:bell-pepper
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "Red bell pepper"@en, "Rode paprika"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Green-Yellow-Red-Pepper-2009.jpg/960px-Green-Yellow-Red-Pepper-2009.jpg> ;
+    ing:energy "31"^^xsd:decimal ; ing:protein "1.0"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "6.0"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P10D"^^xsd:duration ;
+    ing:colour [ st:hue "4"^^xsd:decimal ; st:saturation "85"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1548030 .
+
+food:green-bean
+    a ing:Ingredient, ing:Legume ;
+    skos:prefLabel "Green beans"@en, "Sperziebonen"@nl ;
+    skos:altLabel "Flat beans (ferraura)"@en, "Platte bonen (ferraura)"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Heaps_of_beans.jpg/960px-Heaps_of_beans.jpg> ;
+    ing:energy "31"^^xsd:decimal ; ing:protein "1.8"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "7.0"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P5D"^^xsd:duration ;
+    ing:colour [ st:hue "100"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q2987371 .
+
+food:split-pea
+    a ing:Ingredient, ing:Legume ;
+    skos:prefLabel "Split peas"@en, "Spliterwten"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Split_pea.jpg/960px-Split_pea.jpg> ;
+    ing:energy "341"^^xsd:decimal ; ing:protein "24.6"^^xsd:decimal ; ing:fat "1.2"^^xsd:decimal ; ing:carbohydrate "60"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "75"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q2265406 .
+
+food:garrofo
+    a ing:Ingredient, ing:Legume ;
+    skos:prefLabel "Garrofó beans"@en, "Garrofó-bonen"@nl ;
+    skos:altLabel "Lima beans"@en, "Limabonen"@nl ;
+    dct:description "Large white lima beans grown around Valencia, essential in a paella valenciana."@en,
+        "Grote witte limabonen uit de omgeving van Valencia, onmisbaar in een paella valenciana."@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/9/9b/Phaseoulus_lunatus.jpg> ;
+    ing:energy "338"^^xsd:decimal ; ing:protein "21.5"^^xsd:decimal ; ing:fat "0.7"^^xsd:decimal ; ing:carbohydrate "63"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "50"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "85"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1166136 .
+
+food:toor-dal
+    a ing:Ingredient, ing:Legume ;
+    skos:prefLabel "Toor dal"@en, "Toor dal"@nl ;
+    skos:altLabel "Split pigeon peas"@en, "Gespleten duivenerwten"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Cajanus_cajan_Blanco1.167-cropped.jpg/960px-Cajanus_cajan_Blanco1.167-cropped.jpg> ;
+    ing:energy "343"^^xsd:decimal ; ing:protein "22.3"^^xsd:decimal ; ing:fat "1.5"^^xsd:decimal ; ing:carbohydrate "62.8"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q632559 .
+
+food:button-mushroom
+    a ing:Ingredient, ing:Fungus ;
+    skos:prefLabel "Button mushroom"@en, "Champignon"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/0/01/ChampignonMushroom.jpg> ;
+    ing:energy "22"^^xsd:decimal ; ing:protein "3.1"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "3.3"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P5D"^^xsd:duration ;
+    ing:colour [ st:hue "35"^^xsd:decimal ; st:saturation "25"^^xsd:decimal ; st:lightness "85"^^xsd:decimal ] ;
+    ing:wikidata wd:Q227690 .
+
+food:shiitake
+    a ing:Ingredient, ing:Fungus ;
+    skos:prefLabel "Shiitake"@en, "Shiitake"@nl ;
+    dct:description "Dried shiitake give dashi its depth; soak them and keep the water."@en,
+        "Gedroogde shiitake geven dashi diepte; week ze en bewaar het weekwater."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Shiitakegrowing.jpg/960px-Shiitakegrowing.jpg> ;
+    ing:energy "34"^^xsd:decimal ; ing:protein "2.2"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "6.8"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "25"^^xsd:decimal ; st:saturation "45"^^xsd:decimal ; st:lightness "30"^^xsd:decimal ] ;
+    ing:wikidata wd:Q320999 .
+
+food:parsley
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Flat-leaf parsley"@en, "Platte peterselie"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Petroselinum.jpg/960px-Petroselinum.jpg> ;
+    ing:energy "36"^^xsd:decimal ; ing:protein "3.0"^^xsd:decimal ; ing:fat "0.8"^^xsd:decimal ; ing:carbohydrate "6.3"^^xsd:decimal ;
+    ing:inSeason ing:spring, ing:summer, ing:autumn ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "115"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "32"^^xsd:decimal ] ;
+    ing:wikidata wd:Q25284 .
+
+food:dill
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Dill"@en, "Dille"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Illustration_Anethum_graveolens_clean.jpg/960px-Illustration_Anethum_graveolens_clean.jpg> ;
+    ing:energy "43"^^xsd:decimal ; ing:protein "3.5"^^xsd:decimal ; ing:fat "1.1"^^xsd:decimal ; ing:carbohydrate "7.0"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P5D"^^xsd:duration ;
+    ing:colour [ st:hue "100"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q26686 .
+
+food:thyme
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Thyme"@en, "Tijm"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Thyme-Bundle.jpg/960px-Thyme-Bundle.jpg> ;
+    ing:energy "101"^^xsd:decimal ; ing:protein "5.6"^^xsd:decimal ; ing:fat "1.7"^^xsd:decimal ; ing:carbohydrate "24.5"^^xsd:decimal ;
+    ing:inSeason ing:spring, ing:summer, ing:autumn ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P10D"^^xsd:duration ;
+    ing:colour [ st:hue "95"^^xsd:decimal ; st:saturation "25"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q3215980 .
+
+food:bay-leaf
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Bay leaf"@en, "Laurierblad"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Bay_Leaves.JPG/960px-Bay_Leaves.JPG> ;
+    ing:energy "313"^^xsd:decimal ; ing:protein "7.6"^^xsd:decimal ; ing:fat "8.4"^^xsd:decimal ; ing:carbohydrate "75"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "80"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q2370943 .
+
+food:coriander
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Coriander"@en, "Koriander"@nl ;
+    skos:altLabel "Cilantro"@en, "Cilantro"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/1/13/Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg> ;
+    ing:energy "23"^^xsd:decimal ; ing:protein "2.1"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "3.7"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P5D"^^xsd:duration ;
+    ing:colour [ st:hue "110"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "38"^^xsd:decimal ] ;
+    ing:wikidata wd:Q41611 .
+
+food:curry-leaf
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Curry leaves"@en, "Kerriebladeren"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Curry_Trees.jpg/960px-Curry_Trees.jpg> ;
+    ing:energy "108"^^xsd:decimal ; ing:protein "6.1"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "18.7"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "120"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] ;
+    ing:wikidata wd:Q244731 .
+
+food:rosemary
+    a ing:Ingredient, ing:Herb ;
+    skos:prefLabel "Rosemary"@en, "Rozemarijn"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Rosemary_in_bloom.JPG/960px-Rosemary_in_bloom.JPG> ;
+    ing:energy "131"^^xsd:decimal ; ing:protein "3.3"^^xsd:decimal ; ing:fat "5.9"^^xsd:decimal ; ing:carbohydrate "20.7"^^xsd:decimal ;
+    ing:inSeason ing:spring, ing:summer, ing:autumn, ing:winter ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "140"^^xsd:decimal ; st:saturation "20"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q102240169 .
+
+food:saffron
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Saffron"@en, "Saffraan"@nl ;
+    dct:description "The dried stigmas of the saffron crocus; a few threads colour and scent a whole paella."@en,
+        "De gedroogde stampers van de saffraankrokus; een paar draadjes kleuren en geuren een hele paella."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Saffron_-_premium_spice.jpg/960px-Saffron_-_premium_spice.jpg> ;
+    ing:energy "310"^^xsd:decimal ; ing:protein "11.4"^^xsd:decimal ; ing:fat "5.9"^^xsd:decimal ; ing:carbohydrate "65.4"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "12"^^xsd:decimal ; st:saturation "90"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q25434 .
+
+food:cinnamon
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Cinnamon"@en, "Kaneel"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Cinnamomum_verum_spices.jpg/960px-Cinnamomum_verum_spices.jpg> ;
+    ing:energy "247"^^xsd:decimal ; ing:protein "4.0"^^xsd:decimal ; ing:fat "1.2"^^xsd:decimal ; ing:carbohydrate "80.6"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "25"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q28165 .
+
+food:cardamom
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Cardamom"@en, "Kardemom"@nl ;
+    dct:description "Ground green cardamom is what makes a Swedish bun taste Swedish."@en,
+        "Gemalen groene kardemom geeft een Zweeds broodje zijn smaak."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg/960px-02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg> ;
+    ing:energy "311"^^xsd:decimal ; ing:protein "10.8"^^xsd:decimal ; ing:fat "6.7"^^xsd:decimal ; ing:carbohydrate "68.5"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "85"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q14625808 .
+
+food:black-pepper
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Black pepper"@en, "Zwarte peper"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/f/fd/Piper_nigrum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-107.jpg> ;
+    ing:energy "251"^^xsd:decimal ; ing:protein "10.4"^^xsd:decimal ; ing:fat "3.3"^^xsd:decimal ; ing:carbohydrate "64"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "20"^^xsd:decimal ; st:saturation "10"^^xsd:decimal ; st:lightness "15"^^xsd:decimal ] ;
+    ing:wikidata wd:Q43084 .
+
+food:cumin
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Cumin"@en, "Komijn"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/5/58/Cuminum_cyminum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-198.jpg> ;
+    ing:energy "375"^^xsd:decimal ; ing:protein "17.8"^^xsd:decimal ; ing:fat "22.3"^^xsd:decimal ; ing:carbohydrate "44.2"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "35"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q132624 .
+
+food:mustard-seed
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Mustard seeds"@en, "Mosterdzaad"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Mustard.png/960px-Mustard.png> ;
+    ing:energy "508"^^xsd:decimal ; ing:protein "26.1"^^xsd:decimal ; ing:fat "36.2"^^xsd:decimal ; ing:carbohydrate "28.1"^^xsd:decimal ;
+    ing:containsAllergen allergen:mustard ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1937700 .
+
+food:smoked-paprika
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Smoked paprika"@en, "Gerookt paprikapoeder"@nl ;
+    skos:altLabel "Pimentón de la Vera"@en, "Pimentón de la Vera"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/8/81/Piment%C3%B3n_Tap_de_Cort%C3%AD_%28cropped%29.jpg> ;
+    ing:madeFrom food:bell-pepper ;
+    ing:energy "282"^^xsd:decimal ; ing:protein "14.1"^^xsd:decimal ; ing:fat "12.9"^^xsd:decimal ; ing:carbohydrate "54"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "5"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q3127593 .
+
+food:tamarind
+    a ing:Ingredient, ing:Fruit ;
+    skos:prefLabel "Tamarind"@en, "Tamarinde"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/2/2e/Tamarindus_indica_pods.JPG> ;
+    ing:energy "239"^^xsd:decimal ; ing:protein "2.8"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "62.5"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P180D"^^xsd:duration ;
+    ing:colour [ st:hue "20"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] ;
+    ing:wikidata wd:Q80235 .
+
+food:sesame
+    a ing:Ingredient, ing:NutOrSeed ;
+    skos:prefLabel "Sesame seeds"@en, "Sesamzaad"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/7/70/Sesamum_indicum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-129.jpg> ;
+    ing:energy "573"^^xsd:decimal ; ing:protein "17.7"^^xsd:decimal ; ing:fat "49.7"^^xsd:decimal ; ing:carbohydrate "23.4"^^xsd:decimal ;
+    ing:containsAllergen allergen:sesame ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P180D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "80"^^xsd:decimal ] ;
+    ing:wikidata wd:Q2763698 .
+
+food:aji-amarillo
+    a ing:Ingredient, ing:FruitVegetable ;
+    skos:prefLabel "Ají amarillo"@en, "Ají amarillo"@nl ;
+    dct:description "The fruity yellow chilli of Peruvian cooking, used fresh or as a paste."@en,
+        "De fruitige gele peper van de Peruaanse keuken, vers of als pasta."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Aj%C3%AD_amarillo.jpg/960px-Aj%C3%AD_amarillo.jpg> ;
+    ing:energy "40"^^xsd:decimal ; ing:protein "2.0"^^xsd:decimal ; ing:fat "0.4"^^xsd:decimal ; ing:carbohydrate "8.8"^^xsd:decimal ;
+    ing:inSeason ing:summer ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "35"^^xsd:decimal ; st:saturation "95"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q42682393 .
+
+food:ginger
+    a ing:Ingredient, ing:Spice ;
+    skos:prefLabel "Ginger"@en, "Gember"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Koeh-146-no_text.jpg/960px-Koeh-146-no_text.jpg> ;
+    ing:energy "80"^^xsd:decimal ; ing:protein "1.8"^^xsd:decimal ; ing:fat "0.8"^^xsd:decimal ; ing:carbohydrate "17.8"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P30D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q35625 .
+
+food:lemon
+    a ing:Ingredient, ing:Citrus ;
+    skos:prefLabel "Lemon"@en, "Citroen"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/960px-P1030323.JPG> ;
+    ing:energy "29"^^xsd:decimal ; ing:protein "1.1"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "9.3"^^xsd:decimal ;
+    ing:inSeason ing:winter, ing:spring ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P21D"^^xsd:duration ;
+    ing:colour [ st:hue "55"^^xsd:decimal ; st:saturation "95"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q500 .
+
+food:lime
+    a ing:Ingredient, ing:Citrus ;
+    skos:prefLabel "Lime"@en, "Limoen"@nl ;
+    ing:energy "30"^^xsd:decimal ; ing:protein "0.7"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "10.5"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P21D"^^xsd:duration ;
+    ing:colour [ st:hue "85"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q13195 .
+
+food:apple
+    a ing:Ingredient, ing:Fruit ;
+    skos:prefLabel "Apple"@en, "Appel"@nl ;
+    dct:description "Firm, tart apples such as Reinette or Granny Smith keep their shape in a tarte Tatin."@en,
+        "Stevige, zure appels als goudrenet of Granny Smith houden hun vorm in een tarte Tatin."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Pink_lady_and_cross_section.jpg/960px-Pink_lady_and_cross_section.jpg> ;
+    ing:energy "52"^^xsd:decimal ; ing:protein "0.3"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "13.8"^^xsd:decimal ;
+    ing:inSeason ing:autumn, ing:winter ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P60D"^^xsd:duration ;
+    ing:colour [ st:hue "0"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "45"^^xsd:decimal ] ;
+    ing:wikidata wd:Q89 .
+
+food:pear
+    a ing:Ingredient, ing:Fruit ;
+    skos:prefLabel "Pear"@en, "Peer"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/c/cf/Pears.jpg> ;
+    ing:energy "57"^^xsd:decimal ; ing:protein "0.4"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "15.2"^^xsd:decimal ;
+    ing:inSeason ing:autumn, ing:winter ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P21D"^^xsd:duration ;
+    ing:colour [ st:hue "70"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q434 .
+
+food:sweet-potato
+    a ing:Ingredient, ing:Tuber ;
+    skos:prefLabel "Sweet potato"@en, "Zoete aardappel"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Ipomoea_batatas_006.JPG/960px-Ipomoea_batatas_006.JPG> ;
+    ing:energy "86"^^xsd:decimal ; ing:protein "1.6"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "20.1"^^xsd:decimal ;
+    ing:inSeason ing:autumn ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P30D"^^xsd:duration ;
+    ing:colour [ st:hue "20"^^xsd:decimal ; st:saturation "75"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
+    ing:wikidata wd:Q37937 .
+
+food:cassava
+    a ing:Ingredient, ing:Tuber ;
+    skos:prefLabel "Cassava"@en, "Cassave"@nl ;
+    skos:altLabel "Manioc"@en, "Maniok"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/f/f1/Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg> ;
+    ing:energy "160"^^xsd:decimal ; ing:protein "1.4"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "38.1"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "35"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "85"^^xsd:decimal ] ;
+    ing:wikidata wd:Q83124 .
+
+food:wheat-flour
+    a ing:Ingredient, ing:Grain ;
+    skos:prefLabel "Wheat flour"@en, "Tarwebloem"@nl ;
+    ing:energy "364"^^xsd:decimal ; ing:protein "10.3"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "76.3"^^xsd:decimal ;
+    ing:containsAllergen allergen:wheat ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P240D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "95"^^xsd:decimal ] ;
+    ing:wikidata wd:Q2249305 .
+
+food:rice
+    a ing:Ingredient, ing:Grain ;
+    skos:prefLabel "Rice"@en, "Rijst"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg/960px-20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg> ;
+    ing:energy "365"^^xsd:decimal ; ing:protein "7.1"^^xsd:decimal ; ing:fat "0.7"^^xsd:decimal ; ing:carbohydrate "80"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "20"^^xsd:decimal ; st:lightness "95"^^xsd:decimal ] ;
+    ing:wikidata wd:Q5090 .
+
+food:bomba-rice
+    a ing:Ingredient, ing:Grain ;
+    skos:prefLabel "Bomba rice"@en, "Bombarijst"@nl ;
+    dct:description "A short-grain rice that absorbs three times its volume and stays whole: the rice for paella."@en,
+        "Een rondkorrelige rijst die drie keer zijn volume opneemt en heel blijft: de rijst voor paella."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Arroz_bomba_calasparra.jpg/960px-Arroz_bomba_calasparra.jpg> ;
+    ing:specializationOf food:rice ;
+    ing:energy "350"^^xsd:decimal ; ing:protein "7.0"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "79"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "25"^^xsd:decimal ; st:lightness "92"^^xsd:decimal ] ;
+    ing:wikidata wd:Q5706296 .
+
+food:japanese-rice
+    a ing:Ingredient, ing:Grain ;
+    skos:prefLabel "Japanese short-grain rice"@en, "Japanse rondkorrelrijst"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/c/cd/Stages_of_rice_milling.jpg> ;
+    ing:specializationOf food:rice ;
+    ing:energy "358"^^xsd:decimal ; ing:protein "6.5"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "79"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "15"^^xsd:decimal ; st:lightness "96"^^xsd:decimal ] ;
+    ing:wikidata wd:Q17173229 .
+
+food:broken-rice
+    a ing:Ingredient, ing:Grain ;
+    skos:prefLabel "Broken rice"@en, "Breukrijst"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/5/56/Broken_rice_bris%C3%A9e.jpg> ;
+    ing:specializationOf food:rice ;
+    ing:energy "360"^^xsd:decimal ; ing:protein "6.8"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "80"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "20"^^xsd:decimal ; st:lightness "90"^^xsd:decimal ] ;
+    ing:wikidata wd:Q4892188 .
+
+food:filo
+    a ing:Ingredient, ing:Dough ;
+    skos:prefLabel "Filo pastry"@en, "Filodeeg"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/9/9e/Baklava.jpg> ;
+    ing:madeFrom food:wheat-flour ;
+    ing:energy "299"^^xsd:decimal ; ing:protein "7.1"^^xsd:decimal ; ing:fat "6.0"^^xsd:decimal ; ing:carbohydrate "52.6"^^xsd:decimal ;
+    ing:containsAllergen allergen:wheat ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P30D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "85"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1866347 .
+
+food:puff-pastry
+    a ing:Ingredient, ing:Dough ;
+    skos:prefLabel "Puff pastry"@en, "Bladerdeeg"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Pate_feuilletee_2.jpg/960px-Pate_feuilletee_2.jpg> ;
+    ing:madeFrom food:wheat-flour, food:butter ;
+    ing:energy "558"^^xsd:decimal ; ing:protein "7.4"^^xsd:decimal ; ing:fat "38.5"^^xsd:decimal ; ing:carbohydrate "45.7"^^xsd:decimal ;
+    ing:containsAllergen allergen:wheat, allergen:cows-milk-protein ;
+    ing:storage ing:freezer ;
+    ing:shelfLife "P180D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "80"^^xsd:decimal ] ;
+    ing:wikidata wd:Q29221 .
+
+food:olive-oil
+    a ing:Ingredient, ing:PlantOil ;
+    skos:prefLabel "Extra virgin olive oil"@en, "Extra vierge olijfolie"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Oliven_V1.jpg/960px-Oliven_V1.jpg> ;
+    ing:energy "884"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "100"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P540D"^^xsd:duration ;
+    ing:colour [ st:hue "65"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "40"^^xsd:decimal ] ;
+    ing:wikidata wd:Q93165 .
+
+food:sunflower-oil
+    a ing:Ingredient, ing:PlantOil ;
+    skos:prefLabel "Sunflower oil"@en, "Zonnebloemolie"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/0/0f/OleicSunflowerOil.png> ;
+    ing:energy "884"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "100"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "50"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q94787 .
+
+food:butter
+    a ing:Ingredient, ing:Dairy ;
+    skos:prefLabel "Butter"@en, "Roomboter"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_%28cropped%29.JPG/960px-%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_%28cropped%29.JPG> ;
+    ing:madeFrom food:milk ;
+    ing:energy "717"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "81.1"^^xsd:decimal ; ing:carbohydrate "0.1"^^xsd:decimal ;
+    ing:containsAllergen allergen:cows-milk-protein ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P60D"^^xsd:duration ;
+    ing:colour [ st:hue "48"^^xsd:decimal ; st:saturation "80"^^xsd:decimal ; st:lightness "75"^^xsd:decimal ] ;
+    ing:wikidata wd:Q34172 .
+
+food:milk
+    a ing:Ingredient, ing:Dairy ;
+    skos:prefLabel "Whole milk"@en, "Volle melk"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/960px-Glass_of_Milk_%2833657535532%29.jpg> ;
+    ing:energy "61"^^xsd:decimal ; ing:protein "3.2"^^xsd:decimal ; ing:fat "3.3"^^xsd:decimal ; ing:carbohydrate "4.8"^^xsd:decimal ;
+    ing:containsAllergen allergen:cows-milk-protein ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P7D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "20"^^xsd:decimal ; st:lightness "97"^^xsd:decimal ] ;
+    ing:wikidata wd:Q8495 .
+
+food:creme-fraiche
+    a ing:Ingredient, ing:Dairy ;
+    skos:prefLabel "Crème fraîche"@en, "Crème fraîche"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Cr%C3%A8me_d%27Isigny_2.JPG/960px-Cr%C3%A8me_d%27Isigny_2.JPG> ;
+    ing:madeFrom food:milk ;
+    ing:energy "292"^^xsd:decimal ; ing:protein "2.4"^^xsd:decimal ; ing:fat "30"^^xsd:decimal ; ing:carbohydrate "2.8"^^xsd:decimal ;
+    ing:containsAllergen allergen:cows-milk-protein ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "94"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1142459 .
+
+food:feta
+    a ing:Ingredient, ing:Cheese ;
+    skos:prefLabel "Feta"@en, "Feta"@nl ;
+    dct:description "Brined sheep's milk cheese, sometimes with up to 30% goat's milk."@en,
+        "Gepekelde kaas van schapenmelk, soms met tot 30% geitenmelk."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Feta_Cheese.jpg/960px-Feta_Cheese.jpg> ;
+    ing:energy "264"^^xsd:decimal ; ing:protein "14.2"^^xsd:decimal ; ing:fat "21.3"^^xsd:decimal ; ing:carbohydrate "4.1"^^xsd:decimal ;
+    ing:containsAllergen allergen:milk ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P30D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "15"^^xsd:decimal ; st:lightness "96"^^xsd:decimal ] ;
+    ing:wikidata wd:Q182760 .
+
+food:twarog
+    a ing:Ingredient, ing:Cheese ;
+    skos:prefLabel "Twaróg"@en, "Twaróg (kwark)"@nl ;
+    skos:altLabel "Farmer's cheese"@en, "Boerenkwark"@nl ;
+    skos:altLabel "Quark"@en, "Kwark"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Skimmed_milk_quark_on_spoon.jpg/960px-Skimmed_milk_quark_on_spoon.jpg> ;
+    ing:madeFrom food:milk ;
+    ing:energy "98"^^xsd:decimal ; ing:protein "11.1"^^xsd:decimal ; ing:fat "4.3"^^xsd:decimal ; ing:carbohydrate "3.4"^^xsd:decimal ;
+    ing:containsAllergen allergen:cows-milk-protein ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P10D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "15"^^xsd:decimal ; st:lightness "95"^^xsd:decimal ] ;
+    ing:wikidata wd:Q259642 .
+
+food:egg
+    a ing:Ingredient, ing:Egg ;
+    skos:prefLabel "Egg"@en, "Ei"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Huevo_frito.jpg/960px-Huevo_frito.jpg> ;
+    ing:energy "143"^^xsd:decimal ; ing:protein "12.6"^^xsd:decimal ; ing:fat "9.5"^^xsd:decimal ; ing:carbohydrate "0.7"^^xsd:decimal ;
+    ing:containsAllergen allergen:eggs ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P28D"^^xsd:duration ;
+    ing:colour [ st:hue "35"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "75"^^xsd:decimal ] ;
+    ing:wikidata wd:Q93189 .
+
+food:chicken
+    a ing:Ingredient, ing:Poultry ;
+    skos:prefLabel "Chicken"@en, "Kip"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Chickens_in_market.jpg/960px-Chickens_in_market.jpg> ;
+    ing:energy "239"^^xsd:decimal ; ing:protein "27.3"^^xsd:decimal ; ing:fat "13.6"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P2D"^^xsd:duration ;
+    ing:colour [ st:hue "25"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "80"^^xsd:decimal ] ;
+    ing:wikidata wd:Q864693 .
+
+food:rabbit
+    a ing:Ingredient, ing:RedMeat ;
+    skos:prefLabel "Rabbit"@en, "Konijn"@nl ;
+    ing:energy "173"^^xsd:decimal ; ing:protein "33.0"^^xsd:decimal ; ing:fat "3.5"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P2D"^^xsd:duration ;
+    ing:colour [ st:hue "10"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q9394 .
+
+food:beef
+    a ing:Ingredient, ing:RedMeat ;
+    skos:prefLabel "Beef chuck"@en, "Runderriblap"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/6/60/Standing-rib-roast.jpg> ;
+    ing:energy "250"^^xsd:decimal ; ing:protein "26"^^xsd:decimal ; ing:fat "15"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P3D"^^xsd:duration ;
+    ing:colour [ st:hue "0"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q192628 .
+
+food:rookworst
+    a ing:Ingredient, ing:Charcuterie ;
+    skos:prefLabel "Smoked sausage"@en, "Rookworst"@nl ;
+    dct:description "Dutch smoked sausage, warmed through in the pot on top of the stamppot or the pea soup."@en,
+        "Nederlandse rookworst, in de pan meeverwarmd boven op de stamppot of in de erwtensoep."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Boerenkool_met_worst.jpg/960px-Boerenkool_met_worst.jpg> ;
+    ing:energy "301"^^xsd:decimal ; ing:protein "12"^^xsd:decimal ; ing:fat "27"^^xsd:decimal ; ing:carbohydrate "2"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P21D"^^xsd:duration ;
+    ing:colour [ st:hue "10"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "30"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1351116 .
+
+food:lardons
+    a ing:Ingredient, ing:Charcuterie ;
+    skos:prefLabel "Smoked lardons"@en, "Gerookte spekblokjes"@nl ;
+    skos:altLabel "Bacon"@en, "Spek"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Tourtiere_Lard.jpg/960px-Tourtiere_Lard.jpg> ;
+    ing:energy "541"^^xsd:decimal ; ing:protein "37"^^xsd:decimal ; ing:fat "42"^^xsd:decimal ; ing:carbohydrate "1.4"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "5"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q3217888 .
+
+food:sea-bass
+    a ing:Ingredient, ing:Fish ;
+    skos:prefLabel "Sea bass"@en, "Zeebaars"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Sealife%2C_Bray%2C_Ireland._%286985874908%29.jpg/960px-Sealife%2C_Bray%2C_Ireland._%286985874908%29.jpg> ;
+    ing:energy "97"^^xsd:decimal ; ing:protein "18.4"^^xsd:decimal ; ing:fat "2.0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:containsAllergen allergen:fish ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P1D"^^xsd:duration ;
+    ing:colour [ st:hue "210"^^xsd:decimal ; st:saturation "10"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q217129 .
+
+food:grouper
+    a ing:Ingredient, ing:Fish ;
+    skos:prefLabel "White grouper"@en, "Witte zaagbaars (thiof)"@nl ;
+    skos:altLabel "Thiof"@en, "Thiof"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Epinephelus_aeneus_Roberto_Pillon.jpg/960px-Epinephelus_aeneus_Roberto_Pillon.jpg> ;
+    ing:energy "92"^^xsd:decimal ; ing:protein "19.4"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:containsAllergen allergen:fish ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P1D"^^xsd:duration ;
+    ing:colour [ st:hue "30"^^xsd:decimal ; st:saturation "15"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q550195 .
+
+food:skipjack
+    a ing:Ingredient, ing:Fish ;
+    skos:prefLabel "Skipjack tuna"@en, "Skipjack-tonijn"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/d/d9/Katsuwonus_pelamis.png> ;
+    ing:energy "103"^^xsd:decimal ; ing:protein "22"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:containsAllergen allergen:fish ;
+    ing:storage ing:freezer ;
+    ing:shelfLife "P90D"^^xsd:duration ;
+    ing:colour [ st:hue "220"^^xsd:decimal ; st:saturation "30"^^xsd:decimal ; st:lightness "35"^^xsd:decimal ] ;
+    ing:wikidata wd:Q633957 .
+
+food:katsuobushi
+    a ing:Ingredient, ing:Fish ;
+    skos:prefLabel "Katsuobushi"@en, "Katsuobushi"@nl ;
+    skos:altLabel "Bonito flakes"@en, "Bonitovlokken"@nl ;
+    dct:description "Skipjack tuna, simmered, smoked and fermented until it is as hard as wood, then shaved."@en,
+        "Skipjack-tonijn, gepocheerd, gerookt en gefermenteerd tot hij hard is als hout, dan geschaafd."@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Katsuobushi_02.jpg/960px-Katsuobushi_02.jpg> ;
+    ing:madeFrom food:skipjack ;
+    ing:energy "350"^^xsd:decimal ; ing:protein "77"^^xsd:decimal ; ing:fat "3"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:containsAllergen allergen:fish ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "15"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "55"^^xsd:decimal ] ;
+    ing:wikidata wd:Q113739 .
+
+food:kombu
+    a ing:Ingredient, ing:Seaweed ;
+    skos:prefLabel "Kombu"@en, "Kombu"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/1/10/Kombu.jpg> ;
+    ing:energy "43"^^xsd:decimal ; ing:protein "1.7"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "9.6"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "120"^^xsd:decimal ; st:saturation "15"^^xsd:decimal ; st:lightness "20"^^xsd:decimal ] ;
+    ing:wikidata wd:Q11261547 .
+
+food:soybean
+    a ing:Ingredient, ing:Legume ;
+    skos:prefLabel "Soybeans"@en, "Sojabonen"@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/8/82/Soybean.USDA.jpg> ;
+    ing:energy "446"^^xsd:decimal ; ing:protein "36.5"^^xsd:decimal ; ing:fat "19.9"^^xsd:decimal ; ing:carbohydrate "30.2"^^xsd:decimal ;
+    ing:containsAllergen allergen:soybeans ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "50"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q11006 .
+
+food:miso
+    a ing:Ingredient, ing:Fermented ;
+    skos:prefLabel "White miso"@en, "Witte miso"@nl ;
+    skos:altLabel "Shiro miso"@en, "Shiro miso"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Miso_001.jpg/960px-Miso_001.jpg> ;
+    ing:madeFrom food:soybean, food:rice ;
+    ing:energy "198"^^xsd:decimal ; ing:protein "12.8"^^xsd:decimal ; ing:fat "6.0"^^xsd:decimal ; ing:carbohydrate "26.5"^^xsd:decimal ;
+    ing:containsAllergen allergen:soybeans ;
+    ing:mayContainAllergen allergen:barley ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "55"^^xsd:decimal ; st:lightness "70"^^xsd:decimal ] ;
+    ing:wikidata wd:Q235169 .
+
+food:soy-sauce
+    a ing:Ingredient, ing:Fermented ;
+    skos:prefLabel "Soy sauce"@en, "Sojasaus"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Soy_sauce_2.jpg/960px-Soy_sauce_2.jpg> ;
+    ing:madeFrom food:soybean, food:wheat-flour ;
+    ing:energy "53"^^xsd:decimal ; ing:protein "8.1"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "4.9"^^xsd:decimal ;
+    ing:containsAllergen allergen:soybeans, allergen:wheat ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "15"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "12"^^xsd:decimal ] ;
+    ing:wikidata wd:Q229385 .
+
+food:mirin
+    a ing:Ingredient, ing:Condiment ;
+    skos:prefLabel "Mirin"@en, "Mirin"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Mirinbowl.jpg/960px-Mirinbowl.jpg> ;
+    ing:madeFrom food:rice ;
+    ing:energy "241"^^xsd:decimal ; ing:protein "0.2"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "43"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P365D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "60"^^xsd:decimal ; st:lightness "60"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1045910 .
+
+food:red-wine
+    a ing:Ingredient, ing:Beverage ;
+    skos:prefLabel "Red wine"@en, "Rode wijn"@nl ;
+    dct:description "A Burgundy pinot noir for coq au vin; anything you would drink, never 'cooking wine'."@en,
+        "Een bourgogne van pinot noir voor coq au vin; iets wat je ook zou drinken, nooit 'kookwijn'."@nl ;
+    foaf:depiction <https://upload.wikimedia.org/wikipedia/en/c/c0/Red_Wine_Glass.jpg> ;
+    ing:energy "85"^^xsd:decimal ; ing:protein "0.1"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "2.6"^^xsd:decimal ;
+    ing:containsAllergen allergen:sulphites ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P730D"^^xsd:duration ;
+    ing:colour [ st:hue "345"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] ;
+    ing:wikidata wd:Q1827 .
+
+food:ale
+    a ing:Ingredient, ing:Beverage ;
+    skos:prefLabel "Brown ale"@en, "Bruin bier"@nl ;
+    ing:energy "42"^^xsd:decimal ; ing:protein "0.4"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "3.6"^^xsd:decimal ;
+    ing:containsAllergen allergen:barley ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P270D"^^xsd:duration ;
+    ing:colour [ st:hue "25"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] .
+
+food:stock
+    a ing:Ingredient, ing:Beverage ;
+    skos:prefLabel "Chicken stock"@en, "Kippenbouillon"@nl ;
+    ing:madeFrom food:chicken, food:carrot, food:onion, food:celery ;
+    ing:energy "15"^^xsd:decimal ; ing:protein "2.0"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "1.2"^^xsd:decimal ;
+    ing:containsAllergen allergen:celery ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P4D"^^xsd:duration ;
+    ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "65"^^xsd:decimal ] .
+
+food:sugar
+    a ing:Ingredient, ing:Sweetener ;
+    skos:prefLabel "Sugar"@en, "Suiker"@nl ;
+    foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Sucre_blanc_cassonade_complet_rapadura.jpg/960px-Sucre_blanc_cassonade_complet_rapadura.jpg> ;
+    ing:energy "387"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "100"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P1095D"^^xsd:duration ;
+    ing:colour [ st:hue "0"^^xsd:decimal ; st:saturation "0"^^xsd:decimal ; st:lightness "98"^^xsd:decimal ] ;
+    ing:wikidata wd:Q11002 .
+
+food:salt
+    a ing:Ingredient, ing:Mineral ;
+    skos:prefLabel "Sea salt"@en, "Zeezout"@nl ;
+    ing:energy "0"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
+    ing:storage ing:pantry ;
+    ing:shelfLife "P3650D"^^xsd:duration ;
+    ing:colour [ st:hue "0"^^xsd:decimal ; st:saturation "0"^^xsd:decimal ; st:lightness "96"^^xsd:decimal ] ;
+    ing:wikidata wd:Q11254 .
+
+food:yeast
+    a ing:Ingredient, ing:Leavening ;
+    skos:prefLabel "Fresh yeast"@en, "Verse gist"@nl ;
+    ing:energy "105"^^xsd:decimal ; ing:protein "8.4"^^xsd:decimal ; ing:fat "1.9"^^xsd:decimal ; ing:carbohydrate "18"^^xsd:decimal ;
+    ing:storage ing:fridge ;
+    ing:shelfLife "P14D"^^xsd:duration ;
+    ing:colour [ st:hue "40"^^xsd:decimal ; st:saturation "40"^^xsd:decimal ; st:lightness "80"^^xsd:decimal ] ;
+    ing:wikidata wd:Q45422 .

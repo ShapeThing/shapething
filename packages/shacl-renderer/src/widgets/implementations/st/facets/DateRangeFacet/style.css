@@ -1,5 +1,10 @@
-/* The end goes below the start where both don't fit next to each other, as on a phone. */
+/* As wide as the form element it is in (a column that aligns its items to the start, so they
+   would otherwise be as wide as their content). The start and end share the row; in a column too
+   narrow for both dates (a sidebar, a phone), the end goes below the start, without the dash
+   between them. */
 .st-date-range-facet {
+  align-self: stretch;
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7,10 +12,20 @@
 }
 
 .st-date-range-facet > .st-input {
+  flex: 1;
   min-width: 0;
-  max-width: 100%;
 }
 
 .st-date-range-facet__separator {
   color: var(--gray-6);
+}
+
+@container (max-width: 18rem) {
+  .st-date-range-facet > .st-input {
+    flex-basis: 100%;
+  }
+
+  .st-date-range-facet__separator {
+    display: none;
+  }
 }

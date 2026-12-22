@@ -29,10 +29,11 @@ import "./style.css";
  * pair, since a facet has no single current value; any node in the tree (not just leaves) is
  * independently selectable.
  *
- * `sh:maxCount 1` renders as single-select (radio buttons sharing one native group, picking a new
- * node anywhere in the tree deselects whichever was picked before and closes the panel, same as
- * the editor's own single-valued case); every other cardinality renders multi-select checkboxes
- * that leave the panel open for further picks, refocusing the search input after each one.
+ * Multi-select checkboxes that leave the panel open for further picks, refocusing the search
+ * input after each one, whatever the property's sh:maxCount (a filter matching several classes is
+ * an ordinary OR). The `singleSelect` prop renders radio buttons sharing one native group instead:
+ * picking a new node anywhere in the tree deselects whichever was picked before and closes the
+ * panel.
  */
 export default function SubClassFacet({
   shape,
@@ -40,11 +41,11 @@ export default function SubClassFacet({
   setConstraint,
   labelledBy,
   reportOptionCount,
+  singleSelect = false,
 }: FacetWidgetProps) {
   const valueCounts = useFacetValueCounts();
   const { activeInterfaceLanguage } = useInterfaceLanguage();
   const rootClass = shape.get(sh("rootClass"))[0];
-  const singleSelect = shape.get(sh("maxCount")) === 1;
   const inputType: "checkbox" | "radio" = singleSelect ? "radio" : "checkbox";
   const selected = getConstraint(st("classIn"));
   const groupName = useId();

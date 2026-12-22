@@ -65,6 +65,37 @@
   border: 0;
 }
 
+/* A data graph's filters, in a column of their own before the sidebar (DataSidebar's
+   FacetsColumn), as wide as its resizer left it. */
+.st-manager:has(> .st-manager__facets) {
+  --st-manager-facets-width: max(var(--st-facets-min-width, 14rem), var(--st-facets-width, 18rem));
+  grid-template-columns:
+    var(--st-manager-facets-width) var(--st-manager-sidebar-width)
+    minmax(0, 1fr);
+}
+
+/* Hidden with the sidebar: none wide, as the collapsed sidebar. */
+.st-manager[data-sidebar="collapsed"]:has(> .st-manager__facets) {
+  --st-manager-facets-width: 0px;
+}
+
+.st-manager__facets {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--st-manager-surface);
+  border-inline-end: 1px solid var(--st-color-border);
+}
+
+/* Still rendered, so the facets keep what was chosen. */
+.st-manager[data-sidebar="collapsed"] > .st-manager__facets {
+  visibility: hidden;
+  overflow: hidden;
+  border: 0;
+}
+
 /* Bringing it back, at the start of the toolbar, where the sidebar's edge was. */
 .st-manager__sidebar-expand {
   margin-inline-start: calc(var(--size-2) * -1);
@@ -257,12 +288,22 @@ button.st-manager__icon-button {
   font-size: var(--st-font-size-small);
 }
 
-/* The filters above the tree: they keep to the top part, scrolling on their own when long. */
+/* The filters, scrolling on their own when long. */
 .st-hierarchy__facets {
-  flex: none;
-  max-height: 45%;
   overflow: auto;
   padding: var(--size-2) var(--size-3);
+}
+
+/* In their own column, they fill it below its title. */
+.st-manager__facets > .st-hierarchy__facets {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Above the resources, they keep to the top part. */
+.st-manager__sidebar > .st-hierarchy__facets {
+  flex: none;
+  max-height: 45%;
   border-block-end: 1px solid var(--st-color-border);
 }
 
@@ -2134,6 +2175,13 @@ a.st-button {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* With the filters' column, that stays: the graph takes the rest. */
+.st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__facets):has(
+    > .st-manager__sidebar.is-graph-expanded
+  ) {
+  grid-template-columns: var(--st-manager-facets-width) minmax(0, 1fr);
+}
+
 .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
   > .st-manager__main {
   display: none;
@@ -2146,8 +2194,9 @@ a.st-button {
   inset: 0;
 }
 
-/* A data graph's own filters and tabs (DataSidebar): the data model keeps them in its header, a
-   data graph renders them apart, so they are lifted over the expanded graph the same way. */
+/* A data graph's own filters (when above the resources) and tabs (DataSidebar): the data model
+   keeps them in its header, a data graph renders them apart, so they are lifted over the expanded
+   graph the same way. */
 .st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving)
   > :is(.st-hierarchy__facets, .st-manager__sidebar-tabs) {
   position: relative;
@@ -2189,11 +2238,14 @@ a.st-button {
 }
 
 .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel {
-  --st-graph-travel: calc(100cqw - var(--st-manager-sidebar-width));
+  /* The manager's width less the filters' column, which stays where it is. */
+  --st-graph-travel: calc(
+    100cqw - var(--st-manager-facets-width, 0px) - var(--st-manager-sidebar-width)
+  );
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  width: 100cqw;
+  width: calc(100cqw - var(--st-manager-facets-width, 0px));
   overflow: clip;
   background-color: var(--st-manager-surface);
   animation: st-graph-collapse 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -2419,4 +2471,38 @@ a.st-button {
 .st-form__property .st-form__shape {
   font-size: var(--st-font-size-small);
   color: var(--st-manager-text-muted);
+}
+
+/* A horizontal property group of a node in a list, in view mode, such as a recipe's ingredient
+   lines (amount, unit, ingredient, how it is prepared): the page's columns label layout would give
+   every field a label column of its own, so a row splits into equal parts that differ from line to
+   line. Instead each field has its label small above its value, at a fixed width, so the fields of
+   lines one under the other start at the same place; the last takes the rest, a long value
+   wrapping in it. A horizontal group of the page's own node (an event's booking) is one row, with
+   nothing to line up with: it keeps the page's layout. */
+.st-view-mode
+  .st-member-shape-list__item
+  .st-property-group--horizontal
+  > .st-property-group__body {
+  gap: var(--size-4);
+
+  & > .st-form-element {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 8rem;
+    min-width: 0;
+    padding-block-end: 0;
+  }
+
+  & > .st-form-element:last-child {
+    flex: 1 1 8rem;
+  }
+
+  & > .st-form-element .st-form-element__label {
+    min-height: 0;
+    font-size: var(--st-font-size-smallest);
+    font-weight: normal;
+    line-height: 1.5;
+    color: var(--st-manager-text-muted);
+  }
 }

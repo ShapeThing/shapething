@@ -62,6 +62,10 @@ export type FacetWidgetProps = {
   // count or map facet has no option list and simply never does, so it is never hidden. A widget
   // reports only once its options have loaded, so a facet isn't hidden on its first, empty render.
   reportOptionCount?: (count: number) => void;
+  // Makes an option-list facet a single choice (radio buttons): only TypeSelector, whose pick
+  // decides which root shape's facets render. A property's own sh:maxCount says how many values
+  // one resource holds, not how many a filter may match, so facets never read it for this.
+  singleSelect?: boolean;
 };
 
 export type FacetWidgetComponent = ComponentType<FacetWidgetProps>;

@@ -1,0 +1,246 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+
+# The Kitchen Atlas ingredients ontology: what an ingredient is (a class hierarchy from plant and
+# animal down to root vegetables and shellfish), what it is made of, when it is in season, how it is
+# kept and which of the fourteen allergens of EU Regulation 1169/2011 (Annex II) it contains.
+#
+# It reuses SKOS for the allergen list, FOAF for pictures and Dublin Core for descriptions. The forms
+# for ingredients are in ingredient-shapes, those for the allergen list in allergen-shapes: an
+# ontology says what things are, a shapes graph how one application records them.
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Ingredients"@en, "Ingrediënten"@nl ;
+    dct:title "Kitchen Atlas ingredients ontology"@en, "Kitchen Atlas-ontologie voor ingrediënten"@nl ;
+    dct:description "Classes and properties for cooking ingredients: their kind, composition, seasons, storage and allergens."@en,
+        "Klassen en eigenschappen voor ingrediënten: hun soort, samenstelling, seizoenen, bewaring en allergenen."@nl ;
+    dct:creator "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+    dct:created "2025-09-02"^^xsd:date ;
+    dct:modified "2026-12-14"^^xsd:date ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "1.3.0" ;
+    owl:versionIRI <http://demo.manager.shapething.com/ingredients/1.3.0> ;
+    owl:priorVersion <http://demo.manager.shapething.com/ingredients/1.2.1> ;
+    vann:preferredNamespacePrefix "ing" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/ingredients#" ;
+    owl:imports
+        <http://www.w3.org/2004/02/skos/core>,
+        <http://purl.org/dc/terms/>,
+        <http://xmlns.com/foaf/0.1/> .
+
+################################################################################################
+# Classes
+################################################################################################
+
+ing:Ingredient
+    a owl:Class ;
+    rdfs:label "Ingredient"@en, "Ingrediënt"@nl ;
+    skos:definition "Anything that goes into a dish: a vegetable, a cut of meat, a spice, a fat or a liquid."@en,
+        "Alles wat in een gerecht gaat: een groente, een stuk vlees, een specerij, een vet of een vloeistof."@nl .
+
+# Plant, animal and fungus are three kingdoms: an ingredient is at most one of them.
+ing:PlantIngredient
+    a owl:Class ;
+    rdfs:subClassOf ing:Ingredient ;
+    owl:disjointWith ing:AnimalIngredient, ing:Fungus ;
+    rdfs:label "Plant-based ingredient"@en, "Plantaardig ingrediënt"@nl .
+
+ing:AnimalIngredient
+    a owl:Class ;
+    rdfs:subClassOf ing:Ingredient ;
+    owl:disjointWith ing:Fungus ;
+    rdfs:label "Animal ingredient"@en, "Dierlijk ingrediënt"@nl .
+
+ing:Fungus
+    a owl:Class ;
+    rdfs:subClassOf ing:Ingredient ;
+    rdfs:label "Fungus"@en, "Paddenstoel"@nl ;
+    rdfs:comment "Mushrooms are not plants: kept apart so a vegan check does not depend on reading them as vegetables."@en,
+        "Paddenstoelen zijn geen planten: apart gehouden zodat een vegancontrole er niet van afhangt of ze als groente gelezen worden."@nl .
+
+ing:Seaweed
+    a owl:Class ;
+    rdfs:subClassOf ing:Ingredient ;
+    rdfs:label "Seaweed"@en, "Zeewier"@nl .
+
+ing:Vegetable a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Vegetable"@en, "Groente"@nl .
+ing:RootVegetable a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Root vegetable"@en, "Wortelgroente"@nl .
+ing:Tuber a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Tuber"@en, "Knolgewas"@nl .
+ing:LeafyGreen a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Leafy green"@en, "Bladgroente"@nl .
+ing:Allium a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Allium"@en, "Uiachtige"@nl .
+ing:FruitVegetable a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Fruit vegetable"@en, "Vruchtgroente"@nl .
+ing:StalkVegetable a owl:Class ; rdfs:subClassOf ing:Vegetable ; rdfs:label "Stalk vegetable"@en, "Stengelgroente"@nl .
+ing:Legume a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Legume"@en, "Peulvrucht"@nl .
+ing:Fruit a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Fruit"@en, "Fruit"@nl .
+ing:Citrus a owl:Class ; rdfs:subClassOf ing:Fruit ; rdfs:label "Citrus fruit"@en, "Citrusvrucht"@nl .
+ing:Herb a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Herb"@en, "Kruid"@nl .
+ing:Spice a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Spice"@en, "Specerij"@nl .
+ing:Grain a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Grain"@en, "Graan"@nl .
+ing:NutOrSeed a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Nut or seed"@en, "Noot of zaad"@nl .
+ing:Dough a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Dough and pastry"@en, "Deeg"@nl .
+ing:PlantOil a owl:Class ; rdfs:subClassOf ing:PlantIngredient ; rdfs:label "Plant oil"@en, "Plantaardige olie"@nl .
+
+ing:Meat a owl:Class ; rdfs:subClassOf ing:AnimalIngredient ; rdfs:label "Meat"@en, "Vlees"@nl .
+ing:Poultry a owl:Class ; rdfs:subClassOf ing:Meat ; rdfs:label "Poultry"@en, "Gevogelte"@nl .
+ing:RedMeat a owl:Class ; rdfs:subClassOf ing:Meat ; rdfs:label "Red meat"@en, "Rood vlees"@nl .
+ing:Charcuterie a owl:Class ; rdfs:subClassOf ing:Meat ; rdfs:label "Charcuterie"@en, "Vleeswaren"@nl .
+ing:Seafood a owl:Class ; rdfs:subClassOf ing:AnimalIngredient ; rdfs:label "Seafood"@en, "Vis en zeevruchten"@nl .
+ing:Fish a owl:Class ; rdfs:subClassOf ing:Seafood ; rdfs:label "Fish"@en, "Vis"@nl .
+ing:Dairy a owl:Class ; rdfs:subClassOf ing:AnimalIngredient ; rdfs:label "Dairy"@en, "Zuivel"@nl .
+ing:Cheese a owl:Class ; rdfs:subClassOf ing:Dairy ; rdfs:label "Cheese"@en, "Kaas"@nl .
+ing:Egg a owl:Class ; rdfs:subClassOf ing:AnimalIngredient ; rdfs:label "Egg"@en, "Ei"@nl .
+
+# Made by a process rather than grown: whatever it was made from decides plant or animal.
+ing:Condiment a owl:Class ; rdfs:subClassOf ing:Ingredient ; rdfs:label "Condiment"@en, "Smaakmaker"@nl .
+ing:Fermented a owl:Class ; rdfs:subClassOf ing:Condiment ; rdfs:label "Fermented product"@en, "Gefermenteerd product"@nl .
+ing:Beverage a owl:Class ; rdfs:subClassOf ing:Ingredient ; rdfs:label "Cooking liquid"@en, "Kookvocht"@nl .
+ing:Sweetener a owl:Class ; rdfs:subClassOf ing:Ingredient ; rdfs:label "Sweetener"@en, "Zoetmiddel"@nl .
+ing:Mineral a owl:Class ; rdfs:subClassOf ing:Ingredient ; rdfs:label "Mineral"@en, "Mineraal"@nl .
+ing:Leavening a owl:Class ; rdfs:subClassOf ing:Ingredient ; rdfs:label "Leavening agent"@en, "Rijsmiddel"@nl .
+
+# A defined class: an ingredient that is not animal. A reasoner classifies the catalogue's plant
+# ingredients, fungi and seaweeds under it; the recipe shapes use it to check a vegan claim.
+ing:VeganIngredient
+    a owl:Class ;
+    rdfs:label "Vegan ingredient"@en, "Veganistisch ingrediënt"@nl ;
+    owl:equivalentClass [
+        a owl:Class ;
+        owl:intersectionOf (
+            ing:Ingredient
+            [ a owl:Class ; owl:complementOf ing:AnimalIngredient ]
+        ) ;
+    ] .
+
+ing:Allergen
+    a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Allergen"@en, "Allergeen"@nl ;
+    skos:definition "A substance that has to be declared on food, as listed in Annex II of EU Regulation 1169/2011."@en,
+        "Een stof die op voedsel vermeld moet worden, zoals opgesomd in bijlage II van EU-verordening 1169/2011."@nl .
+
+ing:Season
+    a owl:Class ;
+    rdfs:label "Season"@en, "Seizoen"@nl .
+
+ing:StorageLocation
+    a owl:Class ;
+    rdfs:label "Storage location"@en, "Bewaarplek"@nl .
+
+################################################################################################
+# Individuals
+################################################################################################
+
+ing:spring a owl:NamedIndividual, ing:Season ; rdfs:label "Spring"@en, "Lente"@nl ; ing:order 1 .
+ing:summer a owl:NamedIndividual, ing:Season ; rdfs:label "Summer"@en, "Zomer"@nl ; ing:order 2 .
+ing:autumn a owl:NamedIndividual, ing:Season ; rdfs:label "Autumn"@en, "Herfst"@nl ; ing:order 3 .
+ing:winter a owl:NamedIndividual, ing:Season ; rdfs:label "Winter"@en, "Winter"@nl ; ing:order 4 .
+
+ing:pantry a owl:NamedIndividual, ing:StorageLocation ; rdfs:label "Pantry"@en, "Voorraadkast"@nl .
+ing:fridge a owl:NamedIndividual, ing:StorageLocation ; rdfs:label "Fridge"@en, "Koelkast"@nl .
+ing:freezer a owl:NamedIndividual, ing:StorageLocation ; rdfs:label "Freezer"@en, "Vriezer"@nl .
+
+################################################################################################
+# Properties
+################################################################################################
+
+ing:specializationOf
+    a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "specialization of"@en, "specialisatie van"@nl ;
+    rdfs:comment "A narrower ingredient: San Marzano tomatoes are tomatoes, bomba is a rice. A recipe asking for the broader one is satisfied by the narrower."@en,
+        "Een specifieker ingrediënt: San Marzano-tomaten zijn tomaten, bomba is een rijst. Een recept dat om het bredere vraagt, kan het specifiekere gebruiken."@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:Ingredient .
+
+ing:madeFrom
+    a owl:ObjectProperty ;
+    rdfs:label "made from"@en, "gemaakt van"@nl ;
+    rdfs:comment "What an ingredient is produced from: butter from milk, katsuobushi from skipjack tuna."@en,
+        "Waar een ingrediënt van gemaakt wordt: boter van melk, katsuobushi van skipjack-tonijn."@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:Ingredient .
+
+ing:containsAllergen
+    a owl:ObjectProperty ;
+    rdfs:label "contains allergen"@en, "bevat allergeen"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:Allergen .
+
+ing:mayContainAllergen
+    a owl:ObjectProperty ;
+    rdfs:label "may contain traces of"@en, "kan sporen bevatten van"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:Allergen .
+
+ing:inSeason
+    a owl:ObjectProperty ;
+    rdfs:label "in season"@en, "in het seizoen"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:Season .
+
+ing:storage
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "storage"@en, "bewaren"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range ing:StorageLocation .
+
+ing:shelfLife
+    a owl:DatatypeProperty ;
+    rdfs:label "shelf life"@en, "houdbaarheid"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range xsd:duration .
+
+ing:colour
+    a owl:ObjectProperty ;
+    rdfs:label "colour"@en, "kleur"@nl ;
+    rdfs:comment "The colour an ingredient is recognised by, as an HSL colour (st:hue, st:saturation, st:lightness)."@en,
+        "De kleur waaraan een ingrediënt herkend wordt, als HSL-kleur (st:hue, st:saturation, st:lightness)."@nl ;
+    rdfs:domain ing:Ingredient .
+
+ing:energy
+    a owl:DatatypeProperty ;
+    rdfs:label "energy (kcal per 100 g)"@en, "energie (kcal per 100 g)"@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range xsd:decimal .
+
+ing:protein a owl:DatatypeProperty ; rdfs:label "protein (g per 100 g)"@en, "eiwit (g per 100 g)"@nl ; rdfs:domain ing:Ingredient ; rdfs:range xsd:decimal .
+ing:fat a owl:DatatypeProperty ; rdfs:label "fat (g per 100 g)"@en, "vet (g per 100 g)"@nl ; rdfs:domain ing:Ingredient ; rdfs:range xsd:decimal .
+ing:carbohydrate a owl:DatatypeProperty ; rdfs:label "carbohydrate (g per 100 g)"@en, "koolhydraten (g per 100 g)"@nl ; rdfs:domain ing:Ingredient ; rdfs:range xsd:decimal .
+
+# Replaced in 1.3.0: "kcal" did not say per how much.
+ing:kcal
+    a owl:DatatypeProperty ;
+    rdfs:label "kcal"@en, "kcal"@nl ;
+    owl:deprecated true ;
+    dct:isReplacedBy ing:energy ;
+    rdfs:comment "Deprecated since 1.3.0: use ing:energy, which is per 100 g."@en,
+        "Vervallen sinds 1.3.0: gebruik ing:energy, dat per 100 g is."@nl ;
+    rdfs:domain ing:Ingredient ;
+    rdfs:range xsd:decimal .
+
+ing:wikidata
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:sameAs ;
+    rdfs:label "Wikidata"@en, "Wikidata"@nl ;
+    rdfs:comment "The same ingredient in Wikidata, where its names in other languages, its taxon and its nutrients are."@en,
+        "Hetzelfde ingrediënt in Wikidata, met zijn namen in andere talen, zijn taxon en zijn voedingsstoffen."@nl ;
+    rdfs:domain ing:Ingredient .
+
+ing:icon
+    a owl:DatatypeProperty ;
+    rdfs:label "icon"@en, "pictogram"@nl ;
+    rdfs:comment "An Iconify icon name, such as lucide:wheat, shown with the allergen on menus and labels."@en,
+        "Een Iconify-pictogramnaam, zoals lucide:wheat, getoond bij het allergeen op menukaarten en etiketten."@nl ;
+    rdfs:domain ing:Allergen .
+
+ing:order
+    a owl:DatatypeProperty ;
+    rdfs:label "order"@en, "volgorde"@nl ;
+    rdfs:range xsd:integer .

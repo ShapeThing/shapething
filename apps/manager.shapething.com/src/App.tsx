@@ -60,9 +60,12 @@ const paramsQuery = (params: { dataset?: Dataset; file?: string }) => {
 };
 
 // The manager's page (the hash) is kept for the same file, as on a reload; another graph opens on
-// its start page.
-function writeParams(params: { dataset?: Dataset; file?: string }, { keepPage = true } = {}) {
-  const hash = params.file && keepPage ? location.hash : "";
+// its start page, or on the page it is opened at.
+function writeParams(
+  params: { dataset?: Dataset; file?: string },
+  { keepPage = true, page }: { keepPage?: boolean; page?: string } = {},
+) {
+  const hash = !params.file ? "" : page ? `#${page}` : keepPage ? location.hash : "";
   history.replaceState(null, "", `${location.pathname}${paramsQuery(params)}${hash}`);
 }
 
@@ -510,8 +513,8 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
   // Where the manager puts its search button: in the box of the logo.
   const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
 
-  const select = (next?: Selection, { keepPage = true } = {}) => {
-    writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, { keepPage });
+  const select = (next?: Selection, options: { keepPage?: boolean; page?: string } = {}) => {
+    writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, options);
     // Back at the list: data models may have been added or declare another IRI by now.
     if (!next) {
       forgetSources(dataset);
@@ -593,7 +596,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
           >
             <Manager
               dataset={dataset}
-              onOpenGraph={(file) => select({ file }, { keepPage: false })}
+              onOpenGraph={(file, page) => select({ file }, { keepPage: false, page })}
               modelsPromise={modelsPromise}
               selection={selection}
               onSaved={(rolesChanged) => {
@@ -809,8 +812,8 @@ const forgetSources = (dataset: Dataset) => sources.delete(dataset);
 
 type ManagerProps = {
   dataset: Dataset;
-  // Opens another graph of the dataset, from a link in the manager.
-  onOpenGraph: (file: NamedNode) => void;
+  // Opens another graph of the dataset, from a link in the manager, on one of its pages if given.
+  onOpenGraph: (file: NamedNode, page?: string) => void;
   modelsPromise: Promise<DatasetGraphs>;
   selection: Selection;
   // `rolesChanged`: the save may have changed what the graphs of the dataset are to each other
@@ -845,16 +848,17 @@ function Manager({
     [models, data, selection],
   );
   const source = sourceOf(dataset, model, models);
-  // A link to a graph of the dataset, by its name or the IRI it declares, opens it here.
+  // A link to a graph of the dataset, by its name or the IRI it declares, opens it here, on the
+  // manager's page given.
   const graphLink = useMemo<GraphLink>(
-    () => (iri) => {
+    () => (iri, page) => {
       const graph = [...models, ...dataGraphs].find(
         ({ file, iri: declared }) => file.value === iri || declared.value === iri,
       );
       if (!graph || graph.file.equals(model.file)) return undefined;
       return {
-        href: paramsQuery({ dataset, file: fileLabel(graph.file, dataset) }),
-        open: () => onOpenGraph(graph.file),
+        href: `${paramsQuery({ dataset, file: fileLabel(graph.file, dataset) })}${page ? `#${page}` : ""}`,
+        open: () => onOpenGraph(graph.file, page),
       };
     },
     [models, dataGraphs, model, dataset, onOpenGraph],

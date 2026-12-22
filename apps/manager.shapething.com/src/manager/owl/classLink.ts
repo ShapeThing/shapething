@@ -5,10 +5,11 @@ import { use, useCallback, type MouseEvent } from "react";
 import { useHref, useNavigate } from "react-router";
 import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
-import { classPath } from "../app/paths.ts";
+import { classPath, resourcePath } from "../app/paths.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { factory } from "../data-model/rdf.ts";
+import { iriToSegment } from "../data-model/prefixes.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { domainIncludes } from "../data-model/vocabularyConventions.ts";
 
@@ -64,9 +65,31 @@ function knowledgePath(dataModel: DataModel, href: string): string | undefined {
   return domain && `${pathOf(domain)}/properties/${termToSegment(term, dataModel)}`;
 }
 
+// A resource the open graph describes itself: its page under /data.
+function ownResourcePath(dataModel: DataModel, href: string): string | undefined {
+  const term = factory.namedNode(href);
+  if (dataModel.store.countQuads(term, null, null, dataModel.dataModelIRI) === 0) return undefined;
+  return resourcePath(termToSegment(term, dataModel));
+}
+
+// A resource another graph of the host's describes, such as a recipe's chef in the chefs graph the
+// recipes import: that graph, opened on the resource's page. The segment is the whole IRI, as the
+// other graph's prefixes may differ from this one's.
+function otherGraphLink(dataModel: DataModel, href: string, graphLink: GraphLink) {
+  const term = factory.namedNode(href);
+  const page = resourcePath(iriToSegment(href, {}));
+  for (const graph of dataModel.importedGraphIRIs) {
+    if (dataModel.store.countQuads(term, null, null, graph) === 0) continue;
+    const link = hostGraphLink(graph.value, graphLink, href, page);
+    if (link) return link;
+  }
+  return undefined;
+}
+
 // The renderer's resolveLink for the manager: a link to a class's or property's IRI opens its page
-// in the Knowledge perspective instead of the IRI in a new tab, and a link to another graph of the
-// host's opens that graph (see GraphLink).
+// in the Knowledge perspective instead of the IRI in a new tab, a link to a resource of the graph
+// its page here, and a link to another graph of the host's, or to a resource described in one,
+// opens that graph (see GraphLink).
 export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
   const dataModel = useDataModel();
   const graphLink = use(GraphLinkContext);
@@ -76,8 +99,12 @@ export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
 
   return useCallback(
     (href: string) => {
-      const path = knowledgePath(dataModel, href);
-      if (!path) return graphLink && hostGraphLink(href, graphLink);
+      const path = knowledgePath(dataModel, href) ?? ownResourcePath(dataModel, href);
+      if (!path) {
+        return graphLink
+          ? (hostGraphLink(href, graphLink) ?? otherGraphLink(dataModel, href, graphLink))
+          : undefined;
+      }
       return {
         href: `${root.replace(/\/$/, "")}${path}`,
         target: undefined,
@@ -98,14 +125,15 @@ export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
 const opensElsewhere = (event: MouseEvent) =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
-function hostGraphLink(href: string, graphLink: GraphLink) {
-  const link = graphLink(href);
+// `title`: the IRI the link is to, the graph's own by default.
+function hostGraphLink(iri: string, graphLink: GraphLink, title = iri, page?: string) {
+  const link = graphLink(iri, page);
   if (!link) return undefined;
   return {
     href: link.href,
     target: undefined,
     rel: undefined,
-    title: href,
+    title,
     onClick: (event: MouseEvent) => {
       if (opensElsewhere(event)) return;
       event.preventDefault();
