@@ -22,7 +22,7 @@
     rdfs:label "World cuisines"@en, "Wereldkeukens"@nl ;
     dct:description "The cuisines of Kitchen Atlas, from continent down to city."@en,
         "De keukens van Kitchen Atlas, van werelddeel tot stad."@nl ;
-    owl:imports <ingredient-catalogue> .
+    owl:imports <../ingredient-catalogue> .
 
 cuisine:scheme
     a skos:ConceptScheme ;

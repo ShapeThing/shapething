@@ -6,12 +6,12 @@ import { RdfStore } from "rdf-stores";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import type { Repository } from "./git/repository.ts";
 
-// Where the data models of a dataset live: the files of a folder on this computer, or the named
-// graphs of a SPARQL endpoint. Either way a data model is a named graph, named by its path appended
-// to the dataset's base IRI: model.ttl in a folder, or <{base}model> at an endpoint, is
-// <{base}model>.
+// Where the data models of a dataset live: the files of a folder on this computer, the named graphs
+// of a SPARQL endpoint, or the built-in example, edited in memory. Either way a data model is a
+// named graph, named by its path appended to the dataset's base IRI: model.ttl in a folder, or
+// <{base}model> at an endpoint, is <{base}model>.
 export type Dataset = {
-  kind: "folder" | "sparql";
+  kind: "folder" | "sparql" | "example";
   // What the dataset is found again by, in the query string: the folder's name, or the
   // endpoint's stored id.
   id: string;
@@ -48,7 +48,8 @@ export class SaveConflictError extends Error {
   }
 }
 
-export const datasetParam = ({ kind, id }: Pick<Dataset, "kind" | "id">) => `${kind}:${id}`;
+export const datasetParam = ({ kind, id }: Pick<Dataset, "kind" | "id">) =>
+  kind === "example" ? kind : `${kind}:${id}`;
 
 // A graph's own rdf:type, as the manager shows it on the graph's page: the term, and the label the
 // graph itself gives it (its rdfs:label, else its local name, humanized).
@@ -62,6 +63,8 @@ export type DataModelFile = {
   iri: NamedNode;
   title?: string;
   types: GraphType[];
+  // How many things it holds, see countThings.
+  things: number;
   dataGraphs: NamedNode[];
 };
 
@@ -71,6 +74,8 @@ export type DataGraphFile = {
   iri: NamedNode;
   title?: string;
   types: GraphType[];
+  // How many things it holds, see countThings.
+  things: number;
   shapesGraphs: NamedNode[];
 };
 
@@ -88,6 +93,8 @@ export type PlainGraphFile = {
   iri: NamedNode;
   title?: string;
   types: GraphType[];
+  // How many things it holds, see countThings.
+  things: number;
 };
 
 // What a graph's own source says about the IRI it declares: its label, and the labels of its
@@ -115,6 +122,18 @@ function selfDescription(quads: Quad[], iri: NamedNode): { title?: string; types
   };
 }
 
+// The things a graph holds: its named resources with a type, such as classes, shapes or recipes. Not
+// the graph itself, nor the blank nodes that are only part of another thing.
+function countThings(quads: Quad[], ...graph: NamedNode[]): number {
+  const things = new Set<string>();
+  for (const { subject, predicate } of quads) {
+    if (subject.termType === "NamedNode" && predicate.equals(rdf("type")))
+      things.add(subject.value);
+  }
+  for (const { value } of graph) things.delete(value);
+  return things.size;
+}
+
 export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs> {
   const files = await dataset.listGraphs();
   // A graph that can't be read is still listed, opening it shows the error.
@@ -131,6 +150,7 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
       title:
         iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri)) ? undefined : title,
       types,
+      things: countThings(quads, file, iri),
     };
   };
   const roles = graphRoles(graphs);
@@ -262,6 +282,10 @@ export function dataModelSource(
     // Loaded again from what was written.
     loads.delete(model.iri.value);
   };
+
+  // The dataset's own graphs change, by a save here or underneath: only what comes from the web is
+  // kept in the manager's import cache.
+  loadGraph.uncached = async (graph) => !!(await fileOf(graph));
 
   return { loadGraph, save };
 }

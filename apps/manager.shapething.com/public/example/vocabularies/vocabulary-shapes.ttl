@@ -22,7 +22,7 @@
     rdfs:label "Vocabulary shapes"@en, "Vocabulaire-shapes"@nl ;
     dct:description "The SKOS fields shared by the allergen list and the world cuisines."@en,
         "De SKOS-velden die de allergenenlijst en de wereldkeukens delen."@nl ;
-    owl:imports <kitchen> .
+    owl:imports <../kitchen> .
 
 ################################################################################################
 # Concept fields

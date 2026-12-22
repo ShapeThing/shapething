@@ -31,7 +31,7 @@
     dct:description "Recipes from the chefs of Kitchen Atlas, with their ingredients, steps and the dishes they were adapted from."@en,
         "Recepten van de chef-koks van Kitchen Atlas, met hun ingrediënten, stappen en de gerechten waarvan ze zijn afgeleid."@nl ;
     sh:shapesGraph <recipe-shapes> ;
-    owl:imports <kitchen>, <ingredient-catalogue>, <chefs>, <cuisines> .
+    owl:imports <kitchen>, <ingredient-catalogue>, <chefs>, <vocabularies/cuisines> .
 
 recipe:coq-au-vin
     a ka:Recipe ;

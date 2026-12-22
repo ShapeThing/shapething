@@ -60,6 +60,8 @@ export type ShaclManagerHandle = {
   getChanges(): Changes;
   // Tells the manager the changes were saved: they no longer count as pending.
   markSaved(): void;
+  // The manager's page now, the path in the URL's hash.
+  getPage(): string;
 };
 
 export type ShaclManagerProps = {
@@ -205,6 +207,7 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
   const [dataModel, setDataModel] = useState(loaded);
   const [saved, setSaved] = useState(() => ownGraph(loaded));
   const [saving, setSaving] = useState(false);
+  const [router] = useState(createShaclManagerRouter);
   const changes = useMemo(() => changesSince(saved, dataModel), [saved, dataModel]);
 
   // In a transition, so the pages stay on screen while the queries over the edited store run. An
@@ -219,8 +222,12 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
 
   useImperativeHandle(
     handle,
-    () => ({ getChanges: () => changes, markSaved: () => setSaved(ownGraph(dataModel)) }),
-    [changes, dataModel],
+    () => ({
+      getChanges: () => changes,
+      markSaved: () => setSaved(ownGraph(dataModel)),
+      getPage: () => router.state.location.pathname,
+    }),
+    [changes, dataModel, router],
   );
 
   const save = async () => {
@@ -242,7 +249,6 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
   // Back to the data model as it was loaded or last saved.
   const discard = () => commit(commitEdit(dataModel, saved));
 
-  const [router] = useState(createShaclManagerRouter);
   const pending = changes.additions.length + changes.deletions.length;
 
   return (

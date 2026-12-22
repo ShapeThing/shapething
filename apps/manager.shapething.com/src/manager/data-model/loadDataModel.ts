@@ -12,7 +12,12 @@ import {
 // The host loads a graph by IRI: its quads, tagged with that IRI as their graph, and the prefixes
 // the source declared.
 export type LoadedGraph = { quads: Quad[]; prefixes: Record<string, string> };
-export type LoadGraph = (graph: NamedNode) => Promise<LoadedGraph>;
+export type LoadGraph = {
+  (graph: NamedNode): Promise<LoadedGraph>;
+  // Whether an import is always loaded here, never read from or written to the import cache: a
+  // graph of the host's own that changes, say.
+  uncached?: (graph: NamedNode) => Promise<boolean>;
+};
 
 export type DataModel = {
   dataModelIRI: NamedNode;
@@ -35,10 +40,14 @@ async function loadImport(
   graph: NamedNode,
   loadGraph: LoadGraph,
 ): Promise<CachedImport & { fromCache: boolean }> {
-  const cached = await readCachedImport(graph).catch((error) => {
-    console.warn(`[manager] Could not read <${graph.value}> from the import cache:`, error);
-    return undefined;
-  });
+  // A host that can't tell, an endpoint that is down say, leaves the cache in use.
+  const uncached = await loadGraph.uncached?.(graph).catch(() => false);
+  const cached = uncached
+    ? undefined
+    : await readCachedImport(graph).catch((error) => {
+        console.warn(`[manager] Could not read <${graph.value}> from the import cache:`, error);
+        return undefined;
+      });
   if (cached) return { ...cached, fromCache: true };
 
   const warnCacheWrite = (error: unknown) =>
@@ -46,11 +55,11 @@ async function loadImport(
 
   try {
     const loaded = await loadGraph(graph);
-    writeCachedImport(graph, loaded).catch(warnCacheWrite);
+    if (!uncached) writeCachedImport(graph, loaded).catch(warnCacheWrite);
     return { status: "resolved", ...loaded, fromCache: false };
   } catch (error) {
     console.warn(`[manager] Failed to resolve owl:imports <${graph.value}>:`, error);
-    writeUnresolvableImport(graph, error).catch(warnCacheWrite);
+    if (!uncached) writeUnresolvableImport(graph, error).catch(warnCacheWrite);
     return { status: "unresolvable", error: String(error), fromCache: false };
   }
 }

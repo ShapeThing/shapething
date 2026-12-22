@@ -29,7 +29,7 @@
         "Ingrediënten met hun soort, voedingswaarde, allergenen, seizoenen en bewaring."@nl ;
     owl:imports
         <ingredients>,
-        <allergens> .
+        <vocabularies/allergens> .
 
 food:carrot
     a ing:Ingredient, ing:RootVegetable ;

@@ -1,17 +1,18 @@
 import { Localized } from "@fluent/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { use, useEffect, useRef, useState, type CSSProperties } from "react";
+import { use, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
 import { useContentLanguage } from "../app/contentLanguage.tsx";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
+import { useTermParam } from "../app/useTermParam.ts";
 import { ClassificationChip, localName, visibleClassifications } from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { contextScheme } from "./contextScheme.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { resourcePath } from "./ResourcePage.tsx";
-import { termKey } from "../data-model/rdf.ts";
+import { termKey, type Resource } from "../data-model/rdf.ts";
 import { useRowDetails } from "./details.ts";
-import { levelOf, type HierarchyRow } from "./queries.ts";
+import { ancestorsOf, levelOf, type HierarchyRow } from "./queries.ts";
 import type { Hierarchy } from "./roles.ts";
 
 // A level that is loading, failed, or there.
@@ -24,7 +25,7 @@ type Line =
   | { kind: "row"; row: HierarchyRow; depth: number; key: string }
   | { kind: "loading" | "failed"; depth: number; key: string };
 
-const childKey = (parent: string, row: HierarchyRow) => `${parent}\u0000${termKey(row.term)}`;
+const childKey = (parent: string, term: Resource) => `${parent}\u0000${termKey(term)}`;
 
 // The data graph's nodes in the hierarchy the shapes graph's roles describe. Only the top level is
 // loaded at first, a level below a row when it is opened, and only the rows on screen are built:
@@ -74,7 +75,7 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
       return;
     }
     for (const row of level) {
-      const rowKey = childKey(key, row);
+      const rowKey = childKey(key, row.term);
       lines.push({ kind: "row", row, depth, key: rowKey });
       if (row.hasChildren && isOpen(rowKey)) walk(rowKey, depth + 1);
     }
@@ -114,6 +115,45 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     overscan: 12,
     getItemKey: (index) => lines[index]!.key,
   });
+
+  // The open resource shows: the branches above it open, and its own, each time another one is
+  // opened; after that they open and close as any other.
+  const active = useTermParam("resource");
+  const activeKey = active && termKey(active);
+  // The row to scroll to, once the levels above it are loaded.
+  const [scrollTo, setScrollTo] = useState<string>();
+  const reveal = useEffectEvent(async (isCurrent: () => boolean) => {
+    if (!active) return;
+    // Already there, such as the row that was clicked: a node under two parents stays at that one.
+    const shown = lines.filter(
+      ({ kind, key }) => kind === "row" && key.endsWith(`\u0000${activeKey}`),
+    );
+    let keys = shown.map(({ key }) => key);
+    if (keys.length === 0) {
+      const above = await ancestorsOf(store, hierarchy, active);
+      if (!isCurrent()) return;
+      let key = "";
+      keys = [...above, active].map((term) => (key = childKey(key, term)));
+      setScrollTo(key);
+    }
+    setOpen((open) => new Set([...open, ...keys]));
+  });
+  useEffect(() => {
+    let current = true;
+    reveal(() => current).catch((error) =>
+      console.warn("[manager] Could not show the open resource in the hierarchy:", error),
+    );
+    return () => {
+      current = false;
+    };
+  }, [activeKey]);
+  const scrollIndex = scrollTo ? lines.findIndex(({ key }) => key === scrollTo) : -1;
+  useEffect(() => {
+    if (scrollIndex < 0) return;
+    virtualizer.scrollToIndex(scrollIndex);
+    setScrollTo(undefined);
+  }, [scrollIndex, virtualizer]);
+
   const items = virtualizer.getVirtualItems();
   const onScreen = items.flatMap(({ index }) => {
     const line = lines[index]!;

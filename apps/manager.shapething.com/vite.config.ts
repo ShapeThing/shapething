@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite-plus";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type ViteDevServer } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import { typedSparql } from "@shapething/typed-sparql";
 import { sparqlConstants } from "./src/manager/data-model/vocabularyConventions.ts";
@@ -22,6 +24,36 @@ function sparqlConventions() {
   };
 }
 
+// `virtual:example`: the Turtle files in public/example and the base IRI in its .config. The browser
+// can fetch a public file but not list the folder, and a host may not serve a dotfile.
+function exampleFiles() {
+  const id = "virtual:example";
+  const folder = new URL("./public/example/", import.meta.url);
+  return {
+    name: "example-files",
+    // The dev server lists them again when one is added, moved or removed.
+    configureServer(server: ViteDevServer) {
+      server.watcher.on("all", (event, path) => {
+        if (event === "change" || !path.startsWith(fileURLToPath(folder))) return;
+        const module = server.moduleGraph.getModuleById(`\0${id}`);
+        if (module) server.moduleGraph.invalidateModule(module);
+        server.ws.send({ type: "full-reload" });
+      });
+    },
+    resolveId: (source: string) => (source === id ? `\0${id}` : undefined),
+    load(loaded: string) {
+      if (loaded !== `\0${id}`) return;
+      const { baseIri } = JSON.parse(readFileSync(new URL(".config", folder), "utf8"));
+      const files = readdirSync(folder, { recursive: true, encoding: "utf8" })
+        .map((file) => file.replaceAll("\\", "/"))
+        .filter((file) => file.endsWith(".ttl"))
+        .sort();
+      return `export const baseIri = ${JSON.stringify(baseIri)};
+export const files = ${JSON.stringify(files)};`;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react({
@@ -39,6 +71,7 @@ export default defineConfig({
     // `import query from "./x.rq"` gives the query string, typed by a generated .rq.d.ts.
     typedSparql(),
     sparqlConventions(),
+    exampleFiles(),
   ],
   test: {
     include: ["src/**/*.test.ts"],

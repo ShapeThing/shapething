@@ -8,10 +8,15 @@ create = Aanmaken
 
 ## Choosing a dataset
 
-start-intro = Bewerk SHACL-shapes en OWL-ontologieën in een map op je computer of in de named graphs van een SPARQL-endpoint. Een map verlaat je computer nooit: de Turtle-bestanden worden ter plekke gelezen en geschreven, en is de map een git-repository, dan kunnen de wijzigingen van hieruit worden gecommit en gepusht.
+start-intro = Beheer Linked data, makkelijk en snel. Data, modellen, ontologieën, thesauri, alles...
 start-unsupported = Deze browser kan geen mappen op je computer openen, gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
+open-folder-description = Bewerk de Turtle-bestanden op je computer ter plekke. Ze verlaten je computer nooit, en in een git-repository kun je van hieruit committen en pushen.
 connect-sparql = Een SPARQL-endpoint koppelen…
+connect-sparql-description = Bewerk de named graphs van een endpoint, in elke browser.
+open-example = Het voorbeeld openen
+open-example-description = Kijk rond in een receptenverzameling met haar ontologie en shapes. Je wijzigingen verdwijnen als je herlaadt.
+example-hint = Dit is een voorbeeld om dingen in uit te proberen. Je wijzigingen blijven alleen in het geheugen: de pagina herladen maakt ze ongedaan.
 recent-datasets = Recente datasets
 recent-last-opened = (laatst geopend)
 recent-remove =
@@ -56,16 +61,31 @@ data-models = Graphs
 new-model = Graph aanmaken
 new-model-hint = { $kind ->
     [sparql] Met een type direct op het endpoint aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+    [example] Hij blijft in het geheugen, tot de pagina herladen wordt. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] Met een type direct in deze map aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
 file-browser =
     .aria-label = Graphs in { $dataset }
-file-browser-name = Naam
-file-browser-contents = Inhoud
+file-browser-search =
+    .placeholder = Graphs zoeken…
+    .aria-label = Graphs zoeken
+file-browser-types =
+    .aria-label = Alleen deze typen tonen
+file-browser-no-match = Geen graphs gevonden.
 named-graph = Named graph
 ontology = Ontologie
 shapes-graph = Shapes graph
 data-graph = Datagraph
+file-browser-favorite =
+    .title = { $name } aan de favorieten toevoegen
+    .aria-label = { $name } aan de favorieten toevoegen
+file-browser-unfavorite =
+    .title = { $name } uit de favorieten verwijderen
+    .aria-label = { $name } uit de favorieten verwijderen
+file-browser-things = { $count ->
+    [one] 1 ding
+   *[other] { $count } dingen
+}
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph
@@ -82,6 +102,10 @@ file-browser-count = { $kind ->
 save-conflict = { $kind ->
     [sparql] Niet opgeslagen: de graph is op het endpoint gewijzigd sinds hij geopend werd, en opslaan zou dat ongedaan maken. Je wijzigingen blijven hier bewaard; open het datamodel opnieuw om de andere wijzigingen te zien.
    *[folder] Niet opgeslagen: het bestand is gewijzigd sinds het geopend werd.
+}
+leave-confirm = { $count ->
+    [one] Deze graph heeft 1 niet-opgeslagen wijziging, die verloren gaat als je hem verlaat. Toch verlaten?
+   *[other] Deze graph heeft { $count } niet-opgeslagen wijzigingen, die verloren gaan als je hem verlaat. Toch verlaten?
 }
 save-failed = Niet opgeslagen: { $error }
 save-error-dismiss =

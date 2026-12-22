@@ -5,10 +5,23 @@ import {
   ShaclManager,
   type GraphLink,
   type GraphSuggestion,
+  type ShaclManagerHandle,
 } from "./manager/index.tsx";
 import { rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
-import { startTransition, Suspense, use, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  Suspense,
+  use,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   foldersSupported,
   forgetFolder,
@@ -38,8 +51,10 @@ import {
   sparqlDataset,
   type SparqlConnection,
 } from "./sparql.ts";
+import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { saveFavorites } from "./favorites.ts";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
@@ -59,34 +74,43 @@ const paramsQuery = (params: { dataset?: Dataset; file?: string }) => {
   return search.size ? `?${search}` : "";
 };
 
-// The manager's page (the hash) is kept for the same file, as on a reload; another graph opens on
-// its start page, or on the page it is opened at.
+// Each dataset and graph opened is an entry in the browser's history, so Back returns from it (Shell
+// and Workspace follow popstate); `replace` is for a change to the page already open. A graph opens
+// on its start page, or on the page it is opened at.
 function writeParams(
   params: { dataset?: Dataset; file?: string },
-  { keepPage = true, page }: { keepPage?: boolean; page?: string } = {},
+  { page, replace = false }: { page?: string; replace?: boolean } = {},
 ) {
-  const hash = !params.file ? "" : page ? `#${page}` : keepPage ? location.hash : "";
-  history.replaceState(null, "", `${location.pathname}${paramsQuery(params)}${hash}`);
+  const url = `${location.pathname}${paramsQuery(params)}${params.file && page ? `#${page}` : ""}`;
+  if (replace) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
 }
 
-// dataset=folder:{name} or dataset=sparql:{id}.
+// dataset=folder:{name}, dataset=sparql:{id} or dataset=example.
 const parseDatasetParam = (value?: string) => {
   const match = value?.match(/^(folder|sparql):(.+)$/);
   return match ? { kind: match[1] as Dataset["kind"], id: match[2] } : undefined;
 };
 
-// Reopens the dataset of the last visit; a folder only when the browser still has permission for
-// it.
-const initialDataset: Promise<Dataset | undefined> = (() => {
-  const param = parseDatasetParam(readParam("dataset"));
+// The datasets opened since the page loaded, by their parameter: Back and Forward show them at once.
+const openedDatasets = new Map<string, Dataset>();
+
+// The dataset the URL names, opened again: that of the last visit, or one from before a reload. A
+// folder only when the browser still has permission for it.
+async function datasetFromUrl(): Promise<Dataset | undefined> {
+  const value = readParam("dataset");
+  if (value === "example") return exampleDataset();
+  const param = parseDatasetParam(value);
   if (param?.kind === "sparql") {
     const connection = findConnection(param.id);
-    return Promise.resolve(connection && sparqlDataset(connection));
+    return connection && sparqlDataset(connection);
   }
   return param && foldersSupported
     ? openFolder(param.id, { interactive: false }).catch(() => undefined)
-    : Promise.resolve(undefined);
-})();
+    : undefined;
+}
+
+const initialDataset = datasetFromUrl();
 
 // The app's chrome and the manager both take the interface language from here, chosen in the
 // settings dialog (see language.tsx).
@@ -139,12 +163,44 @@ function Shell() {
     if (dataset?.kind === "folder" && baseIri) rememberBaseIri(dataset.id, baseIri);
   }, [dataset, baseIri]);
 
+  // A dataset from before a reload is being opened again, by Back or Forward.
+  const [reopening, setReopening] = useState(false);
+
+  // Without a dataset, the start screen.
+  const enter = (next?: Dataset) => {
+    if (!next) setFolders(listFolders());
+    setDataset(next);
+    setBaseIri(next?.configuredBaseIri());
+    setEditing(false);
+    setReopening(false);
+  };
+
   const show = (opened: Dataset) => {
     writeParams({ dataset: opened });
-    setDataset(opened);
-    setBaseIri(opened.configuredBaseIri());
-    setEditing(false);
+    enter(opened);
   };
+
+  useEffect(() => {
+    if (dataset) openedDatasets.set(datasetParam(dataset), dataset);
+  }, [dataset]);
+
+  // Back and Forward to another dataset or the start screen; within a dataset, see Workspace.
+  const onPopState = useEffectEvent(async () => {
+    setEditing(false);
+    const param = readParam("dataset");
+    if (!reopening && param === (dataset && datasetParam(dataset))) return;
+    const opened = param ? openedDatasets.get(param) : undefined;
+    if (opened || !param) return enter(opened);
+    setReopening(true);
+    const reopened = await datasetFromUrl();
+    // Unless the user went on meanwhile.
+    if (readParam("dataset") === param) enter(reopened);
+  });
+  useEffect(() => {
+    const listener = () => void onPopState();
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
+  }, []);
 
   const openFolderDataset = async (name?: string) => {
     setError(undefined);
@@ -156,12 +212,17 @@ function Shell() {
   };
 
   const close = () => {
-    setFolders(listFolders());
     writeParams({});
-    setDataset(undefined);
-    setBaseIri(undefined);
-    setEditing(false);
+    enter();
   };
+
+  if (reopening) {
+    return (
+      <div className="app-message">
+        <Localized id="loading" />
+      </div>
+    );
+  }
 
   if (!dataset) {
     return (
@@ -169,6 +230,7 @@ function Shell() {
         folders={folders}
         onOpenFolder={openFolderDataset}
         onOpenEndpoint={(connection) => show(sparqlDataset(connection))}
+        onOpenExample={() => show(exampleDataset())}
         error={error}
       />
     );
@@ -176,7 +238,7 @@ function Shell() {
 
   const onSaved = (saved: string) => {
     // The files are other graphs now, a chosen one is chosen again.
-    writeParams({ dataset });
+    writeParams({ dataset }, { replace: true });
     setBaseIri(saved);
     setEditing(false);
   };
@@ -207,7 +269,7 @@ function Shell() {
           <SparqlDialog
             current={findConnection(dataset.id)}
             onSaved={(saved) => {
-              writeParams({ dataset });
+              writeParams({ dataset }, { replace: true });
               setDataset(sparqlDataset(saved));
               setBaseIri(saved.baseIri);
               setRevision((revision) => revision + 1);
@@ -292,10 +354,17 @@ type DatasetPickerProps = {
   folders: Promise<string[]>;
   onOpenFolder: (name?: string) => void;
   onOpenEndpoint: (connection: SparqlConnection) => void;
+  onOpenExample: () => void;
   error?: string;
 };
 
-function DatasetPicker({ folders, onOpenFolder, onOpenEndpoint, error }: DatasetPickerProps) {
+function DatasetPicker({
+  folders,
+  onOpenFolder,
+  onOpenEndpoint,
+  onOpenExample,
+  error,
+}: DatasetPickerProps) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [baseIris] = useState(rememberedBaseIris);
   const [connections] = useState(listConnections);
@@ -325,9 +394,10 @@ function DatasetPicker({ folders, onOpenFolder, onOpenEndpoint, error }: Dataset
     try {
       if (dataset.kind === "folder") await forgetFolder(dataset.id);
       else forgetConnection(dataset.id);
+      saveFavorites(dataset, []);
       setRemoved((removed) => [...removed, datasetParam(dataset)]);
       if (datasetParam(dataset) === last) {
-        writeParams({});
+        writeParams({}, { replace: true });
         setLast(undefined);
       }
     } catch (error) {
@@ -336,31 +406,37 @@ function DatasetPicker({ folders, onOpenFolder, onOpenEndpoint, error }: Dataset
   };
 
   return (
-    <div className="app-start">
+    <div className="app-start app-start--wide">
       <h1 className="app-start__title">
         <img src="/logo.svg" alt="" className="app-logo" /> Manager
       </h1>
       <p>
         <Localized id="start-intro" />
       </p>
-      <div className="app-start__actions">
-        <button
-          type="button"
-          className="st-button st-button--primary"
+      <div className="app-start__cards">
+        <StartCard
+          kind="folder"
+          art={<FolderArt />}
+          title="open-folder"
+          description={foldersSupported ? "open-folder-description" : "start-unsupported"}
           disabled={!foldersSupported}
           onClick={() => onOpenFolder()}
-        >
-          <Localized id="open-folder" />
-        </button>
-        <button type="button" className="st-button" onClick={() => setConnecting(true)}>
-          <Localized id="connect-sparql" />
-        </button>
+        />
+        <StartCard
+          kind="sparql"
+          art={<EndpointArt />}
+          title="connect-sparql"
+          description="connect-sparql-description"
+          onClick={() => setConnecting(true)}
+        />
+        <StartCard
+          kind="example"
+          art={<ExampleArt />}
+          title="open-example"
+          description="open-example-description"
+          onClick={onOpenExample}
+        />
       </div>
-      {!foldersSupported && (
-        <p className="app-hint app-start__unsupported">
-          <Localized id="start-unsupported" />
-        </p>
-      )}
       {recent.length > 0 && (
         <section className="app-start__recent">
           <h2>
@@ -411,6 +487,38 @@ function DatasetPicker({ folders, onOpenFolder, onOpenEndpoint, error }: Dataset
   );
 }
 
+type StartCardProps = {
+  // Its colour, see app.css.
+  kind: Dataset["kind"];
+  art: ReactNode;
+  // Message ids.
+  title: string;
+  description: string;
+  disabled?: boolean;
+  onClick: () => void;
+};
+
+// A way to start: the whole card is the button.
+function StartCard({ kind, art, title, description, disabled, onClick }: StartCardProps) {
+  return (
+    <button
+      type="button"
+      className="app-card"
+      data-kind={kind}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="app-card__art">{art}</span>
+      <strong className="app-card__title">
+        <Localized id={title} />
+      </strong>
+      <span className="app-card__description">
+        <Localized id={description} />
+      </span>
+    </button>
+  );
+}
+
 const iconProps = {
   viewBox: "0 0 24 24",
   width: 16,
@@ -430,6 +538,80 @@ const EndpointIcon = () => (
     <path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
     <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
     <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </svg>
+);
+
+// The cards' illustrations, white on the card's colour. What has a data-move shifts on hover, by its
+// own --x, --y and --r (app.css).
+const artProps = { viewBox: "0 0 320 160", "aria-hidden": true } as const;
+const moveBy = (x: number, y: number, r = 0) =>
+  ({ "--x": `${x}px`, "--y": `${y}px`, "--r": `${r}deg` }) as CSSProperties;
+
+// Turtle files coming out of a folder.
+const FolderArt = () => (
+  <svg {...artProps}>
+    <path className="app-art__soft" d="M98 54a8 8 0 0 1 8-8h34l12 12h62a8 8 0 0 1 8 8v66H98z" />
+    {[
+      { x: 116, y: 36, move: moveBy(-12, -10, -7) },
+      { x: 164, y: 36, move: moveBy(12, -10, 7) },
+      { x: 140, y: 26, move: moveBy(0, -12) },
+    ].map(({ x, y, move }) => (
+      <g key={x} data-move style={move}>
+        <rect className="app-art__paper" x={x} y={y} width="40" height="60" rx="4" />
+        <path className="app-art__ink" d={`M${x + 8} ${y + 14}h16m-16 9h24m-24 9h20`} />
+      </g>
+    ))}
+    <path
+      className="app-art__solid"
+      d="M90 84a6 6 0 0 1 6-6h128a6 6 0 0 1 6 6l-6 48a8 8 0 0 1-8 7H104a8 8 0 0 1-8-7z"
+    />
+  </svg>
+);
+
+// A graph around the endpoint's database.
+const EndpointArt = () => (
+  <svg {...artProps}>
+    <path
+      className="app-art__line"
+      d="M160 80L76 42M160 80L70 116M160 80L246 38M160 80L252 112M76 42L70 116M246 38L252 112"
+    />
+    {[
+      { x: 76, y: 42, size: 12, move: moveBy(-5, -3) },
+      { x: 70, y: 116, size: 9, move: moveBy(-5, 3) },
+      { x: 246, y: 38, size: 9, move: moveBy(5, -3) },
+      { x: 252, y: 112, size: 13, move: moveBy(5, 3) },
+    ].map(({ x, y, size, move }) => (
+      <circle key={y} data-move style={move} className="app-art__paper" cx={x} cy={y} r={size} />
+    ))}
+    <path className="app-art__solid" d="M124 52v56a36 13 0 0 0 72 0V52z" />
+    <ellipse className="app-art__paper" cx="160" cy="52" rx="36" ry="13" />
+    <path className="app-art__ink" d="M124 71a36 13 0 0 0 72 0M124 90a36 13 0 0 0 72 0" />
+  </svg>
+);
+
+// A chef's hat with ingredients around it: the example is about recipes.
+const ExampleArt = () => (
+  <svg {...artProps}>
+    <circle data-move style={moveBy(-8, -8)} className="app-art__soft" cx="78" cy="50" r="15" />
+    <circle data-move style={moveBy(-10, 6)} className="app-art__soft" cx="94" cy="118" r="8" />
+    <rect
+      data-move
+      style={moveBy(10, -8, 20)}
+      className="app-art__soft"
+      x="226"
+      y="34"
+      width="24"
+      height="24"
+      rx="5"
+    />
+    <path data-move style={moveBy(10, 8, -20)} className="app-art__soft" d="M238 98l15 26h-30z" />
+    <g data-move style={moveBy(0, -8, -6)}>
+      <path
+        className="app-art__paper"
+        d="M128 128V86a26 26 0 1 1 9-49a27 27 0 0 1 46 0a26 26 0 1 1 9 49v42a4 4 0 0 1-4 4h-56a4 4 0 0 1-4-4z"
+      />
+      <path className="app-art__ink" d="M128 116h64M148 82v18M172 82v18" />
+    </g>
   </svg>
 );
 
@@ -513,21 +695,77 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
   // Where the manager puts its search button: in the box of the logo.
   const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
 
-  const select = (next?: Selection, options: { keepPage?: boolean; page?: string } = {}) => {
-    writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, options);
+  const manager = useRef<ShaclManagerHandle>(null);
+  const { l10n } = useLocalization();
+  const pendingChanges = () => {
+    const changes = manager.current?.getChanges();
+    return changes ? changes.additions.length + changes.deletions.length : 0;
+  };
+  // Leaving the open graph drops its unsaved changes: asked first.
+  const mayLeave = () => {
+    const count = pendingChanges();
+    return count === 0 || confirm(l10n.getString("leave-confirm", { count }));
+  };
+
+  // Back and Forward out of the graph can only be undone after the fact: the graph's URL is put back.
+  // Before the other listeners, which would follow the new URL (the manager's router among them).
+  const guardPopState = useEffectEvent((event: PopStateEvent) => {
+    const file = selection && fileLabel(selection.file, dataset);
+    if (readParam("dataset") === datasetParam(dataset) && readParam("file") === file) return;
+    const page = manager.current?.getPage();
+    if (mayLeave()) return;
+    event.stopImmediatePropagation();
+    writeParams({ dataset, file }, { page });
+  });
+  const guardUnload = useEffectEvent((event: BeforeUnloadEvent) => {
+    if (pendingChanges() > 0) event.preventDefault();
+  });
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => guardPopState(event);
+    const onUnload = (event: BeforeUnloadEvent) => guardUnload(event);
+    window.addEventListener("popstate", onPop, { capture: true });
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.removeEventListener("popstate", onPop, { capture: true });
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, []);
+
+  const select = (next?: Selection, page?: string) => {
+    if (!mayLeave()) return;
+    writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, { page });
+    enter(next);
+  };
+
+  const enter = (next?: Selection) => {
     // Back at the list: data models may have been added or declare another IRI by now.
     if (!next) {
       forgetSources(dataset);
       setModelsPromise(modelsOf(dataset, { fresh: true }));
     }
+    setSaveError(undefined);
     setSelection(next);
   };
+
+  // Back and Forward between the graphs of this dataset and its list; another dataset is Shell's, a
+  // page of the same graph the manager's.
+  const onPopState = useEffectEvent(() => {
+    if (readParam("dataset") !== datasetParam(dataset)) return;
+    const path = readParam("file");
+    if (path !== (selection && fileLabel(selection.file, dataset))) {
+      enter(path ? { file: fileGraph(dataset, path) } : undefined);
+    }
+  });
+  useEffect(() => {
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   return (
     <div className="app">
       <header className="app-bar">
         <div className="app-brand-box">
-          <span className="app-brand" onClick={onClose}>
+          <span className="app-brand" onClick={() => mayLeave() && onClose()}>
             <img src="/logo.svg" alt="" className="app-logo" />
             Manager
           </span>
@@ -595,8 +833,9 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
             }
           >
             <Manager
+              ref={manager}
               dataset={dataset}
-              onOpenGraph={(file, page) => select({ file }, { keepPage: false, page })}
+              onOpenGraph={(file, page) => select({ file }, page)}
               modelsPromise={modelsPromise}
               selection={selection}
               onSaved={(rolesChanged) => {
@@ -626,7 +865,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
           <GraphPicker
             dataset={dataset}
             modelsPromise={modelsPromise}
-            onSelect={select}
+            onSelect={(selection) => select(selection)}
             onEdit={onEdit}
           />
         </Suspense>
@@ -715,6 +954,11 @@ function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerPr
 
   return (
     <div className="app-start app-start--wide app-folder">
+      {dataset.kind === "example" && (
+        <p className="app-hint">
+          <Localized id="example-hint" />
+        </p>
+      )}
       {/* The dataset's settings: the base IRI names its data models, so only here, where they are
           listed. */}
       <section>
@@ -722,13 +966,15 @@ function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerPr
           <h2>
             <Localized id="dataset-settings" />
           </h2>
-          <button type="button" className="st-button st-button-small" onClick={onEdit}>
-            <Localized id="dataset-settings-edit" />
-          </button>
+          {dataset.kind !== "example" && (
+            <button type="button" className="st-button st-button-small" onClick={onEdit}>
+              <Localized id="dataset-settings-edit" />
+            </button>
+          )}
         </header>
         <div className="app-settings">
           <DatasetSettings
-            kind={dataset.kind}
+            kind={dataset.kind === "sparql" ? "sparql" : "folder"}
             connection={dataset.kind === "sparql" ? findConnection(dataset.id) : undefined}
             baseIri={dataset.baseIri()}
           />
@@ -770,7 +1016,7 @@ function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerPr
             <p className="app-hint" />
           </Localized>
           <NewGraphForm
-            kind={dataset.kind}
+            kind={dataset.kind === "sparql" ? "sparql" : "folder"}
             onSubmit={async ({ file, types }) => {
               const graph = fileGraph(dataset, file);
               await createGraph(dataset, graph, types);
@@ -811,6 +1057,7 @@ function sourceOf(dataset: Dataset, model: DataModelFile, models: DataModelFile[
 const forgetSources = (dataset: Dataset) => sources.delete(dataset);
 
 type ManagerProps = {
+  ref: Ref<ShaclManagerHandle>;
   dataset: Dataset;
   // Opens another graph of the dataset, from a link in the manager, on one of its pages if given.
   onOpenGraph: (file: NamedNode, page?: string) => void;
@@ -824,6 +1071,7 @@ type ManagerProps = {
 };
 
 function Manager({
+  ref,
   dataset,
   onOpenGraph,
   modelsPromise,
@@ -843,6 +1091,7 @@ function Manager({
         file: selection.file,
         iri: data?.iri ?? selection.file,
         types: [],
+        things: 0,
         dataGraphs: [],
       },
     [models, data, selection],
@@ -888,6 +1137,7 @@ function Manager({
 
   return (
     <ShaclManager
+      ref={ref}
       dataModelIRI={model.iri}
       linkedGraphTypes={linkedGraphTypes}
       shapesGraphIRIs={shapesGraphIRIs}

@@ -112,3 +112,21 @@ test("adds well-known prefixes for namespaces nothing declares, a declared alias
   expect(prefixes).not.toHaveProperty("ex");
   expect(prefixes).not.toHaveProperty("st");
 });
+
+test("an uncached import is loaded again every time, the others come from the cache", async () => {
+  const load = async (uncached: LoadGraph["uncached"]) => {
+    const loadGraph = createLoadGraph();
+    await loadDataModel(iri("main"), Object.assign(loadGraph, { uncached }));
+    // The cache write is fire-and-forget; give IndexedDB a moment.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return loadGraph.mock.calls.map(([graph]) => graph.value.replace("http://example.org/", ""));
+  };
+  const onlyA = async (graph: NamedNode) => graph.equals(iri("a"));
+
+  await load(onlyA);
+  expect(await load(onlyA)).toEqual(["main", "a"]);
+  // It was not written to the cache either.
+  expect(await load(undefined)).toEqual(["main", "a"]);
+  // A host that can't tell: the cache is used.
+  expect(await load(() => Promise.reject(new Error("down")))).toEqual(["main"]);
+});

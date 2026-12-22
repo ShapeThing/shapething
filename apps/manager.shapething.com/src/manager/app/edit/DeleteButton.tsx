@@ -20,7 +20,7 @@ export function DeleteButton({ term }: { term: Resource }) {
   const own = isOwn(dataModel, term);
 
   useEffect(() => {
-    if (deleting && !own) navigate("..");
+    if (deleting && !own) navigate("..", { replace: true });
   }, [deleting, own, navigate]);
 
   if (!own) return null;

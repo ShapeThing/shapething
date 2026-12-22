@@ -8,10 +8,15 @@ create = Create
 
 ## Choosing a dataset
 
-start-intro = Edit SHACL shapes and OWL ontologies in a folder on your computer or in the named graphs of a SPARQL endpoint. A folder never leaves your machine, its Turtle files are read and written in place, and when it is a git repository the changes can be committed and pushed from here.
+start-intro = Manage Linked data, easy and quick. Data, models, ontologies, thesauri, anything...
 start-unsupported = This browser can't open folders on your computer, for those use a Chromium based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
+open-folder-description = Edit the Turtle files on your computer in place. They never leave your machine, and in a git repository you can commit and push from here.
 connect-sparql = Connect a SPARQL endpoint…
+connect-sparql-description = Edit the named graphs of an endpoint, in any browser.
+open-example = Open the example
+open-example-description = Look around in a recipe collection with its ontology and shapes. Your changes disappear when you reload.
+example-hint = This is an example to try things out in. Your changes are only kept in memory: reloading the page undoes them.
 recent-datasets = Recent datasets
 recent-last-opened = (last opened)
 recent-remove =
@@ -56,16 +61,31 @@ data-models = Graphs
 new-model = Create graph
 new-model-hint = { $kind ->
     [sparql] With a type, created at the endpoint right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
+    [example] It is kept in memory, until the page is reloaded. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
    *[folder] With a type, created in this folder right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.
 }
 file-browser =
     .aria-label = Graphs in { $dataset }
-file-browser-name = Name
-file-browser-contents = Contents
+file-browser-search =
+    .placeholder = Search graphs…
+    .aria-label = Search graphs
+file-browser-types =
+    .aria-label = Show only these types
+file-browser-no-match = No graphs match.
 named-graph = Named graph
 ontology = Ontology
 shapes-graph = Shapes graph
 data-graph = Data graph
+file-browser-favorite =
+    .title = Add { $name } to the favorites
+    .aria-label = Add { $name } to the favorites
+file-browser-unfavorite =
+    .title = Remove { $name } from the favorites
+    .aria-label = Remove { $name } from the favorites
+file-browser-things = { $count ->
+    [one] 1 thing
+   *[other] { $count } things
+}
 file-browser-count = { $kind ->
     [sparql] { $count ->
         [one] 1 graph
@@ -82,6 +102,10 @@ file-browser-count = { $kind ->
 save-conflict = { $kind ->
     [sparql] Not saved: the graph was changed at the endpoint since it was opened, and saving would undo that. Your changes are kept here; open the data model again to see the other changes.
    *[folder] Not saved: the file was changed since it was opened.
+}
+leave-confirm = { $count ->
+    [one] This graph has 1 unsaved change, which is lost when you leave it. Leave anyway?
+   *[other] This graph has { $count } unsaved changes, which are lost when you leave it. Leave anyway?
 }
 save-failed = Not saved: { $error }
 save-error-dismiss =

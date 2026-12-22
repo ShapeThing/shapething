@@ -1,7 +1,7 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { sh } from "@shapething/shacl-renderer";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { GraphTypeChips } from "./manager/index.tsx";
 import {
   fileLabel,
@@ -12,6 +12,7 @@ import {
   type Dataset,
   type DatasetGraphs,
 } from "./dataset.ts";
+import { favoritesOf, saveFavorites } from "./favorites.ts";
 
 // A graph in the browser, once: a data model, a data graph, both, or neither (a graph with no role).
 type Entry = {
@@ -26,7 +27,7 @@ type Directory = {
   name: string;
   path: string;
   directories: Map<string, Directory>;
-  files: { name: string; entry: Entry }[];
+  files: Entry[];
 };
 
 function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
@@ -44,11 +45,11 @@ function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
 
 // The graphs are named by their path in the dataset, a/b/model.ttl; the tree is rebuilt from
 // those.
-function buildTree(graphs: DatasetGraphs, dataset: Dataset): Directory {
+function buildTree(entries: Entry[], dataset: Dataset): Directory {
   const root: Directory = { name: dataset.name, path: "", directories: new Map(), files: [] };
-  for (const entry of entriesOf(graphs)) {
+  for (const entry of entries) {
     const segments = fileLabel(entry.file, dataset).split("/");
-    const name = segments.pop()!;
+    segments.pop();
     let directory = root;
     for (const segment of segments) {
       let next = directory.directories.get(segment);
@@ -59,7 +60,7 @@ function buildTree(graphs: DatasetGraphs, dataset: Dataset): Directory {
       }
       directory = next;
     }
-    directory.files.push({ name, entry });
+    directory.files.push(entry);
   }
   return root;
 }
@@ -70,6 +71,13 @@ const count = (directory: Directory): number =>
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
+const describedBy = ({ model, data, plain }: Entry) => model ?? data ?? plain;
+
+// What a graph is called: the label it declares, else its local name, its file's.
+const nameOf = (entry: Entry) =>
+  describedBy(entry)?.title ?? decodeURI(entry.file.value.replace(/^.*[/#](?=.)/, ""));
+const byLabel = (a: Entry, b: Entry) => nameOf(a).localeCompare(nameOf(b));
+
 type FileBrowserProps = {
   dataset: Dataset;
   graphs: DatasetGraphs;
@@ -77,22 +85,104 @@ type FileBrowserProps = {
 };
 
 export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
-  const root = buildTree(graphs, dataset);
+  const [text, setText] = useState("");
+  // The types whose graphs show, by IRI; none chosen shows all.
+  const [chosen, setChosen] = useState<string[]>([]);
+  const entries = entriesOf(graphs);
+  const types = new Map(entries.flatMap(filterTypes).map((type) => [typeKey(type), type]));
+  // A chosen type can be gone once the dataset is listed again.
+  const active = chosen.filter((key) => types.has(key));
+  const query = text.trim().toLowerCase();
+  const shown = entries.filter(
+    (entry) =>
+      (active.length === 0 || filterTypes(entry).some((type) => active.includes(typeKey(type)))) &&
+      [
+        fileLabel(entry.file, dataset),
+        describedBy(entry)?.title,
+        describedBy(entry)?.iri.value,
+      ].some((value) => value?.toLowerCase().includes(query)),
+  );
+  const [favorites, setFavorites] = useState(() => favoritesOf(dataset));
+  const toggleFavorite = (path: string) => {
+    const next = favorites.includes(path)
+      ? favorites.filter((other) => other !== path)
+      : [...favorites, path];
+    saveFavorites(dataset, next);
+    setFavorites(next);
+  };
+  // The favorites are on top, out of their folders.
+  const isFavorite = (entry: Entry) => favorites.includes(fileLabel(entry.file, dataset));
+  const favoriteFiles = shown.filter(isFavorite).sort(byLabel);
+  const root = buildTree(
+    shown.filter((entry) => !isFavorite(entry)),
+    dataset,
+  );
 
   return (
-    <Localized id="file-browser" vars={{ dataset: dataset.name }} attrs={{ "aria-label": true }}>
-      <div className="file-browser" role="tree">
-        <div className="file-browser__head" aria-hidden="true">
-          <span>
-            <Localized id="file-browser-name" />
-          </span>
-          <span>
-            <Localized id="file-browser-contents" />
-          </span>
-        </div>
-        <DirectoryContents directory={root} depth={0} dataset={dataset} onOpen={onOpen} />
+    <>
+      <div className="file-browser-tools">
+        <Localized id="file-browser-search" attrs={{ placeholder: true, "aria-label": true }}>
+          <input
+            type="search"
+            className="st-input"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </Localized>
+        {types.size > 1 && (
+          <Localized id="file-browser-types" attrs={{ "aria-label": true }}>
+            <div role="group" className="file-browser-tools__types">
+              {[...types].map(([key, type]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active.includes(key)}
+                  onClick={() =>
+                    setChosen(
+                      active.includes(key)
+                        ? active.filter((other) => other !== key)
+                        : [...active, key],
+                    )
+                  }
+                >
+                  <GraphTypeChips types={type ? [type] : []} fallback="named-graph" />
+                </button>
+              ))}
+            </div>
+          </Localized>
+        )}
       </div>
-    </Localized>
+      {shown.length === 0 ? (
+        <p role="status">
+          <Localized id="file-browser-no-match" />
+        </p>
+      ) : (
+        <Localized
+          id="file-browser"
+          vars={{ dataset: dataset.name }}
+          attrs={{ "aria-label": true }}
+        >
+          <div className="file-browser" role="tree">
+            {favoriteFiles.map((entry) => (
+              <FileRow
+                key={entry.file.value}
+                entry={entry}
+                favorite
+                onOpen={() => onOpen(entry.file)}
+                onToggleFavorite={() => toggleFavorite(fileLabel(entry.file, dataset))}
+              />
+            ))}
+            <DirectoryContents
+              directory={root}
+              depth={0}
+              dataset={dataset}
+              onOpen={onOpen}
+              onToggleFavorite={toggleFavorite}
+            />
+          </div>
+        </Localized>
+      )}
+    </>
   );
 }
 
@@ -101,9 +191,17 @@ type DirectoryContentsProps = {
   depth: number;
   dataset: Dataset;
   onOpen: (file: NamedNode) => void;
+  // By the graph's path in the dataset.
+  onToggleFavorite: (path: string) => void;
 };
 
-function DirectoryContents({ directory, depth, dataset, onOpen }: DirectoryContentsProps) {
+function DirectoryContents({
+  directory,
+  depth,
+  dataset,
+  onOpen,
+  onToggleFavorite,
+}: DirectoryContentsProps) {
   const indent = { "--depth": depth } as CSSProperties;
 
   return (
@@ -128,45 +226,69 @@ function DirectoryContents({ directory, depth, dataset, onOpen }: DirectoryConte
               depth={depth + 1}
               dataset={dataset}
               onOpen={onOpen}
+              onToggleFavorite={onToggleFavorite}
             />
           </div>
         </details>
       ))}
-      {directory.files.sort(byName).map(({ name, entry }) => (
-        <button
+      {directory.files.sort(byLabel).map((entry) => (
+        <FileRow
           key={entry.file.value}
-          type="button"
-          role="treeitem"
-          className="file-browser__row file-browser__file"
-          style={indent}
-          onClick={() => onOpen(entry.file)}
-        >
-          <span className="file-browser__name">{name.replace(/\.ttl$/i, "")}</span>
-          <Contents entry={entry} />
-        </button>
+          entry={entry}
+          depth={depth}
+          onOpen={() => onOpen(entry.file)}
+          onToggleFavorite={() => onToggleFavorite(fileLabel(entry.file, dataset))}
+        />
       ))}
     </>
   );
 }
 
-// What a graph is: the label it declares, its IRI, and its own rdf:type(s) as chips, as the data
-// model page's heading shows them. A graph that says nothing about itself has no label of its own.
-function Contents({ entry }: { entry: Entry }) {
-  const declared = entry.model ?? entry.data ?? entry.plain;
+type FileRowProps = {
+  entry: Entry;
+  depth?: number;
+  favorite?: boolean;
+  onOpen: () => void;
+  onToggleFavorite: () => void;
+};
+
+// A graph, by its name over its IRI, with its own rdf:type(s) as chips, as the data model page's
+// heading shows them, and how much it holds. The row opens it, the star at its end makes it a favorite.
+function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite }: FileRowProps) {
+  const name = nameOf(entry);
+  const iri = (describedBy(entry)?.iri ?? entry.file).value;
   return (
-    <span className="file-browser__model">
-      {declared?.title && <span className="file-browser__title">{declared.title}</span>}
-      {declared && (
-        <span className="file-browser__iri" title={declared.iri.value}>
-          {declared.iri.value}
+    <div className="file-browser__item" role="none" data-favorite={favorite || undefined}>
+      <button
+        type="button"
+        role="treeitem"
+        className="file-browser__row file-browser__file"
+        style={{ "--depth": depth } as CSSProperties}
+        onClick={onOpen}
+      >
+        <span className="file-browser__graph">
+          <span className="file-browser__title">{name}</span>
+          <span className="file-browser__iri" title={iri}>
+            {iri}
+          </span>
         </span>
-      )}
-      <GraphTypeChips
-        types={typesOf(entry)}
-        fallback="named-graph"
-        className="file-browser__types"
-      />
-    </span>
+        <GraphTypeChips types={typesOf(entry)} fallback="named-graph" />
+        <span className="file-browser__things">
+          <Localized id="file-browser-things" vars={{ count: describedBy(entry)?.things ?? 0 }} />
+        </span>
+      </button>
+      <Localized
+        id={favorite ? "file-browser-unfavorite" : "file-browser-favorite"}
+        vars={{ name }}
+        attrs={{ title: true, "aria-label": true }}
+      >
+        <button type="button" className="file-browser__star" onClick={onToggleFavorite}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z" />
+          </svg>
+        </button>
+      </Localized>
+    </div>
   );
 }
 
@@ -179,6 +301,13 @@ function typesOf({ model, data, plain }: Entry): GraphType[] {
     ? declared
     : [...declared, { type: sh("DataGraph") }];
 }
+
+// The types to filter a graph by: undefined for one that has none, shown as "Named graph".
+const filterTypes = (entry: Entry): (GraphType | undefined)[] => {
+  const types = typesOf(entry);
+  return types.length ? types : [undefined];
+};
+const typeKey = (type?: GraphType) => type?.type.value ?? "";
 
 const iconProps = {
   width: 16,

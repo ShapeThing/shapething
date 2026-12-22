@@ -75,9 +75,10 @@ body {
 
 .app-brand {
   display: flex;
-  align-items: center;
-  gap: var(--size-2);
-  font-weight: var(--font-weight-6);
+  align-items: baseline;
+  gap: 0.3em;
+  font-size: 1.375rem;
+  font-weight: var(--font-weight-5);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -112,8 +113,12 @@ body {
   color: var(--st-color-text);
 }
 
+/* Set as a word in the text beside it: its capitals (73% of its height) as tall as the text's, and
+   on the same baseline (22% above its bottom, for the tail of the g). */
 .app-logo {
-  height: 1.5rem;
+  --logo-height: calc(1cap / 0.7325);
+  height: var(--logo-height);
+  translate: 0 calc(0.2175 * var(--logo-height));
 }
 
 /* folder / dir / model.ttl */
@@ -189,8 +194,10 @@ a.app-path__segment {
 
 .app-start__title {
   display: flex;
-  align-items: center;
-  gap: var(--size-2);
+  align-items: baseline;
+  gap: 0.3em;
+  font-size: 2.25rem;
+  font-weight: var(--font-weight-5);
 }
 
 .app-start__recent ul {
@@ -200,9 +207,22 @@ a.app-path__segment {
   gap: var(--size-2);
 }
 
+/* The row is the block: opening it fills it, the remove button sits at its end. */
 .app-start__recent-item {
   display: flex;
   gap: var(--size-2);
+  padding-inline-end: var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background: white;
+
+  &:has(> .app-start__open:hover) {
+    border-color: var(--st-primary-color);
+  }
+
+  &:has(> .app-start__open:focus-visible) {
+    outline: 2px solid var(--st-primary-color);
+  }
 }
 
 .app-start__recent-item > .app-start__open {
@@ -211,17 +231,154 @@ a.app-path__segment {
   flex-direction: column;
   align-items: start;
   gap: var(--size-1);
+  padding: var(--size-2) var(--size-3);
+  border: 0;
+  background: none;
   text-align: start;
+
+  /* .st-button's own outline: the row shows both states instead. */
+  &:is(:hover, :focus) {
+    outline: none;
+  }
 }
 
-.app-start__actions {
+/* The ways to start, side by side where they fit. */
+.app-start__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--size-5);
+  margin-block: var(--size-6) var(--size-8);
+}
+
+.app-card {
+  --card-from: var(--indigo-5);
+  --card-to: var(--blue-8);
+
+  appearance: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-2);
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: white;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--card-to) 18%, transparent),
+    0 6px 18px -8px color-mix(in srgb, var(--card-to) 40%, transparent);
+  color: var(--st-color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    translate 0.25s ease-out,
+    box-shadow 0.25s ease-out;
+
+  &[data-kind="sparql"] {
+    --card-from: var(--teal-5);
+    --card-to: var(--green-9);
+  }
+
+  &[data-kind="example"] {
+    --card-from: var(--orange-5);
+    --card-to: var(--pink-7);
+  }
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    translate: 0 -6px;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--card-to) 40%, transparent),
+      0 20px 36px -12px color-mix(in srgb, var(--card-to) 55%, transparent);
+
+    & [data-move] {
+      transform: translate(var(--x), var(--y)) rotate(var(--r));
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--card-to);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+
+    & > .app-card__art {
+      filter: grayscale(1);
+      opacity: 0.6;
+    }
+  }
 }
 
-.app-hint.app-start__unsupported {
-  margin-block: var(--size-4);
+.app-card__art {
+  align-self: stretch;
+  background:
+    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 0.35), transparent 55%),
+    linear-gradient(135deg, var(--card-from), var(--card-to));
+
+  & > svg {
+    display: block;
+    inline-size: 100%;
+  }
+
+  & [data-move] {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+.app-art__paper {
+  fill: white;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.18));
+}
+
+.app-art__solid {
+  fill: color-mix(in srgb, var(--card-from) 35%, white);
+}
+
+.app-art__soft {
+  fill: rgb(255 255 255 / 0.4);
+}
+
+:is(.app-art__line, .app-art__ink) {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.6);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.app-art__ink {
+  stroke: var(--card-to);
+  opacity: 0.55;
+}
+
+.app-card__title {
+  padding: var(--size-4) var(--size-4) var(--size-2);
+  font-size: var(--font-size-3);
+  font-weight: var(--font-weight-7);
+  line-height: 1.25;
+}
+
+.app-card__description {
+  padding: 0 var(--size-4) var(--size-5);
+  color: var(--gray-7);
+  font-size: var(--st-font-size-small);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-card,
+  .app-card__art [data-move] {
+    transition: none;
+  }
+
+  .app-card:is(:hover, :focus-visible):not(:disabled) {
+    translate: none;
+
+    & [data-move] {
+      transform: none;
+    }
+  }
 }
 
 .app-start__name {
@@ -492,37 +649,74 @@ a.app-path__segment {
 }
 
 .app-start--wide {
+  box-sizing: border-box;
+  /* In the app's column its own auto margins would shrink it to its contents. */
+  inline-size: 100%;
   max-width: 64rem;
 }
 
-/* The folder's data models as a file tree: name on the left, what the file holds on the right. */
+/* Above the graphs: a search field, and the types to show. */
+.file-browser-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2) var(--size-3);
+  margin-block-end: var(--size-3);
+
+  & > .st-input {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+  }
+}
+
+.file-browser-tools__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2);
+
+  & > button {
+    appearance: none;
+    padding: 2px;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-round);
+    background: none;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--gray-6);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--st-primary-color);
+      box-shadow: 0 0 0 1px var(--st-primary-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--st-primary-color);
+      outline-offset: 3px;
+    }
+  }
+}
+
+/* The dataset's graphs as a file tree: what each is called on the left, what it is on the right. */
 .file-browser {
   border: 1px solid var(--st-color-border);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
+  background: white;
   overflow: hidden;
 }
 
-.file-browser__head,
 .file-browser__row {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) 3fr;
+  grid-template-columns: minmax(0, 1fr) auto 6rem;
   align-items: center;
   gap: var(--size-3);
-  /* None at the start: the chevrons' gutter is already there, and the chevron's own drawing
-     leaves room around it. */
-  padding: var(--size-1) var(--size-3) var(--size-1) 0;
-}
-
-.file-browser__head {
-  background: var(--st-color-surface, #f6f7f9);
-  border-bottom: 1px solid var(--st-color-border);
-  color: var(--st-color-text-muted);
-  font-size: var(--st-font-size-small);
-  font-weight: var(--font-weight-6);
+  padding: var(--size-2) var(--size-4) var(--size-2) var(--size-3);
 }
 
 .file-browser__row {
-  min-height: 2rem;
+  min-height: 3.75rem;
   border: 0;
   background: none;
   font: inherit;
@@ -536,8 +730,67 @@ a.app-path__segment {
   display: none;
 }
 
-.file-browser__row:hover {
+.file-browser__dir > .file-browser__row:hover,
+.file-browser__item:hover {
   background: var(--st-color-hover, #f1f3f6);
+}
+
+/* A graph's row and its star, which a folder's row leaves room for. */
+.file-browser__item {
+  display: flex;
+  align-items: center;
+}
+
+.file-browser__item[data-favorite] {
+  background: color-mix(in srgb, var(--yellow-3) 18%, white);
+
+  &:hover {
+    background: color-mix(in srgb, var(--yellow-3) 32%, white);
+  }
+}
+
+.file-browser__dir > .file-browser__row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline-end: calc(var(--size-4) + 2.75rem);
+}
+
+.file-browser__star {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-inline-end: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--gray-5);
+  cursor: pointer;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    color: var(--yellow-7);
+  }
+
+  [data-favorite] > & {
+    color: var(--yellow-6);
+
+    & svg {
+      fill: currentColor;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
 }
 
 .file-browser__row:focus-visible {
@@ -546,30 +799,33 @@ a.app-path__segment {
 }
 
 .file-browser__file {
-  width: 100%;
+  flex: 1;
+  min-inline-size: 0;
 }
 
-/* What a graph is: the label it declares, its IRI and its own rdf:type(s) as chips (the manager's
-   own .st-chip look, see GraphTypeChips). */
-.file-browser__model {
-  display: flex;
-  align-items: center;
-  gap: var(--size-2);
+/* A line between the rows. */
+.file-browser__item + :is(.file-browser__item, .file-browser__dir),
+.file-browser__dir + :is(.file-browser__item, .file-browser__dir),
+.file-browser__dir > [role="group"] {
+  border-block-start: 1px solid var(--st-color-border);
+}
+
+/* What a graph is called, over its IRI. */
+.file-browser__graph {
+  display: grid;
+  gap: 2px;
   min-width: 0;
-  overflow: hidden;
+  padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
 }
 
 .file-browser__title {
-  flex: none;
-  max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: var(--font-weight-6);
 }
 
 .file-browser__iri {
-  flex: 1 1 auto;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -578,32 +834,32 @@ a.app-path__segment {
   font-size: var(--st-font-size-small);
 }
 
-.file-browser__types {
-  flex: none;
+.file-browser__things {
+  color: var(--st-color-text-muted);
+  font-size: var(--st-font-size-small);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
 }
 
-/* The chevron hangs in the gutter before a folder's icon, so files (which have none) and folders
-   line up, icon under icon, with the column's heading above them. */
+/* The chevron hangs in the gutter before a folder's icon, so graphs (which have none) and
+   folders line up. */
 .file-browser {
-  --chevron-gutter: calc(16px + var(--size-1));
-}
-
-.file-browser__head > :first-child {
-  padding-inline-start: var(--chevron-gutter);
+  --chevron-gutter: calc(16px + var(--size-2));
 }
 
 .file-browser__name {
   padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
   display: flex;
   align-items: center;
-  gap: var(--size-1);
+  gap: var(--size-2);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.file-browser__dir > .file-browser__row .file-browser__name {
+.file-browser__row .file-browser__name {
   font-weight: var(--font-weight-6);
 }
 
@@ -616,8 +872,8 @@ a.app-path__segment {
 
 .file-browser__chevron {
   margin-inline-start: calc(-1 * var(--chevron-gutter));
-  /* Nudged off the border, without moving the folder icon after it. */
-  translate: 2px 0;
+  /* Halfway between the border and the name. */
+  translate: -4px 0;
   transition: rotate 0.15s;
 }
 
@@ -636,21 +892,21 @@ a.app-path__segment {
 }
 
 @media (max-width: 40rem) {
-  .file-browser__head {
-    display: none;
+  .file-browser__file {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--size-1);
   }
 
-  .file-browser__row {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .file-browser__graph {
+    grid-column: 1 / -1;
   }
 
   .file-browser__meta {
     display: none;
   }
 
-  .file-browser__model {
-    padding-inline-start: calc(var(--depth, 0) * 1.25rem + 32px + 2 * var(--size-1));
+  .file-browser__graph + * {
+    padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
   }
 }
 
