@@ -896,3 +896,59 @@ test("instancesMatchingFilterShape: an explicit empty sh:in (a search with no re
     [],
   );
 });
+
+test("instancesMatchingFilterShape: sh:not (BlacklistFacet) drops an instance with any excluded value, and keeps one with no value", async () => {
+  const property = await propertyFor(`ex:property1 sh:path ( ex:part ex:category ) .`);
+  const dataGraph = await parseRdf(
+    `${queryPrefixes}\n\n ex:both ex:part [ ex:category ex:A ], [ ex:category ex:B ] . ex:onlyC ex:part [ ex:category ex:C ] . ex:none ex:other ex:x .`,
+    "text/turtle",
+  );
+  const candidates = [ex("both"), ex("onlyC"), ex("none")];
+  const filterShape = createFilterShape();
+
+  setFilterConstraintForProperty(filterShape, property, sh("not"), [ex("A")]);
+  expect(await matching(filterShape, dataGraph, property.shapesGraph, candidates)).toEqual(
+    [ex("none").value, ex("onlyC").value].sort(),
+  );
+
+  setFilterConstraintForProperty(filterShape, property, sh("not"), [ex("A"), ex("C")]);
+  expect(await matching(filterShape, dataGraph, property.shapesGraph, candidates)).toEqual([
+    ex("none").value,
+  ]);
+});
+
+test("instancesMatchingFilterShape: sh:not and sh:in on the same path both apply", async () => {
+  const property = await propertyFor(`ex:property1 sh:path ex:category .`);
+  const dataGraph = await parseRdf(
+    `${queryPrefixes}\n\n ex:both ex:category ex:A, ex:B . ex:onlyA ex:category ex:A . ex:none ex:other ex:x .`,
+    "text/turtle",
+  );
+  const filterShape = createFilterShape();
+  setFilterConstraintForProperty(filterShape, property, sh("in"), [ex("A")]);
+  setFilterConstraintForProperty(filterShape, property, sh("not"), [ex("B")]);
+
+  expect(
+    await matching(filterShape, dataGraph, property.shapesGraph, [
+      ex("both"),
+      ex("onlyA"),
+      ex("none"),
+    ]),
+  ).toEqual([ex("onlyA").value]);
+});
+
+test("setFilterConstraint: sh:not is written as sh:not [ sh:in ( ... ) ], and clearing it leaves nothing behind", async () => {
+  const property = await propertyFor(`ex:property1 sh:path ex:category .`);
+  const filterShape = createFilterShape();
+  setFilterConstraintForProperty(filterShape, property, sh("not"), [ex("A")]);
+  setFilterConstraintForProperty(filterShape, property, sh("not"), [ex("A"), ex("B")]);
+
+  const node = findFilterConstraintNode(filterShape, property)!;
+  const negated = filterShape.store.getQuads(node, sh("not"));
+  expect(negated).toHaveLength(1);
+  const list = filterShape.store.getQuads(negated[0]!.object as Quad_Subject, sh("in"))[0]!.object;
+  expect(getRdfList(list, filterShape.store)).toEqual([ex("A"), ex("B")]);
+  expect(readFilterConstraint(filterShape, node, sh("not"))).toEqual([ex("A"), ex("B")]);
+
+  setFilterConstraintForProperty(filterShape, property, sh("not"), undefined);
+  expect(filterShape.store.getQuads().length).toBe(1);
+});

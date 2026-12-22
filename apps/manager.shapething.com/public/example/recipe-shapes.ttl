@@ -378,6 +378,34 @@ ka:Recipe-created
     sh:order 2 .
 
 ################################################################################################
+# Filters that are no fields
+################################################################################################
+
+# Deactivated, so no form, page or check uses this shape: it only adds a filter to the recipes.
+ka:RecipeFilters
+    a sh:NodeShape ;
+    rdfs:label "Recipe filters"@en, "Receptfilters"@nl ;
+    sh:targetClass ka:Recipe ;
+    sh:deactivated true ;
+    sh:property ka:Recipe-withoutIngredient .
+
+# Leaves out the recipes with an ingredient: on a line of its own, as a kind of it (San Marzano for
+# tomato) or as what another is made from (miso for soybeans).
+ka:Recipe-withoutIngredient
+    sh:path (
+        ka:ingredientLine
+        [ sh:zeroOrMorePath rdf:rest ]
+        rdf:first
+        ka:ingredient
+        [ sh:zeroOrMorePath [ sh:alternativePath ( ing:specializationOf ing:madeFrom ) ] ]
+    ) ;
+    sh:name "Without ingredients"@en, "Zonder ingrediënten"@nl ;
+    sh:node ka:IngredientName ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:BlacklistFacet ;
+    sh:order 1 .
+
+################################################################################################
 # Checks and rules
 ################################################################################################
 

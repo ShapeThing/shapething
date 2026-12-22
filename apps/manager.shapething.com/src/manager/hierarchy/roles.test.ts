@@ -73,6 +73,21 @@ test("st:FacetRole marks the property shapes the filters are made of", () => {
   expect(hierarchy?.facets.map(({ value }) => value)).toEqual(["http://example.org/scheme"]);
 });
 
+test("a deactivated shape of the same class adds its filters to the hierarchy", () => {
+  const hierarchies = hierarchiesOf(
+    shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:up, ex:scheme .
+      ex:up sh:path ex:broader ; shui:propertyRole st:ParentRole .
+      ex:scheme sh:path ex:inScheme ; shui:propertyRole st:FacetRole .
+      ex:TopicFilters sh:targetClass ex:Topic ; sh:deactivated true ; sh:property ex:without .
+      ex:without sh:path ex:part ; shui:propertyRole st:FacetRole .
+      ex:Other sh:targetClass ex:Other ; sh:property ex:otherFilter .
+      ex:otherFilter sh:path ex:kind ; shui:propertyRole st:FacetRole .`),
+  );
+  expect(hierarchies.map(({ facets }) => facets.map(({ value }) => value))).toEqual([
+    ["http://example.org/scheme", "http://example.org/without"],
+  ]);
+});
+
 test("shui:ClassificationRole paths are where a row's classification chips come from", () => {
   const [hierarchy] = hierarchiesOf(
     shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:up, ex:scheme, ex:collection .

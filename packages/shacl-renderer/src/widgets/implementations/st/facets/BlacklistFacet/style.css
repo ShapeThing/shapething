@@ -1,0 +1,9 @@
+/* An excluded value reads as ruled out, not as picked. */
+.st-blacklist-facet {
+  min-width: 0;
+  width: 100%;
+
+  .st-value-chip__label {
+    text-decoration: line-through;
+  }
+}

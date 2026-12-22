@@ -5,6 +5,7 @@ import { parseRdfText as parseText } from "@/helpers/parseRdfText.ts";
 import { KEPT_DATA_GRAPH, markOwned } from "@/preprocess/ownedStores.ts";
 import type { DataEndpoint } from "@/helpers/queryEngine.ts";
 import { defaultEnvironment, type Environment, type RawEnvironment } from "@/environment.ts";
+import { isDeactivated } from "@/helpers/isDeactivated.ts";
 import { shapesTargetingNode } from "@/resolution/targets.ts";
 import { sparqlEndpointUrl, type RdfSource } from "@/types/RdfSource.ts";
 import { fetchResourceDescription, sparqlGraphUrl } from "@/preprocess/sparqlGraphs.ts";
@@ -564,7 +565,9 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
       shapesGraph: resolvedShapesGraph,
       nodeShapes: raw.nodeShapes ?? [],
       targetingShapes: (typesGraph) =>
-        shapesTargetingNode(focusNode, resolvedShapesGraph, typesGraph),
+        shapesTargetingNode(focusNode, resolvedShapesGraph, typesGraph).filter(
+          (shape) => !isDeactivated(shape, resolvedShapesGraph),
+        ),
       corsProxyUrl,
     });
     // As any other store: its owl:imports followed, the copy the renderer's own.
@@ -588,14 +591,18 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
   // With no nodeShapes given but a real focusNode (not defaultEnvironment's placeholder), render
   // whatever shapes actually target that node (3.1.3, via rdf:type + rdfs:subClassOf etc). Without
   // a focusNode, or when nothing targets it yet (e.g. an untyped new resource), every sh:NodeShape
-  // in the shapes graph is used instead.
+  // in the shapes graph is used instead. A sh:deactivated shape is never one of them.
   let nodeShapes: Quad_Subject[] = [];
+  const isActive = (shape: Quad_Subject) => !isDeactivated(shape, shapesGraph);
   if (!raw.nodeShapes?.length) {
-    if (hasFocusNode) nodeShapes = shapesTargetingNode(raw.focusNode, shapesGraph, dataGraph);
+    if (hasFocusNode) {
+      nodeShapes = shapesTargetingNode(raw.focusNode, shapesGraph, dataGraph).filter(isActive);
+    }
     if (nodeShapes.length === 0) {
       nodeShapes = shapesGraph
         .getQuads(null, rdf("type"), sh("NodeShape"), null)
-        .map((quad) => quad.subject);
+        .map((quad) => quad.subject)
+        .filter(isActive);
     }
   }
 

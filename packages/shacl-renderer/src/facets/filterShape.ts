@@ -32,7 +32,9 @@ import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
  * plain SHACL validator run against this shape then filters exactly the way the facets themselves
  * do (see facets/compileFilter.ts). Facet widgets never see that nesting: they read and write the
  * plain predicate through getConstraint/setConstraint, and readFilterConstraint/setFilterConstraint
- * resolve where it physically lives. The bespoke st:withinArea/st:colorBucket/st:classIn/st:schemeIn
+ * resolve where it physically lives. sh:not (st:BlacklistFacet) is the one constraint about every
+ * value: "no value is one of these", written as `sh:not [ sh:in ( ... ) ]` directly on the
+ * sh:property node, where SHACL already means exactly that. The bespoke st:withinArea/st:colorBucket/st:classIn/st:schemeIn
  * values sit directly on the sh:property node, each alongside an equivalent sh:sparql
  * SPARQLConstraint so an external SHACL-SPARQL engine can enforce them without knowing ShapeThing's
  * vocabulary.
@@ -238,7 +240,14 @@ export function readFilterConstraint(
     ? qualifiedValueShapeOf(store, constraintNode)
     : constraintNode;
   if (!subject) return [];
-  return store.getQuads(subject, predicate).flatMap((quad) => expandListOrTerm(quad.object, store));
+  const values = store.getQuads(subject, predicate).map((quad) => quad.object);
+  // The excluded values are the members of the negated shape's sh:in (see writeNegatedIn).
+  const heads = predicate.equals(sh("not"))
+    ? values.flatMap((shape) =>
+        store.getQuads(shape as Quad_Subject, sh("in")).map((quad) => quad.object),
+      )
+    : values;
+  return heads.flatMap((head) => expandListOrTerm(head, store));
 }
 
 /** Whether `predicate` is set on `constraintNode` at all - true even for an explicit empty list. */
@@ -267,7 +276,8 @@ export function filterConstraintNodes(filterShape: FilterShape): Quad_Subject[] 
  * `value` as an array always writes a SHACL/RDF list (e.g. sh:in - even a single-member list stays
  * a list); a single Term always writes a plain triple (e.g. sh:minInclusive/sh:pattern). A
  * value-level predicate (VALUE_LEVEL_PREDICATES) is written into the node's sh:qualifiedValueShape,
- * which is created on the first such write and removed again once it's empty.
+ * which is created on the first such write and removed again once it's empty. sh:not takes the
+ * excluded values, and is written as a negated shape with those as its sh:in.
  *
  * `existingHead` - the old value, whatever it was - is always run through rebuildRdfList, even
  * when the new value isn't an array (or is undefined/`[]`): rebuildRdfList's own delete-then-build
@@ -294,7 +304,12 @@ export function setFilterConstraint(
   value: Term | Term[] | undefined,
   shapesGraph?: RdfStore,
 ): void {
-  const { store, rootNode } = filterShape;
+  const { store } = filterShape;
+  if (predicate.equals(sh("not"))) {
+    writeNegatedIn(store, constraintNode, value);
+    pruneEmptyConstraintNode(filterShape, constraintNode);
+    return;
+  }
   const valueLevel = isValueLevel(predicate);
   const existingQualified = valueLevel ? qualifiedValueShapeOf(store, constraintNode) : undefined;
   const subject = valueLevel ? (existingQualified ?? factory.blankNode()) : constraintNode;
@@ -334,6 +349,36 @@ export function setFilterConstraint(
     syncSchemeInSparqlConstraint(store, constraintNode);
   }
 
+  pruneEmptyConstraintNode(filterShape, constraintNode);
+}
+
+// Replaces `constraintNode`'s `sh:not [ sh:in ( ... ) ]`, or removes it when there is nothing to
+// exclude. Always a fresh shape, complete before it's linked: a reactive reader must never observe a
+// linked-but-still-empty node (see setFilterConstraintsForProperty).
+function writeNegatedIn(
+  store: RdfStore,
+  constraintNode: Quad_Subject,
+  value: Term | Term[] | undefined,
+): void {
+  const existing = store.getQuads(constraintNode, sh("not"));
+  const excluded = value === undefined ? [] : Array.isArray(value) ? value : [value];
+  if (excluded.length > 0) {
+    const negated = factory.blankNode();
+    const listHead = rebuildRdfList(rdf("nil"), excluded, store);
+    store.addQuad(factory.quad(negated, sh("in"), listHead as Quad_Object));
+    store.addQuad(factory.quad(constraintNode, sh("not"), negated));
+  }
+  for (const quad of existing) {
+    store.removeQuad(quad);
+    deleteBlankNodeClosure(store, quad.object);
+  }
+}
+
+// Removes `constraintNode` from the filter shape once only its own sh:path is left.
+function pruneEmptyConstraintNode(
+  { store, rootNode }: FilterShape,
+  constraintNode: Quad_Subject,
+): void {
   const stillHasConstraint = store
     .getQuads(constraintNode)
     .some((quad) => !quad.predicate.equals(sh("path")));

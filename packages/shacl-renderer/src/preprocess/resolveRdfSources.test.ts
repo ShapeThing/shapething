@@ -570,3 +570,25 @@ test('enableOwlImports: "shapesGraph" follows the shapes graph\'s owl:imports on
   expect(environment.dataGraph.getQuads(ex("b")).length).toBe(0);
   expect(fetchCalls).not.toContain("http://example.org/b.ttl");
 });
+
+test("without nodeShapes, a sh:deactivated shape is never picked, neither by target nor as a fallback", async () => {
+  const shapesGraph = `
+    @prefix sh: <http://www.w3.org/ns/shacl#> .
+    @prefix ex: <http://example.org/> .
+    ex:Active a sh:NodeShape ; sh:targetClass ex:Thing .
+    ex:Off a sh:NodeShape ; sh:targetClass ex:Thing ; sh:deactivated true .
+  `;
+  const shapesFor = async (dataGraph: string) => {
+    const result = await resolveRdfSources(
+      rawEnvironment({ shapesGraph, dataGraph, focusNode: ex("a"), nodeShapes: [] }),
+    );
+    return result.nodeShapes.map((shape) => shape.value);
+  };
+
+  expect(await shapesFor(`<http://example.org/a> a <http://example.org/Thing> .`)).toEqual([
+    ex("Active").value,
+  ]);
+  expect(await shapesFor(`<http://example.org/a> <http://example.org/p> "untyped" .`)).toEqual([
+    ex("Active").value,
+  ]);
+});

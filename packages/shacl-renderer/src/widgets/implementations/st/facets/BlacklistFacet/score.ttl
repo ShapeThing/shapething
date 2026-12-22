@@ -1,0 +1,7 @@
+PREFIX st: <http://shapething.com/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# No score of its own: picked with st:facet st:BlacklistFacet, for values to leave out.
+st:BlacklistFacet a st:Facet ; rdfs:label "Blacklist"@en, "Zwarte lijst"@nl ;
+    rdfs:comment "Leave out everything that has one or more of the chosen values, searched for by name."@en,
+        "Laat alles weg dat een of meer van de gekozen waarden heeft, gezocht op naam."@nl .

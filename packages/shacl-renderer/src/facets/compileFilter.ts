@@ -237,7 +237,13 @@ function compileConstraint(
     prefix,
   );
 
-  if (conditions.length === 0 && extraPatterns.length === 0) return countPattern;
+  // Everything about the instance as a whole, rather than about one matching value.
+  const instancePattern =
+    [countPattern, compileExcludedValues(read(sh("not")), pathSparql, prefix)]
+      .filter(Boolean)
+      .join("\n") || undefined;
+
+  if (conditions.length === 0 && extraPatterns.length === 0) return instancePattern;
 
   // Only a text pattern, on local data: matched here (see CompileOptions.localStore).
   if (options.localStore && pattern && conditions.length === 1 && extraPatterns.length === 0) {
@@ -250,7 +256,7 @@ function compileConstraint(
     if (matching) {
       const values =
         matching.length > 0 ? `VALUES ?this { ${matching.join(" ")} }` : "FILTER(false)";
-      return countPattern ? `${values}\n${countPattern}` : values;
+      return instancePattern ? `${values}\n${instancePattern}` : values;
     }
   }
 
@@ -266,7 +272,24 @@ function compileConstraint(
   // repeat ?this once per matching value, which every query built on these patterns absorbs
   // (COUNT(DISTINCT ?this), SELECT DISTINCT ?this, MIN/MAX).
   const valuePattern = `{ ${body} }`;
-  return countPattern ? `${valuePattern}\n${countPattern}` : valuePattern;
+  return instancePattern ? `${valuePattern}\n${instancePattern}` : valuePattern;
+}
+
+/**
+ * st:BlacklistFacet's sh:not: the instances with any of `excluded` on the path are taken out, one
+ * without any value on it stays. MINUS rather than FILTER NOT EXISTS, which Comunica evaluates once
+ * per candidate (see compileConstraint). Needs ?this bound by what comes before it, as
+ * compileValueCount does.
+ */
+function compileExcludedValues(
+  excluded: Term[],
+  pathSparql: string,
+  prefix: string,
+): string | undefined {
+  const members = excluded.map(termToSparql).filter((term): term is string => term !== undefined);
+  if (members.length === 0) return undefined;
+  const value = `?${prefix}Excluded`;
+  return `MINUS { ?this ${pathSparql} ${value} . VALUES ${value} { ${members.join(" ")} } }`;
 }
 
 /**

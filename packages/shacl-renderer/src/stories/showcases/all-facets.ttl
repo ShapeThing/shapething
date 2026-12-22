@@ -18,6 +18,15 @@
     sh:targetClass ex:Product ;
 
     sh:property [
+        sh:name "st:BlacklistFacet" ;
+        sh:description "http://shapething.com/BlacklistFacet" ;
+        sh:path ex:blacklistFacet ;
+        sh:class ex:Category ;
+        st:facet st:BlacklistFacet ;
+        sh:order 0 ;
+    ] ;
+
+    sh:property [
         sh:name "st:CategoryFacet" ;
         sh:description "http://shapething.com/CategoryFacet" ;
         sh:path ex:categoryFacet ;
@@ -100,6 +109,7 @@ ex:Printed rdfs:subClassOf ex:ProductType ; rdfs:label "Printed matter"@en .
 <#data> a ex:Product ;
     schema:name "Fire truck" ;
     schema:description "A bright red toy fire truck" ;
+    ex:blacklistFacet ex:Toys ;
     ex:categoryFacet ex:Toys ;
     ex:colorFacet [ st:hue "0"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
     ex:dateRangeFacet "2026-03-01"^^xsd:date ;
@@ -111,6 +121,7 @@ ex:Printed rdfs:subClassOf ex:ProductType ; rdfs:label "Printed matter"@en .
 <#laptop> a ex:Product ;
     schema:name "Laptop" ;
     schema:description "A light laptop with a blue lid" ;
+    ex:blacklistFacet ex:Electronics ;
     ex:categoryFacet ex:Electronics ;
     ex:colorFacet [ st:hue "240"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
     ex:dateRangeFacet "2026-05-15"^^xsd:date ;
@@ -122,6 +133,7 @@ ex:Printed rdfs:subClassOf ex:ProductType ; rdfs:label "Printed matter"@en .
 <#novel> a ex:Product ;
     schema:name "Novel" ;
     schema:description "A paperback with a green cover" ;
+    ex:blacklistFacet ex:Books ;
     ex:categoryFacet ex:Books ;
     ex:colorFacet [ st:hue "120"^^xsd:decimal ; st:saturation "100"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
     ex:dateRangeFacet "2026-08-20"^^xsd:date ;
@@ -133,6 +145,7 @@ ex:Printed rdfs:subClassOf ex:ProductType ; rdfs:label "Printed matter"@en .
 <#speaker> a ex:Product ;
     schema:name "Speaker" ;
     schema:description "A grey concrete-look bluetooth speaker" ;
+    ex:blacklistFacet ex:Electronics ;
     ex:categoryFacet ex:Electronics ;
     ex:colorFacet [ st:hue "0"^^xsd:decimal ; st:saturation "0"^^xsd:decimal ; st:lightness "50"^^xsd:decimal ] ;
     ex:dateRangeFacet "2026-11-02"^^xsd:date ;

@@ -173,8 +173,22 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   }
   // A parent or child role names a hierarchy: show those, as before. Without any, the shapes'
   // target classes are still the data this graph describes, shown as one flat list.
-  const nested = hierarchies.filter((hierarchy) => hierarchy.up !== undefined);
+  // With the filters of the other shapes of their classes, such as a deactivated shape that holds
+  // only filters and so adds no field to a form.
+  const nested = hierarchies
+    .filter((hierarchy) => hierarchy.up !== undefined)
+    .map((hierarchy) => ({ ...hierarchy, facets: facetsOfClasses(hierarchy, hierarchies) }));
   return nested.length > 0 ? nested : hierarchies.length > 0 ? [flattened(hierarchies)] : [];
+}
+
+// The hierarchy's own filters, then those of the other shapes that target one of its classes.
+function facetsOfClasses(hierarchy: Hierarchy, all: Hierarchy[]): Resource[] {
+  const classes = new Set(hierarchy.classes.map((cls) => cls.value));
+  const others = all.filter(
+    (other) => other !== hierarchy && other.classes.some((cls) => classes.has(cls.value)),
+  );
+  const facets = [hierarchy, ...others].flatMap((each) => each.facets);
+  return [...new Map(facets.map((facet) => [termKey(facet), facet])).values()];
 }
 
 // One flat list from the target-class shapes of a shapes graph that names no parent or child: their

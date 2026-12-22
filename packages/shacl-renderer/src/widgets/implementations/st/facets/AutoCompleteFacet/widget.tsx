@@ -28,7 +28,11 @@ export default function AutoCompleteFacet({
   setConstraint,
   labelledBy,
   reportOptionCount,
-}: FacetWidgetProps) {
+  constraint = sh("in"),
+}: FacetWidgetProps & {
+  // What the picked values are written as: sh:not for st:BlacklistFacet, which excludes them.
+  constraint?: NamedNode;
+}) {
   const { activeLanguage } = useContentLanguage();
   const { dataEndpoint } = useEnvironment();
   const { values, isLoading } = useFacetValues();
@@ -62,9 +66,10 @@ export default function AutoCompleteFacet({
     endpointLookups.find((result) => result.iri.equals(option))?.label ??
     valueNodeLabel({ term: option, propertyShape: shape, languages: [activeLanguage] }).value;
 
-  const selected = getConstraint(sh("in"));
+  const selected = getConstraint(constraint);
   const selectedKeys = new Set(selected.map(termKey));
-  const setSelected = (next: Term[]) => setConstraint(sh("in"), next.length > 0 ? next : undefined);
+  const setSelected = (next: Term[]) =>
+    setConstraint(constraint, next.length > 0 ? next : undefined);
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
