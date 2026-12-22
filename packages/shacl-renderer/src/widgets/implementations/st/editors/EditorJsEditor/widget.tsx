@@ -48,11 +48,28 @@ export default function EditorJsEditor({
   latest.current = { shape, node, term, setTerm };
 
   useEffect(() => {
-    if (!holderRef.current) return;
+    const holder = holderRef.current;
+    if (!holder) return;
     const initial = JSON.parse(stored) as OutputData | null;
 
+    const save = async (saver: Pick<EditorJS["saver"], "save">) => {
+      const output = await saver.save();
+      const key = contentKey(output);
+      if (key === shownContent.current) return;
+      shownContent.current = key;
+
+      const { shape, node, term, setTerm } = latest.current;
+      transact(shape.dataGraph, () => {
+        writeOutputData(shape.dataGraph, node, output);
+        // Same as AddressEditor: a blank node's identity never changes when its subgraph is
+        // rewritten - this re-affirms `term` as the property's value, which is what links a
+        // freshly-created (not yet reachable) node in for the first time.
+        setTerm(term);
+      });
+    };
+
     const editor = new EditorJS({
-      holder: holderRef.current,
+      holder,
       data: initial ?? undefined,
       tools,
       placeholder: l10n.getString("editor-js-placeholder", undefined, "Add some content…"),
@@ -60,25 +77,28 @@ export default function EditorJsEditor({
       // Editor.js defaults to 300px of empty clickable space below the last block - far too much
       // for one field among many in a form.
       minHeight: 0,
-      onChange: async (api) => {
-        const output = await api.saver.save();
-        const key = contentKey(output);
-        if (key === shownContent.current) return;
-        shownContent.current = key;
-
-        const { shape, node, term, setTerm } = latest.current;
-        transact(shape.dataGraph, () => {
-          writeOutputData(shape.dataGraph, node, output);
-          // Same as AddressEditor: a blank node's identity never changes when its subgraph is
-          // rewritten - this re-affirms `term` as the property's value, which is what links a
-          // freshly-created (not yet reachable) node in for the first time.
-          setTerm(term);
-        });
-      },
+      onChange: (api) => save(api.saver),
     });
     editorRef.current = editor;
 
+    // Editor.js shows its blocks before it is ready, and calls onChange only for what changes
+    // after that - up to 2 seconds later on a busy page. What the user types in between is saved
+    // as soon as it is ready. Only after real input: saving always could rewrite an untouched
+    // document in Editor.js's own normalized form.
+    let editedEarly = false;
+    const onEarlyInput = () => {
+      editedEarly = true;
+    };
+    holder.addEventListener("input", onEarlyInput);
+    editor.isReady
+      .then(() => {
+        holder.removeEventListener("input", onEarlyInput);
+        if (editedEarly && editorRef.current === editor) return save(editor.saver);
+      })
+      .catch(() => {});
+
     return () => {
+      holder.removeEventListener("input", onEarlyInput);
       editorRef.current = undefined;
       // destroy() before isReady resolves throws inside Editor.js (StrictMode's double mount hits
       // exactly this) - wait for it instead.
