@@ -193,6 +193,30 @@ export type QueryRow<Query> = [Brand<Query>] extends [never]
     ? Row
     : never;
 
+// A store's index of distinct terms, hidden from Comunica: it answers a SELECT DISTINCT over a lone
+// pattern from that index (its distinct terms pushdown) in the default graph only, whatever
+// unionDefaultGraph says, so with nothing for triples in named graphs. One wrapper per store.
+const withoutDistinctTerms = new WeakMap<Source, Source>();
+function unionSource(store: Source): Source {
+  const { features } = store as { features?: { indexDistinctTerms?: boolean } };
+  if (!features?.indexDistinctTerms) return store;
+  let source = withoutDistinctTerms.get(store);
+  if (!source) {
+    source = new Proxy(store, {
+      get(target, property) {
+        if (property === "features") {
+          const { features } = target as { features?: object };
+          return { ...features, indexDistinctTerms: false };
+        }
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    withoutDistinctTerms.set(store, source);
+  }
+  return source;
+}
+
 /**
  * Runs a SELECT `query` against a local store and returns its rows as plain objects, variable
  * name to term. The store is any RDF/JS source: an RdfStore, or one that wraps another store, such
@@ -211,7 +235,7 @@ export async function select<Query extends string>(
     Object.fromEntries(Object.entries(bindings).map(([name, term]) => [name, toQueryTerm(term)])),
   );
   const stream = await engine.queryBindings(query, {
-    sources: [store],
+    sources: [unionSource(store)],
     // A SERVICE clause in the query is a request too.
     fetch: guardedFetch,
     unionDefaultGraph: true,

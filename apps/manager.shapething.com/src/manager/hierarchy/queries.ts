@@ -41,23 +41,21 @@ export type Index = {
   links: { node: Resource; above: Resource }[];
 };
 
-// No DISTINCT in the two below: Comunica answers one over a lone pattern (its distinct terms
-// pushdown) with nothing when the triples are in a named graph, as a loaded graph's are. indexOf
-// leaves out what comes twice.
-
 // Every link up, whatever the filters: loaded once per store. A flat list (no parent or child
 // role) has none: every member is a root.
 const linksOf = (store: RdfStore, hierarchy: Hierarchy) =>
   hierarchy.up === undefined
     ? Promise.resolve([])
     : cached(store, `hierarchy links ${hierarchyKey(hierarchy)}`, () =>
-        select(`SELECT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
+        select(`SELECT DISTINCT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
       );
 
 // What the root role names a top: loaded once per store.
 const topsOf = (store: RdfStore, hierarchy: Hierarchy) =>
   cached(store, `hierarchy tops ${hierarchyKey(hierarchy)}`, async () =>
-    hierarchy.root ? select(`SELECT ?node WHERE { ?node ${hierarchy.root} ?top }`, store) : [],
+    hierarchy.root
+      ? select(`SELECT DISTINCT ?node WHERE { ?node ${hierarchy.root} ?top }`, store)
+      : [],
   );
 
 function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise<Index> {
@@ -80,7 +78,6 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
       if (nodeKey === aboveKey || !nodes.has(nodeKey) || !nodes.has(aboveKey)) continue;
       let list = children.get(aboveKey);
       if (!list) children.set(aboveKey, (list = new Map()));
-      if (list.has(nodeKey)) continue;
       kept.push({ node: node as Resource, above: above as Resource });
       list.set(nodeKey, nodes.get(nodeKey)!);
       below.add(nodeKey);

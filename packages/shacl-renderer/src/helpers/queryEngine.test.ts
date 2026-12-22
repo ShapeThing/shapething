@@ -34,3 +34,17 @@ test("select binds a blank node from the store", async () => {
   );
   expect(rows.map((row) => row.name.value)).toEqual(["Blank"]);
 });
+
+test("select answers a SELECT DISTINCT over one pattern from every graph, each row once", async () => {
+  const source = RdfStore.createDefault();
+  for (const each of [graph, ex("other"), factory.defaultGraph()]) {
+    source.addQuad(factory.quad(ex("a"), ex("has"), ex("b"), each));
+  }
+  source.addQuad(factory.quad(ex("c"), ex("has"), ex("b"), graph));
+  const pattern = "{ ?s <http://example.org/has> ?o }";
+  expect(await select(`SELECT DISTINCT ?s ?o WHERE ${pattern}`, source)).toHaveLength(2);
+  expect(await select(`SELECT DISTINCT ?o WHERE ${pattern}`, source)).toHaveLength(1);
+  // The store as it is now, not as it was at the first query.
+  source.addQuad(factory.quad(ex("d"), ex("has"), ex("b"), graph));
+  expect(await select(`SELECT DISTINCT ?s WHERE ${pattern}`, source)).toHaveLength(3);
+});
