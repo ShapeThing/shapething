@@ -3,10 +3,11 @@ import { Suspense, use } from "react";
 import type { RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
 import type { HeadingActions } from "../app/SubjectHeading.tsx";
-import { useRendererSettings } from "../app/rendererProps.ts";
+import { useRendererProps } from "../app/rendererProps.ts";
 import { SubjectHeading } from "../app/SubjectHeading.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { owlMeta } from "../owl/metaShapes.ts";
 import { ResourceLabel } from "./resourceLabel.tsx";
 import { useShapesGraphs } from "./shapesGraphs.ts";
 import { resourcePath } from "../app/paths.ts";
@@ -30,7 +31,8 @@ export const resourceRoute: RouteObject = {
 };
 
 // The resource as its data graph's shapes graphs show it: the renderer in view mode, through the
-// shapes that target its classes, and the rest of what the data says about it below them.
+// shapes that target its classes, and the rest of what the data says about it below them. Without
+// shapes graphs, such as a unit an ontology names itself, as an ontology's individuals show.
 function ResourcePage() {
   const term = useTermParam("resource");
   if (!term) return null;
@@ -52,7 +54,9 @@ function ResourcePage() {
 function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
   const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
-  const actions: HeadingActions = shapesGraph ? { edit: { shapes: { shapesGraph } } } : {};
+  const actions: HeadingActions = {
+    edit: { shapes: shapesGraph ? { shapesGraph } : owlMeta.individual.edit },
+  };
   return (
     <ResourceLabel term={term}>
       {(label) => <SubjectHeading term={term} label={label} actions={actions} />}
@@ -64,12 +68,11 @@ function ResourceView({ term }: { term: NonNullable<ReturnType<typeof useTermPar
   const { store } = useDataModel();
   const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
-  const settings = useRendererSettings();
+  const props = useRendererProps(shapesGraph ? { shapesGraph } : owlMeta.individual.view);
   return (
     <ShaclRenderer
-      {...settings}
+      {...props}
       mode="view"
-      {...(shapesGraph && { shapesGraph })}
       dataGraph={store}
       focusNode={term}
       viewModeLabelLayout="columns"
