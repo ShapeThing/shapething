@@ -17,9 +17,9 @@ export type GraphLens = "data-model" | "data";
 // The word for a kind of graph the manager names itself, as a message id: an owl:Ontology, a
 // sh:ShapesGraph, a sh:DataGraph. Undefined for any other type, which goes by its term label.
 export function graphKindMessage(type: { value: string }): string | undefined {
-  if (type.value === owl("Ontology").value) return "ontology";
-  if (type.value === sh("ShapesGraph").value) return "shapes-graph";
-  if (type.value === sh("DataGraph").value) return "data-graph";
+  if (type.value === owl("Ontology").value) return "graph-kind-knowledge";
+  if (type.value === sh("ShapesGraph").value) return "graph-kind-shapes";
+  if (type.value === sh("DataGraph").value) return "graph-kind-data";
   return undefined;
 }
 

@@ -1,5 +1,5 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { createContext, Fragment, use, useState, type ReactNode } from "react";
+import { createContext, Fragment, use, useState, type MouseEvent, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeprecated } from "../data-model/deprecated.ts";
@@ -7,6 +7,8 @@ import { deactivatedClass } from "../data-model/editGraphs.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import type { TreeNode } from "../data-model/tree.ts";
+import { ExpandBelowHint } from "./ExpandBelowHint.tsx";
+import { isExpandBelowClick, isOnExpandBelowHint } from "./expandBelow.ts";
 import { markOf } from "./navigation/navigation.ts";
 import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
@@ -70,6 +72,23 @@ export function useExpansion(
     else if (collapseOnClear) expand(false);
   }
   return { expansion, expand };
+}
+
+// The expansion for the rows below one, and opening all of those: theirs is the one around the row,
+// until everything below it is opened, and again once that one changes.
+function useExpansionBelow(around: Expansion) {
+  // `times` only ever goes up, so the generation below changes with each of both.
+  const [opened, setOpened] = useState({ times: 0, around: -1 });
+  const below: Expansion =
+    opened.times === 0
+      ? around
+      : {
+          open: opened.around === around.generation || around.open,
+          generation: around.generation + opened.times,
+        };
+  const expandBelow = () =>
+    setOpened(({ times }) => ({ times: times + 1, around: around.generation }));
+  return { below, expandBelow };
 }
 
 // Expand all and Collapse all.
@@ -147,6 +166,7 @@ function TreeItem({
   const { pathname } = useLocation();
   const { l10n } = useLocalization();
   const expansion = use(ExpansionContext);
+  const { below, expandBelow } = useExpansionBelow(expansion);
   const reveal = !!reveals?.has(node);
   const [open, setOpen] = useState(expansion.open || reveal);
   const [generation, setGeneration] = useState(expansion.generation);
@@ -219,23 +239,37 @@ function TreeItem({
     link
   );
 
+  const onSummaryClick = (event: MouseEvent<HTMLElement>) => {
+    if (!isExpandBelowClick(event) || !isOnExpandBelowHint(event)) return;
+    event.preventDefault();
+    setOpen(true);
+    expandBelow();
+  };
+
   return (
     <li data-bundle={bundled ? "" : undefined}>
       {node.children.length > 0 ? (
         <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-          <summary>{entry}</summary>
+          <summary onClick={onSummaryClick}>
+            <ExpandBelowHint>
+              <span className="st-tree__chevron" />
+            </ExpandBelowHint>
+            {entry}
+          </summary>
           {/* Only while open: a large hierarchy, such as RDA's properties, would otherwise build
               every row below a closed branch too. */}
           {open && (
-            <Branch
-              nodes={node.children}
-              linkTo={linkTo}
-              alsoActiveAt={alsoActiveAt}
-              aside={aside}
-              reveals={reveals}
-              bundleLink={bundleLink}
-              parent={node}
-            />
+            <ExpansionContext value={below}>
+              <Branch
+                nodes={node.children}
+                linkTo={linkTo}
+                alsoActiveAt={alsoActiveAt}
+                aside={aside}
+                reveals={reveals}
+                bundleLink={bundleLink}
+                parent={node}
+              />
+            </ExpansionContext>
           )}
         </details>
       ) : (

@@ -1,8 +1,13 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { sh } from "@shapething/shacl-renderer";
-import { useState, type CSSProperties } from "react";
-import { GraphTypeChips } from "./manager/index.tsx";
+import { useState, type CSSProperties, type MouseEvent } from "react";
+import {
+  ExpandBelowHint,
+  GraphTypeChips,
+  isExpandBelowClick,
+  isOnExpandBelowHint,
+} from "./manager/index.tsx";
 import {
   fileLabel,
   type DataGraphFile,
@@ -186,6 +191,14 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
   );
 }
 
+// Opens a folder with every folder in it. The browser keeps which are open, so on the elements.
+function expandBelow(event: MouseEvent<HTMLElement>) {
+  if (!isExpandBelowClick(event) || !isOnExpandBelowHint(event)) return;
+  event.preventDefault();
+  const folder = event.currentTarget.closest("details")!;
+  for (const each of [folder, ...folder.querySelectorAll("details")]) each.open = true;
+}
+
 type DirectoryContentsProps = {
   directory: Directory;
   depth: number;
@@ -208,9 +221,11 @@ function DirectoryContents({
     <>
       {[...directory.directories.values()].sort(byName).map((child) => (
         <details key={child.path} className="file-browser__dir" open role="treeitem">
-          <summary className="file-browser__row" style={indent}>
+          <summary className="file-browser__row" style={indent} onClick={expandBelow}>
             <span className="file-browser__name">
-              <Chevron />
+              <ExpandBelowHint>
+                <Chevron />
+              </ExpandBelowHint>
               {child.name}
             </span>
             <span className="file-browser__meta">

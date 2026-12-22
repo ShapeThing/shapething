@@ -857,19 +857,24 @@ a.active > .st-manager__tab-count {
 }
 
 /* The disclosure chevron, in a gutter that leaf rows on the same level keep free too. */
-.st-tree summary::before {
+.st-tree__chevron {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.st-tree__chevron::before {
   content: "";
-  flex: none;
   width: 0.4rem;
   height: 0.4rem;
-  margin-inline: 0.4rem 0.45rem;
   border-inline-end: 1.5px solid var(--st-manager-text-muted);
   border-block-end: 1.5px solid var(--st-manager-text-muted);
   rotate: -45deg;
   transition: rotate 0.15s;
 }
 
-.st-tree details[open] > summary::before {
+.st-tree details[open] > summary .st-tree__chevron::before {
   rotate: 45deg;
 }
 
@@ -1481,6 +1486,10 @@ a.active > .st-manager__tab-count {
   border-radius: var(--radius-round);
 }
 
+.st-heading__types > li {
+  display: flex;
+}
+
 .st-heading__types {
   display: flex;
   flex-wrap: wrap;
@@ -1503,6 +1512,20 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.5;
+}
+
+/* A type's chip links to where the type is described. */
+a.st-chip {
+  text-decoration: none;
+
+  &:hover {
+    background-color: hsl(from var(--color) h s l / 0.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
 }
 
 /* A chip's mark takes the chip's colour, its vocabulary's. */

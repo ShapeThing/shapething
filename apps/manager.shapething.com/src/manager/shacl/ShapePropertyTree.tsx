@@ -33,6 +33,8 @@ import { matchesStatus } from "../data-model/deprecated.ts";
 import type { TreeNode } from "../data-model/tree.ts";
 import { ProblemShield } from "../app/ProblemShield.tsx";
 import { SelectFirst } from "../app/ListDetail.tsx";
+import { ExpandBelowHint } from "../app/ExpandBelowHint.tsx";
+import { isExpandBelowClick } from "../app/expandBelow.ts";
 import { ExpansionContext } from "../app/Tree.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { termTitle, useTermLabel } from "../app/termLabel.ts";
@@ -199,6 +201,13 @@ export function ShapePropertyTree({
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  // A group and every group in it.
+  const expandBelow = (id: string) => {
+    const byId = new Map(tree.items.map((item) => [item.id, item]));
+    const isIn = (at: string | null | undefined): boolean =>
+      !!at && (at === id || isIn(byId.get(at)?.parentId));
+    setCollapsed((current) => new Set([...current].filter((other) => !isIn(other))));
+  };
 
   // The chips above the list: From, Import, Prefix and Status, as on a class's (PropertyFilterChips).
   const { toggles } = useFilters();
@@ -314,6 +323,7 @@ export function ShapePropertyTree({
                 from={inheritedFrom.get(item.id)}
                 expanded={item.kind === "group" ? filtering || !collapsed.has(item.id) : undefined}
                 onToggle={() => toggle(item.id)}
+                onExpandBelow={() => expandBelow(item.id)}
               />
             ))}
           </ul>
@@ -344,6 +354,7 @@ function Row({
   movable,
   expanded,
   onToggle,
+  onExpandBelow,
   from,
 }: {
   item: TreeItem;
@@ -355,6 +366,7 @@ function Row({
   // A group's: whether its rows show. Undefined for a property.
   expanded?: boolean;
   onToggle: () => void;
+  onExpandBelow: () => void;
 }) {
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
@@ -397,13 +409,15 @@ function Row({
         </Localized>
       )}
       {expanded !== undefined && (
-        <button
-          type="button"
-          className="st-property-tree__toggle"
-          aria-expanded={expanded}
-          aria-label={label}
-          onClick={onToggle}
-        />
+        <ExpandBelowHint>
+          <button
+            type="button"
+            className="st-property-tree__toggle"
+            aria-expanded={expanded}
+            aria-label={label}
+            onClick={(event) => (isExpandBelowClick(event) ? onExpandBelow() : onToggle())}
+          />
+        </ExpandBelowHint>
       )}
       <NavLink
         to={

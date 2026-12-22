@@ -4,6 +4,7 @@ import { useLocalization } from "@fluent/react";
 import type { Quad, Term } from "@rdfjs/types";
 import { owl, prefixedIri, rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
+import type { ReactNode } from "react";
 import { isDeprecated } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
@@ -17,6 +18,7 @@ import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton } from "./edit/EditButton.tsx";
 import { RenameButton } from "./edit/RenameButton.tsx";
 import { SpecialiseButton } from "./edit/SpecialiseButton.tsx";
+import { useClassLink } from "../owl/classLink.ts";
 import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
 import { markOf as prefixMarkOf, placementOf, prefixedName } from "./navigation/navigation.ts";
 import { PrefixChip } from "./PrefixChip.tsx";
@@ -116,6 +118,40 @@ const typeChipClass = (type: Resource) =>
     ? "st-chip vocabulary-data"
     : vocabularyClass("st-chip", vocabularyOf(type));
 
+// A type in the heading: a link to where it is described, as a link to it in the page is
+// (useClassLink): its class page, here or in another graph of the host's. No link for a type
+// described elsewhere, such as SHACL's own.
+function TypeChip({
+  type,
+  title,
+  children,
+}: {
+  type: Resource;
+  title: string;
+  children: ReactNode;
+}) {
+  const resolveLink = useClassLink();
+  const link = type.termType === "NamedNode" ? resolveLink(type.value) : undefined;
+  const content = (
+    <>
+      <TypeMark type={type} />
+      {children}
+    </>
+  );
+  if (!link) {
+    return (
+      <span className={typeChipClass(type)} title={title}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <a {...link} className={typeChipClass(type)} title={title}>
+      {content}
+    </a>
+  );
+}
+
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
 // A blank node has no IRI to show. A shape, constraint or rule is struck through when deactivated.
 export function SubjectHeading({
@@ -143,7 +179,7 @@ export function SubjectHeading({
     }
   }
   if (types.size === 0 && fallbacks.type) types.set("fallback", fallbacks.type);
-  // A graph's own kind reads as its word (Ontology, Shapes graph, Data graph); any other type by
+  // A graph's own kind reads as its word (Knowledge, Shapes, Data); any other type by
   // its label, as the breadcrumb does.
   const kindLabel = (type: Resource) => {
     const kind = graphKindMessage(type);
@@ -175,9 +211,10 @@ export function SubjectHeading({
                 <Localized id={type} />
               </li>
             ) : (
-              <li key={key} className={typeChipClass(type)} title={termTitle(type, dataModel)}>
-                <TypeMark type={type} />
-                {chipLabels[index]}
+              <li key={key}>
+                <TypeChip type={type} title={termTitle(type, dataModel)}>
+                  {chipLabels[index]}
+                </TypeChip>
               </li>
             ),
           )}

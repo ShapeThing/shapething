@@ -48,6 +48,8 @@ export {
   type GraphRoles,
   type DatasetGraph,
 } from "./data-model/graphRoles.ts";
+export { isExpandBelowClick, isOnExpandBelowHint } from "./app/expandBelow.ts";
+export { ExpandBelowHint } from "./app/ExpandBelowHint.tsx";
 export { GraphTypeChips } from "./app/SubjectHeading.tsx";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
@@ -85,9 +87,11 @@ export type ShaclManagerProps = {
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
-  // Most preferred first; the browser's by default. The interface (the manager's own text and the
-  // renderers') is in the first of them there is a locale for, content labels follow them in order.
+  // Most preferred first; the browser's by default. Content labels follow them in order, and the
+  // interface is in the first of them there is a locale for, unless interfaceLanguage says another.
   languages?: BCP47[];
+  // The language of the interface alone: the manager's own text and the renderers'.
+  interfaceLanguage?: BCP47;
   // The manager's interface locales (Fluent .ftl loaders) by BCP47 tag, over the built-in en-GB
   // and nl-NL: a loader adds or overrides a locale, null removes a built-in one. Read once, on mount.
   interfaceLocales?: LocaleLoaderOverrides;
@@ -112,6 +116,7 @@ export function ShaclManager({
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
+  interfaceLanguage,
   interfaceLocales,
   onSubmit,
   searchContainer = null,
@@ -151,7 +156,10 @@ export function ShaclManager({
   // The outer boundary only while the interface's bundles load, which the built-in ones do at once.
   return (
     <Suspense fallback={fallback ?? null}>
-      <L10nProvider languages={languages} interfaceLocales={interfaceLocales}>
+      <L10nProvider
+        languages={interfaceLanguage ? [interfaceLanguage, ...languages] : languages}
+        interfaceLocales={interfaceLocales}
+      >
         <Suspense
           fallback={
             fallback ?? (

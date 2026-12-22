@@ -41,21 +41,23 @@ export type Index = {
   links: { node: Resource; above: Resource }[];
 };
 
+// No DISTINCT in the two below: Comunica answers one over a lone pattern (its distinct terms
+// pushdown) with nothing when the triples are in a named graph, as a loaded graph's are. indexOf
+// leaves out what comes twice.
+
 // Every link up, whatever the filters: loaded once per store. A flat list (no parent or child
 // role) has none: every member is a root.
 const linksOf = (store: RdfStore, hierarchy: Hierarchy) =>
   hierarchy.up === undefined
     ? Promise.resolve([])
     : cached(store, `hierarchy links ${hierarchyKey(hierarchy)}`, () =>
-        select(`SELECT DISTINCT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
+        select(`SELECT ?node ?above WHERE { ?node ${hierarchy.up} ?above }`, store),
       );
 
 // What the root role names a top: loaded once per store.
 const topsOf = (store: RdfStore, hierarchy: Hierarchy) =>
   cached(store, `hierarchy tops ${hierarchyKey(hierarchy)}`, async () =>
-    hierarchy.root
-      ? select(`SELECT DISTINCT ?node WHERE { ?node ${hierarchy.root} ?top }`, store)
-      : [],
+    hierarchy.root ? select(`SELECT ?node WHERE { ?node ${hierarchy.root} ?top }`, store) : [],
   );
 
 function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise<Index> {
@@ -76,9 +78,10 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
       const nodeKey = termKey(node as Resource);
       const aboveKey = termKey(above as Resource);
       if (nodeKey === aboveKey || !nodes.has(nodeKey) || !nodes.has(aboveKey)) continue;
-      kept.push({ node: node as Resource, above: above as Resource });
       let list = children.get(aboveKey);
       if (!list) children.set(aboveKey, (list = new Map()));
+      if (list.has(nodeKey)) continue;
+      kept.push({ node: node as Resource, above: above as Resource });
       list.set(nodeKey, nodes.get(nodeKey)!);
       below.add(nodeKey);
     }
@@ -209,6 +212,30 @@ export function levelOf(
       }))
       .sort(bySortLabel);
   });
+}
+
+// Every node below `node` that has nodes below it itself, each as the path down to it from there:
+// the rows to open to show everything below a row. A node under two parents is on both paths; one
+// that is above itself is followed once.
+export async function branchesBelow(
+  store: RdfStore,
+  hierarchy: Hierarchy,
+  filter: string,
+  node: Resource,
+): Promise<Resource[][]> {
+  const { children } = await indexOf(store, hierarchy, filter);
+  const branches: Resource[][] = [];
+  const walk = (at: Resource, path: Resource[], above: Set<string>) => {
+    for (const child of children.get(termKey(at)) ?? []) {
+      const key = termKey(child);
+      if (above.has(key) || !children.has(key)) continue;
+      const below = [...path, child];
+      branches.push(below);
+      walk(child, below, new Set(above).add(key));
+    }
+  };
+  walk(node, [], new Set([termKey(node)]));
+  return branches;
 }
 
 // The path from a root of the hierarchy down to `node`: its ancestors, top first, excluding the

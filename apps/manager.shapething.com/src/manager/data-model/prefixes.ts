@@ -31,6 +31,19 @@ export function segmentToIri(segment: string, prefixes: Record<string, string>):
   return factory.namedNode(segment);
 }
 
+// A page's path with each full IRI in it, as a link from another graph writes it, as iriToSegment
+// writes it here: the sidebar's rows know their page by that.
+export function compactPath(path: string, prefixes: Record<string, string>): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      if (!/%2F%2F/i.test(segment)) return segment;
+      const iri = decodeURIComponent(segment);
+      return compactIri(iri, prefixes) ? iriToSegment(iri, prefixes) : segment;
+    })
+    .join("/");
+}
+
 // Per prefix map: its namespaces longest first, and what each IRI asked about got. The sidebar and
 // the property lists ask for every row, tens of thousands for RDA, each time they render.
 const aliasCaches = new WeakMap<

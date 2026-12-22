@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { compactIri, iriToSegment, namespaceAlias, segmentToIri } from "./prefixes.ts";
+import { compactIri, compactPath, iriToSegment, namespaceAlias, segmentToIri } from "./prefixes.ts";
 
 const prefixes = {
   "": "https://data.norg.nl/def/begrippenkader#",
@@ -43,4 +43,16 @@ test("finds the namespace an IRI is in, also past a slash", () => {
   expect(namespaceAlias("https://example.org/shapes/a/b", prefixes)).toBe("shapes");
   expect(namespaceAlias("https://data.norg.nl/def/begrippenkader#X", prefixes)).toBe("");
   expect(namespaceAlias("https://unknown.org/X", prefixes)).toBeUndefined();
+});
+
+test("compactPath() writes a full IRI in a path as a prefixed name, when one fits", () => {
+  const prefixes = { ex: "http://example.org/" };
+  const path = (iri: string) => `/knowledge/managed/${iriToSegment(iri, {})}/properties`;
+
+  expect(compactPath(path("http://example.org/Cat"), prefixes)).toBe(
+    "/knowledge/managed/ex:Cat/properties",
+  );
+  const unknown = path("http://other.example/Cat");
+  expect(compactPath(unknown, prefixes)).toBe(unknown);
+  expect(compactPath("/data/ex:Cat", prefixes)).toBe("/data/ex:Cat");
 });

@@ -2,7 +2,7 @@ import { Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { factory, termKey } from "../data-model/rdf.ts";
-import { detailsOf, ancestorsOf, graphOf, levelOf } from "./queries.ts";
+import { detailsOf, ancestorsOf, branchesBelow, graphOf, levelOf } from "./queries.ts";
 import { hierarchiesOf } from "./roles.ts";
 
 const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -136,4 +136,33 @@ test("ancestorsOf() follows one parent when a node has several", async () => {
 
   expect(path).toHaveLength(1);
   expect([ex("a").value, ex("b").value]).toContain(path[0]!.value);
+});
+
+test("branchesBelow gives the path to every branch under a node, once around a loop", async () => {
+  const store = parse(`ex:a a skos:Concept . ex:b a skos:Concept ; skos:broader ex:a .
+    ex:c a skos:Concept ; skos:broader ex:b . ex:leaf a skos:Concept ; skos:broader ex:c .
+    ex:b skos:broader ex:c .`);
+  const [hierarchy] = hierarchiesOf(shape);
+  const names = (paths: { value: string }[][]) =>
+    paths.map((path) => path.map(({ value }) => value.replace("http://example.org/", "")));
+  expect(names(await branchesBelow(store, hierarchy!, "", ex("a")))).toEqual([["b"], ["b", "c"]]);
+  expect(await branchesBelow(store, hierarchy!, "", ex("leaf"))).toEqual([]);
+});
+
+test("a graph's own triples, in a named graph, nest too, each link once", async () => {
+  const store = RdfStore.createDefault();
+  const quads = new Parser().parse(
+    `${prefixes} ex:a a skos:Concept . ex:b a skos:Concept ; skos:broader ex:a .`,
+  );
+  for (const graph of [ex("graph"), ex("import")]) {
+    for (const { subject, predicate, object } of quads) {
+      store.addQuad(factory.quad(subject, predicate, object, graph));
+    }
+  }
+  const [hierarchy] = hierarchiesOf(shape);
+  const rows = await levelOf(store, hierarchy!, "en", "");
+  expect(rows.map(({ term, hasChildren }) => [term.value, hasChildren])).toEqual([
+    ["http://example.org/a", true],
+  ]);
+  expect((await graphOf(store, hierarchy!, "")).index.links).toHaveLength(1);
 });

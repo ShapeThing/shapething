@@ -9,11 +9,17 @@ import { useGraphTypes } from "./graphTypes.ts";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
 import { Localized } from "@fluent/react";
-import { useMatch } from "react-router";
+import { Navigate, useLocation, useMatch } from "react-router";
+import { useDataModel } from "../data-model/dataModelContext.ts";
+import { compactPath } from "../data-model/prefixes.ts";
 import { SidebarFiltersProvider } from "./sidebarFilters.tsx";
 import "./layout.css";
 
 export function Layout() {
+  const { prefixes } = useDataModel();
+  const { pathname, search } = useLocation();
+  const compact = compactPath(pathname, prefixes);
+  if (compact !== pathname) return <Navigate to={`${compact}${search}`} replace />;
   return (
     <ContentLanguageProvider>
       <SidebarFiltersProvider>

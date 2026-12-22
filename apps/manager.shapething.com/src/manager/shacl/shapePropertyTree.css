@@ -32,7 +32,7 @@
   background-color: var(--st-manager-row-hover);
 }
 
-/* A group's chevron, as the sidebar's (.st-tree summary::before); a property beside a group keeps
+/* A group's chevron, as the sidebar's (.st-tree__chevron); a property beside a group keeps
    its gutter free, so their labels line up. */
 .st-property-tree__toggle {
   display: grid;

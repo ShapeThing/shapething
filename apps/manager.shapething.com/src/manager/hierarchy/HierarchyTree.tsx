@@ -2,6 +2,8 @@ import { Localized } from "@fluent/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { use, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
 import { useContentLanguage } from "../app/contentLanguage.tsx";
+import { ExpandBelowHint } from "../app/ExpandBelowHint.tsx";
+import { isExpandBelowClick } from "../app/expandBelow.ts";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
 import { useTermParam } from "../app/useTermParam.ts";
 import { ClassificationChip, localName, visibleClassifications } from "@shapething/shacl-renderer";
@@ -12,7 +14,7 @@ import { termToSegment } from "../data-model/segments.ts";
 import { resourcePath } from "./ResourcePage.tsx";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { useRowDetails } from "./details.ts";
-import { ancestorsOf, levelOf, type HierarchyRow } from "./queries.ts";
+import { ancestorsOf, branchesBelow, levelOf, type HierarchyRow } from "./queries.ts";
 import type { Hierarchy } from "./roles.ts";
 
 // A level that is loading, failed, or there.
@@ -181,6 +183,27 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     });
   };
 
+  // The row and everything below it.
+  const expandBelow = async (key: string, term: Resource) => {
+    if (searching) {
+      // All open but what was closed since.
+      setClosed(
+        (closed) =>
+          new Set(
+            [...closed].filter((other) => other !== key && !other.startsWith(`${key}\u0000`)),
+          ),
+      );
+      return;
+    }
+    const branches = await branchesBelow(store, hierarchy, filter, term).catch((error) => {
+      console.warn("[manager] Could not open everything below a row:", error);
+      return [];
+    });
+    setOpen(
+      (open) => new Set([...open, key, ...branches.map((path) => path.reduce(childKey, key))]),
+    );
+  };
+
   return (
     <div className="st-hierarchy" ref={scroller}>
       <div className="st-hierarchy__space" style={{ height: virtualizer.getTotalSize() }}>
@@ -230,17 +253,22 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
               style={style}
             >
               {row.hasChildren ? (
-                <Localized
-                  id={isOpen(line.key) ? "hierarchy-collapse" : "hierarchy-expand"}
-                  attrs={{ "aria-label": true }}
-                >
-                  <button
-                    type="button"
-                    className="st-hierarchy__toggle"
-                    aria-expanded={isOpen(line.key)}
-                    onClick={() => toggle(line.key)}
-                  />
-                </Localized>
+                <ExpandBelowHint>
+                  <Localized
+                    id={isOpen(line.key) ? "hierarchy-collapse" : "hierarchy-expand"}
+                    attrs={{ "aria-label": true }}
+                  >
+                    <button
+                      type="button"
+                      className="st-hierarchy__toggle"
+                      aria-expanded={isOpen(line.key)}
+                      onClick={(event) => {
+                        if (isExpandBelowClick(event)) void expandBelow(line.key, row.term);
+                        else toggle(line.key);
+                      }}
+                    />
+                  </Localized>
+                </ExpandBelowHint>
               ) : (
                 <span className="st-hierarchy__toggle" />
               )}

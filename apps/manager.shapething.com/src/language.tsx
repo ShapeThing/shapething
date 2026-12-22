@@ -49,8 +49,8 @@ type AppLanguage = {
   // The chosen interface language.
   language: BCP47;
   setLanguage: (language: BCP47) => void;
-  // What the providers get: the chosen language first, then the browser's, so the interface is in
-  // the chosen one and content labels still follow the browser's order after it.
+  // The chosen language, then the browser's: what the app's own text is negotiated from. Not for
+  // content labels, which follow the browser's order and the manager's own content language.
   languages: BCP47[];
 };
 

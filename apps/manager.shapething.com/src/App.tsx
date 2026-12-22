@@ -1080,7 +1080,7 @@ function Manager({
   onSaveFailed,
   searchContainer,
 }: ManagerProps) {
-  const { languages } = useAppLanguage();
+  const { language } = useAppLanguage();
   const { models, dataGraphs, plain } = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file. A data graph opens
   // in the manager too, by the IRI it declares.
@@ -1145,7 +1145,7 @@ function Manager({
       graphs={graphs}
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
-      languages={languages}
+      interfaceLanguage={language}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {

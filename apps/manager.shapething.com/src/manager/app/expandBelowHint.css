@@ -1,0 +1,41 @@
+/* The hint on the chevron of a tree's row (ExpandBelowHint): its wrapper takes the chevron's place. */
+.st-expand-hint {
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+}
+
+.st-expand-hint > .tooltip {
+  min-width: 0;
+  padding: var(--size-1) var(--size-2);
+  border-width: 1px;
+  font-size: var(--st-font-size-smallest);
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  /* Not in the way of what is under it. */
+  pointer-events: none;
+  /* Only for who stays on a chevron, not for each one the pointer passes. */
+  animation: st-expand-hint 0.15s 0.4s backwards;
+}
+
+/* Only for a row that is closed. */
+.st-expand-hint:has([aria-expanded="true"]) > .tooltip,
+details[open] > summary .st-expand-hint > .tooltip {
+  display: none;
+}
+
+.st-expand-hint > .tooltip kbd {
+  padding: 0 var(--size-1);
+  border: 1px solid var(--st-color-border);
+  border-block-end-width: 2px;
+  border-radius: var(--radius-1, 3px);
+  font: inherit;
+}
+
+@keyframes st-expand-hint {
+  from {
+    opacity: 0;
+  }
+}

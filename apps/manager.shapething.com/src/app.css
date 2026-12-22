@@ -870,8 +870,11 @@ a.app-path__segment {
   color: var(--st-color-text-muted);
 }
 
-.file-browser__chevron {
+.file-browser__name > .st-expand-hint {
   margin-inline-start: calc(-1 * var(--chevron-gutter));
+}
+
+.file-browser__chevron {
   /* Halfway between the border and the name. */
   translate: -4px 0;
   transition: rotate 0.15s;
