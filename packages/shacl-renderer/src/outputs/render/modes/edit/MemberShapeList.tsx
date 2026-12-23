@@ -30,6 +30,8 @@ import { useWidget } from "@/outputs/render/hooks/useWidget.tsx";
 import { memberShapeTableContext } from "@/outputs/render/contexts/memberShapeTableContext.tsx";
 import MemberShapeListHeader from "@/outputs/render/modes/edit/MemberShapeListHeader.tsx";
 import MemberShapeListItem from "@/outputs/render/modes/edit/MemberShapeListItem.tsx";
+import { seedDefaultValues } from "@/structure/defaultValues.ts";
+import { nestedNodeElement } from "@/outputs/render/hooks/useNestedNode.ts";
 import { horizontalTableColumns } from "@/structure/horizontalTableColumns.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import "./style.css";
@@ -162,9 +164,21 @@ export default function MemberShapeList({
     });
   };
 
+  // A new item starts out with its shape's sh:defaultValue values, as a new resource does (see
+  // structure/defaultValues.ts), in the same undo step as adding it.
+  const commitNew = (values: Term[], item: Term) => {
+    transact(propertyUIElement.dataGraph, () => {
+      const nodeShapes = memberElement.get(sh("node")) as Quad_Subject[];
+      if (item.termType !== "Literal" && nodeShapes.length > 0) {
+        seedDefaultValues(nestedNodeElement(memberElement, item, { nodeShapes, nested: true }));
+      }
+      commit(values);
+    });
+  };
+
   useEffect(() => {
-    if (placeholder !== undefined && placeholderHasTriples) commit([placeholder]);
-    // commit is a fresh closure every render; placeholder and its triples are what decide.
+    if (placeholder !== undefined && placeholderHasTriples) commitNew([placeholder], placeholder);
+    // commitNew is a fresh closure every render; placeholder and its triples are what decide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeholder, placeholderHasTriples]);
 
@@ -189,7 +203,7 @@ export default function MemberShapeList({
     const newObject = await memberElement.getDefaultObject(activeLanguage);
     if (newObject === undefined) return;
     justClickedAddRef.current = true;
-    commit([...cells.map((entry) => entry.value), newObject]);
+    commitNew([...cells.map((entry) => entry.value), newObject], newObject);
   };
 
   const items = cells.map((entry, index) => (
