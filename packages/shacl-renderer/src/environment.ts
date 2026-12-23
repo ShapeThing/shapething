@@ -333,11 +333,10 @@ export type Environment = {
   // has no results list of its own (see FacetModeWrapper's doc comment - it only ever hands the
   // generated filter shape to onSubmit); AutoCompleteEditor's own modal supplies one by applying
   // that filter shape to its candidates (facets/facetQueries.ts's instancesMatchingFilterShape).
-  // Only takes effect when the property actually has a known value node shape to facet against
-  // (see resolution/label.ts's valueNodeShapes - the same emptiness check enableCreateInPlace/
-  // enableEditInPlace already gate on); when false (the default) or when there's no such shape, the
-  // search icon always just opens the ordinary inline typeahead, same as before this option
-  // existed.
+  // Only takes effect when a shape of the property's values (its sh:node, or one targeting its
+  // sh:class) has properties with shui:propertyRole st:FacetRole: those are the facets, each with
+  // its own st:facet if it declares one. When false (the default) or without such a property, the
+  // search icon opens the ordinary inline typeahead.
   enableFacetSearchForAutocomplete?: boolean;
   // Facet mode only. When true, a facet that offers only one option (or none at all) is hidden
   // entirely: with nothing to choose between, it can only ever narrow to that one value, so it

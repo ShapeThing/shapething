@@ -98,7 +98,10 @@ export function comunicaContext(endpoint: QueryEndpoint, fetchFn: typeof fetch =
     sources,
     fetch: fetchOverride,
   });
-  if (endpoint instanceof RdfStore) return withFetch([endpoint], fetchFn);
+  // Patterns outside GRAPH {} see the union of a store's graphs, as in select().
+  if (endpoint instanceof RdfStore) {
+    return { ...withFetch([unionSource(endpoint)], fetchFn), unionDefaultGraph: true };
+  }
   const url = new URL(endpoint);
   if (!url.search) return withFetch([{ type: "sparql", value: url.href }], fetchFn);
 
@@ -197,7 +200,7 @@ export type QueryRow<Query> = [Brand<Query>] extends [never]
 // pattern from that index (its distinct terms pushdown) in the default graph only, whatever
 // unionDefaultGraph says, so with nothing for triples in named graphs. One wrapper per store.
 const withoutDistinctTerms = new WeakMap<Source, Source>();
-function unionSource(store: Source): Source {
+export function unionSource(store: Source): Source {
   const { features } = store as { features?: { indexDistinctTerms?: boolean } };
   if (!features?.indexDistinctTerms) return store;
   let source = withoutDistinctTerms.get(store);

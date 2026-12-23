@@ -1,8 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
-import type { NamedNode } from "@rdfjs/types";
 import { Loading, Search } from "@/helpers/icons.tsx";
-import { sh } from "@/helpers/namespaces.ts";
 import {
   applyBundle,
   suggestedIriOptions,
@@ -13,7 +11,6 @@ import AutoCompleteOption from "@/outputs/render/components/AutoCompleteOption/i
 import Modal from "@/outputs/render/components/Modal/index.tsx";
 import CreateOptionLabel from "@/outputs/render/components/CreateOptionLabel/index.tsx";
 import DraftFocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/DraftFocusNodeEditor.tsx";
-import { useConformingCandidates } from "@/outputs/render/hooks/useConformingCandidates.ts";
 import { useCreateInPlace } from "@/outputs/render/hooks/useCreateInPlace.ts";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
@@ -21,8 +18,8 @@ import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInstanceSearch } from "@/outputs/render/hooks/useInstanceSearch.tsx";
 import { useOptionLookups } from "@/outputs/render/hooks/useOptionLookups.tsx";
 import type { SearchResult } from "@/outputs/render/hooks/query.ts";
-import { shaclInstancesOfClass } from "@/resolution/targets.ts";
 import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
+import { facetRoleProperties } from "@/facets/valueFacetShape.ts";
 import FacetSearchModal from "@/widgets/implementations/shui/editors/AutoCompleteEditor/FacetSearchModal.tsx";
 import { searchQueryFor } from "@/widgets/implementations/shui/editors/AutoCompleteEditor/searchQuery.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
@@ -42,7 +39,6 @@ export default function AutoCompleteEditor({
   const existingObjects = useDataGraphObjects(shape);
   const { enableEditInPlace, enableFacetSearchForAutocomplete } = useEnvironment();
   const { activeLanguage } = useContentLanguage();
-  const shClasses = useMemo(() => shape.get(sh("class")), [shape]);
   // "Create new…" (rendered as the last row of the results dropdown, see below) - staged in a
   // scratch copy and only written for real on Done, shared with InstancesSelectEditor (see
   // useCreateInPlace). Its nodeShapes - "the node shape(s) that actually describe this property's
@@ -58,36 +54,21 @@ export default function AutoCompleteEditor({
   } = useCreateInPlace(shape, setTerm);
 
   // Whether the search icon opens the facet-search modal instead of the ordinary inline typeahead
-  // (see openSearch below) - gated the same way canCreate/canEditResource are, on there being a
-  // known shape to actually render something against. Facet search only ever narrows local
+  // (see openSearch below) - only when a shape of this property's values says what to find them by
+  // (st:FacetRole): without a facet the modal is a list with nothing to narrow it down by, and the
+  // typeahead finds a value by its label sooner. Facet search only ever narrows local
   // dataGraph instances (see FacetSearchModal/instancesMatchingFilterShape), so a property
   // that instead declares shui:searchQuery - a shape author's explicit federated/remote search -
   // must keep using the ordinary typeahead (see useInstanceSearch), not this local-only modal.
-  const canFacetSearch =
-    enableFacetSearchForAutocomplete && nodeShapes.length > 0 && !searchQueryFor(shape);
+  const facetProperties = useMemo(
+    () =>
+      enableFacetSearchForAutocomplete && !searchQueryFor(shape)
+        ? facetRoleProperties(nodeShapes, shape.shapesGraph)
+        : [],
+    [enableFacetSearchForAutocomplete, nodeShapes, shape],
+  );
+  const canFacetSearch = facetProperties.length > 0;
   const [facetSearching, setFacetSearching] = useState(false);
-  // Every existing sh:class instance the facet-search modal's own facets narrow down - mirrors
-  // InstancesSelectEditor's own equivalent "subjects" computation. Only worth computing at all when
-  // the modal can actually be opened.
-  const facetSearchCandidates = useMemo(() => {
-    if (!canFacetSearch) return [];
-    const seen = new Set<string>();
-    const result: NamedNode[] = [];
-    for (const shClass of shClasses) {
-      for (const instance of shaclInstancesOfClass(shClass, shape.dataGraph, shape.shapesGraph)) {
-        if (instance.termType !== "NamedNode" || seen.has(instance.value)) continue;
-        seen.add(instance.value);
-        result.push(instance);
-      }
-    }
-    return result.filter(
-      (instance) =>
-        !existingObjects.some((obj) => obj.value === instance.value && obj.value !== term.value),
-    );
-  }, [canFacetSearch, shClasses, shape, existingObjects, term]);
-  // Narrowed to the instances that also satisfy this property's sh:node (etc.) - see
-  // useConformingCandidates.
-  const conformingFacetSearchCandidates = useConformingCandidates(shape, facetSearchCandidates);
 
   // Normally always starts as "view" regardless of whether `term` already has a value, so a
   // screen with several empty properties of this widget type doesn't turn into a race over which
@@ -296,8 +277,8 @@ export default function AutoCompleteEditor({
           <FacetSearchModal
             onClose={() => setFacetSearching(false)}
             shape={shape}
-            nodeShapes={nodeShapes}
-            candidateInstances={conformingFacetSearchCandidates ?? []}
+            facetProperties={facetProperties}
+            term={term}
             createChoices={createChoices}
             onSelect={(result) => {
               apply(result);

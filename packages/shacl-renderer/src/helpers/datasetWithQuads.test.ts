@@ -30,3 +30,19 @@ test("datasetWithQuads() reads the base dataset live and never writes to it", ()
   expect(store.getQuads(ex("x"))).toEqual([]);
   expect(() => dataset.add(later)).toThrow();
 });
+
+test("datasetWithQuads() gives a triple of any graph once, in the default graph", () => {
+  const store = RdfStore.createDefault();
+  store.addQuad(inBase);
+  for (const graph of [ex("g1"), ex("g2")]) {
+    store.addQuad(factory.quad(ex("a"), ex("p"), ex("b"), graph));
+    store.addQuad(factory.quad(ex("c"), ex("p"), ex("d"), graph));
+  }
+  const inNamed = factory.quad(ex("c"), ex("p"), ex("d"));
+  const dataset = datasetWithQuads(store.asDataset(), [extra]);
+
+  expect(dataset.size).toBe(3);
+  expect([...dataset.match(ex("c"), null, null, factory.defaultGraph())]).toEqual([inNamed]);
+  expect(dataset.has(inNamed)).toBe(true);
+  expect(dataset.match(null, null, null, ex("g1")).size).toBe(0);
+});

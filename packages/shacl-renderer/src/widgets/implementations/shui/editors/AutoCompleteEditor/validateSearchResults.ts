@@ -113,11 +113,11 @@ function buildLocalConstraintChecker(
   if (!compiled) return undefined;
   const { shaclEngine, nodeShapeNode, path } = compiled;
 
+  // One for every candidate: its triples are counted only once (see datasetWithQuads).
+  const base = shape.dataGraph.asDataset();
   return async (value: Term) => {
     const focusNode = factory.blankNode();
-    const dataset = datasetWithQuads(shape.dataGraph.asDataset(), [
-      factory.quad(focusNode, path, value as Quad_Object),
-    ]);
+    const dataset = datasetWithQuads(base, [factory.quad(focusNode, path, value as Quad_Object)]);
 
     try {
       const report = await shaclEngine.validate({ dataset, terms: [focusNode] }, [

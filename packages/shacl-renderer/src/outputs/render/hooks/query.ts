@@ -2,7 +2,6 @@ import { RdfStore } from "rdf-stores";
 import { guardedFetch } from "@/helpers/requestGuard.ts";
 import type { Bindings, Literal, NamedNode, Term } from "@rdfjs/types";
 import { queryPrefixes, rdfs, sh } from "@/helpers/namespaces.ts";
-import { factory } from "@/helpers/factory.ts";
 import { localNameLabel } from "@/helpers/localNameLabel.ts";
 import { descriptionText } from "@/helpers/descriptionText.ts";
 import { escapeSparqlLiteral } from "@/helpers/sparqlLiteral.ts";
@@ -26,6 +25,7 @@ import {
   valueNodeColor,
   valueNodeIcon,
 } from "@/resolution/label.ts";
+import { descendantClasses } from "@/resolution/targets.ts";
 import { toSparql } from "@/structure/paths/toSparql.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 import type { PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
@@ -345,8 +345,11 @@ export async function runQuery(
   const query = unwrapped?.query ?? rawQuery;
   const endpoint = explicitEndpoint ?? unwrapped?.endpoint;
   const engine = await getQueryEngine();
+  const source = endpoint ?? propertyShape.dataGraph;
   const result = await engine.query(query, {
-    ...comunicaContext(endpoint ?? propertyShape.dataGraph, queryFetch(corsProxyUrl, signal).fetch),
+    ...comunicaContext(source, queryFetch(corsProxyUrl, signal).fetch),
+    // A host may keep its data in named graphs: patterns outside GRAPH {} see all of a store's
+    // graphs, as select() and every read straight from the dataGraph do.
     // Always registered for the local dataGraph, not just for a query that's known to use one - a
     // shape-authored sh:select/shui:searchQuery body is arbitrary text this module never inspects
     // up front, so there's no cheaper way to know a geof: function is needed before the engine
@@ -376,7 +379,7 @@ export async function runQuery(
 }
 
 /**
- * A SPARQL query for every instance of `classIri` whose IRI or LabelRole label contains `search`
+ * A SPARQL query for every instance of `classIris` whose IRI or LabelRole label contains `search`
  * (case-insensitive), ranked by a ?score - a label match scores higher than an IRI match, an
  * instance matching both outscores either alone, and a whole-string ("full text") match on either
  * always outranks any partial/substring match. Results are ordered by descending score, so
@@ -398,7 +401,7 @@ export async function runQuery(
  * valueNodeClassifications' recursive valueNodeLabel call for the local (non-federated) case.
  */
 export function buildSearchQuery(
-  classIri: NamedNode,
+  classIris: NamedNode[],
   { labelPaths, classificationPaths, depictionPaths, iconPaths, descriptionPaths }: RolePaths,
   search: string,
 ): string {
@@ -436,7 +439,8 @@ export function buildSearchQuery(
     select ?value ?label ?classification ?classificationLabel ?depiction ?icon ?description ?score where {
       {
         select ?value (sample(?iriLabel) as ?label) (sample(?iriDepiction) as ?depiction) (sample(?iriIcon) as ?icon) (sample(?iriDescription) as ?description) (max(?matchScore) as ?score) where {
-          ?value a <${classIri.value}> .
+          values ?valueClass { ${classIris.map(({ value }) => `<${value}>`).join(" ")} }
+          ?value a ?valueClass .
           ${labelPattern}
           ${depictionPattern}
           ${iconPattern}
@@ -599,7 +603,7 @@ function queryFetch(corsProxyUrl: string | undefined, signal: AbortSignal | unde
 }
 
 /**
- * Instances of this property's sh:class whose IRI or LabelRole label matches `search`, found via
+ * Instances of this property's sh:class, or of a subclass of it, whose IRI or LabelRole label matches `search`, found via
  * Comunica against the already-loaded dataGraph - shacl-renderer preprocesses every configured
  * source into one local RdfStore up front (see preprocess/resolveRdfSources.ts), so there is no
  * separate remote endpoint to query here.
@@ -609,13 +613,32 @@ export async function searchInstances(
   search: string,
   corsProxyUrl?: string,
   signal?: AbortSignal,
+  // The language results are shown in; any label, when left out.
+  uiLanguage?: string,
 ): Promise<SearchResult[]> {
   const classIri = shape.get(sh("class"))[0] as NamedNode | undefined;
   if (!classIri) return [];
 
-  const query = buildSearchQuery(classIri, rolePathsFor(shape), search);
+  // An instance of a subclass is one of the class too (3.1.3.2), as the select editors have it.
+  const classIris = descendantClasses(classIri, [shape.dataGraph, shape.shapesGraph]).filter(
+    (term): term is NamedNode => term.termType === "NamedNode",
+  );
+  const query = buildSearchQuery(classIris, rolePathsFor(shape), search);
 
-  return toSearchResults(await runQuery(query, shape, corsProxyUrl, undefined, signal));
+  const results = await runQuery(query, shape, corsProxyUrl, undefined, signal);
+  if (!uiLanguage) return toSearchResults(results);
+  // The search matches a label in any language, and gives back whichever it came across: what is
+  // shown is read as fetchOptions reads a picked value, in the interface language. A value without
+  // a label in it keeps the one it was found by.
+  const shown = resolveRolesLocally(
+    toSearchResults(results).map(({ iri }) => iri),
+    shape,
+    uiLanguage,
+  );
+  const byValue = new Map(shown.map((resolved) => [resolved.term.value, resolved]));
+  return toSearchResults(
+    results.map((result) => ({ ...result, ...byValue.get(result.term.value) })),
+  );
 }
 
 type RoleLookupBatchEntry = {
@@ -745,8 +768,8 @@ export async function fetchOptions(
  * only in the interface language's primary subtag or untagged, a classification labelled by its
  * own label (else its lexical form, else its local name), then the same icon and color
  * post-processing. Running it through Comunica instead costs loading and starting the engine
- * (hundreds of ms on a first load) for what are a few indexed store reads. Like that query - whose
- * patterns outside GRAPH {} only match the default graph - it reads the default graph only.
+ * (hundreds of ms on a first load) for what are a few indexed store reads. Like runQuery on a
+ * store, it reads every graph.
  *
  * A value the dataGraph has no label for takes its label from the shapes graph instead: an option
  * offered but not yet used (a st:suggestedValues or sh:in value) can only be named in the shape,
@@ -758,17 +781,12 @@ export function resolveRolesLocally(
   uiLanguage: string | undefined,
 ): ResolvedTerm[] {
   const { dataGraph } = propertyShape;
-  const defaultGraph = factory.defaultGraph();
-  const store = {
-    getQuads: (...[subject, predicate, object]: Parameters<typeof dataGraph.getQuads>) =>
-      dataGraph.getQuads(subject, predicate, object, defaultGraph),
-  };
   const language = uiLanguage ? primaryLanguageSubtag(uiLanguage).toLowerCase() : undefined;
   const inLanguage = (term: Term): term is Literal =>
     term.termType === "Literal" &&
     (language === undefined || term.language === "" || term.language.toLowerCase() === language);
   const walk = (paths: PropertyPath[], from: Term) =>
-    paths.flatMap((path) => walkPropertyPath(path, from, store));
+    paths.flatMap((path) => walkPropertyPath(path, from, dataGraph));
   const { shapesGraph } = propertyShape;
   const walkShapes = (paths: PropertyPath[], from: Term) =>
     paths.flatMap((path) => walkPropertyPath(path, from, shapesGraph));

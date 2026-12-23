@@ -243,6 +243,11 @@ st:GeoRole
     rdfs:label "geo role"@en ;
     rdfs:comment "Marks the property that holds a resource's geometry, as a WKT or GeoJSON literal, so st:MapViewer can place the resource on the map."@en .
 
+st:FacetRole
+    a shui:PropertyRole ;
+    rdfs:label "facet role"@en ;
+    rdfs:comment "Marks a property that resources are found by, as a facet. When a shui:AutoCompleteEditor picks a resource through facets, the properties with this role in the shapes of its values are the facets. The st:facet of such a property picks the facet's widget."@en .
+
 st:StartDateRole
     a shui:PropertyRole ;
     rdfs:label "start date role"@en ;

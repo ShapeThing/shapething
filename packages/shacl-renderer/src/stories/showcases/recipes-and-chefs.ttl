@@ -24,7 +24,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:minCount 2 ;
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
-        shui:propertyRole shui:LabelRole ;
+        shui:propertyRole shui:LabelRole, st:FacetRole ;
     ] ;
     sh:property [
         sh:path schema:image ;
@@ -43,6 +43,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:minCount 2 ;
         sh:order 2 ;
         sh:name "Nationality"@en, "Nationaliteit"@nl ;
+        shui:propertyRole st:FacetRole ;
     ] ;
     sh:property [
         sh:path ex:cuisine ;
@@ -51,7 +52,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:minCount 1 ;
         shui:editor shui:SubClassEditor ;
         sh:order 3 ;
-        shui:propertyRole shui:ClassificationRole ;
+        shui:propertyRole shui:ClassificationRole, st:FacetRole ;
         sh:name "Signature cuisine"@en, "Signatuurkeuken"@nl ;
     ] ;
     sh:property [
@@ -62,6 +63,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:maxCount 1 ;
         sh:order 4 ;
         sh:name "Michelin stars"@en, "Michelinsterren"@nl ;
+        shui:propertyRole st:FacetRole ;
     ] ;
     sh:property [
         sh:path schema:worksFor ;
@@ -70,6 +72,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:uniqueLang true ;
         sh:order 5 ;
         sh:name "Restaurant"@en, "Restaurant"@nl ;
+        shui:propertyRole st:FacetRole ;
     ] ;
     sh:property [
         sh:path schema:description ;
@@ -79,7 +82,7 @@ ex:ChefShape a sh:NodeShape ;
         sh:singleLine false ;
         sh:order 6 ;
         sh:name "Biography"@en, "Biografie"@nl ;
-        shui:propertyRole shui:DescriptionRole ;
+        shui:propertyRole shui:DescriptionRole, st:FacetRole ;
     ] ;
     sh:property [
         sh:path schema:sameAs ;

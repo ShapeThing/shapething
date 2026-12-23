@@ -84,10 +84,11 @@ async function runSearchQuery(
 async function searchConformingInstances(
   shape: PropertyUIElement,
   search: string,
+  uiLanguage: string,
   corsProxyUrl: string | undefined,
   signal: AbortSignal,
 ): Promise<SearchResult[]> {
-  const results = await searchInstances(shape, search, corsProxyUrl, signal);
+  const results = await searchInstances(shape, search, corsProxyUrl, signal, uiLanguage);
   const conforming = await filterConformingResults(
     shape,
     results.map((result) => ({ ...result, term: result.iri })),
@@ -144,7 +145,13 @@ export function useInstanceSearch(shape: PropertyUIElement): {
             corsProxyUrl,
             signal,
           )
-        : searchConformingInstances(shape, debounced ?? "", corsProxyUrl, signal)
+        : searchConformingInstances(
+            shape,
+            debounced ?? "",
+            activeInterfaceLanguage,
+            corsProxyUrl,
+            signal,
+          )
       ).catch((cause) => {
         if (signal.aborted) throw cause;
         console.error("[shacl-renderer] instance search failed", cause);

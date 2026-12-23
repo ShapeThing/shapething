@@ -4,6 +4,7 @@
 @prefix schema: <http://schema.org/>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 
 <#shape>
@@ -24,7 +25,7 @@
     sh:property [
         sh:name "Search"@en, "Zoeken"@nl ;
         sh:path rdfs:label ;
-        shui:propertyRole shui:LabelRole ;
+        shui:propertyRole shui:LabelRole, st:FacetRole ;
     ] ;
     sh:property <#Comment> ;
     .

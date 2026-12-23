@@ -202,7 +202,7 @@ export const shuiAutoCompleteEditorInvalidSearchResults: Story = {
 
 // Environment.enableFacetSearchForAutocomplete: the search icon opens a facet-search modal (a
 // nested ShaclRenderer in facet mode, scoped to ex:Country) instead of the ordinary inline
-// typeahead, since ex:Country has its own facetable node shape (see valueNodeShapes). Its results
+// typeahead, since the shape of ex:Country has st:FacetRole properties. Its results
 // render as Teaser cards (not AutoCompleteOption, which stays reserved for the currently selected
 // value/inline dropdown), each including its own shui:DescriptionRole blurb.
 export const shuiAutoCompleteEditorFacetSearch: Story = {

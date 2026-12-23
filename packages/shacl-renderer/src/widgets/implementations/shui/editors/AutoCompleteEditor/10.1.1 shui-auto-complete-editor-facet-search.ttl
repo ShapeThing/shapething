@@ -50,12 +50,13 @@ ex:Asia a ex:Continent ; rdfs:label "Asia"@en .
         sh:name "Search"@en ;
         sh:path rdfs:label ;
         sh:datatype xsd:string ;
-        shui:propertyRole shui:LabelRole ;
+        shui:propertyRole shui:LabelRole, st:FacetRole ;
     ] ;
     sh:property [
         sh:name "Continent"@en ;
         sh:path ex:continent ;
         sh:class ex:Continent ;
+        shui:propertyRole st:FacetRole ;
     ] ;
     sh:property [
         sh:path ex:blurb ;

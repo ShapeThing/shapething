@@ -2,7 +2,7 @@ import { RdfStore } from "rdf-stores";
 import { expect, test } from "vite-plus/test";
 import { ex } from "@/helpers/namespaces.ts";
 import { factory } from "@/helpers/factory.ts";
-import { select } from "@/helpers/queryEngine.ts";
+import { select, selectBindings } from "@/helpers/queryEngine.ts";
 
 const graph = ex("graph");
 
@@ -47,4 +47,13 @@ test("select answers a SELECT DISTINCT over one pattern from every graph, each r
   // The store as it is now, not as it was at the first query.
   source.addQuad(factory.quad(ex("d"), ex("has"), ex("b"), graph));
   expect(await select(`SELECT DISTINCT ?s WHERE ${pattern}`, source)).toHaveLength(3);
+});
+
+test("selectBindings sees a local store's named graphs", async () => {
+  const { store: source } = store();
+  const rows = await selectBindings("SELECT DISTINCT ?subject WHERE { ?subject ?p ?o }", {
+    kind: "local",
+    store: source,
+  });
+  expect(rows).toHaveLength(2);
 });

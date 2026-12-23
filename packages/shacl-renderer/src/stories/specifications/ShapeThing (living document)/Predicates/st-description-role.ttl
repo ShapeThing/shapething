@@ -27,7 +27,7 @@
         sh:name "Search"@en, "Zoeken"@nl ;
         sh:path rdfs:label ;
         sh:datatype xsd:string ;
-        shui:propertyRole shui:LabelRole ;
+        shui:propertyRole shui:LabelRole, st:FacetRole ;
     ] ;
     sh:property [
         sh:path ex:blurb ;

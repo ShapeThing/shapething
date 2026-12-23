@@ -7,8 +7,8 @@ type Story = StoryObj<ShaclRendererProps>;
 
 // Environment.enableFacetSearchForAutocomplete: AutoCompleteEditor's search icon opens a nested
 // facet-mode ShaclRenderer to narrow candidates by facet, instead of only ever the plain inline
-// typeahead - only takes effect when the property's value has a known, facetable value node shape
-// (see resolution/label.ts's valueNodeShapes).
+// typeahead - only takes effect when a shape of the property's values has st:FacetRole properties
+// (see facets/valueFacetShape.ts).
 export default {
   title: "Environment/enableFacetSearchForAutocomplete",
   component: ShaclRenderer,
@@ -21,6 +21,7 @@ const shapesGraph = `
   @prefix ex: <http://example.org/> .
   @prefix sh: <http://www.w3.org/ns/shacl#> .
   @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+  @prefix st: <http://shapething.com/> .
   ex:shape a sh:NodeShape ;
     sh:targetClass schema:Person ;
     sh:property [
@@ -37,7 +38,7 @@ const shapesGraph = `
       sh:name "Name"@en ;
       sh:path rdfs:label ;
       sh:datatype xsd:string ;
-      shui:propertyRole shui:LabelRole ;
+      shui:propertyRole shui:LabelRole, st:FacetRole ;
     ] .
 `;
 const dataGraph = `

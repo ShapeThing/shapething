@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { factory } from "@/helpers/factory.ts";
 import { parseRdf } from "@/helpers/rdf.ts";
 import { ex, queryPrefixes } from "@/helpers/namespaces.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -60,6 +61,75 @@ test("searchInstances() falls back to IRI-only matching when there is no LabelRo
   const results = await searchInstances(shape, "ali");
 
   expect(results.map((result) => result.iri.value)).toEqual([ex("ali-street-42").value]);
+});
+
+test("searchInstances() finds an instance typed only with a subclass, declared in either graph", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:class ex:Person .
+      ex:Employee rdfs:subClassOf ex:Person .
+    `,
+    `
+      ex:Manager rdfs:subClassOf ex:Employee .
+      ex:ali-manager a ex:Manager .
+      ex:ali-both a ex:Person, ex:Employee .
+      ex:ali-street a ex:Road .
+    `,
+  );
+
+  const results = await searchInstances(shape, "ali");
+
+  expect(results.map((result) => result.iri.value).toSorted()).toEqual([
+    ex("ali-both").value,
+    ex("ali-manager").value,
+  ]);
+});
+
+test("searchInstances()/fetchOptions() read a data graph kept in a named graph", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:class ex:Person ; sh:node ex:PersonShape .
+      ex:PersonShape sh:property ex:nameProperty .
+      ex:nameProperty sh:path ex:name ; shui:propertyRole shui:LabelRole .
+    `,
+    `ex:p1 a ex:Person ; ex:name "Ali" .`,
+  );
+  for (const quad of shape.dataGraph.getQuads()) {
+    shape.dataGraph.removeQuad(quad);
+    shape.dataGraph.addQuad(factory.quad(quad.subject, quad.predicate, quad.object, ex("people")));
+  }
+
+  const searched = await searchInstances(shape, "ali");
+  expect(searched.map(({ iri, label }) => [iri.value, label])).toEqual([[ex("p1").value, "Ali"]]);
+  const [fetched] = await fetchOptions(shape, [ex("p1")]);
+  expect(fetched?.label).toBe("Ali");
+});
+
+test("searchInstances() matches a label in any language, and shows the one in the interface language", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:class ex:Food ; sh:node ex:FoodShape .
+      ex:FoodShape sh:property ex:nameProperty, ex:kindProperty .
+      ex:nameProperty sh:path ex:name ; shui:propertyRole shui:LabelRole .
+      ex:kindProperty sh:path ex:kind ; shui:propertyRole shui:ClassificationRole .
+    `,
+    `
+      ex:f1 a ex:Food ; ex:name "Potato"@en, "Aardappel"@nl ; ex:kind ex:Tuber .
+      ex:f2 a ex:Food ; ex:name "Potato bread"@en .
+      ex:Tuber rdfs:label "Tuber"@en, "Knolgewas"@nl .
+    `,
+  );
+  const labels = async (search: string, language: string) =>
+    (await searchInstances(shape, search, undefined, undefined, language)).map(
+      ({ label, classifications }) => [label, classifications?.map((kind) => kind.label)],
+    );
+
+  // Found by its English label, shown in Dutch - or as it was found, without a Dutch one.
+  expect(await labels("potato", "nl")).toEqual([
+    ["Aardappel", ["Knolgewas"]],
+    ["Potato bread", undefined],
+  ]);
+  expect(await labels("aardappel", "en")).toEqual([["Potato", ["Tuber"]]]);
 });
 
 test("searchInstances() resolves a ClassificationRole value's own st:ColorRole, off the classification's own rdf:type rather than propertyShape's", async () => {

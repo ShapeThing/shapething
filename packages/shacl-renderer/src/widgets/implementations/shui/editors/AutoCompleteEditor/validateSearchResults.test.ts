@@ -113,3 +113,29 @@ test("filterConformingResults() sees dataGraph writes made after its checker was
   // Validation only reads the dataGraph - its synthetic focus-node triple is never written into it.
   expect(shape.dataGraph.getQuads(null, ex("employer"))).toEqual([]);
 });
+
+// A host may keep each graph it loads in a named graph of its own, imports stated in several.
+test("filterConformingResults() checks against shapes and data in named graphs", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:path ex:madeFrom ; sh:class ex:Food ; sh:nodeKind sh:IRI .
+      ex:Tuber rdfs:subClassOf ex:Food .
+    `,
+    `
+      ex:potato a ex:Tuber .
+      ex:pan a ex:Tool .
+    `,
+  );
+  for (const store of [shape.shapesGraph, shape.dataGraph]) {
+    for (const quad of store.getQuads()) {
+      store.removeQuad(quad);
+      for (const graph of [ex("g1"), ex("g2")]) {
+        store.addQuad(factory.quad(quad.subject, quad.predicate, quad.object, graph));
+      }
+    }
+  }
+
+  const kept = await filterConformingResults(shape, asResults(ex("potato"), ex("pan")));
+
+  expect(kept.map((result) => result.term.value)).toEqual([ex("potato").value]);
+});
