@@ -1,0 +1,23 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+
+    sh:property [
+        sh:name "Vegetarian"@en, "Vegetarisch"@nl ;
+        sh:path ex:vegetarian ;
+        shui:viewer shui:LiteralViewer ;
+    ], [
+        sh:name "Smoker"@en, "Roker"@nl ;
+        sh:path ex:smoker ;
+        shui:viewer shui:LiteralViewer ;
+    ] .
+
+<#data>
+    a schema:Person ;
+    ex:vegetarian true ;
+    ex:smoker false .
