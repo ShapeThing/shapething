@@ -27,7 +27,7 @@
     vann:preferredNamespacePrefix "evt" ;
     vann:preferredNamespaceUri "http://demo.manager.shapething.com/event-model#" ;
     owl:versionInfo "1.0.0" ;
-    owl:imports <kitchen> .
+    owl:imports <kitchen>, rdf: .
 
 ################################################################################################
 # Classes and properties
