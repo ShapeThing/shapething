@@ -15,6 +15,16 @@ export function useDataGraphObjects(property: PropertyUIElement): Term[] {
 }
 
 /**
+ * The values a table cell shows: those view mode shows, except for a SHACL 1.0 list path, whose
+ * members are listed as plain values (see PropertyUIElement.valueNodes) - a cell renders no list.
+ */
+export function useCellObjects(property: PropertyUIElement): Term[] {
+  return useReactiveRead(property.dataGraph, `cell@${cacheKey(property)}`, () =>
+    property.isListPath() ? property.valueNodes() : property.viewObjects(),
+  );
+}
+
+/**
  * The values view mode shows of this property (see PropertyUIElement.viewObjects: the first
  * alternative with a value, for a property of at most one value), kept live.
  */

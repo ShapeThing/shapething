@@ -1,11 +1,13 @@
 import type { Quad_Object, Quad_Subject, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
-import { rdf, rdfs, sh } from "@/helpers/namespaces.ts";
+import { rdf, rdfs, sh, st } from "@/helpers/namespaces.ts";
 import { getRdfList } from "@/helpers/rdfList.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { validate } from "@/validation/validate.ts";
 import { type PropertyPath, parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
+import { listHeadPath } from "@/structure/paths/listPath.ts";
+import { toSparql } from "@/structure/paths/toSparql.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 import { groupShapesByPath, walkShapeComposition } from "@/structure/shapeComposition.ts";
 
@@ -505,12 +507,21 @@ export async function orphanedTargetWhereObjects(
   const orphaned: OrphanedTargetWhereEntry[] = [];
   for (const fragmentShape of inactiveFragmentShapes) {
     const { propertyShapes } = walkShapeComposition(shapesGraph, [fragmentShape]);
-    for (const [sparqlPath, { path, shapes }] of groupShapesByPath(shapesGraph, propertyShapes)) {
-      if (activePaths.has(sparqlPath) || !isRemovablePath(path)) continue;
+    for (const group of groupShapesByPath(shapesGraph, propertyShapes)) {
+      const [sparqlPath, { path: authoredPath, shapes }] = group;
+      // A SHACL 1.0 list path holds its list where a sh:memberShape property on it would.
+      const listPath = shapes.some(
+        (shape) => shapesGraph.getQuads(shape, st("memberShape")).length > 0,
+      )
+        ? listHeadPath(authoredPath)
+        : undefined;
+      const path = listPath ?? authoredPath;
+      if (activePaths.has(sparqlPath) || activePaths.has(toSparql(path)) || !isRemovablePath(path))
+        continue;
 
-      const isMemberShapeList = shapes.some(
-        (shape) => shapesGraph.getQuads(shape, sh("memberShape")).length > 0,
-      );
+      const isMemberShapeList =
+        listPath !== undefined ||
+        shapes.some((shape) => shapesGraph.getQuads(shape, sh("memberShape")).length > 0);
       for (const value of walkPropertyPath(path, focusNode, dataGraph)) {
         if (
           readOnlyGraph &&

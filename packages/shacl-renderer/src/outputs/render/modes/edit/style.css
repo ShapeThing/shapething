@@ -90,15 +90,18 @@
    PropertyUIComponentObject) - scoped to just its own input/select, so a violation on one value
    in a multi-value field (e.g. sh:pattern failing on a newly-added value) doesn't bleed onto a
    sibling value's input that's valid on its own. */
-.st-property-object[data-severity="Violation"] :is(.st-input, .st-select) {
+:is(.st-property-object, .st-member-shape-list__item-widget)[data-severity="Violation"]
+  :is(.st-input, .st-select) {
   border-color: var(--st-severity-error);
 }
 
-.st-property-object[data-severity="Warning"] :is(.st-input, .st-select) {
+:is(.st-property-object, .st-member-shape-list__item-widget)[data-severity="Warning"]
+  :is(.st-input, .st-select) {
   border-color: var(--st-severity-warning);
 }
 
-.st-property-object[data-severity="Info"] :is(.st-input, .st-select) {
+:is(.st-property-object, .st-member-shape-list__item-widget)[data-severity="Info"]
+  :is(.st-input, .st-select) {
   border-color: var(--st-severity-info);
 }
 
@@ -107,7 +110,7 @@
    wrapper, so the rules above would color them too - reset them back to the default border. Higher
    specificity than those rules (an extra class) wins regardless of source order or which severity
    is set. */
-.st-property-object[data-severity]
+:is(.st-property-object, .st-member-shape-list__item-widget)[data-severity]
   :is(.st-widget-switcher, .st-logical-constraint-switcher)
   :is(.st-input, .st-select) {
   border-color: var(--gray-5);
@@ -233,9 +236,13 @@
   gap: var(--size-2);
 }
 
+.st-member-shape-list__item-main,
 .st-member-shape-list__item-widget {
   flex: 1;
   min-width: 0;
+}
+
+.st-member-shape-list__item-widget {
   display: flex;
   align-items: center;
   gap: var(--size-2);

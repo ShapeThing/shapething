@@ -7,7 +7,7 @@ import { filterByContentLanguage } from "@/helpers/filterByContentLanguage.ts";
 import { sh } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
-import { useViewObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
+import { useCellObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useNodeExpressionResults } from "@/outputs/render/hooks/useDerivedValues.ts";
 import type { NodeExpression } from "@/nodeExpressions/ast.ts";
 import { dedupeTerms } from "@/helpers/dedupeTerms.ts";
@@ -216,7 +216,7 @@ function TableCell({
       }),
     [graphs, row, column.propertyShape],
   );
-  const statedObjects = useViewObjects(element);
+  const statedObjects = useCellObjects(element);
   const objects = useMemo(
     () =>
       derivedObjects.length ? dedupeTerms([...statedObjects, ...derivedObjects]) : statedObjects,

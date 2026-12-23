@@ -12,6 +12,7 @@ import { generate } from "ts-to-zod";
 import { resolveFocusNodeAndNodeShapePairs } from "@/resolution/focusNodeAndNodeShapeResolution.ts";
 import type { LanguageRange } from "@/types/BCP47.ts";
 import { rdfToJsFromStores } from "@/outputs/rdf-to-js.ts";
+import { addListPathMemberShapes } from "@/structure/listPathMemberShapes.ts";
 import { shaclToTypeFromStore } from "@/outputs/shacl-to-type.ts";
 
 export interface AstroLoaderOptions {
@@ -59,6 +60,7 @@ export function astroLoader(options: AstroLoaderOptions): {
         parseFiles(root, options.shapes),
         parseFiles(root, options.data),
       ]);
+      addListPathMemberShapes(shapesGraph);
       const nodeShapes = options.nodeShapes?.map((iri) => factory.namedNode(iri));
 
       const pairs = resolveFocusNodeAndNodeShapePairs({ shapesGraph, dataGraph }).filter(

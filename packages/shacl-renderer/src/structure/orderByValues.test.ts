@@ -1,11 +1,11 @@
 import { expect, test } from "vite-plus/test";
 import {
-  isWritablePath,
   positionedByDate,
   sortByOrderPath,
   sortForView,
   writeOrder,
 } from "@/structure/orderByValues.ts";
+import { isWritablePath } from "@/structure/paths/isWritablePath.ts";
 import { parsePathNode } from "@/structure/paths/parsePropertyPath.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 import { parseRdf } from "@/helpers/rdf.ts";

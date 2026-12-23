@@ -8,6 +8,7 @@ import { resolveScoresGraph } from "@/preprocess/scoresGraph.ts";
 import { resolveWidgets } from "@/preprocess/widgets.ts";
 import {
   addGroupTypeHierarchy,
+  addListMemberShapes,
   addMissingShapes,
   addSuperClassShapes,
   dropShapesWithMultiplePaths,
@@ -31,6 +32,7 @@ export const defaultPreprocessors: readonly Preprocessor[] = [
   resolveDiffGraphs,
   resolveReadOnlyGraphs,
   dropShapesWithMultiplePaths,
+  addListMemberShapes,
   distillLanguages,
   distillInterfaceLanguages,
   resolveWidgets,

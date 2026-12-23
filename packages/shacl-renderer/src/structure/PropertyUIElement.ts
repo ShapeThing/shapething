@@ -7,6 +7,7 @@ import { hashString } from "@/helpers/hashString.ts";
 import { sh, shui, st } from "@/helpers/namespaces.ts";
 import type { BCP47, LanguageRange } from "@/types/BCP47.ts";
 import { parsePropertyPath, type PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
+import { listHeadPath } from "@/structure/paths/listPath.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 import { insertPropertyPath } from "@/structure/paths/insertPropertyPath.ts";
 import { replacePropertyPath } from "@/structure/paths/replacePropertyPath.ts";
@@ -96,6 +97,7 @@ export class PropertyUIElement {
   // Both derived from shapesGraph alone (read-only for an Environment's lifetime), so computed on
   // first use and kept for the instance's lifetime - see propertyPath() and widgetShapeSource().
   #path: PropertyPath | null | undefined;
+  #authoredPath: PropertyPath | null | undefined;
   #valuesExpression: NodeExpression | null | undefined;
   #widgetShapeSource: { shapeNode: Term; shapesGraph: RdfStore } | undefined;
 
@@ -147,12 +149,39 @@ export class PropertyUIElement {
    * Every grouped shape shares the same path (propertiesForShape groups them by it), so
    * propertyShapes[0] alone determines it. `undefined` for a shape with no (parseable) sh:path,
    * e.g. a sh:memberShape placeholder (see MemberShapeList).
+   *
+   * For a SHACL 1.0 list path that renders as a sh:memberShape list (see listPathMemberShapes.ts)
+   * this is the path to the list, as it is for sh:memberShape: getObjects() and the methods writing
+   * a value all work on the list's head. authoredPath() is the path as the shape states it.
    */
   propertyPath(): PropertyPath | undefined {
     if (this.#path === undefined) {
-      this.#path = parsePropertyPath(this.propertyShapes[0], this.shapesGraph) ?? null;
+      const path = this.authoredPath();
+      this.#path = (path && this.isListPath() ? listHeadPath(path) : path) ?? null;
     }
     return this.#path ?? undefined;
+  }
+
+  /** The path exactly as sh:path states it - this property's identity, and what validation walks. */
+  authoredPath(): PropertyPath | undefined {
+    if (this.#authoredPath === undefined) {
+      this.#authoredPath = parsePropertyPath(this.propertyShapes[0], this.shapesGraph) ?? null;
+    }
+    return this.#authoredPath ?? undefined;
+  }
+
+  /** Whether this is a SHACL 1.0 list path rendered as a sh:memberShape list. */
+  isListPath(): boolean {
+    return this.shapesGraph.getQuads(this.propertyShapes[0], st("memberShape")).length > 0;
+  }
+
+  /**
+   * The value nodes SHACL validates: getObjects(), except for a SHACL 1.0 list path, where they are
+   * the members of the list instead of its head.
+   */
+  valueNodes(): Term[] {
+    const path = this.authoredPath();
+    return path ? walkPropertyPath(path, this.focusNode, this.dataGraph) : [];
   }
 
   /**
@@ -392,7 +421,7 @@ export class PropertyUIElement {
    * equality check): those need the exact, unambiguous `<iri>` form to stay stable/comparable.
    */
   pathAsSparql(options?: ToSparqlOptions): string | undefined {
-    const path = this.propertyPath();
+    const path = this.authoredPath();
     if (!path) return undefined;
     return toSparql(path, options);
   }

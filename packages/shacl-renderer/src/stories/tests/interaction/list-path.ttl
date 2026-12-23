@@ -1,0 +1,45 @@
+@prefix ex: <http://example.org/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Book ;
+
+    sh:property [
+        sh:name "Authors"@en ;
+        sh:order 1 ;
+        sh:path ( ex:authors [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:datatype xsd:string ;
+        sh:minLength 3 ;
+        sh:minCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:name "Chapters"@en ;
+        sh:order 2 ;
+        sh:path ( ex:chapters [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:node <#chapterShape> ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+    ] ;
+    .
+
+<#chapterShape>
+    a sh:NodeShape ;
+    sh:property [
+        sh:name "Title"@en ;
+        sh:path ex:title ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    .
+
+<#data>
+    a schema:Book ;
+    ex:authors ( "Ada" "Bo" "Ada" ) ;
+    ex:chapters ( [ ex:title "Setting out" ] [ ex:title "Coming home" ] ) ;
+    .

@@ -196,6 +196,7 @@ export default function MemberShapeList({
     <MemberShapeListItem
       key={entry.cell.value}
       id={entry.cell.value}
+      propertyUIElement={propertyUIElement}
       memberElement={memberElement}
       value={entry.value}
       labelledBy={labelledBy}
@@ -212,6 +213,7 @@ export default function MemberShapeList({
       <MemberShapeListItem
         key={`placeholder-${placeholder.value}`}
         id={`placeholder-${placeholder.value}`}
+        propertyUIElement={propertyUIElement}
         memberElement={memberElement}
         value={placeholder}
         labelledBy={labelledBy}

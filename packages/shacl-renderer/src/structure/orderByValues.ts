@@ -38,20 +38,6 @@ export function orderDescending(propertyUIElement: PropertyUIElement): boolean {
   return node?.equals(st("Descending")) ?? false;
 }
 
-// Only the path shapes insertPropertyPath/replacePropertyPath can write through - see their docs.
-export function isWritablePath(path: PropertyPath): boolean {
-  switch (path.type) {
-    case "predicate":
-      return true;
-    case "inverse":
-      return isWritablePath(path.path);
-    case "sequence":
-      return path.items.every(isWritablePath);
-    default:
-      return false;
-  }
-}
-
 // The date datatypes a position can be: an xsd:gMonthDay or xsd:gDay sorts within a year (or a
 // month), as a birthday does.
 const DATE_DATATYPES = new Set(

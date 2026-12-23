@@ -46,12 +46,12 @@ import { memberShapeTableContext } from "@/outputs/render/contexts/memberShapeTa
 import { useWidget } from "@/outputs/render/hooks/useWidget.tsx";
 import { horizontalTableColumns } from "@/structure/horizontalTableColumns.ts";
 import {
-  isWritablePath,
   positionedByDate,
   orderByPath,
   sortByOrderPath,
   writeOrder,
 } from "@/structure/orderByValues.ts";
+import { isWritablePath } from "@/structure/paths/isWritablePath.ts";
 
 /**
  * RDF values have no inherent order, and rdf-stores moves a value to the end of its internal

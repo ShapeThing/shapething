@@ -64,7 +64,7 @@ export async function validateDynamicInProperties(
     if (query === undefined) continue;
 
     const values = shape
-      .getObjects()
+      .valueNodes()
       .filter((term): term is NamedNode => term.termType === "NamedNode");
     if (values.length === 0) continue;
 

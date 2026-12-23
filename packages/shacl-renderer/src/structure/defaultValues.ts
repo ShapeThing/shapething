@@ -1,8 +1,9 @@
 import type { Quad, Term } from "@rdfjs/types";
 import { snapshotStore } from "@/helpers/snapshotStore.ts";
-import { sh } from "@/helpers/namespaces.ts";
+import { rdf, sh } from "@/helpers/namespaces.ts";
+import { rebuildRdfList } from "@/helpers/rdfList.ts";
 import type { NodeUIElement } from "@/structure/NodeUIElement.ts";
-import { isWritablePath } from "@/structure/orderByValues.ts";
+import { isWritablePath } from "@/structure/paths/isWritablePath.ts";
 import { switchableAlternativeBranches } from "@/structure/paths/alternativePathBranches.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 
@@ -38,7 +39,13 @@ export function seedDefaultValues(node: NodeUIElement): Quad[] {
   // ...), so the additions are found by comparing against a snapshot - one sharing the store's
   // term dictionary, so it costs id tuples only.
   const before = snapshotStore(node.dataGraph);
-  for (const { child, defaults } of toSeed) for (const value of defaults) child.addObject(value);
+  for (const { child, defaults } of toSeed) {
+    // The defaults of a SHACL 1.0 list path are members, so they start one list together.
+    const values = child.isListPath()
+      ? [rebuildRdfList(rdf("nil"), defaults, node.dataGraph)]
+      : defaults;
+    for (const value of values) child.addObject(value);
+  }
   return node.dataGraph
     .getQuads()
     .filter(

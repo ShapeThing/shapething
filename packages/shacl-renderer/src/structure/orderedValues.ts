@@ -1,6 +1,6 @@
 import type { NamedNode, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
-import { dash, sh } from "@/helpers/namespaces.ts";
+import { dash, sh, st } from "@/helpers/namespaces.ts";
 
 // Split out of PropertyUIElement.ts so resolution/label.ts (which PropertyUIElement itself
 // imports for label()/description()) can read raw values without importing PropertyUIElement back
@@ -26,6 +26,14 @@ const DASH_ALIASES = new Map<string, NamedNode>([
   [sh("rootClass").value, dash("rootClass")],
 ]);
 
+// A SHACL 1.0 list path reads as a sh:memberShape property, through the member shape and lengths
+// derived for it (see listPathMemberShapes.ts).
+const LIST_PATH_ALIASES = new Map<string, NamedNode>([
+  [sh("memberShape").value, st("memberShape")],
+  [sh("minListLength").value, st("minListLength")],
+  [sh("maxListLength").value, st("maxListLength")],
+]);
+
 // Raw values for `predicate` across every grouped shape, in ascending sh:order - the ordering
 // both a keepFirst-style resolution and language selection rely on to break ties consistently.
 // Used by propertyLabel (resolution/label.ts), which needs the raw, un-language-resolved list
@@ -34,7 +42,7 @@ export function orderedValues(element: ShapeValueSource, predicate: NamedNode): 
   const orderedShapes = [...element.propertyShapes].sort(
     (a, b) => shapeOrder(a, element.shapesGraph) - shapeOrder(b, element.shapesGraph),
   );
-  const alias = DASH_ALIASES.get(predicate.value);
+  const alias = DASH_ALIASES.get(predicate.value) ?? LIST_PATH_ALIASES.get(predicate.value);
   return orderedShapes.flatMap((shape) => {
     const values = element.shapesGraph.getQuads(shape, predicate).map((quad) => quad.object);
     return values.length || !alias

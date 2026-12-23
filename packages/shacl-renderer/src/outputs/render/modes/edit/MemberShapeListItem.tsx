@@ -3,6 +3,9 @@ import { Localized } from "@fluent/react";
 import { Suspense } from "react";
 import { Minus } from "@/helpers/icons.tsx";
 import { LoadingFallback } from "@/outputs/render/contexts/loadingIndicatorContext.tsx";
+import ResultMessages from "@/outputs/render/components/ValidationMessages/ResultMessages.tsx";
+import { usePropertyValidationResults } from "@/outputs/render/hooks/usePropertyValidationResults.tsx";
+import { worstSeverity } from "@/helpers/worstSeverity.ts";
 import SortableRow from "@/outputs/render/modes/edit/SortableRow.tsx";
 import WidgetSlot from "@/outputs/render/modes/edit/WidgetSlot.tsx";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -13,6 +16,7 @@ import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
  */
 export default function MemberShapeListItem({
   id,
+  propertyUIElement,
   memberElement,
   value,
   labelledBy,
@@ -22,6 +26,9 @@ export default function MemberShapeListItem({
   autoFocus,
 }: {
   id: string;
+  // The list's own property. The results of a SHACL 1.0 list path (see listPathMemberShapes.ts) are
+  // about its members, so they show at the member; those of a sh:memberShape are about the list.
+  propertyUIElement: PropertyUIElement;
   memberElement: PropertyUIElement;
   value: Term;
   labelledBy: string;
@@ -30,19 +37,24 @@ export default function MemberShapeListItem({
   onRemove: () => void;
   autoFocus?: boolean;
 }) {
+  const results = usePropertyValidationResults(propertyUIElement, { value });
+
   return (
     <SortableRow id={id} as="li" className="st-member-shape-list__item">
-      <div className="st-member-shape-list__item-widget">
-        <Suspense fallback={<LoadingFallback />}>
-          <WidgetSlot
-            propertyUIElement={memberElement}
-            object={value}
-            labelledBy={labelledBy}
-            setTerm={onChange}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- widget prop, only set for a value the user just added
-            autoFocus={autoFocus}
-          />
-        </Suspense>
+      <div className="st-member-shape-list__item-main">
+        <ResultMessages className="st-validation-messages--value" results={results} />
+        <div className="st-member-shape-list__item-widget" data-severity={worstSeverity(results)}>
+          <Suspense fallback={<LoadingFallback />}>
+            <WidgetSlot
+              propertyUIElement={memberElement}
+              object={value}
+              labelledBy={labelledBy}
+              setTerm={onChange}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- widget prop, only set for a value the user just added
+              autoFocus={autoFocus}
+            />
+          </Suspense>
+        </div>
       </div>
       <Localized id="member-shape-list-remove-item" attrs={{ "aria-label": true }}>
         <button

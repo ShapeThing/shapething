@@ -9,6 +9,9 @@ import { termKey } from "@/helpers/termKey.ts";
 import { hashString } from "@/helpers/hashString.ts";
 import { storeFromGraphSources } from "@/helpers/quadTuples.ts";
 import { writableStore } from "@/preprocess/ownedStores.ts";
+import { listPathMemberShapeQuads } from "@/structure/listPathMemberShapes.ts";
+import { listHeadPath } from "@/structure/paths/listPath.ts";
+import { parsePropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 import type { Widgets } from "@/widgets/types.ts";
 import { facetableRootShapes, shapesForClass, withSuperClassShapes } from "@/resolution/targets.ts";
 
@@ -65,6 +68,13 @@ function predicatesCoveredByShapeNodes(
       if (!pathQuad) continue;
       if (pathQuad.object.termType === "NamedNode") {
         covered.add(pathQuad.object.value);
+        continue;
+      }
+      // A SHACL 1.0 list path renders the list its first step holds (see addListMemberShapes).
+      if (shapesGraph.getQuads(propertyLink.object, st("memberShape")).length > 0) {
+        const path = parsePropertyPath(propertyLink.object, shapesGraph);
+        const listPath = path && listHeadPath(path);
+        if (listPath?.type === "predicate") covered.add(listPath.predicate.value);
         continue;
       }
       const alternativePathQuad = shapesGraph.getQuads(pathQuad.object, sh("alternativePath"))[0];
@@ -525,6 +535,28 @@ export const dropShapesWithMultiplePaths: Preprocessor = (environment) => {
     invalid.map((entry) => entry.shape.value),
   );
 
+  return { ...environment, shapesGraph };
+};
+
+/**
+ * Derives a member shape for every property shape with a SHACL 1.0 list path, `( ex:authors
+ * [ sh:zeroOrMorePath rdf:rest ] rdf:first )`, so it renders as a sh:memberShape list - see
+ * listPathMemberShapes.ts.
+ *
+ * Not in facet mode, which filters on the members the path reaches, and not in a report or a diff,
+ * which mark the individual members: a sh:memberShape list has no per-member place for either.
+ *
+ * Writes only when there is something to add, and then to a copy of a caller-supplied shapesGraph -
+ * see addMissingShapes on not mutating the caller-supplied store in place.
+ */
+export const addListMemberShapes: Preprocessor = (environment) => {
+  if (environment.mode === "facet" || environment.mode === "report" || environment.diffGraphs)
+    return environment;
+  const additions = listPathMemberShapeQuads(environment.shapesGraph as RdfStore);
+  if (additions.length === 0) return environment;
+
+  const shapesGraph = writableStore(environment.shapesGraph as RdfStore);
+  for (const quad of additions) shapesGraph.addQuad(quad);
   return { ...environment, shapesGraph };
 };
 

@@ -1,6 +1,7 @@
 import type { Quad } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { resolveRdfSource } from "@/preprocess/resolveRdfSources.ts";
+import { addListPathMemberShapes } from "@/structure/listPathMemberShapes.ts";
 import type { RdfSource } from "@/types/RdfSource.ts";
 
 type Resolved<T> = { [K in keyof T]-?: undefined extends T[K] ? RdfStore | undefined : RdfStore };
@@ -21,5 +22,8 @@ export async function resolveToolSources<T extends Record<string, RdfSource | un
       source === undefined ? undefined : await resolveRdfSource(source, quadCache, undefined),
     ]),
   );
-  return Object.fromEntries(entries) as Resolved<T>;
+  const resolved = Object.fromEntries(entries) as Resolved<T> & { shapesGraph?: RdfStore };
+  // As preprocessing does for the renderer - the store is this function's own copy.
+  if (resolved.shapesGraph) addListPathMemberShapes(resolved.shapesGraph);
+  return resolved;
 }
