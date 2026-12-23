@@ -33,6 +33,7 @@ export default function PropertyShapeSources({ propertyUIElement }: Props) {
       bare
       enabled
       placement="right"
+      className="st-property-shape-sources-tooltip"
       tip={
         <ol className="st-property-shape-sources__list">
           {propertyShapes.map((propertyShape, index) => (

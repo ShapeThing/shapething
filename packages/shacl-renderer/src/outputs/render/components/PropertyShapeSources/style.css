@@ -20,6 +20,11 @@
   color: var(--st-primary-color);
 }
 
+/* A table of IRIs: wider than a line of text should be. */
+.st-property-shape-sources-tooltip {
+  --tooltip-max-width: 40rem;
+}
+
 .st-property-shape-sources__list {
   margin: 0;
   padding-inline-start: var(--size-4);

@@ -1,61 +1,68 @@
+/* Placed by position.ts (left, top and --arrow-offset); here is only what it looks like. */
 .tooltip {
+  /* position.ts's GAP. */
+  --tooltip-gap: 8px;
+
   border: 2px solid var(--color);
   position: fixed;
   z-index: var(--layer-important);
   background-color: var(--gray-0);
   border-radius: var(--radius-2);
-  padding: var(--size-3);
+  padding: var(--size-2) var(--size-3);
   color: var(--gray-8) !important;
-  /* Sized to content rather than shrink-to-fit-to-available-space - the latter is what let the
-     tooltip render right at min-width against a cramped side instead of ever being considered
-     for a comfier one; see Tooltip/index.tsx's recompute(), which picks the side and relies on
-     this being the tooltip's real size regardless of which side it ends up rendered on. */
+  box-sizing: border-box;
+  /* As wide as its content, up to a line that still reads well. */
   width: max-content;
-  font-size: var(--font-size-small);
-  line-height: 1.5;
-  max-width: 100%;
-  min-width: var(--size-10);
-  white-space: normal;
+  max-width: min(var(--tooltip-max-width, 24rem), calc(100vw - 2 * var(--tooltip-gap)));
+  /* Text of its own, whatever the heading, label or button it is about looks like. */
+  font-size: var(--st-font-size-small);
   font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+  white-space: normal;
   overflow-wrap: break-word;
-  position-anchor: var(--tooltip-anchor);
-  position-visibility: anchors-visible;
-  margin: var(--size-2);
   /* A popover in the top layer (see index.tsx): undo the popover UA styles that would center it,
      size it to the viewport or clip the arrow. */
+  margin: 0;
   inset: auto;
   height: auto;
   overflow: visible;
 
-  &[data-placement="left"] {
-    position-area: center left;
+  /* Over the gap to the anchor, so the pointer can cross it to the tooltip without closing it. */
+  &:before {
+    content: "";
+    position: absolute;
   }
 
-  &[data-placement="right"] {
-    position-area: center right;
+  &[data-placement="left"]:before {
+    inset: 0 calc(-2px - var(--tooltip-gap)) 0 100%;
   }
 
-  /* span-all rather than center: a center column is only as wide as the anchor itself, so a
-     narrow anchor (e.g. ClassificationChips' "+N" chip) capped the tooltip's max-width at its own
-     width. A spanning area still centers the tooltip on the anchor (anchor-center). */
-  &[data-placement="top"] {
-    position-area: top span-all;
+  &[data-placement="right"]:before {
+    inset: 0 100% 0 calc(-2px - var(--tooltip-gap));
   }
 
-  &[data-placement="bottom"] {
-    position-area: bottom span-all;
+  &[data-placement="top"]:before {
+    inset: 100% 0 calc(-2px - var(--tooltip-gap)) 0;
+  }
+
+  &[data-placement="bottom"]:before {
+    inset: calc(-2px - var(--tooltip-gap)) 0 100% 0;
   }
 
   &:after {
     content: "";
     position: absolute;
-    border-width: var(--size-2);
+    border-width: var(--tooltip-gap);
     border-style: solid;
   }
 
   /* tooltip is left of the anchor: arrow on the right edge, pointing right */
   &[data-placement="left"]:after {
-    top: var(--arrow-offset, 50%);
+    top: calc(var(--arrow-offset, 50%) - 2px);
     left: 100%;
     transform: translateY(-50%);
     border-color: transparent transparent transparent var(--color);
@@ -63,7 +70,7 @@
 
   /* tooltip is right of the anchor: arrow on the left edge, pointing left */
   &[data-placement="right"]:after {
-    top: var(--arrow-offset, 50%);
+    top: calc(var(--arrow-offset, 50%) - 2px);
     right: 100%;
     transform: translateY(-50%);
     border-color: transparent var(--color) transparent transparent;
@@ -72,7 +79,7 @@
   /* tooltip is above the anchor: arrow on the bottom edge, pointing down */
   &[data-placement="top"]:after {
     top: 100%;
-    left: var(--arrow-offset, 50%);
+    left: calc(var(--arrow-offset, 50%) - 2px);
     transform: translateX(-50%);
     border-color: var(--color) transparent transparent transparent;
   }
@@ -80,14 +87,13 @@
   /* tooltip is below the anchor: arrow on the top edge, pointing up */
   &[data-placement="bottom"]:after {
     bottom: 100%;
-    left: var(--arrow-offset, 50%);
+    left: calc(var(--arrow-offset, 50%) - 2px);
     transform: translateX(-50%);
     border-color: transparent transparent var(--color) transparent;
   }
 }
 
 .tooltip-wrapper {
-  anchor-name: var(--tooltip-anchor);
   position: relative;
   border: 1px solid var(--gray-3);
   border-radius: var(--radius-2);
