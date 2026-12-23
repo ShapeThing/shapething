@@ -72,6 +72,14 @@ ka:CuisineName
         shui:propertyRole shui:LabelRole ;
     ] .
 
+ka:RoleName
+    a sh:NodeShape ;
+    rdfs:label "Role name"@en, "Naam van een functie"@nl ;
+    sh:property [
+        sh:path rdfs:label ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
 ################################################################################################
 # Chefs
 ################################################################################################
@@ -107,6 +115,7 @@ ka:Chef-role
     sh:path ka:role ;
     sh:name "Role"@en, "Functie"@nl ;
     sh:class ka:KitchenRole ;
+    sh:node ka:RoleName ;
     sh:in ( ka:owner ka:headChef ka:sousChef ka:pastryChef ka:chefDePartie ka:author ) ;
     sh:minCount 1 ;
     sh:maxCount 1 ;

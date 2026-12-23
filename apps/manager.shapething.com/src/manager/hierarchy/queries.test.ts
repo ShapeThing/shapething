@@ -6,6 +6,7 @@ import { detailsOf, ancestorsOf, branchesBelow, graphOf, levelOf } from "./queri
 import { hierarchiesOf } from "./roles.ts";
 
 const prefixes = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
   @prefix dct: <http://purl.org/dc/terms/> .
   @prefix sh: <http://www.w3.org/ns/shacl#> . @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
   @prefix st: <http://shapething.com/> . @prefix ex: <http://example.org/> .`;
@@ -165,4 +166,23 @@ test("a graph's own triples, in a named graph, nest too, each link once", async 
     ["http://example.org/a", true],
   ]);
   expect((await graphOf(store, hierarchy!, "")).index.links).toHaveLength(1);
+});
+
+test("an instance of a class below the target class is a member, at any depth and in any graph", async () => {
+  // ex:Tuber is below ex:Food through a class the shapes graph knows, and one only the data does.
+  const [flat] = hierarchiesOf(
+    parse(`
+      ex:FoodShape sh:targetClass ex:Food ; sh:property ex:foodLabel .
+      ex:foodLabel sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole .
+      ex:Vegetable rdfs:subClassOf ex:Food . ex:Food rdfs:subClassOf ex:Vegetable .`),
+  );
+  const data = parse(`
+    ex:Tuber rdfs:subClassOf ex:Vegetable .
+    ex:potato a ex:Tuber ; skos:prefLabel "Potato"@en .
+    ex:kale a ex:Vegetable, ex:Food ; skos:prefLabel "Kale"@en .
+    ex:pan a ex:Tool ; skos:prefLabel "Pan"@en .`);
+
+  const rows = await levelOf(data, flat!, "en", "");
+
+  expect(rows.map(({ term }) => term.value)).toEqual([ex("kale").value, ex("potato").value]);
 });

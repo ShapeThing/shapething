@@ -3,6 +3,7 @@ import { compileFilter, rdf, sh, xsd } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import { factory } from "../data-model/rdf.ts";
 import type { Hierarchy } from "./roles.ts";
+import { withSubClasses } from "./subClasses.ts";
 
 // The shape the filters above a hierarchy's tree are made of, for the renderer's facet mode: a node
 // shape with the hierarchy's target classes, a text search over every text field its instances
@@ -14,10 +15,10 @@ const facetShapes = new WeakMap<RdfStore, WeakMap<RdfStore, WeakMap<Hierarchy, F
 
 // The text fields of the hierarchy's instances in the data: the predicates of their plain and
 // language-tagged literals.
-function textFields(data: RdfStore, { classes }: Hierarchy): NamedNode[] {
+function textFields(data: RdfStore, { memberClasses }: Hierarchy): NamedNode[] {
   const fields = new Map<string, NamedNode>();
   const seen = new Set<string>();
-  for (const type of classes) {
+  for (const type of withSubClasses(memberClasses, data)) {
     for (const { subject } of data.readQuads(null, rdf("type"), type, null)) {
       if (seen.has(subject.value)) continue;
       seen.add(subject.value);

@@ -105,6 +105,12 @@ evt:RecipeName
     sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ,
         [ sh:path schema:image ; shui:propertyRole shui:DepictionRole ] .
 
+# What an event's kind is called: its classes are labelled with rdfs:label.
+evt:KindName
+    a sh:NodeShape ;
+    rdfs:label "Kind name"@en, "Naam van een soort"@nl ;
+    sh:property [ sh:path rdfs:label ; shui:propertyRole shui:LabelRole ] .
+
 # Listed soonest first; the events graph has no hierarchy, so its list is flat. It targets the two
 # kinds rather than evt:Event: an event is typed with its kind only, which the Kind field edits.
 evt:EventShape
@@ -140,6 +146,7 @@ evt:Event-type
     sh:path rdf:type ;
     sh:name "Kind"@en, "Soort"@nl ;
     sh:in ( evt:CookingClass evt:TastingDinner ) ;
+    sh:node evt:KindName ;
     sh:minCount 1 ;
     shui:editor st:RadiosCheckboxesEditor ;
     shui:propertyRole shui:ClassificationRole, st:FacetRole ;

@@ -59,6 +59,7 @@ ing:Concept-broader
     sh:path skos:broader ;
     sh:name "Broader"@en, "Breder"@nl ;
     sh:class skos:Concept ;
+    sh:node ing:ConceptName ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 ;
     shui:propertyRole st:ParentRole ;
@@ -68,6 +69,7 @@ ing:Concept-narrower
     sh:path skos:narrower ;
     sh:name "Narrower"@en, "Smaller"@nl ;
     sh:class skos:Concept ;
+    sh:node ing:ConceptName ;
     sh:nodeKind sh:IRI ;
     shui:propertyRole st:ChildRole ;
     sh:order 11 .
@@ -88,6 +90,12 @@ ing:Concept-inScheme
     shui:propertyRole shui:ClassificationRole, st:FacetRole ;
     st:facet st:ConceptSchemeFacet ;
     sh:order 13 .
+
+# A concept as another one names it: no node shape targets skos:Concept to take its name from.
+ing:ConceptName
+    a sh:NodeShape ;
+    rdfs:label "Concept name"@en, "Naam van een begrip"@nl ;
+    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
 
 ################################################################################################
 # Concept schemes
@@ -125,6 +133,7 @@ ing:ConceptSchemeShape
         sh:path skos:hasTopConcept ;
         sh:name "Top concepts"@en, "Topbegrippen"@nl ;
         sh:class skos:Concept ;
+        sh:node ing:ConceptName ;
         sh:nodeKind sh:IRI ;
         sh:order 3 ;
     ] .

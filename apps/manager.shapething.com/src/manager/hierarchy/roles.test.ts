@@ -108,3 +108,15 @@ test("shui:ClassificationRole paths are where a row's classification chips come 
     "(<http://example.org/name>|<http://example.org/titleText>)",
   );
 });
+
+test("a classification value is labelled by the sh:node of its property shape", () => {
+  const [hierarchy] = hierarchiesOf(
+    shapes(`ex:Recipe sh:targetClass ex:Recipe ; sh:property ex:recipeName, ex:cuisine .
+      ex:recipeName sh:path ex:name ; shui:propertyRole shui:LabelRole .
+      ex:cuisine sh:path ex:inCuisine ; shui:propertyRole shui:ClassificationRole ;
+        sh:class ex:Cuisine ; sh:node ex:CuisineName .
+      ex:CuisineName sh:property [ sh:path ex:prefLabel ; shui:propertyRole shui:LabelRole ] .`),
+  );
+  expect(hierarchy?.label).toBe("<http://example.org/name>");
+  expect(hierarchy?.classificationLabel).toBe("<http://example.org/prefLabel>");
+});

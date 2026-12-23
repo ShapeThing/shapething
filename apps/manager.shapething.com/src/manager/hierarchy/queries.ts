@@ -4,6 +4,7 @@ import type { RdfStore } from "rdf-stores";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { cached } from "../data-model/storeCache.ts";
 import { sparqlTerm, type Hierarchy } from "./roles.ts";
+import { withSubClasses } from "./subClasses.ts";
 
 // A row of a hierarchy's tree: a node, whether there are nodes below it, and the label it is
 // sorted by among its siblings.
@@ -20,10 +21,11 @@ const labelPath = (hierarchy: Hierarchy) => hierarchy.label ?? defaultLabel;
 const classificationLabelPath = (hierarchy: Hierarchy) =>
   hierarchy.classificationLabel ?? labelPath(hierarchy);
 
-// An instance of the hierarchy's classes: only those are in its tree, so a link to something else
-// (another kind of thing, or a mapping to another vocabulary) leads nowhere in it.
-const member = (variable: string, { classes }: Hierarchy) =>
-  `?${variable} a ?${variable}Class . FILTER(?${variable}Class IN (${classes.map(sparqlTerm).join(", ")}))`;
+// An instance of the hierarchy's classes, or of a class below them: only those are in its tree, so a
+// link to something else (another kind of thing, or a mapping to another vocabulary) leads nowhere
+// in it.
+const member = (variable: string, { memberClasses }: Hierarchy, store: RdfStore) =>
+  `?${variable} a ?${variable}Class . FILTER(?${variable}Class IN (${withSubClasses(memberClasses, store).map(sparqlTerm).join(", ")}))`;
 
 const hierarchyKey = (hierarchy: Hierarchy) =>
   `${termKey(hierarchy.shape)} ${hierarchy.up ?? "flat"}`;
@@ -62,7 +64,10 @@ function indexOf(store: RdfStore, hierarchy: Hierarchy, filter: string): Promise
   return cached(store, `hierarchy index ${hierarchyKey(hierarchy)} ${filter}`, async () => {
     const [members, links, tops] = await Promise.all([
       // `filter` is a pattern over ?this (facetShape.ts).
-      select(`SELECT DISTINCT ?this WHERE { ${member("this", hierarchy)} ${filter} }`, store),
+      select(
+        `SELECT DISTINCT ?this WHERE { ${member("this", hierarchy, store)} ${filter} }`,
+        store,
+      ),
       linksOf(store, hierarchy),
       filter ? Promise.resolve([]) : topsOf(store, hierarchy),
     ]);
@@ -280,7 +285,7 @@ export function ancestorsOf(
 export const resourceTerms = (store: RdfStore, hierarchy: Hierarchy): Promise<Resource[]> =>
   cached(store, `hierarchy resources ${hierarchyKey(hierarchy)}`, async () => {
     const rows = await select(
-      `SELECT DISTINCT ?this WHERE { ${member("this", hierarchy)} }`,
+      `SELECT DISTINCT ?this WHERE { ${member("this", hierarchy, store)} }`,
       store,
     );
     return rows.map(({ this: term }) => term as Resource);

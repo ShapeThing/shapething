@@ -344,6 +344,7 @@ button.st-manager__icon-button {
 }
 
 .st-hierarchy__item {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 0.75ch;
@@ -352,7 +353,6 @@ button.st-manager__icon-button {
   padding: 0.3rem var(--size-2);
   border-radius: var(--radius-2);
   color: var(--st-color-text);
-  text-decoration: none;
   overflow-wrap: anywhere;
   transition:
     color 0.15s,
@@ -362,29 +362,57 @@ button.st-manager__icon-button {
     background-color: var(--st-manager-row-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--st-primary-color);
-    outline-offset: -2px;
-  }
-
   /* The open page, as the other trees mark it. */
-  &.active {
+  &:has(> .st-hierarchy__label.active) {
     background-color: var(--st-primary-color-lighter);
     color: var(--st-primary-color);
     font-weight: 600;
   }
 }
 
-/* A row's shui:ClassificationRole chips (such as a concept's skos:inScheme scheme): the renderer's
-   own value chips, so they look identical to a resource page's, inside the row's link at its end. */
+/* The row's link, over the whole row: its chips are links of their own, above it. */
 .st-hierarchy__label {
   margin-inline-end: auto;
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--st-primary-color);
+      outline-offset: -2px;
+    }
+  }
 }
 
-.st-hierarchy__item > .st-value-chip {
+/* A row's shui:ClassificationRole chips (such as a concept's skos:inScheme scheme): the renderer's
+   own value chips, so they look identical to a resource page's, each a link to its value's page. */
+.st-hierarchy__chip {
+  position: relative;
+  z-index: 1;
+  display: flex;
   flex: none;
   align-self: center;
   max-width: 45%;
+  border-radius: var(--radius-2);
+  color: inherit;
+  text-decoration: none;
+
+  &:is(:hover, :focus-visible) .st-value-chip__iri {
+    color: var(--st-primary-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+  }
 }
 
 /* The disclosure chevron, as the other trees have it, in a gutter leaf rows keep free too. */

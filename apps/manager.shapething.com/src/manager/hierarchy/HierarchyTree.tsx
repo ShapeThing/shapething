@@ -11,6 +11,7 @@ import { NavLink } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { contextScheme } from "./contextScheme.ts";
 import { termToSegment } from "../data-model/segments.ts";
+import { useClassLink } from "../owl/classLink.ts";
 import { resourcePath } from "./ResourcePage.tsx";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { useRowDetails } from "./details.ts";
@@ -39,6 +40,13 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
   // The one concept scheme of the loaded graph, whose chip would only repeat the context (see
   // contextScheme) - left out of the rows the same way a value display leaves it out.
   const scheme = contextScheme(dataModel);
+  // Likewise the one class every row is of: as an rdf:type chip it says what the tree already does.
+  // With several target classes, the chip tells the rows apart.
+  const hiddenClassifications = [
+    ...(scheme ? [scheme] : []),
+    ...(hierarchy.classes.length === 1 ? hierarchy.classes : []),
+  ];
+  const resolveLink = useClassLink();
   const { language: chosen } = useContentLanguage();
   const languages = use(LanguagesContext);
   const language = (chosen === "all" ? (languages[0] ?? "en") : chosen).split("-")[0]!;
@@ -233,8 +241,9 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
             row.sortLabel ??
             localName(row.term);
           // The renderer's own classification chips (see its ClassificationChip), sorted by the
-          // label they show so the same value stays in the same place across loads. Inside the row's
-          // link, at its end; without their IRI link, since the row itself is a link.
+          // label they show so the same value stays in the same place across loads. Beside the row's
+          // link, each a link of its own to its value's page, as on a resource page; so without the
+          // chip's own IRI link.
           const classifications = visibleClassifications(
             (rowDetails?.classifications ?? [])
               .map(({ term, labels }) => ({
@@ -242,7 +251,7 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
                 label: bestByLanguage(labels)?.value ?? localName(term) ?? term.value,
               }))
               .sort((a, b) => a.label.localeCompare(b.label)),
-            scheme ? [scheme] : [],
+            hiddenClassifications,
           );
           return (
             <div
@@ -272,21 +281,38 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
               ) : (
                 <span className="st-hierarchy__toggle" />
               )}
-              <NavLink
-                to={resourcePath(termToSegment(row.term, dataModel))}
-                className="st-hierarchy__item"
-              >
-                <span className="st-hierarchy__label" title={row.term.value}>
+              <div className="st-hierarchy__item">
+                <NavLink
+                  to={resourcePath(termToSegment(row.term, dataModel))}
+                  className="st-hierarchy__label"
+                  title={row.term.value}
+                >
                   {label}
-                </span>
-                {classifications.map((classification) => (
-                  <ClassificationChip
-                    key={termKey(classification.term)}
-                    classification={classification}
-                    iriLink={false}
-                  />
-                ))}
-              </NavLink>
+                </NavLink>
+                {classifications.map((classification) => {
+                  const { term } = classification;
+                  const chip = (
+                    <ClassificationChip classification={classification} iriLink={false} />
+                  );
+                  return term.termType === "NamedNode" ? (
+                    <a
+                      key={termKey(term)}
+                      className="st-hierarchy__chip"
+                      href={term.value}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={term.value}
+                      {...resolveLink(term.value)}
+                    >
+                      {chip}
+                    </a>
+                  ) : (
+                    <span key={termKey(term)} className="st-hierarchy__chip">
+                      {chip}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           );
         })}

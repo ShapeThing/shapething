@@ -32,7 +32,7 @@
         <vocabularies/allergens> .
 
 food:carrot
-    a ing:Ingredient, ing:RootVegetable ;
+    a ing:RootVegetable ;
     skos:prefLabel "Carrot"@en, "Wortel"@nl ;
     dct:description "Sweet root vegetable, eaten raw, roasted or as the base of a stock with onion and celery."@en,
         "Zoete wortelgroente, rauw, geroosterd of als basis van een bouillon met ui en selderij."@nl ;
@@ -45,7 +45,7 @@ food:carrot
     ing:wikidata wd:Q81 .
 
 food:onion
-    a ing:Ingredient, ing:Allium ;
+    a ing:Allium ;
     skos:prefLabel "Onion"@en, "Ui"@nl ;
     dct:description "The yellow onion that starts most savoury dishes."@en,
         "De gele ui waarmee de meeste hartige gerechten beginnen."@nl ;
@@ -58,7 +58,7 @@ food:onion
     ing:wikidata wd:Q23485 .
 
 food:red-onion
-    a ing:Ingredient, ing:Allium ;
+    a ing:Allium ;
     skos:prefLabel "Red onion"@en, "Rode ui"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Red_onions_11.jpg/960px-Red_onions_11.jpg> ;
     ing:specializationOf food:onion ;
@@ -70,7 +70,7 @@ food:red-onion
     ing:wikidata wd:Q622350 .
 
 food:shallot
-    a ing:Ingredient, ing:Allium ;
+    a ing:Allium ;
     skos:prefLabel "Shallot"@en, "Sjalot"@nl ;
     dct:description "A small, mild onion that grows in clusters; the onion of French sauces."@en,
         "Een kleine, milde ui die in trossen groeit; de ui van Franse sauzen."@nl ;
@@ -84,7 +84,7 @@ food:shallot
     ing:wikidata wd:Q193498 .
 
 food:garlic
-    a ing:Ingredient, ing:Allium ;
+    a ing:Allium ;
     skos:prefLabel "Garlic"@en, "Knoflook"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/3/39/Allium_sativum_Woodwill_1793.jpg> ;
     ing:energy "149"^^xsd:decimal ; ing:protein "6.4"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "33"^^xsd:decimal ;
@@ -95,7 +95,7 @@ food:garlic
     ing:wikidata wd:Q23400 .
 
 food:leek
-    a ing:Ingredient, ing:Allium ;
+    a ing:Allium ;
     skos:prefLabel "Leek"@en, "Prei"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Leek_on_white_background_-_0947.jpg/960px-Leek_on_white_background_-_0947.jpg> ;
     ing:energy "61"^^xsd:decimal ; ing:protein "1.5"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "14.2"^^xsd:decimal ;
@@ -106,7 +106,7 @@ food:leek
     ing:wikidata wd:Q1807269 .
 
 food:potato
-    a ing:Ingredient, ing:Tuber ;
+    a ing:Tuber ;
     skos:prefLabel "Potato"@en, "Aardappel"@nl ;
     dct:description "Floury varieties fall apart for mash and stamppot, waxy ones hold their shape."@en,
         "Kruimige rassen vallen uit elkaar voor puree en stamppot, vastkokende houden hun vorm."@nl ;
@@ -119,7 +119,7 @@ food:potato
     ing:wikidata wd:Q10998 .
 
 food:kale
-    a ing:Ingredient, ing:LeafyGreen ;
+    a ing:LeafyGreen ;
     skos:prefLabel "Kale"@en, "Boerenkool"@nl ;
     skos:altLabel "Curly kale"@en, "Krulkool"@nl ;
     dct:description "Curly winter cabbage, at its sweetest after the first frost."@en,
@@ -133,7 +133,7 @@ food:kale
     ing:wikidata wd:Q45989 .
 
 food:spinach
-    a ing:Ingredient, ing:LeafyGreen ;
+    a ing:LeafyGreen ;
     skos:prefLabel "Spinach"@en, "Spinazie"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/3/37/Spinacia_oleracea_Spinazie_bloeiend.jpg> ;
     ing:energy "23"^^xsd:decimal ; ing:protein "2.9"^^xsd:decimal ; ing:fat "0.4"^^xsd:decimal ; ing:carbohydrate "3.6"^^xsd:decimal ;
@@ -144,7 +144,7 @@ food:spinach
     ing:wikidata wd:Q81464 .
 
 food:celeriac
-    a ing:Ingredient, ing:RootVegetable ;
+    a ing:RootVegetable ;
     skos:prefLabel "Celeriac"@en, "Knolselderij"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/C%C3%A9leri-rave-fendu.jpg/960px-C%C3%A9leri-rave-fendu.jpg> ;
     ing:energy "42"^^xsd:decimal ; ing:protein "1.5"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "9.2"^^xsd:decimal ;
@@ -156,7 +156,7 @@ food:celeriac
     ing:wikidata wd:Q575174 .
 
 food:celery
-    a ing:Ingredient, ing:StalkVegetable ;
+    a ing:StalkVegetable ;
     skos:prefLabel "Celery"@en, "Bleekselderij"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Celery_1.jpg/960px-Celery_1.jpg> ;
     ing:energy "16"^^xsd:decimal ; ing:protein "0.7"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.0"^^xsd:decimal ;
@@ -168,7 +168,7 @@ food:celery
     ing:wikidata wd:Q23012379 .
 
 food:tomato
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "Tomato"@en, "Tomaat"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/960px-Tomato_je.jpg> ;
     ing:energy "18"^^xsd:decimal ; ing:protein "0.9"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "3.9"^^xsd:decimal ;
@@ -179,7 +179,7 @@ food:tomato
     ing:wikidata wd:Q23501 .
 
 food:san-marzano
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "San Marzano tomato"@en, "San Marzano-tomaat"@nl ;
     dct:description "A long plum tomato from the volcanic plain south of Vesuvius, mostly sold peeled in tins."@en,
         "Een langwerpige pruimtomaat van de vulkanische vlakte ten zuiden van de Vesuvius, meestal gepeld in blik."@nl ;
@@ -193,7 +193,7 @@ food:san-marzano
     ing:wikidata wd:Q1060347 .
 
 food:cherry-tomato
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "Cherry tomato"@en, "Cherrytomaat"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tomates_cerises_Luc_Viatour.jpg/960px-Tomates_cerises_Luc_Viatour.jpg> ;
     ing:specializationOf food:tomato ;
@@ -205,7 +205,7 @@ food:cherry-tomato
     ing:wikidata wd:Q6540634 .
 
 food:aubergine
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "Aubergine"@en, "Aubergine"@nl ;
     skos:altLabel "Eggplant"@en, "Eierplant"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Solanum_melongena_24_08_2012_%281%29.JPG/960px-Solanum_melongena_24_08_2012_%281%29.JPG> ;
@@ -217,7 +217,7 @@ food:aubergine
     ing:wikidata wd:Q7540 .
 
 food:bell-pepper
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "Red bell pepper"@en, "Rode paprika"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Green-Yellow-Red-Pepper-2009.jpg/960px-Green-Yellow-Red-Pepper-2009.jpg> ;
     ing:energy "31"^^xsd:decimal ; ing:protein "1.0"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "6.0"^^xsd:decimal ;
@@ -228,7 +228,7 @@ food:bell-pepper
     ing:wikidata wd:Q1548030 .
 
 food:green-bean
-    a ing:Ingredient, ing:Legume ;
+    a ing:Legume ;
     skos:prefLabel "Green beans"@en, "Sperziebonen"@nl ;
     skos:altLabel "Flat beans (ferraura)"@en, "Platte bonen (ferraura)"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Heaps_of_beans.jpg/960px-Heaps_of_beans.jpg> ;
@@ -240,7 +240,7 @@ food:green-bean
     ing:wikidata wd:Q2987371 .
 
 food:split-pea
-    a ing:Ingredient, ing:Legume ;
+    a ing:Legume ;
     skos:prefLabel "Split peas"@en, "Spliterwten"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Split_pea.jpg/960px-Split_pea.jpg> ;
     ing:energy "341"^^xsd:decimal ; ing:protein "24.6"^^xsd:decimal ; ing:fat "1.2"^^xsd:decimal ; ing:carbohydrate "60"^^xsd:decimal ;
@@ -250,7 +250,7 @@ food:split-pea
     ing:wikidata wd:Q2265406 .
 
 food:garrofo
-    a ing:Ingredient, ing:Legume ;
+    a ing:Legume ;
     skos:prefLabel "Garrofó beans"@en, "Garrofó-bonen"@nl ;
     skos:altLabel "Lima beans"@en, "Limabonen"@nl ;
     dct:description "Large white lima beans grown around Valencia, essential in a paella valenciana."@en,
@@ -263,7 +263,7 @@ food:garrofo
     ing:wikidata wd:Q1166136 .
 
 food:toor-dal
-    a ing:Ingredient, ing:Legume ;
+    a ing:Legume ;
     skos:prefLabel "Toor dal"@en, "Toor dal"@nl ;
     skos:altLabel "Split pigeon peas"@en, "Gespleten duivenerwten"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Cajanus_cajan_Blanco1.167-cropped.jpg/960px-Cajanus_cajan_Blanco1.167-cropped.jpg> ;
@@ -274,7 +274,7 @@ food:toor-dal
     ing:wikidata wd:Q632559 .
 
 food:button-mushroom
-    a ing:Ingredient, ing:Fungus ;
+    a ing:Fungus ;
     skos:prefLabel "Button mushroom"@en, "Champignon"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/0/01/ChampignonMushroom.jpg> ;
     ing:energy "22"^^xsd:decimal ; ing:protein "3.1"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "3.3"^^xsd:decimal ;
@@ -284,7 +284,7 @@ food:button-mushroom
     ing:wikidata wd:Q227690 .
 
 food:shiitake
-    a ing:Ingredient, ing:Fungus ;
+    a ing:Fungus ;
     skos:prefLabel "Shiitake"@en, "Shiitake"@nl ;
     dct:description "Dried shiitake give dashi its depth; soak them and keep the water."@en,
         "Gedroogde shiitake geven dashi diepte; week ze en bewaar het weekwater."@nl ;
@@ -296,7 +296,7 @@ food:shiitake
     ing:wikidata wd:Q320999 .
 
 food:parsley
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Flat-leaf parsley"@en, "Platte peterselie"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Petroselinum.jpg/960px-Petroselinum.jpg> ;
     ing:energy "36"^^xsd:decimal ; ing:protein "3.0"^^xsd:decimal ; ing:fat "0.8"^^xsd:decimal ; ing:carbohydrate "6.3"^^xsd:decimal ;
@@ -307,7 +307,7 @@ food:parsley
     ing:wikidata wd:Q25284 .
 
 food:dill
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Dill"@en, "Dille"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Illustration_Anethum_graveolens_clean.jpg/960px-Illustration_Anethum_graveolens_clean.jpg> ;
     ing:energy "43"^^xsd:decimal ; ing:protein "3.5"^^xsd:decimal ; ing:fat "1.1"^^xsd:decimal ; ing:carbohydrate "7.0"^^xsd:decimal ;
@@ -318,7 +318,7 @@ food:dill
     ing:wikidata wd:Q26686 .
 
 food:thyme
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Thyme"@en, "Tijm"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Thyme-Bundle.jpg/960px-Thyme-Bundle.jpg> ;
     ing:energy "101"^^xsd:decimal ; ing:protein "5.6"^^xsd:decimal ; ing:fat "1.7"^^xsd:decimal ; ing:carbohydrate "24.5"^^xsd:decimal ;
@@ -329,7 +329,7 @@ food:thyme
     ing:wikidata wd:Q3215980 .
 
 food:bay-leaf
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Bay leaf"@en, "Laurierblad"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Bay_Leaves.JPG/960px-Bay_Leaves.JPG> ;
     ing:energy "313"^^xsd:decimal ; ing:protein "7.6"^^xsd:decimal ; ing:fat "8.4"^^xsd:decimal ; ing:carbohydrate "75"^^xsd:decimal ;
@@ -339,7 +339,7 @@ food:bay-leaf
     ing:wikidata wd:Q2370943 .
 
 food:coriander
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Coriander"@en, "Koriander"@nl ;
     skos:altLabel "Cilantro"@en, "Cilantro"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/1/13/Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg> ;
@@ -351,7 +351,7 @@ food:coriander
     ing:wikidata wd:Q41611 .
 
 food:curry-leaf
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Curry leaves"@en, "Kerriebladeren"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Curry_Trees.jpg/960px-Curry_Trees.jpg> ;
     ing:energy "108"^^xsd:decimal ; ing:protein "6.1"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "18.7"^^xsd:decimal ;
@@ -361,7 +361,7 @@ food:curry-leaf
     ing:wikidata wd:Q244731 .
 
 food:rosemary
-    a ing:Ingredient, ing:Herb ;
+    a ing:Herb ;
     skos:prefLabel "Rosemary"@en, "Rozemarijn"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Rosemary_in_bloom.JPG/960px-Rosemary_in_bloom.JPG> ;
     ing:energy "131"^^xsd:decimal ; ing:protein "3.3"^^xsd:decimal ; ing:fat "5.9"^^xsd:decimal ; ing:carbohydrate "20.7"^^xsd:decimal ;
@@ -372,7 +372,7 @@ food:rosemary
     ing:wikidata wd:Q102240169 .
 
 food:saffron
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Saffron"@en, "Saffraan"@nl ;
     dct:description "The dried stigmas of the saffron crocus; a few threads colour and scent a whole paella."@en,
         "De gedroogde stampers van de saffraankrokus; een paar draadjes kleuren en geuren een hele paella."@nl ;
@@ -384,7 +384,7 @@ food:saffron
     ing:wikidata wd:Q25434 .
 
 food:cinnamon
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Cinnamon"@en, "Kaneel"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Cinnamomum_verum_spices.jpg/960px-Cinnamomum_verum_spices.jpg> ;
     ing:energy "247"^^xsd:decimal ; ing:protein "4.0"^^xsd:decimal ; ing:fat "1.2"^^xsd:decimal ; ing:carbohydrate "80.6"^^xsd:decimal ;
@@ -394,7 +394,7 @@ food:cinnamon
     ing:wikidata wd:Q28165 .
 
 food:cardamom
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Cardamom"@en, "Kardemom"@nl ;
     dct:description "Ground green cardamom is what makes a Swedish bun taste Swedish."@en,
         "Gemalen groene kardemom geeft een Zweeds broodje zijn smaak."@nl ;
@@ -406,7 +406,7 @@ food:cardamom
     ing:wikidata wd:Q14625808 .
 
 food:black-pepper
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Black pepper"@en, "Zwarte peper"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/f/fd/Piper_nigrum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-107.jpg> ;
     ing:energy "251"^^xsd:decimal ; ing:protein "10.4"^^xsd:decimal ; ing:fat "3.3"^^xsd:decimal ; ing:carbohydrate "64"^^xsd:decimal ;
@@ -416,7 +416,7 @@ food:black-pepper
     ing:wikidata wd:Q43084 .
 
 food:cumin
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Cumin"@en, "Komijn"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/5/58/Cuminum_cyminum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-198.jpg> ;
     ing:energy "375"^^xsd:decimal ; ing:protein "17.8"^^xsd:decimal ; ing:fat "22.3"^^xsd:decimal ; ing:carbohydrate "44.2"^^xsd:decimal ;
@@ -426,7 +426,7 @@ food:cumin
     ing:wikidata wd:Q132624 .
 
 food:mustard-seed
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Mustard seeds"@en, "Mosterdzaad"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Mustard.png/960px-Mustard.png> ;
     ing:energy "508"^^xsd:decimal ; ing:protein "26.1"^^xsd:decimal ; ing:fat "36.2"^^xsd:decimal ; ing:carbohydrate "28.1"^^xsd:decimal ;
@@ -437,7 +437,7 @@ food:mustard-seed
     ing:wikidata wd:Q1937700 .
 
 food:smoked-paprika
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Smoked paprika"@en, "Gerookt paprikapoeder"@nl ;
     skos:altLabel "Pimentón de la Vera"@en, "Pimentón de la Vera"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/8/81/Piment%C3%B3n_Tap_de_Cort%C3%AD_%28cropped%29.jpg> ;
@@ -449,7 +449,7 @@ food:smoked-paprika
     ing:wikidata wd:Q3127593 .
 
 food:tamarind
-    a ing:Ingredient, ing:Fruit ;
+    a ing:Fruit ;
     skos:prefLabel "Tamarind"@en, "Tamarinde"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/2/2e/Tamarindus_indica_pods.JPG> ;
     ing:energy "239"^^xsd:decimal ; ing:protein "2.8"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "62.5"^^xsd:decimal ;
@@ -459,7 +459,7 @@ food:tamarind
     ing:wikidata wd:Q80235 .
 
 food:sesame
-    a ing:Ingredient, ing:NutOrSeed ;
+    a ing:NutOrSeed ;
     skos:prefLabel "Sesame seeds"@en, "Sesamzaad"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/7/70/Sesamum_indicum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-129.jpg> ;
     ing:energy "573"^^xsd:decimal ; ing:protein "17.7"^^xsd:decimal ; ing:fat "49.7"^^xsd:decimal ; ing:carbohydrate "23.4"^^xsd:decimal ;
@@ -470,7 +470,7 @@ food:sesame
     ing:wikidata wd:Q2763698 .
 
 food:aji-amarillo
-    a ing:Ingredient, ing:FruitVegetable ;
+    a ing:FruitVegetable ;
     skos:prefLabel "Ají amarillo"@en, "Ají amarillo"@nl ;
     dct:description "The fruity yellow chilli of Peruvian cooking, used fresh or as a paste."@en,
         "De fruitige gele peper van de Peruaanse keuken, vers of als pasta."@nl ;
@@ -483,7 +483,7 @@ food:aji-amarillo
     ing:wikidata wd:Q42682393 .
 
 food:ginger
-    a ing:Ingredient, ing:Spice ;
+    a ing:Spice ;
     skos:prefLabel "Ginger"@en, "Gember"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Koeh-146-no_text.jpg/960px-Koeh-146-no_text.jpg> ;
     ing:energy "80"^^xsd:decimal ; ing:protein "1.8"^^xsd:decimal ; ing:fat "0.8"^^xsd:decimal ; ing:carbohydrate "17.8"^^xsd:decimal ;
@@ -493,7 +493,7 @@ food:ginger
     ing:wikidata wd:Q35625 .
 
 food:lemon
-    a ing:Ingredient, ing:Citrus ;
+    a ing:Citrus ;
     skos:prefLabel "Lemon"@en, "Citroen"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/960px-P1030323.JPG> ;
     ing:energy "29"^^xsd:decimal ; ing:protein "1.1"^^xsd:decimal ; ing:fat "0.3"^^xsd:decimal ; ing:carbohydrate "9.3"^^xsd:decimal ;
@@ -504,7 +504,7 @@ food:lemon
     ing:wikidata wd:Q500 .
 
 food:lime
-    a ing:Ingredient, ing:Citrus ;
+    a ing:Citrus ;
     skos:prefLabel "Lime"@en, "Limoen"@nl ;
     ing:energy "30"^^xsd:decimal ; ing:protein "0.7"^^xsd:decimal ; ing:fat "0.2"^^xsd:decimal ; ing:carbohydrate "10.5"^^xsd:decimal ;
     ing:storage ing:pantry ;
@@ -513,7 +513,7 @@ food:lime
     ing:wikidata wd:Q13195 .
 
 food:apple
-    a ing:Ingredient, ing:Fruit ;
+    a ing:Fruit ;
     skos:prefLabel "Apple"@en, "Appel"@nl ;
     dct:description "Firm, tart apples such as Reinette or Granny Smith keep their shape in a tarte Tatin."@en,
         "Stevige, zure appels als goudrenet of Granny Smith houden hun vorm in een tarte Tatin."@nl ;
@@ -526,7 +526,7 @@ food:apple
     ing:wikidata wd:Q89 .
 
 food:pear
-    a ing:Ingredient, ing:Fruit ;
+    a ing:Fruit ;
     skos:prefLabel "Pear"@en, "Peer"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/c/cf/Pears.jpg> ;
     ing:energy "57"^^xsd:decimal ; ing:protein "0.4"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "15.2"^^xsd:decimal ;
@@ -537,7 +537,7 @@ food:pear
     ing:wikidata wd:Q434 .
 
 food:sweet-potato
-    a ing:Ingredient, ing:Tuber ;
+    a ing:Tuber ;
     skos:prefLabel "Sweet potato"@en, "Zoete aardappel"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Ipomoea_batatas_006.JPG/960px-Ipomoea_batatas_006.JPG> ;
     ing:energy "86"^^xsd:decimal ; ing:protein "1.6"^^xsd:decimal ; ing:fat "0.1"^^xsd:decimal ; ing:carbohydrate "20.1"^^xsd:decimal ;
@@ -548,7 +548,7 @@ food:sweet-potato
     ing:wikidata wd:Q37937 .
 
 food:cassava
-    a ing:Ingredient, ing:Tuber ;
+    a ing:Tuber ;
     skos:prefLabel "Cassava"@en, "Cassave"@nl ;
     skos:altLabel "Manioc"@en, "Maniok"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/f/f1/Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg> ;
@@ -559,7 +559,7 @@ food:cassava
     ing:wikidata wd:Q83124 .
 
 food:wheat-flour
-    a ing:Ingredient, ing:Grain ;
+    a ing:Grain ;
     skos:prefLabel "Wheat flour"@en, "Tarwebloem"@nl ;
     ing:energy "364"^^xsd:decimal ; ing:protein "10.3"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "76.3"^^xsd:decimal ;
     ing:containsAllergen allergen:wheat ;
@@ -569,7 +569,7 @@ food:wheat-flour
     ing:wikidata wd:Q2249305 .
 
 food:rice
-    a ing:Ingredient, ing:Grain ;
+    a ing:Grain ;
     skos:prefLabel "Rice"@en, "Rijst"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg/960px-20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg> ;
     ing:energy "365"^^xsd:decimal ; ing:protein "7.1"^^xsd:decimal ; ing:fat "0.7"^^xsd:decimal ; ing:carbohydrate "80"^^xsd:decimal ;
@@ -579,7 +579,7 @@ food:rice
     ing:wikidata wd:Q5090 .
 
 food:bomba-rice
-    a ing:Ingredient, ing:Grain ;
+    a ing:Grain ;
     skos:prefLabel "Bomba rice"@en, "Bombarijst"@nl ;
     dct:description "A short-grain rice that absorbs three times its volume and stays whole: the rice for paella."@en,
         "Een rondkorrelige rijst die drie keer zijn volume opneemt en heel blijft: de rijst voor paella."@nl ;
@@ -592,7 +592,7 @@ food:bomba-rice
     ing:wikidata wd:Q5706296 .
 
 food:japanese-rice
-    a ing:Ingredient, ing:Grain ;
+    a ing:Grain ;
     skos:prefLabel "Japanese short-grain rice"@en, "Japanse rondkorrelrijst"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/c/cd/Stages_of_rice_milling.jpg> ;
     ing:specializationOf food:rice ;
@@ -603,7 +603,7 @@ food:japanese-rice
     ing:wikidata wd:Q17173229 .
 
 food:broken-rice
-    a ing:Ingredient, ing:Grain ;
+    a ing:Grain ;
     skos:prefLabel "Broken rice"@en, "Breukrijst"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/5/56/Broken_rice_bris%C3%A9e.jpg> ;
     ing:specializationOf food:rice ;
@@ -614,7 +614,7 @@ food:broken-rice
     ing:wikidata wd:Q4892188 .
 
 food:filo
-    a ing:Ingredient, ing:Dough ;
+    a ing:Dough ;
     skos:prefLabel "Filo pastry"@en, "Filodeeg"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/9/9e/Baklava.jpg> ;
     ing:madeFrom food:wheat-flour ;
@@ -626,7 +626,7 @@ food:filo
     ing:wikidata wd:Q1866347 .
 
 food:puff-pastry
-    a ing:Ingredient, ing:Dough ;
+    a ing:Dough ;
     skos:prefLabel "Puff pastry"@en, "Bladerdeeg"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Pate_feuilletee_2.jpg/960px-Pate_feuilletee_2.jpg> ;
     ing:madeFrom food:wheat-flour, food:butter ;
@@ -638,7 +638,7 @@ food:puff-pastry
     ing:wikidata wd:Q29221 .
 
 food:olive-oil
-    a ing:Ingredient, ing:PlantOil ;
+    a ing:PlantOil ;
     skos:prefLabel "Extra virgin olive oil"@en, "Extra vierge olijfolie"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Oliven_V1.jpg/960px-Oliven_V1.jpg> ;
     ing:energy "884"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "100"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -648,7 +648,7 @@ food:olive-oil
     ing:wikidata wd:Q93165 .
 
 food:sunflower-oil
-    a ing:Ingredient, ing:PlantOil ;
+    a ing:PlantOil ;
     skos:prefLabel "Sunflower oil"@en, "Zonnebloemolie"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/0/0f/OleicSunflowerOil.png> ;
     ing:energy "884"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "100"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -658,7 +658,7 @@ food:sunflower-oil
     ing:wikidata wd:Q94787 .
 
 food:butter
-    a ing:Ingredient, ing:Dairy ;
+    a ing:Dairy ;
     skos:prefLabel "Butter"@en, "Roomboter"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_%28cropped%29.JPG/960px-%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_%28cropped%29.JPG> ;
     ing:madeFrom food:milk ;
@@ -670,7 +670,7 @@ food:butter
     ing:wikidata wd:Q34172 .
 
 food:milk
-    a ing:Ingredient, ing:Dairy ;
+    a ing:Dairy ;
     skos:prefLabel "Whole milk"@en, "Volle melk"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/960px-Glass_of_Milk_%2833657535532%29.jpg> ;
     ing:energy "61"^^xsd:decimal ; ing:protein "3.2"^^xsd:decimal ; ing:fat "3.3"^^xsd:decimal ; ing:carbohydrate "4.8"^^xsd:decimal ;
@@ -681,7 +681,7 @@ food:milk
     ing:wikidata wd:Q8495 .
 
 food:creme-fraiche
-    a ing:Ingredient, ing:Dairy ;
+    a ing:Dairy ;
     skos:prefLabel "Crème fraîche"@en, "Crème fraîche"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Cr%C3%A8me_d%27Isigny_2.JPG/960px-Cr%C3%A8me_d%27Isigny_2.JPG> ;
     ing:madeFrom food:milk ;
@@ -693,7 +693,7 @@ food:creme-fraiche
     ing:wikidata wd:Q1142459 .
 
 food:feta
-    a ing:Ingredient, ing:Cheese ;
+    a ing:Cheese ;
     skos:prefLabel "Feta"@en, "Feta"@nl ;
     dct:description "Brined sheep's milk cheese, sometimes with up to 30% goat's milk."@en,
         "Gepekelde kaas van schapenmelk, soms met tot 30% geitenmelk."@nl ;
@@ -706,7 +706,7 @@ food:feta
     ing:wikidata wd:Q182760 .
 
 food:twarog
-    a ing:Ingredient, ing:Cheese ;
+    a ing:Cheese ;
     skos:prefLabel "Twaróg"@en, "Twaróg (kwark)"@nl ;
     skos:altLabel "Farmer's cheese"@en, "Boerenkwark"@nl ;
     skos:altLabel "Quark"@en, "Kwark"@nl ;
@@ -720,7 +720,7 @@ food:twarog
     ing:wikidata wd:Q259642 .
 
 food:egg
-    a ing:Ingredient, ing:Egg ;
+    a ing:Egg ;
     skos:prefLabel "Egg"@en, "Ei"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Huevo_frito.jpg/960px-Huevo_frito.jpg> ;
     ing:energy "143"^^xsd:decimal ; ing:protein "12.6"^^xsd:decimal ; ing:fat "9.5"^^xsd:decimal ; ing:carbohydrate "0.7"^^xsd:decimal ;
@@ -731,7 +731,7 @@ food:egg
     ing:wikidata wd:Q93189 .
 
 food:chicken
-    a ing:Ingredient, ing:Poultry ;
+    a ing:Poultry ;
     skos:prefLabel "Chicken"@en, "Kip"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Chickens_in_market.jpg/960px-Chickens_in_market.jpg> ;
     ing:energy "239"^^xsd:decimal ; ing:protein "27.3"^^xsd:decimal ; ing:fat "13.6"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -741,7 +741,7 @@ food:chicken
     ing:wikidata wd:Q864693 .
 
 food:rabbit
-    a ing:Ingredient, ing:RedMeat ;
+    a ing:RedMeat ;
     skos:prefLabel "Rabbit"@en, "Konijn"@nl ;
     ing:energy "173"^^xsd:decimal ; ing:protein "33.0"^^xsd:decimal ; ing:fat "3.5"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
     ing:storage ing:fridge ;
@@ -750,7 +750,7 @@ food:rabbit
     ing:wikidata wd:Q9394 .
 
 food:beef
-    a ing:Ingredient, ing:RedMeat ;
+    a ing:RedMeat ;
     skos:prefLabel "Beef chuck"@en, "Runderriblap"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/6/60/Standing-rib-roast.jpg> ;
     ing:energy "250"^^xsd:decimal ; ing:protein "26"^^xsd:decimal ; ing:fat "15"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -760,7 +760,7 @@ food:beef
     ing:wikidata wd:Q192628 .
 
 food:rookworst
-    a ing:Ingredient, ing:Charcuterie ;
+    a ing:Charcuterie ;
     skos:prefLabel "Smoked sausage"@en, "Rookworst"@nl ;
     dct:description "Dutch smoked sausage, warmed through in the pot on top of the stamppot or the pea soup."@en,
         "Nederlandse rookworst, in de pan meeverwarmd boven op de stamppot of in de erwtensoep."@nl ;
@@ -772,7 +772,7 @@ food:rookworst
     ing:wikidata wd:Q1351116 .
 
 food:lardons
-    a ing:Ingredient, ing:Charcuterie ;
+    a ing:Charcuterie ;
     skos:prefLabel "Smoked lardons"@en, "Gerookte spekblokjes"@nl ;
     skos:altLabel "Bacon"@en, "Spek"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Tourtiere_Lard.jpg/960px-Tourtiere_Lard.jpg> ;
@@ -783,7 +783,7 @@ food:lardons
     ing:wikidata wd:Q3217888 .
 
 food:sea-bass
-    a ing:Ingredient, ing:Fish ;
+    a ing:Fish ;
     skos:prefLabel "Sea bass"@en, "Zeebaars"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Sealife%2C_Bray%2C_Ireland._%286985874908%29.jpg/960px-Sealife%2C_Bray%2C_Ireland._%286985874908%29.jpg> ;
     ing:energy "97"^^xsd:decimal ; ing:protein "18.4"^^xsd:decimal ; ing:fat "2.0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -794,7 +794,7 @@ food:sea-bass
     ing:wikidata wd:Q217129 .
 
 food:grouper
-    a ing:Ingredient, ing:Fish ;
+    a ing:Fish ;
     skos:prefLabel "White grouper"@en, "Witte zaagbaars (thiof)"@nl ;
     skos:altLabel "Thiof"@en, "Thiof"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Epinephelus_aeneus_Roberto_Pillon.jpg/960px-Epinephelus_aeneus_Roberto_Pillon.jpg> ;
@@ -806,7 +806,7 @@ food:grouper
     ing:wikidata wd:Q550195 .
 
 food:skipjack
-    a ing:Ingredient, ing:Fish ;
+    a ing:Fish ;
     skos:prefLabel "Skipjack tuna"@en, "Skipjack-tonijn"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/d/d9/Katsuwonus_pelamis.png> ;
     ing:energy "103"^^xsd:decimal ; ing:protein "22"^^xsd:decimal ; ing:fat "1.0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
@@ -817,7 +817,7 @@ food:skipjack
     ing:wikidata wd:Q633957 .
 
 food:katsuobushi
-    a ing:Ingredient, ing:Fish ;
+    a ing:Fish ;
     skos:prefLabel "Katsuobushi"@en, "Katsuobushi"@nl ;
     skos:altLabel "Bonito flakes"@en, "Bonitovlokken"@nl ;
     dct:description "Skipjack tuna, simmered, smoked and fermented until it is as hard as wood, then shaved."@en,
@@ -832,7 +832,7 @@ food:katsuobushi
     ing:wikidata wd:Q113739 .
 
 food:kombu
-    a ing:Ingredient, ing:Seaweed ;
+    a ing:Seaweed ;
     skos:prefLabel "Kombu"@en, "Kombu"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/1/10/Kombu.jpg> ;
     ing:energy "43"^^xsd:decimal ; ing:protein "1.7"^^xsd:decimal ; ing:fat "0.6"^^xsd:decimal ; ing:carbohydrate "9.6"^^xsd:decimal ;
@@ -842,7 +842,7 @@ food:kombu
     ing:wikidata wd:Q11261547 .
 
 food:soybean
-    a ing:Ingredient, ing:Legume ;
+    a ing:Legume ;
     skos:prefLabel "Soybeans"@en, "Sojabonen"@nl ;
     foaf:depiction <https://upload.wikimedia.org/wikipedia/commons/8/82/Soybean.USDA.jpg> ;
     ing:energy "446"^^xsd:decimal ; ing:protein "36.5"^^xsd:decimal ; ing:fat "19.9"^^xsd:decimal ; ing:carbohydrate "30.2"^^xsd:decimal ;
@@ -853,7 +853,7 @@ food:soybean
     ing:wikidata wd:Q11006 .
 
 food:miso
-    a ing:Ingredient, ing:Fermented ;
+    a ing:Fermented ;
     skos:prefLabel "White miso"@en, "Witte miso"@nl ;
     skos:altLabel "Shiro miso"@en, "Shiro miso"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Miso_001.jpg/960px-Miso_001.jpg> ;
@@ -867,7 +867,7 @@ food:miso
     ing:wikidata wd:Q235169 .
 
 food:soy-sauce
-    a ing:Ingredient, ing:Fermented ;
+    a ing:Fermented ;
     skos:prefLabel "Soy sauce"@en, "Sojasaus"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Soy_sauce_2.jpg/960px-Soy_sauce_2.jpg> ;
     ing:madeFrom food:soybean, food:wheat-flour ;
@@ -879,7 +879,7 @@ food:soy-sauce
     ing:wikidata wd:Q229385 .
 
 food:mirin
-    a ing:Ingredient, ing:Condiment ;
+    a ing:Condiment ;
     skos:prefLabel "Mirin"@en, "Mirin"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Mirinbowl.jpg/960px-Mirinbowl.jpg> ;
     ing:madeFrom food:rice ;
@@ -890,7 +890,7 @@ food:mirin
     ing:wikidata wd:Q1045910 .
 
 food:red-wine
-    a ing:Ingredient, ing:Beverage ;
+    a ing:Beverage ;
     skos:prefLabel "Red wine"@en, "Rode wijn"@nl ;
     dct:description "A Burgundy pinot noir for coq au vin; anything you would drink, never 'cooking wine'."@en,
         "Een bourgogne van pinot noir voor coq au vin; iets wat je ook zou drinken, nooit 'kookwijn'."@nl ;
@@ -903,7 +903,7 @@ food:red-wine
     ing:wikidata wd:Q1827 .
 
 food:ale
-    a ing:Ingredient, ing:Beverage ;
+    a ing:Beverage ;
     skos:prefLabel "Brown ale"@en, "Bruin bier"@nl ;
     ing:energy "42"^^xsd:decimal ; ing:protein "0.4"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "3.6"^^xsd:decimal ;
     ing:containsAllergen allergen:barley ;
@@ -912,7 +912,7 @@ food:ale
     ing:colour [ st:hue "25"^^xsd:decimal ; st:saturation "70"^^xsd:decimal ; st:lightness "25"^^xsd:decimal ] .
 
 food:stock
-    a ing:Ingredient, ing:Beverage ;
+    a ing:Beverage ;
     skos:prefLabel "Chicken stock"@en, "Kippenbouillon"@nl ;
     ing:madeFrom food:chicken, food:carrot, food:onion, food:celery ;
     ing:energy "15"^^xsd:decimal ; ing:protein "2.0"^^xsd:decimal ; ing:fat "0.5"^^xsd:decimal ; ing:carbohydrate "1.2"^^xsd:decimal ;
@@ -922,7 +922,7 @@ food:stock
     ing:colour [ st:hue "45"^^xsd:decimal ; st:saturation "50"^^xsd:decimal ; st:lightness "65"^^xsd:decimal ] .
 
 food:sugar
-    a ing:Ingredient, ing:Sweetener ;
+    a ing:Sweetener ;
     skos:prefLabel "Sugar"@en, "Suiker"@nl ;
     foaf:depiction <https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Sucre_blanc_cassonade_complet_rapadura.jpg/960px-Sucre_blanc_cassonade_complet_rapadura.jpg> ;
     ing:energy "387"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "100"^^xsd:decimal ;
@@ -932,7 +932,7 @@ food:sugar
     ing:wikidata wd:Q11002 .
 
 food:salt
-    a ing:Ingredient, ing:Mineral ;
+    a ing:Mineral ;
     skos:prefLabel "Sea salt"@en, "Zeezout"@nl ;
     ing:energy "0"^^xsd:decimal ; ing:protein "0"^^xsd:decimal ; ing:fat "0"^^xsd:decimal ; ing:carbohydrate "0"^^xsd:decimal ;
     ing:storage ing:pantry ;
@@ -941,7 +941,7 @@ food:salt
     ing:wikidata wd:Q11254 .
 
 food:yeast
-    a ing:Ingredient, ing:Leavening ;
+    a ing:Leavening ;
     skos:prefLabel "Fresh yeast"@en, "Verse gist"@nl ;
     ing:energy "105"^^xsd:decimal ; ing:protein "8.4"^^xsd:decimal ; ing:fat "1.9"^^xsd:decimal ; ing:carbohydrate "18"^^xsd:decimal ;
     ing:storage ing:fridge ;

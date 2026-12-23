@@ -55,14 +55,26 @@ function domainOf({ store, dataModelIRI }: DataModel, iri: string): NamedNode | 
   return undefined;
 }
 
-// The page in the Knowledge perspective an IRI has: a class's own, or a property's under its
-// domain's Properties tab, each in the origin it is declared in. Only an ontology has that
-// perspective (VocabularyRoute); elsewhere, see ontologyLink.
+// The class an individual's page is under: the first of its types, as `graph` states them, that has a
+// page. Not owl:NamedIndividual or another of OWL's own, which only say what kind of term it is.
+function classOf(store: RdfStore, iri: string, graph: DataModel["dataModelIRI"]) {
+  for (const { object } of store.getQuads(factory.namedNode(iri), rdf("type"), null, graph)) {
+    if (object.termType !== "NamedNode" || object.value.startsWith(owl("").value)) continue;
+    if (isClass(store, object.value)) return object;
+  }
+  return undefined;
+}
+
+// The page in the Knowledge perspective an IRI has: a class's own, a property's under its domain's
+// Properties tab, or an individual's under its class's Individuals tab, each in the origin the class
+// is declared in. Only an ontology has that perspective (VocabularyRoute); elsewhere, see
+// ontologyLink.
 function knowledgePath(dataModel: DataModel, href: string): string | undefined {
   if (!vocabulariesOf(dataModel).owl) return undefined;
   return knowledgePage(
     dataModel,
     href,
+    dataModel.dataModelIRI,
     (cls) => placementOf(dataModel, cls).origin ?? "imported",
     (term) => termToSegment(term, dataModel),
   );
@@ -71,6 +83,8 @@ function knowledgePath(dataModel: DataModel, href: string): string | undefined {
 function knowledgePage(
   dataModel: DataModel,
   href: string,
+  // The graph that describes the IRI, whose individuals have a page there.
+  graph: DataModel["dataModelIRI"],
   originOf: (cls: NamedNode) => Origin,
   segmentOf: (term: NamedNode) => string,
 ): string | undefined {
@@ -78,12 +92,14 @@ function knowledgePage(
   const pathOf = (cls: NamedNode) => classPath(originOf(cls), segmentOf(cls));
   if (isClass(dataModel.store, href)) return pathOf(term);
   const domain = domainOf(dataModel, href);
-  return domain && `${pathOf(domain)}/properties/${segmentOf(term)}`;
+  if (domain) return `${pathOf(domain)}/properties/${segmentOf(term)}`;
+  const cls = classOf(dataModel.store, href, graph);
+  return cls && `${pathOf(cls)}/individuals/${segmentOf(term)}`;
 }
 
-// A class or property from a graph without the Knowledge perspective, such as a recipe's class from
-// the recipes: the ontology that declares it, of those the graph imports, opened on its page there.
-// The segments are whole IRIs, as in otherGraphLink.
+// A class, property or individual from a graph without the Knowledge perspective, such as a recipe's
+// class or course from the recipes: the ontology that declares it, of those the graph imports,
+// opened on its page there. The segments are whole IRIs, as in otherGraphLink.
 function ontologyLink(dataModel: DataModel, href: string, graphLink: GraphLink) {
   const { store, importedGraphIRIs } = dataModel;
   if (vocabulariesOf(dataModel).owl) return undefined;
@@ -94,6 +110,7 @@ function ontologyLink(dataModel: DataModel, href: string, graphLink: GraphLink) 
     const page = knowledgePage(
       dataModel,
       href,
+      graph,
       (cls) => (store.countQuads(cls, null, null, graph) > 0 ? "managed" : "imported"),
       ({ value }) => iriToSegment(value, {}),
     );
@@ -124,10 +141,10 @@ function otherGraphLink(dataModel: DataModel, href: string, graphLink: GraphLink
   return undefined;
 }
 
-// The renderer's resolveLink for the manager: a link to a class's or property's IRI opens its page
-// in the Knowledge perspective, here or in the ontology that declares it, instead of the IRI in a
-// new tab, a link to a resource of the graph its page here, and a link to another graph of the
-// host's, or to a resource described in one, opens that graph (see GraphLink).
+// The renderer's resolveLink for the manager: a link to a class's, property's or individual's IRI
+// opens its page in the Knowledge perspective, here or in the ontology that declares it, instead of
+// the IRI in a new tab, a link to a resource of the graph its page here, and a link to another graph
+// of the host's, or to a resource described in one, opens that graph (see GraphLink).
 export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
   const dataModel = useDataModel();
   const graphLink = use(GraphLinkContext);

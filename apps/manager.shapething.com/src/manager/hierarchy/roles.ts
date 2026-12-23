@@ -2,6 +2,7 @@ import type { NamedNode, Term } from "@rdfjs/types";
 import { rdf, sh, shui } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { factory, termKey, type Resource } from "../data-model/rdf.ts";
+import { withSubClasses } from "./subClasses.ts";
 
 const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 
@@ -15,15 +16,20 @@ const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 export type Hierarchy = {
   shape: Resource;
   facets: Resource[];
+  // The target classes, as the shapes name them.
   classes: NamedNode[];
+  // Those and the classes below them in the shapes graph: an instance may be typed with its most
+  // specific class only. The data graph can name more (see withSubClasses).
+  memberClasses: NamedNode[];
   // From a node to the one above it: the parent paths, and the child paths read backwards. Absent
   // without a parent or child role, when every member is on one level (queries.ts).
   up?: string;
   root?: string;
   label?: string;
   classification?: string;
-  // The shui:LabelRole path of the shape that targets the class a classification value belongs to
-  // (a scheme's own dct:title), for labelling the chip - not `label`, which titles the hierarchy's
+  // The shui:LabelRole path of a classification value's own shape (a scheme's own dct:title), for
+  // labelling the chip: the sh:node of the classification property, else the shape that targets the
+  // class the value belongs to - not `label`, which titles the hierarchy's
   // rows (a concept's skos:prefLabel).
   classificationLabel?: string;
 };
@@ -94,13 +100,18 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       facets: Resource[];
       // The sh:class of the classification role's property shapes: the classes a chip's value is of.
       valueClasses: Resource[];
+      // Their sh:node: the shapes that say what a chip's value is called.
+      valueShapes: Resource[];
     }
   >();
   const shapeEntry = (shape: Resource) => {
     const key = termKey(shape);
     let entry = byShape.get(key);
     if (!entry)
-      byShape.set(key, (entry = { shape, roles: new Map(), facets: [], valueClasses: [] }));
+      byShape.set(
+        key,
+        (entry = { shape, roles: new Map(), facets: [], valueClasses: [], valueShapes: [] }),
+      );
     return entry;
   };
   for (const { subject: property, object: role } of store.getQuads(
@@ -123,6 +134,12 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
         (valueClass?.termType === "NamedNode" || valueClass?.termType === "BlankNode")
       )
         entry.valueClasses.push(valueClass);
+      if (role.equals(shui("ClassificationRole"))) {
+        for (const { object: node } of store.getQuads(property, sh("node"), null, null)) {
+          if (node.termType === "NamedNode" || node.termType === "BlankNode")
+            entry.valueShapes.push(node);
+        }
+      }
       const paths = entry.roles.get(role.value) ?? [];
       paths.push(sparql);
       entry.roles.set(role.value, paths);
@@ -148,9 +165,17 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
   }
   const labelForClasses = (classes: Resource[]) =>
     alternatives([...new Set(classes.flatMap((cls) => labelRoles.get(cls.value) ?? []))]);
+  const labelForShapes = (shapes: Resource[]) =>
+    alternatives([
+      ...new Set(
+        shapes.flatMap(
+          (shape) => byShape.get(termKey(shape))?.roles.get(shui("LabelRole").value) ?? [],
+        ),
+      ),
+    ]);
 
   const hierarchies: Hierarchy[] = [];
-  for (const { shape, roles, facets, valueClasses } of byShape.values()) {
+  for (const { shape, roles, facets, valueClasses, valueShapes } of byShape.values()) {
     const paths = (role: NamedNode) => roles.get(role.value) ?? [];
     const classes = store
       .getQuads(shape, sh("targetClass"), null, null)
@@ -164,11 +189,12 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       shape,
       facets,
       classes,
+      memberClasses: withSubClasses(classes, store),
       ...(up !== undefined && { up }),
       root: alternatives(paths(st("RootRole"))),
       label: alternatives(paths(shui("LabelRole"))),
       classification: alternatives(paths(shui("ClassificationRole"))),
-      classificationLabel: labelForClasses(valueClasses),
+      classificationLabel: labelForShapes(valueShapes) ?? labelForClasses(valueClasses),
     });
   }
   // A parent or child role names a hierarchy: show those, as before. Without any, the shapes'
@@ -215,6 +241,10 @@ function flattened(hierarchies: Hierarchy[]): Hierarchy {
     ),
     classes: distinct(
       hierarchies.flatMap((hierarchy) => hierarchy.classes),
+      (cls) => cls.value,
+    ),
+    memberClasses: distinct(
+      hierarchies.flatMap((hierarchy) => hierarchy.memberClasses),
       (cls) => cls.value,
     ),
     label: combined((hierarchy) => hierarchy.label),

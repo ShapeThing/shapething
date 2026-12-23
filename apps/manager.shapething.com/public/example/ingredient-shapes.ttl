@@ -61,6 +61,12 @@ ing:linksGroup
     st:collapsed true ;
     sh:order 4 .
 
+# What an ingredient's kind is called: the classes of the ontology are labelled with rdfs:label.
+ing:KindName
+    a sh:NodeShape ;
+    rdfs:label "Kind name"@en, "Naam van een soort"@nl ;
+    sh:property [ sh:path rdfs:label ; shui:propertyRole shui:LabelRole ] .
+
 ing:IngredientShape
     a sh:NodeShape ;
     sh:targetClass ing:Ingredient ;
@@ -115,6 +121,7 @@ ing:Ingredient-type
     sh:nodeKind sh:IRI ;
     sh:minCount 1 ;
     sh:rootClass ing:Ingredient ;
+    sh:node ing:KindName ;
     shui:editor shui:SubClassEditor ;
     shui:propertyRole shui:ClassificationRole, st:FacetRole ;
     st:facet st:SubClassFacet ;
