@@ -7,6 +7,7 @@
 @prefix st: <http://shapething.com/>.
 @prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
 @prefix prov: <http://www.w3.org/ns/prov#>.
 @prefix schema: <https://schema.org/>.
 @prefix ing: <http://demo.manager.shapething.com/ingredients#>.
@@ -101,10 +102,59 @@ ka:CuisineName
     rdfs:label "Cuisine name"@en, "Naam van een keuken"@nl ;
     sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
 
+# An ingredient also has the filters to find it by, when picking one for a recipe: the ones above
+# the ingredient catalogue's tree that matter to a cook (see ingredient-shapes).
 ka:IngredientName
     a sh:NodeShape ;
     rdfs:label "Ingredient name"@en, "Naam van een ingrediënt"@nl ;
-    sh:property [ sh:path skos:prefLabel ; shui:propertyRole shui:LabelRole ] .
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:name "Name"@en, "Naam"@nl ;
+        shui:propertyRole shui:LabelRole, st:FacetRole ;
+        st:facet st:TextSearchFacet ;
+        sh:order 0 ;
+    ], [
+        sh:path foaf:depiction ;
+        sh:name "Photo"@en, "Foto"@nl ;
+        shui:propertyRole shui:DepictionRole ;
+        sh:order 1 ;
+    ], [
+        sh:path rdf:type ;
+        sh:name "Kind"@en, "Soort"@nl ;
+        sh:nodeKind sh:IRI ;
+        sh:rootClass ing:Ingredient ;
+        sh:node ka:KindName ;
+        shui:editor shui:SubClassEditor ;
+        shui:propertyRole st:FacetRole ;
+        st:facet st:SubClassFacet ;
+        sh:order 2 ;
+    ], [
+        sh:path ing:containsAllergen ;
+        sh:name "Contains"@en, "Bevat"@nl ;
+        sh:class ing:Allergen ;
+        sh:node ka:AllergenName ;
+        sh:nodeKind sh:IRI ;
+        shui:editor shui:AutoCompleteEditor ;
+        shui:propertyRole st:FacetRole ;
+        st:facet st:AutoCompleteFacet ;
+        sh:order 3 ;
+    ], [
+        sh:path ing:inSeason ;
+        sh:name "In season"@en, "In het seizoen"@nl ;
+        sh:class ing:Season ;
+        sh:in ( ing:spring ing:summer ing:autumn ing:winter ) ;
+        shui:editor st:RadiosCheckboxesEditor ;
+        shui:propertyRole st:FacetRole ;
+        st:facet st:CategoryFacet ;
+        st:orderBy ing:order ;
+        sh:order 4 ;
+    ] .
+
+# What an ingredient's kind is called: its classes are labelled with rdfs:label.
+ka:KindName
+    a sh:NodeShape ;
+    rdfs:label "Kind name"@en, "Naam van een soort"@nl ;
+    sh:property [ sh:path rdfs:label ; shui:propertyRole shui:LabelRole ] .
 
 ka:AllergenName
     a sh:NodeShape ;
@@ -120,6 +170,7 @@ ka:RecipeShape
     sh:targetClass ka:Recipe ;
     rdfs:label "Recipe"@en, "Recept"@nl ;
     st:orderBy schema:name ;
+    st:cssImport <recipe-shapes.css> ;
     sh:property
         ka:Recipe-name,
         ka:Recipe-image,
@@ -291,6 +342,7 @@ ka:Recipe-ingredients
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
     ] ;
+    st:cssClass "ingredient-lines" ;
     sh:group ka:ingredientsGroup ;
     sh:order 0 .
 
@@ -490,6 +542,7 @@ ka:IngredientLineShape
         sh:name "Amount"@en, "Hoeveelheid"@nl ;
         sh:datatype xsd:decimal ;
         sh:minExclusive 0 ;
+        sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:group ka:lineFields ;
         sh:order 0 ;
@@ -498,6 +551,7 @@ ka:IngredientLineShape
         sh:name "Unit"@en, "Eenheid"@nl ;
         sh:class ka:Unit ;
         sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
         sh:maxCount 1 ;
         shui:editor shui:EnumSelectEditor ;
         sh:group ka:lineFields ;
@@ -525,6 +579,8 @@ ka:IngredientLineShape
         sh:path ka:optional ;
         sh:name "Optional"@en, "Optioneel"@nl ;
         sh:datatype xsd:boolean ;
+        sh:defaultValue false ;
+        sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:group ka:lineFields ;
         sh:order 4 ;

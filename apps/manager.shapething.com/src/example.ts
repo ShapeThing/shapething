@@ -11,6 +11,15 @@ type Graph = { quads: Quad[]; prefixes: Record<string, string> };
 const graphs = new Map<string, Promise<Graph>>();
 
 const graphName = (file: string) => baseIri + encodeURI(file.replace(/\.ttl$/, ""));
+// A stylesheet a shape imports (st:cssImport) sits next to the example's files, while its IRI is in
+// their base IRI, where nothing is served.
+const cssImport = "http://shapething.com/cssImport";
+const served = (iri: string) =>
+  new URL(
+    `${import.meta.env.BASE_URL}example/${iri.slice(baseIri.length)}`,
+    globalThis.location.href,
+  ).href;
+
 const fileOf = new Map(files.map((file) => [graphName(file), file]));
 
 async function fetchGraph(name: string, file: string): Promise<Graph> {
@@ -27,7 +36,14 @@ async function fetchGraph(name: string, file: string): Promise<Graph> {
   const graph = DataFactory.namedNode(name);
   return {
     quads: triples.map(({ subject, predicate, object }) =>
-      DataFactory.quad(subject, predicate, object, graph),
+      DataFactory.quad(
+        subject,
+        predicate,
+        predicate.value === cssImport && object.value.startsWith(baseIri)
+          ? DataFactory.namedNode(served(object.value))
+          : object,
+        graph,
+      ),
     ),
     prefixes,
   };

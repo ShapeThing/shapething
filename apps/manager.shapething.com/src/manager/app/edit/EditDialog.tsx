@@ -109,6 +109,9 @@ function EditForm({ term, startingQuads, isNew, fixedType, onSubmit, ...shape }:
       readOnlyGraph={readOnlyGraph}
       focusNode={term}
       enableFocusNodeEditor={isNew}
+      // Picking a value: through the filters of its shape, next to the values that match.
+      enableFacetSearchForAutocomplete
+      enableFacetOptionCounts
       onSubmit={(result) =>
         onSubmit(commitEdit(dataModel, result.dataGraph), result.focusNode ?? term)
       }

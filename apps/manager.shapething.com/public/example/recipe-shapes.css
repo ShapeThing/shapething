@@ -1,0 +1,128 @@
+/* Loaded by ka:RecipeShape (st:cssImport in recipe-shapes.ttl). The names are its st:cssClass values.
+
+   The recipe form's ingredient lines: one row per line, under one row of labels. Each field is as
+   wide as what goes in it, instead of all equally wide. By position, as the labels are a row of
+   their own: amount, unit, ingredient, preparation, optional. */
+.st-edit-mode
+  .ingredient-lines
+  .st-member-shape-list
+  .st-property-group--horizontal
+  > .st-property-group__body {
+  flex-wrap: nowrap;
+
+  > :nth-child(1) {
+    flex: 0 0 6rem;
+  }
+
+  > :nth-child(2) {
+    flex: 0 0 6.75rem;
+  }
+
+  > :nth-child(3) {
+    flex: 1 1 0;
+  }
+
+  > :nth-child(4) {
+    flex: 0 0 9.5rem;
+  }
+
+  > :nth-child(5) {
+    /* As wide as its checkbox needs: the label is cut off with an ellipsis. */
+    flex: 0 0 2.5rem;
+  }
+
+  /* Small labels, or they are what makes the narrow columns wide. */
+  .st-form-element__label,
+  .st-form-element__required {
+    font-size: var(--st-font-size-smallest);
+  }
+
+  .st-property-language-tag {
+    display: none;
+  }
+
+  /* A checkbox always has an answer: no star to say it needs one. */
+  > :nth-child(5) .st-form-element__required {
+    display: none;
+  }
+
+  /* The text of a unit yet to pick is longer than its field. */
+  .st-enum-select__placeholder {
+    display: block;
+    min-width: 0;
+    line-height: 2rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No remove button beside the preparation, the one field of a line with a value to leave out:
+     the button at the end of the row removes the line. */
+  > :nth-child(4) .st-property-object > .st-button {
+    display: none;
+  }
+
+  /* The links to the ingredient and the unit are on the recipe's page: here the room is for names. */
+  .st-autocomplete-option__iri {
+    display: none;
+  }
+
+  /* The spaces after a name may run under the icon beside it, rather than onto a line of their own. */
+  .st-autocomplete-option__label {
+    margin-inline-end: -0.75rem;
+  }
+
+  /* In the middle of the row's height, level with the text beside it. */
+  > :nth-child(5) input[type="checkbox"] {
+    margin-block: 0.625rem;
+  }
+}
+
+/* On a phone the fields take three rows, and so do the labels above them. */
+@media (width <= 48rem) {
+  .st-edit-mode
+    .ingredient-lines
+    .st-member-shape-list
+    .st-property-group--horizontal
+    > .st-property-group__body {
+    flex-wrap: wrap;
+
+    > :nth-child(1),
+    > :nth-child(2) {
+      flex: 1 1 40%;
+    }
+
+    > :nth-child(3) {
+      flex-basis: 100%;
+    }
+
+    > :nth-child(4) {
+      flex: 1 1 0;
+    }
+  }
+}
+
+/* On the recipe's page: a line's five fields on one row there too, where the manager gives each one
+   the same width. */
+@media (width > 48rem) {
+  .st-view-mode
+    .ingredient-lines
+    .st-member-shape-list__item
+    .st-property-group--horizontal
+    > .st-property-group__body
+    > .st-form-element {
+    &:nth-child(1),
+    &:nth-child(2) {
+      flex: 0 0 5.25rem;
+    }
+
+    &:nth-child(n + 3) {
+      flex: 1 1 0;
+    }
+
+    &:last-child {
+      flex: 0 0 4.25rem;
+      margin-inline-start: auto;
+    }
+  }
+}

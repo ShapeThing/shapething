@@ -51,17 +51,17 @@ recipe:coq-au-vin
     dct:created "1999-02-10"^^xsd:date ;
     ka:chefsNote "<p>Use a <strong>young, fruity</strong> red. An expensive Burgundy is wasted here; a Beaujolais-Villages is what my father used.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "1.8"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:chicken ; ka:preparation "in 8 pieces"@en, "in 8 stukken"@nl ]
-        [ ka:quantity "750"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:red-wine ; ka:preparation "Beaujolais"@en, "Beaujolais"@nl ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:lardons ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ; ka:preparation "quartered"@en, "in kwarten"@nl ]
-        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shallot ; ka:preparation "peeled"@en, "gepeld"@nl ]
-        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ; ka:preparation "crushed"@en, "geplet"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ]
-        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
-        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:leaf ; ka:ingredient food:bay-leaf ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "chicken"@en, "kippen-"@nl ]
+        [ ka:quantity "1.8"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:chicken ; ka:preparation "in 8 pieces"@en, "in 8 stukken"@nl ; ka:optional false ]
+        [ ka:quantity "750"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:red-wine ; ka:preparation "Beaujolais"@en, "Beaujolais"@nl ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:lardons ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ; ka:preparation "quartered"@en, "in kwarten"@nl ; ka:optional false ]
+        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shallot ; ka:preparation "peeled"@en, "gepeld"@nl ; ka:optional false ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ; ka:preparation "crushed"@en, "geplet"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ; ka:optional false ]
+        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:optional false ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:leaf ; ka:ingredient food:bay-leaf ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "chicken"@en, "kippen-"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Marinate the chicken overnight in the wine with the thyme, bay and garlic."@en,
@@ -94,10 +94,10 @@ recipe:tarte-tatin
     dct:created "2001-10-03"^^xsd:date ;
     ka:chefsNote "<p>The caramel should be <em>darker than you dare</em>. Pale caramel makes a sweet, flat tart.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "8"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:apple ; ka:preparation "peeled, halved"@en, "geschild, gehalveerd"@nl ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ]
-        [ ka:quantity "80"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "cold, in cubes"@en, "koud, in blokjes"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ; ka:preparation "all-butter"@en, "roomboter"@nl ]
+        [ ka:quantity "8"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:apple ; ka:preparation "peeled, halved"@en, "geschild, gehalveerd"@nl ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ; ka:optional false ]
+        [ ka:quantity "80"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "cold, in cubes"@en, "koud, in blokjes"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ; ka:preparation "all-butter"@en, "roomboter"@nl ; ka:optional false ]
         [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:creme-fraiche ; ka:preparation "to serve"@en, "om bij te serveren"@nl ; ka:optional true ]
     ) ;
     schema:step
@@ -127,16 +127,16 @@ recipe:steak-and-ale-pie
     ka:energyPerServing "780"^^xsd:decimal ;
     dct:created "2017-01-20"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:beef ; ka:preparation "chuck, in large cubes"@en, "sukadelap, in grote blokken"@nl ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:ale ; ka:preparation "dark"@en, "donker"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "sliced"@en, "in ringen"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ]
-        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "beef"@en, "runder-"@nl ]
-        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:beef ; ka:preparation "chuck, in large cubes"@en, "sukadelap, in grote blokken"@nl ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:ale ; ka:preparation "dark"@en, "donker"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "sliced"@en, "in ringen"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:button-mushroom ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:wheat-flour ; ka:optional false ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "beef"@en, "runder-"@nl ; ka:optional false ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:thyme ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:puff-pastry ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Toss the beef in flour and brown it hard in batches."@en,
@@ -166,13 +166,13 @@ recipe:stamppot-boerenkool
     dct:created "2019-11-15"^^xsd:date ;
     ka:chefsNote "<p>Kale is best <strong>after the first frost</strong>: the cold turns its starch into sugar.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:rookworst ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ]
-        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:rookworst ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ; ka:optional false ]
+        [ ka:quantity "40"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:optional false ]
         [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:lardons ; ka:preparation "fried crisp"@en, "krokant gebakken"@nl ; ka:optional true ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Boil the potatoes with the kale on top for 20 minutes."@en,
@@ -202,12 +202,12 @@ recipe:stamppot-vegan
     prov:wasDerivedFrom recipe:stamppot-boerenkool ;
     dct:created "2023-01-12"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ]
-        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:olive-oil ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "vegetable, warm"@en, "groente-, warm"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ]
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:potato ; ka:preparation "floury, peeled"@en, "kruimig, geschild"@nl ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kale ; ka:preparation "finely chopped"@en, "fijngesneden"@nl ; ka:optional false ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:olive-oil ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:stock ; ka:preparation "vegetable, warm"@en, "groente-, warm"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:black-pepper ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Boil the potatoes with the kale on top for 20 minutes."@en,
@@ -235,13 +235,13 @@ recipe:snert
     ka:energyPerServing "380"^^xsd:decimal ;
     dct:created "2019-12-01"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:split-pea ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:L ; ka:ingredient food:stock ; ka:preparation "vegetable"@en, "groente-"@nl ]
-        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:celeriac ; ka:preparation "diced"@en, "in blokjes"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:leek ; ka:preparation "in rings"@en, "in ringen"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "diced"@en, "in blokjes"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:celery ; ka:preparation "leaves only, chopped"@en, "alleen het blad, gehakt"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:split-pea ; ka:preparation "rinsed"@en, "gespoeld"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:L ; ka:ingredient food:stock ; ka:preparation "vegetable"@en, "groente-"@nl ; ka:optional false ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:celeriac ; ka:preparation "diced"@en, "in blokjes"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:leek ; ka:preparation "in rings"@en, "in ringen"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "diced"@en, "in blokjes"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:celery ; ka:preparation "leaves only, chopped"@en, "alleen het blad, gehakt"@nl ; ka:optional false ]
         [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:rookworst ; ka:preparation "sliced"@en, "in plakjes"@nl ; ka:optional true ]
     ) ;
     schema:step
@@ -271,10 +271,10 @@ recipe:miso-soup
     dct:created "2002-04-01"^^xsd:date ;
     ka:chefsNote "<p>Never let miso boil: the aroma goes first, then the body.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ]
-        [ ka:quantity "20"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "freshly shaved"@en, "vers geschaafd"@nl ]
-        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ; ka:preparation "white saikyo"@en, "witte saikyo"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ]
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ; ka:optional false ]
+        [ ka:quantity "20"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "freshly shaved"@en, "vers geschaafd"@nl ; ka:optional false ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ; ka:preparation "white saikyo"@en, "witte saikyo"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Soak the kombu in a litre of soft water for 30 minutes, then heat to just below boiling and lift it out."@en,
@@ -302,9 +302,9 @@ recipe:weeknight-miso-soup
     prov:wasDerivedFrom recipe:miso-soup ;
     dct:created "2024-09-18"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ]
-        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ]
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ; ka:optional false ]
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Bring 500 ml water and the kombu to a simmer; take off the heat, add the flakes, strain after two minutes."@en,
@@ -329,13 +329,13 @@ recipe:chawanmushi
     dct:created "2005-06-10"^^xsd:date ;
     ka:chefsNote "<p>Egg to dashi is <strong>1 to 3</strong> by volume. More dashi and it will not set; less and it turns rubbery.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
-        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ]
-        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:soy-sauce ; ka:preparation "light"@en, "licht"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mirin ]
-        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:salt ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:optional false ]
+        [ ka:quantity "5"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:kombu ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ; ka:optional false ]
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:katsuobushi ; ka:preparation "for the dashi"@en, "voor de dashi"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:soy-sauce ; ka:preparation "light"@en, "licht"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mirin ; ka:optional false ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:shiitake ; ka:preparation "sliced"@en, "in plakjes"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:salt ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Make 360 ml dashi from the kombu and katsuobushi and let it cool."@en,
@@ -366,17 +366,17 @@ recipe:paella-valenciana
     dct:created "2009-03-19"^^xsd:date ;
     ka:chefsNote "<p>No chorizo, no seafood, no peas. <em>That is another dish.</em></p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "400"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:bomba-rice ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:chicken ; ka:preparation "in pieces"@en, "in stukken"@nl ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:rabbit ; ka:preparation "in pieces"@en, "in stukken"@nl ]
-        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "flat, in lengths"@en, "plat, in stukken"@nl ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:garrofo ; ka:preparation "fresh or soaked"@en, "vers of geweld"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "grated"@en, "geraspt"@nl ]
-        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ; ka:preparation "sweet"@en, "zoet"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:saffron ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:rosemary ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+        [ ka:quantity "400"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:bomba-rice ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:chicken ; ka:preparation "in pieces"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:rabbit ; ka:preparation "in pieces"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "flat, in lengths"@en, "plat, in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:garrofo ; ka:preparation "fresh or soaked"@en, "vers of geweld"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "grated"@en, "geraspt"@nl ; ka:optional false ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:smoked-paprika ; ka:preparation "sweet"@en, "zoet"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:pinch ; ka:ingredient food:saffron ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:rosemary ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Brown the chicken and rabbit slowly in the oil across the whole pan."@en,
@@ -408,13 +408,13 @@ recipe:pierogi-ruskie
     ka:energyPerServing "520"^^xsd:decimal ;
     dct:created "2022-02-14"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:potato ; ka:preparation "boiled and mashed"@en, "gekookt en gestampt"@nl ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:twarog ; ka:preparation "crumbled"@en, "verkruimeld"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "finely chopped"@en, "fijngesnipperd"@nl ]
-        [ ka:quantity "60"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "warm"@en, "warm"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:potato ; ka:preparation "boiled and mashed"@en, "gekookt en gestampt"@nl ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:twarog ; ka:preparation "crumbled"@en, "verkruimeld"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "finely chopped"@en, "fijngesnipperd"@nl ; ka:optional false ]
+        [ ka:quantity "60"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:optional false ]
         [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:dill ; ka:preparation "to serve"@en, "om te serveren"@nl ; ka:optional true ]
     ) ;
     schema:step
@@ -446,18 +446,18 @@ recipe:thieboudienne
     dct:created "2022-04-04"^^xsd:date ;
     ka:chefsNote "<p>The crust at the bottom of the pot is the <em>xooñ</em>; it goes to whoever is quickest.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:grouper ; ka:preparation "in steaks"@en, "in moten"@nl ]
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:broken-rice ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:parsley ]
-        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
-        [ ka:quantity "3"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:tomato ; ka:preparation "paste"@en, "puree"@nl ]
-        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:cassava ; ka:preparation "in chunks"@en, "in stukken"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "halved"@en, "gehalveerd"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "quartered"@en, "in kwarten"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:bell-pepper ]
-        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:sunflower-oil ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:black-pepper ]
+        [ ka:quantity "1.2"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:grouper ; ka:preparation "in steaks"@en, "in moten"@nl ; ka:optional false ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:broken-rice ; ka:preparation "rinsed"@en, "gespoeld"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:parsley ; ka:optional false ]
+        [ ka:quantity "4"^^xsd:decimal ; ka:unit ka:clove ; ka:ingredient food:garlic ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ; ka:optional false ]
+        [ ka:quantity "3"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:tomato ; ka:preparation "paste"@en, "puree"@nl ; ka:optional false ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:cassava ; ka:preparation "in chunks"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "halved"@en, "gehalveerd"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "quartered"@en, "in kwarten"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:bell-pepper ; ka:optional false ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:sunflower-oil ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:black-pepper ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Pound parsley, garlic and pepper; push the paste into slits in the fish."@en,
@@ -487,14 +487,14 @@ recipe:spanakopita
     ka:energyPerServing "360"^^xsd:decimal ;
     dct:created "2004-05-01"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:spinach ; ka:preparation "washed"@en, "gewassen"@nl ]
-        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:feta ; ka:preparation "crumbled"@en, "verkruimeld"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:dill ; ka:preparation "chopped"@en, "gehakt"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ]
-        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:filo ]
-        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lemon ; ka:preparation "zest"@en, "rasp"@nl ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:KiloGM ; ka:ingredient food:spinach ; ka:preparation "washed"@en, "gewassen"@nl ; ka:optional false ]
+        [ ka:quantity "300"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:feta ; ka:preparation "crumbled"@en, "verkruimeld"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:dill ; ka:preparation "chopped"@en, "gehakt"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:onion ; ka:preparation "chopped"@en, "gesnipperd"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:optional false ]
+        [ ka:quantity "12"^^xsd:decimal ; ka:unit ka:sheet ; ka:ingredient food:filo ; ka:optional false ]
+        [ ka:quantity "100"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:olive-oil ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lemon ; ka:preparation "zest"@en, "rasp"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Wilt the spinach, squeeze it hard and chop."@en,
@@ -525,18 +525,18 @@ recipe:sambar
     dct:created "2020-02-20"^^xsd:date ;
     ka:chefsNote "<p>The tempering, <em>tadka</em>, goes in <strong>last</strong> and sizzling; it is the first thing you smell at the table.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:toor-dal ; ka:preparation "rinsed"@en, "gespoeld"@nl ]
-        [ ka:quantity "30"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:tamarind ; ka:preparation "soaked in warm water"@en, "geweld in warm water"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "in chunks"@en, "in stukken"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "in lengths"@en, "in stukken"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "chopped"@en, "in stukken"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "sliced"@en, "in ringen"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mustard-seed ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cumin ; ka:preparation "seeds"@en, "zaad"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:curry-leaf ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+        [ ka:quantity "200"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:toor-dal ; ka:preparation "rinsed"@en, "gespoeld"@nl ; ka:optional false ]
+        [ ka:quantity "30"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:tamarind ; ka:preparation "soaked in warm water"@en, "geweld in warm water"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "in chunks"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:carrot ; ka:preparation "in chunks"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:green-bean ; ka:preparation "in lengths"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:tomato ; ka:preparation "chopped"@en, "in stukken"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "sliced"@en, "in ringen"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:mustard-seed ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cumin ; ka:preparation "seeds"@en, "zaad"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:sprig ; ka:ingredient food:curry-leaf ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Cook the dal in three times its volume of water until it falls apart; whisk smooth."@en,
@@ -566,14 +566,14 @@ recipe:kanelbullar
     ka:energyPerServing "210"^^xsd:decimal ;
     dct:created "2018-10-04"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ]
-        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "lukewarm"@en, "lauw"@nl ]
-        [ ka:quantity "25"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:yeast ; ka:preparation "fresh"@en, "vers"@nl ]
-        [ ka:quantity "75"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cardamom ; ka:preparation "freshly ground"@en, "vers gemalen"@nl ]
-        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "soft, divided"@en, "zacht, verdeeld"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:cinnamon ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:wheat-flour ; ka:optional false ]
+        [ ka:quantity "250"^^xsd:decimal ; ka:unit unit:MilliL ; ka:ingredient food:milk ; ka:preparation "lukewarm"@en, "lauw"@nl ; ka:optional false ]
+        [ ka:quantity "25"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:yeast ; ka:preparation "fresh"@en, "vers"@nl ; ka:optional false ]
+        [ ka:quantity "75"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sugar ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:cardamom ; ka:preparation "freshly ground"@en, "vers gemalen"@nl ; ka:optional false ]
+        [ ka:quantity "150"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:butter ; ka:preparation "soft, divided"@en, "zacht, verdeeld"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:cinnamon ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:egg ; ka:preparation "beaten, to glaze"@en, "losgeklopt, om te bestrijken"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Make a dough of flour, milk, yeast, half the sugar, cardamom and 75 g butter; prove one hour."@en,
@@ -604,13 +604,13 @@ recipe:ceviche
     dct:created "2017-08-01"^^xsd:date ;
     ka:chefsNote "<p>Keep the juice: <em>leche de tigre</em>, drunk from a small glass.</p>"^^rdf:HTML ;
     ka:ingredientLine (
-        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sea-bass ; ka:preparation "very fresh, in cubes"@en, "zeer vers, in blokjes"@nl ]
-        [ ka:quantity "10"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lime ; ka:preparation "juiced"@en, "geperst"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aji-amarillo ; ka:preparation "seeded, chopped"@en, "zonder zaad, gehakt"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "in thin slivers"@en, "in dunne reepjes"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:coriander ; ka:preparation "chopped"@en, "gehakt"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:sweet-potato ; ka:preparation "boiled, sliced"@en, "gekookt, in plakken"@nl ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ]
+        [ ka:quantity "500"^^xsd:decimal ; ka:unit unit:GM ; ka:ingredient food:sea-bass ; ka:preparation "very fresh, in cubes"@en, "zeer vers, in blokjes"@nl ; ka:optional false ]
+        [ ka:quantity "10"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:lime ; ka:preparation "juiced"@en, "geperst"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aji-amarillo ; ka:preparation "seeded, chopped"@en, "zonder zaad, gehakt"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:red-onion ; ka:preparation "in thin slivers"@en, "in dunne reepjes"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:bunch ; ka:ingredient food:coriander ; ka:preparation "chopped"@en, "gehakt"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:sweet-potato ; ka:preparation "boiled, sliced"@en, "gekookt, in plakken"@nl ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:salt ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Salt the fish and leave for one minute."@en,
@@ -638,12 +638,12 @@ recipe:miso-aubergine
     prov:wasDerivedFrom recipe:miso-soup ;
     dct:created "2025-03-02"^^xsd:date ;
     ka:ingredientLine (
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "halved, scored"@en, "gehalveerd, ingesneden"@nl ]
-        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:mirin ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sugar ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ]
-        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:sesame ; ka:preparation "toasted"@en, "geroosterd"@nl ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit ka:piece ; ka:ingredient food:aubergine ; ka:preparation "halved, scored"@en, "gehalveerd, ingesneden"@nl ; ka:optional false ]
+        [ ka:quantity "2"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:miso ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:mirin ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sugar ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TBSP ; ka:ingredient food:sunflower-oil ; ka:optional false ]
+        [ ka:quantity "1"^^xsd:decimal ; ka:unit unit:TSP ; ka:ingredient food:sesame ; ka:preparation "toasted"@en, "geroosterd"@nl ; ka:optional false ]
     ) ;
     schema:step
         [ a ka:Step ; schema:position 1 ; schema:text "Brush the aubergine with oil and roast cut side down for 20 minutes at 200 °C."@en,
