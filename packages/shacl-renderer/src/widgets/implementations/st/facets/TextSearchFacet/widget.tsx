@@ -24,8 +24,22 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export default function TextSearchFacet({ shape, setConstraint, labelledBy }: FacetWidgetProps) {
-  const [search, setSearch] = useState("");
+// The text escapeRegExp() was given.
+function unescapeRegExp(pattern: string): string {
+  return pattern.replace(/\\([.*+?^${}()|[\]\\])/g, "$1");
+}
+
+export default function TextSearchFacet({
+  shape,
+  getConstraint,
+  setConstraint,
+  labelledBy,
+}: FacetWidgetProps) {
+  // Seeded from an already-applied constraint (e.g. a restored filter shape), then owned locally. The
+  // sh:in that a shui:searchQuery's results become doesn't tell what was typed.
+  const [search, setSearch] = useState(() =>
+    unescapeRegExp(getConstraint(sh("pattern"))[0]?.value ?? ""),
+  );
   // When the property declares shui:searchQuery (spec §10.1), the typed text is handed to that
   // query instead of becoming an sh:pattern - the shape author's own (typically fulltext-indexed,
   // possibly federated) search decides what matches, and its ?value results become an sh:in on

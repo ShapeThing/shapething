@@ -44,6 +44,38 @@ export const stTextSearchFacet: Story = {
   },
 };
 
+// A filter to open on (Environment.filterGraph) shows the text that was typed, without the escapes of
+// its sh:pattern, and emptying the box removes it.
+export const stTextSearchFacetRestored: Story = {
+  name: "opens on the text of a restored filter",
+  args: {
+    ...argsByTestFile("st-text-search-facet.ttl", import.meta.url),
+    onSubmit,
+    filterGraph: `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:storedFilter a sh:NodeShape ;
+        sh:property [
+          sh:path [ sh:alternativePath ( schema:name schema:description ) ] ;
+          sh:qualifiedValueShape [ sh:pattern "gadget \\\\(v1\\\\.5\\\\)" ; sh:flags "i" ] ;
+          sh:qualifiedMinCount 1
+        ] .
+    `,
+  },
+  play: async ({ canvasElement }) => {
+    submitResult = undefined;
+    const search = await within(canvasElement).findByRole("searchbox");
+    expect(search).toHaveValue("gadget (v1.5)");
+
+    await userEvent.clear(search);
+    await waitFor(() => {
+      if (!submitResult) throw new Error("onSubmit has not fired yet");
+      expect(submitResult.dataGraph.getQuads(null, sh("pattern"))).toHaveLength(0);
+    });
+  },
+};
+
 // Environment.enableFacetOptionCounts extends to TextSearchFacet too: once something is typed, a
 // count shows how many target instances currently match. "widget" matches only Widget (its
 // own name); "gadget" matches only Gadget (both its name and description contain it, but that
