@@ -1032,6 +1032,11 @@ a.app-path__segment {
   justify-self: stretch;
 }
 
+/* Create graph: no remove button beside the kinds, which are unchecked instead. */
+.app-new-graph .st-property-object > .st-button {
+  display: none;
+}
+
 /* Create graph: the graph's kinds as the data model's own filter chips (see the manager's
    .st-manager__filter-chips) - the kind's mark, its name, and a checkbox before them, on a pill. */
 .app-new-graph .st-radios-checkboxes[data-layout="images"] {
