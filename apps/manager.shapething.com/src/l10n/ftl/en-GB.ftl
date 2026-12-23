@@ -59,6 +59,11 @@ no-models = { $kind ->
 }
 data-models = Graphs
 new-model = Create graph
+dependencies = Dependency graph
+dependencies-imports = Imports
+dependencies-shapes = Links shapes and data
+dependencies-uses = Refers to it, but does not import it
+dependencies-count = Things it refers to there
 new-model-hint = { $kind ->
     [sparql] With a type, created at the endpoint right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
     [example] It is kept in memory, until the page is reloaded. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

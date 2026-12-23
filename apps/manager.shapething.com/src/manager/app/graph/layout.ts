@@ -59,10 +59,12 @@ const graphOptions = {
   "elk.layered.layering.coffmanGraham.layerBound": "4",
 };
 
-// The hierarchy decides the layers; a property line only where it doesn't cost one.
+// The hierarchy decides the layers; a property line, or one between graphs that is not declared, only
+// where it doesn't cost one.
+const isLoose = ({ kind }: GraphEdge) => kind === "property" || kind === "uses";
 const edgeOptions = (edge: GraphEdge) => ({
-  "elk.layered.priority.direction": edge.kind === "property" ? "0" : "10",
-  "elk.layered.priority.straightness": edge.kind === "property" ? "0" : "5",
+  "elk.layered.priority.direction": isLoose(edge) ? "0" : "10",
+  "elk.layered.priority.straightness": isLoose(edge) ? "0" : "5",
 });
 
 const layouts = new Map<string, Promise<Layout>>();
@@ -72,14 +74,17 @@ export function layoutGraph(
   nodes: BoxSize[],
   edges: GraphEdge[],
   labels: Map<string, EdgeLabel>,
+  // ELK's, over the ones above.
+  options: Record<string, string> = {},
 ): Promise<Layout> {
   const signature = JSON.stringify([
+    options,
     nodes.map((n) => [n.key, n.width, n.height]),
     edges.map((e) => [e.key, labels.get(e.key)?.width, labels.get(e.key)?.height]),
   ]);
   let layout = layouts.get(signature);
   if (!layout) {
-    layout = runLayout(nodes, edges, labels);
+    layout = runLayout(nodes, edges, labels, options);
     layouts.set(signature, layout);
     // A handful is enough to go back and forth between filters.
     if (layouts.size > 12) layouts.delete(layouts.keys().next().value!);
@@ -91,6 +96,7 @@ async function runLayout(
   nodes: BoxSize[],
   edges: GraphEdge[],
   labels: Map<string, EdgeLabel>,
+  options: Record<string, string>,
 ): Promise<Layout> {
   // Boxes without a line are laid out apart, as a block below the rest.
   const linked = new Set(edges.flatMap((edge) => [edge.from, edge.to]));
@@ -99,7 +105,7 @@ async function runLayout(
 
   const graph: ElkNode = {
     id: "root",
-    layoutOptions: graphOptions,
+    layoutOptions: { ...graphOptions, ...options },
     children: connected.map(({ key, width, height }) => ({ id: key, width, height })),
     edges: edges.map((edge) => {
       const label = labels.get(edge.key);

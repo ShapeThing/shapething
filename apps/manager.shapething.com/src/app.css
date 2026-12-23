@@ -1011,6 +1011,73 @@ a.app-path__segment {
   margin: 0;
 }
 
+.app-folder__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+/* The page of the dependencies between the graphs: all of it below the bar is the graph, with what its
+   lines mean in a corner, as its buttons are in the other. The tokens are the manager's, which it is
+   shown outside of. */
+.app-dependencies {
+  --st-manager-surface: white;
+  --st-manager-text-muted: var(--gray-7);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* No fade over the graph's lower edge: its buttons are in a corner, not over a column. */
+.app-dependencies .st-graph::before {
+  content: none;
+}
+
+.app-dependencies__legend {
+  position: absolute;
+  inset-block-end: var(--size-2);
+  inset-inline-end: var(--size-2);
+  display: grid;
+  gap: var(--size-1);
+  margin: 0;
+  padding: var(--size-2);
+  list-style: none;
+  font-size: var(--st-font-size-small);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+  }
+
+  /* As the lines in the graph and their labels (graph.css). */
+  & .app-dependencies__count {
+    box-sizing: border-box;
+    width: 28px;
+    font-size: 10.5px;
+    text-align: center;
+    border: 1px solid var(--st-color-border);
+    border-radius: 3px;
+  }
+
+  & path {
+    stroke: var(--gray-7);
+    stroke-width: 1.25;
+  }
+
+  & [data-kind="shapes"] path {
+    stroke: var(--st-color-shacl);
+    stroke-dasharray: 4 3;
+  }
+
+  & [data-kind="uses"] path {
+    stroke-dasharray: 1.5 2.5;
+  }
+}
+
 /* A save that failed, between the bar and the manager, until it is dismissed or a save succeeds. */
 .app-save-error {
   display: flex;

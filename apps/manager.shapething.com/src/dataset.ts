@@ -1,5 +1,10 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { graphRoles, type LoadGraph } from "./manager/index.tsx";
+import {
+  graphDependencies,
+  graphRoles,
+  type GraphDependency,
+  type LoadGraph,
+} from "./manager/index.tsx";
 import { type BCP47, dereferenceUrl, rdf, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import { RdfStore } from "rdf-stores";
@@ -84,6 +89,8 @@ export type DatasetGraphs = {
   dataGraphs: DataGraphFile[];
   // The graphs that declare neither a data model nor a data graph: listed as a graph, with no role.
   plain: PlainGraphFile[];
+  // Which graphs import or refer to which.
+  dependencies: GraphDependency[];
 };
 
 // A graph that got no role: a file that declares no data-model type and is no data graph. Named by
@@ -171,6 +178,7 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
       .filter(({ file }) => !withRole.has(file.value))
       .map(({ file }) => ({ file, iri: file, ...describe(file, file) }))
       .sort(byFile),
+    dependencies: graphDependencies(graphs),
   };
 }
 

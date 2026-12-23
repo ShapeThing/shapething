@@ -206,6 +206,12 @@ graph-loose = Niet verbonden in deze weergave
 graph-export =
     .title = De graaf als SVG exporteren
     .aria-label = De graaf als SVG exporteren
+dataset-graph-imports = importeert deze (owl:imports)
+dataset-graph-shapes = is ermee verbonden als shapes en data (sh:shapesGraph, sh:dataGraph)
+dataset-graph-terms = { $count ->
+    [one] verwijst naar 1 ding dat daar beschreven is
+   *[other] verwijst naar { $count } dingen die daar beschreven zijn
+}
 graph-subclass-of = is een subklasse van
 graph-targets = is gericht op
 graph-operand = bestaat uit

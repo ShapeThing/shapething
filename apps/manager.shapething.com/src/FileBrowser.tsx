@@ -35,7 +35,7 @@ type Directory = {
   files: Entry[];
 };
 
-function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
+export function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
   const entries = new Map<string, Entry>();
   const entry = (file: NamedNode) => {
     let found = entries.get(file.value);
@@ -76,10 +76,10 @@ const count = (directory: Directory): number =>
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
-const describedBy = ({ model, data, plain }: Entry) => model ?? data ?? plain;
+export const describedBy = ({ model, data, plain }: Entry) => model ?? data ?? plain;
 
 // What a graph is called: the label it declares, else its local name, its file's.
-const nameOf = (entry: Entry) =>
+export const nameOf = (entry: Entry) =>
   describedBy(entry)?.title ?? decodeURI(entry.file.value.replace(/^.*[/#](?=.)/, ""));
 const byLabel = (a: Entry, b: Entry) => nameOf(a).localeCompare(nameOf(b));
 
@@ -309,7 +309,7 @@ function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite 
 
 // A graph's own rdf:type(s), as the data model page's heading shows them for the graph itself. A
 // graph that is a data graph by a link (sh:dataGraph) is one too, and says so on its page.
-function typesOf({ model, data, plain }: Entry): GraphType[] {
+export function typesOf({ model, data, plain }: Entry): GraphType[] {
   const declared = model?.types ?? data?.types ?? plain?.types ?? [];
   if (!data) return declared;
   return declared.some(({ type }) => type.equals(sh("DataGraph")))

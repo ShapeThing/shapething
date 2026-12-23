@@ -1,6 +1,7 @@
 import { Localized } from "@fluent/react";
 import { localName } from "@shapething/shacl-renderer";
 import { use } from "react";
+import { useLocation } from "react-router";
 import { useCommit, useDataModel } from "../data-model/dataModelContext.ts";
 import { graphPosition, setGraphPosition } from "../data-model/editGraphs.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
@@ -43,6 +44,7 @@ export function HierarchyGraph({
 }) {
   const dataModel = useDataModel();
   const commit = useCommit();
+  const { pathname } = useLocation();
   const { store, dataModelIRI } = dataModel;
   const termLabel = useTermLabel();
   const bestByLanguage = useBestByLanguage();
@@ -161,6 +163,7 @@ export function HierarchyGraph({
       onToggleOpened={() => {}}
       moving={moving}
       href={(node) => resourcePath(termToSegment(node.term, dataModel))}
+      pathname={pathname}
       exportName={termLabel(dataModelIRI, "resources")}
     />
   );

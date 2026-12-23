@@ -82,6 +82,11 @@
   fill: var(--st-color-shacl);
 }
 
+/* A graph of a dataset that holds data (DependencyGraph). */
+.st-graph__icon--data {
+  fill: var(--st-color-data);
+}
+
 /* A data graph's resources: neither a class nor a shape, so a neutral dot. */
 .st-graph__icon--resource {
   fill: var(--gray-7);
@@ -176,6 +181,22 @@
   path {
   stroke: var(--st-color-shacl);
   stroke-dasharray: 4 3;
+}
+
+/* Between the graphs of a dataset: an import solid, a link between shapes and data dashed in SHACL's
+   colour, one only found in the triples dotted. */
+.st-graph__edge--imports path {
+  stroke: var(--gray-7);
+}
+
+.st-graph__edge--shapesLink path {
+  stroke: var(--st-color-shacl);
+  stroke-dasharray: 4 3;
+}
+
+.st-graph__edge--uses path {
+  stroke: var(--gray-6);
+  stroke-dasharray: 1.5 2.5;
 }
 
 .st-graph__edge path.st-graph__edge-hit {

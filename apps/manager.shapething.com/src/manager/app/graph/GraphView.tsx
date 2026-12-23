@@ -1,6 +1,6 @@
 import { Localized } from "@fluent/react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import type { Resource } from "../../data-model/rdf.ts";
 import { download, graphSvg } from "./exportSvg.ts";
 import type { GraphEdge } from "./graphModel.ts";
@@ -8,9 +8,9 @@ import { pinLayout, type BoxSize, type Layout, type Point } from "./layout.ts";
 import "./graph.css";
 
 // The graph as it draws, whatever it is of: the data model's classes and shapes, or a data graph's
-// resources. What a node is of only decides its icon, its colour and the page it opens; everything
+// resources, or a dataset's graphs. What a node is of only decides its icon, its colour and the page it opens; everything
 // else - the boxes, the lines, the pan and zoom, the export - is the same (DataModelGraph,
-// HierarchyGraph).
+// HierarchyGraph, DependencyGraph).
 
 // A node's box: a header with its kind, label and mark, then its listed properties. Shared with
 // whoever measures a box (DataModelGraph), so the two agree on where the text sits.
@@ -77,7 +77,7 @@ export type Row = { property: string; value?: string; title: string };
 // comes from and whether it can be moved by hand.
 export type ViewNode = {
   term: Resource;
-  kind: "class" | "shape" | "resource";
+  kind: "class" | "shape" | "data" | "resource";
   alsoShape?: boolean;
   // An imported box is drawn muted; a context one is dimmed and dashed (it is there for its
   // children only); an inert one has no page to open.
@@ -113,9 +113,12 @@ export type GraphViewProps = {
   // node once that is done.
   moving?: boolean;
   // Where a box's page is, and another route that counts as that page being open (a class's shape
-  // page). Both are given the node, whose term and kind they use.
-  href: (node: ViewNode) => string;
+  // page). Both are given the node, whose term and kind they use. `pathname` is the page now open.
+  href?: (node: ViewNode) => string;
+  pathname?: string;
   alsoActiveAt?: (node: ViewNode) => string | undefined;
+  // Opens a box's page, for a graph outside the manager's own pages: instead of `href`.
+  onOpen?: (node: ViewNode) => void;
   // The name of the file the graph exports as, without the "-graph.svg".
   exportName: string;
 };
@@ -166,10 +169,11 @@ export function GraphView({
   onToggleOpened,
   moving = false,
   href,
+  pathname,
   alsoActiveAt,
+  onOpen,
   exportName,
 }: GraphViewProps) {
-  const { pathname } = useLocation();
   // The box being dragged by its handle, and where to.
   const [dragging, setDragging] = useState<{ key: string; at: Point }>();
   const pinned = new Map(saved);
@@ -199,8 +203,8 @@ export function GraphView({
   const [gliding, setGliding] = useState(false);
 
   const at = (path: string | undefined) =>
-    !!path && (pathname === path || pathname.startsWith(`${path}/`));
-  const isActive = (box: Box) => at(href(box.node)) || at(alsoActiveAt?.(box.node));
+    !!path && (pathname === path || !!pathname?.startsWith(`${path}/`));
+  const isActive = (box: Box) => at(href?.(box.node)) || at(alsoActiveAt?.(box.node));
   const activeKey = [...boxes.values()].find(isActive)?.key;
 
   const fitView = () => {
@@ -569,7 +573,8 @@ export function GraphView({
                 dimmed={dimmedBox(box.key)}
                 onHover={(on) => setHovered(on ? box.key : undefined)}
                 onToggleOpened={() => toggleOpened(box.key)}
-                href={href}
+                page={href?.(box.node)}
+                onOpen={() => onOpen?.(box.node)}
               />
             );
           })}
@@ -676,7 +681,8 @@ function GraphBox({
   dimmed,
   onHover,
   onToggleOpened,
-  href,
+  page,
+  onOpen,
 }: {
   box: Box;
   x: number;
@@ -691,10 +697,11 @@ function GraphBox({
   dimmed: boolean;
   onHover: (on: boolean) => void;
   onToggleOpened: () => void;
-  href: (node: ViewNode) => string;
+  // Where its page is; without one, onOpen opens it.
+  page?: string;
+  onOpen: () => void;
 }) {
   const { node } = box;
-  const page = href(node);
   const kind = node.alsoShape ? "class-shape" : node.kind;
 
   const className = [
@@ -726,6 +733,8 @@ function GraphBox({
             height="8"
             rx="1"
           />
+        ) : kind === "data" ? (
+          <path className="st-graph__icon st-graph__icon--data" d="M4 -4L8.5 4H-0.5Z" />
         ) : (
           <circle
             className={`st-graph__icon st-graph__icon--${kind === "class-shape" ? "class" : kind}`}
@@ -805,11 +814,15 @@ function GraphBox({
           )}
           {!node.inert && (
             <Localized id="graph-open" attrs={{ title: true, "aria-label": true }}>
-              <Link to={page} className="st-manager__icon-button">
-                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                  <path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5" />
-                </svg>
-              </Link>
+              {page === undefined ? (
+                <button type="button" className="st-manager__icon-button" onClick={onOpen}>
+                  <OpenIcon />
+                </button>
+              ) : (
+                <Link to={page} className="st-manager__icon-button">
+                  <OpenIcon />
+                </Link>
+              )}
             </Localized>
           )}
           {node.movable && pinned && (
@@ -864,6 +877,12 @@ function GraphBox({
     </g>
   );
 }
+
+const OpenIcon = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+    <path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5" />
+  </svg>
+);
 
 function LineLabel({ label, at }: { label: EdgeLabel; at: Point }) {
   return (

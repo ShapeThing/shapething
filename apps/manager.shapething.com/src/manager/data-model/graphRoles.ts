@@ -47,6 +47,10 @@ const typed = (quads: Quad[], type: NamedNode) =>
 const declaredModel = (quads: Quad[]) =>
   typed(quads, owl("Ontology")) ?? typed(quads, sh("ShapesGraph"));
 
+// The subjects a graph declares itself by, which other graphs may name it by.
+export const declaredNames = (quads: Quad[]): NamedNode[] =>
+  [declaredModel(quads), typed(quads, sh("DataGraph"))].filter((name) => name !== undefined);
+
 // The role of each graph in a dataset (SHACL 1.2). A data graph is linked to the shapes graph that
 // validates it from either side: the shapes graph names it with sh:dataGraph, or it names the
 // shapes graph with sh:shapesGraph. A graph is a data graph when it is typed sh:DataGraph, links

@@ -59,6 +59,11 @@ no-models = { $kind ->
 }
 data-models = Graphs
 new-model = Graph aanmaken
+dependencies = Dependency graph
+dependencies-imports = Importeert
+dependencies-shapes = Verbindt shapes en data
+dependencies-uses = Verwijst ernaar, maar importeert het niet
+dependencies-count = Dingen waarnaar het daar verwijst
 new-model-hint = { $kind ->
     [sparql] Met een type direct op het endpoint aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
     [example] Hij blijft in het geheugen, tot de pagina herladen wordt. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

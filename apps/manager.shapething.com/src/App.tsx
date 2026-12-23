@@ -53,6 +53,7 @@ import {
 } from "./sparql.ts";
 import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
+import { DependencyPage } from "./DependencyPage.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { saveFavorites } from "./favorites.ts";
 import { FileBrowser } from "./FileBrowser.tsx";
@@ -68,10 +69,15 @@ const readParam = (name: string) => new URLSearchParams(location.search).get(nam
 
 // file is the path of the data model in the dataset, not its graph name, so it follows the base
 // IRI.
-const paramsQuery = (params: { dataset?: Dataset; file?: string }) => {
+// IRI. Without a file, view=dependencies is the page of how the dataset's graphs depend on each
+// other.
+type Params = { dataset?: Dataset; file?: string; view?: "dependencies" };
+
+const paramsQuery = (params: Params) => {
   const search = new URLSearchParams();
   if (params.dataset) search.set("dataset", datasetParam(params.dataset));
   if (params.file) search.set("file", params.file);
+  if (params.view) search.set("view", params.view);
   return search.size ? `?${search}` : "";
 };
 
@@ -79,7 +85,7 @@ const paramsQuery = (params: { dataset?: Dataset; file?: string }) => {
 // and Workspace follow popstate); `replace` is for a change to the page already open. A graph opens
 // on its start page, or on the page it is opened at.
 function writeParams(
-  params: { dataset?: Dataset; file?: string },
+  params: Params,
   { page, replace = false }: { page?: string; replace?: boolean } = {},
 ) {
   const url = `${location.pathname}${paramsQuery(params)}${params.file && page ? `#${page}` : ""}`;
@@ -681,6 +687,8 @@ function modelsOf(dataset: Dataset, { fresh = false } = {}) {
   return models;
 }
 
+const isDependencyView = () => !readParam("file") && readParam("view") === "dependencies";
+
 type WorkspaceProps = { dataset: Dataset; onClose: () => void; onEdit: () => void };
 
 function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
@@ -689,6 +697,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     const path = readParam("file");
     return path ? { file: fileGraph(dataset, path) } : undefined;
   });
+  const [showsDependencies, setShowsDependencies] = useState(isDependencyView);
   // Bumped on every save, so the git panel looks at the files again.
   const [saves, setSaves] = useState(0);
   // The manager keeps the changes of a save that failed, but does not say why.
@@ -750,6 +759,12 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     }
     setSaveError(undefined);
     setSelection(next);
+    setShowsDependencies(false);
+  };
+
+  const openDependencies = () => {
+    writeParams({ dataset, view: "dependencies" });
+    setShowsDependencies(true);
   };
 
   // Back and Forward between the graphs of this dataset and its list; another dataset is Shell's, a
@@ -760,6 +775,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     if (path !== (selection && fileLabel(selection.file, dataset))) {
       enter(path ? { file: fileGraph(dataset, path) } : undefined);
     }
+    setShowsDependencies(isDependencyView());
   });
   useEffect(() => {
     window.addEventListener("popstate", onPopState);
@@ -783,6 +799,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
         <FilePath
           dataset={dataset}
           file={selection && fileLabel(selection.file, dataset)}
+          page={showsDependencies ? "dependencies" : undefined}
           onDataset={() => select()}
         />
         {dataset.repository && <GitPanel repository={dataset.repository} refresh={saves} />}
@@ -867,12 +884,21 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
             </div>
           }
         >
-          <GraphPicker
-            dataset={dataset}
-            modelsPromise={modelsPromise}
-            onSelect={(selection) => select(selection)}
-            onEdit={onEdit}
-          />
+          {showsDependencies ? (
+            <DependencyPage
+              dataset={dataset}
+              modelsPromise={modelsPromise}
+              onOpen={(file) => select({ file })}
+            />
+          ) : (
+            <GraphPicker
+              dataset={dataset}
+              modelsPromise={modelsPromise}
+              onSelect={(selection) => select(selection)}
+              onEdit={onEdit}
+              onDependencies={openDependencies}
+            />
+          )}
         </Suspense>
       )}
     </div>
@@ -880,14 +906,16 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
 }
 
 // Where you are, as a path: the dataset's base IRI, then the data model in it. The base IRI leads
-// back to the data models.
+// back to the data models. Or a page about the dataset itself, by the message id of its title.
 function FilePath({
   dataset,
   file,
+  page,
   onDataset,
 }: {
   dataset: Dataset;
   file?: string;
+  page?: string;
   onDataset: () => void;
 }) {
   // A file outside the base IRI is labeled by its full IRI, which is not split up. A data model
@@ -902,7 +930,7 @@ function FilePath({
       <nav className="app-path">
         <ol>
           <li>
-            {file ? (
+            {file || page ? (
               <Localized
                 id="location-dataset"
                 vars={{ dataset: dataset.name }}
@@ -930,6 +958,13 @@ function FilePath({
               )}
             </li>
           ))}
+          {page && (
+            <li>
+              <span className="app-path__segment" aria-current="page">
+                <Localized id={page} />
+              </span>
+            </li>
+          )}
         </ol>
       </nav>
     </Localized>
@@ -950,9 +985,16 @@ type GraphPickerProps = {
   modelsPromise: Promise<DatasetGraphs>;
   onSelect: (selection: Selection) => void;
   onEdit: () => void;
+  onDependencies: () => void;
 };
 
-function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerProps) {
+function GraphPicker({
+  dataset,
+  modelsPromise,
+  onSelect,
+  onEdit,
+  onDependencies,
+}: GraphPickerProps) {
   const graphs = use(modelsPromise);
   const newModel = useRef<HTMLDialogElement>(null);
   const { l10n } = useLocalization();
@@ -990,13 +1032,20 @@ function GraphPicker({ dataset, modelsPromise, onSelect, onEdit }: GraphPickerPr
           <h2>
             <Localized id="data-models" />
           </h2>
-          <button
-            type="button"
-            className="st-button st-button-small"
-            onClick={() => newModel.current?.showModal()}
-          >
-            <Localized id="new-model" />
-          </button>
+          <div className="app-folder__actions">
+            {graphs.models.length + graphs.dataGraphs.length + graphs.plain.length > 1 && (
+              <button type="button" className="st-button st-button-small" onClick={onDependencies}>
+                <Localized id="dependencies" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="st-button st-button-small"
+              onClick={() => newModel.current?.showModal()}
+            >
+              <Localized id="new-model" />
+            </button>
+          </div>
         </header>
         {graphs.models.length === 0 &&
         graphs.dataGraphs.length === 0 &&

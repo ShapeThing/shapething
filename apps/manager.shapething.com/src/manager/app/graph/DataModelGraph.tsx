@@ -1,5 +1,6 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { startTransition, use, useState } from "react";
+import { useLocation } from "react-router";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { graphPosition, setGraphPosition } from "../../data-model/editGraphs.ts";
 import type { Resource } from "../../data-model/rdf.ts";
@@ -94,6 +95,7 @@ export function DataModelGraph({
 } & LinkProps) {
   const dataModel = useDataModel();
   const commit = useCommit();
+  const { pathname } = useLocation();
   const relations = useCached(graphRelations(dataModel));
   const termLabel = useTermLabel();
   const { l10n } = useLocalization();
@@ -265,6 +267,7 @@ export function DataModelGraph({
       alsoActiveAt={
         links.alsoActiveAt && ((node) => links.alsoActiveAt!(segmentOf(node), nodeOf(node)))
       }
+      pathname={pathname}
       exportName={ownLabel(dataModel) ?? "data-model"}
     />
   );
