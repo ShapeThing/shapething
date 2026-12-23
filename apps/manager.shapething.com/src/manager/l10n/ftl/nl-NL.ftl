@@ -345,6 +345,9 @@ preview-error = Kon geen voorbeeld genereren: { $error }
 
 ## Turtle
 
+copy-iri =
+    .aria-label = IRI kopiëren
+    .title = IRI kopiëren
 turtle = Turtle
 turtle-title = { $label } in Turtle
 turtle-copy = Kopiëren

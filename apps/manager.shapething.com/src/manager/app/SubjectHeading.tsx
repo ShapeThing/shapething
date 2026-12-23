@@ -12,6 +12,7 @@ import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { graphKindMessage } from "./graphTypes.ts";
 import { ActionsMenu } from "./ActionsMenu.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { CreateShapeButton } from "./edit/CreateShapeButton.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
@@ -300,12 +301,13 @@ export function GraphTypeChips({
 }
 
 // The subject's IRI below its heading: as a prefixed name when one of the data model's prefixes
-// fits, the full IRI on hover.
+// fits, the full IRI on hover. The button after it copies the full IRI.
 export function HeadingIri({ iri }: { iri: string }) {
   const compact = prefixedName(iri, useDataModel());
   return (
-    <p className="st-heading__iri" title={compact ? iri : undefined}>
-      {compact ?? iri}
+    <p className="st-heading__iri">
+      <span title={compact ? iri : undefined}>{compact ?? iri}</span>
+      <CopyButton key={iri} text={iri} label="copy-iri" />
     </p>
   );
 }
