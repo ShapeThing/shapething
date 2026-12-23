@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import { sh, st } from "@/helpers/namespaces.ts";
@@ -49,6 +49,9 @@ export default function SubClassFacet({
   const inputType: "checkbox" | "radio" = singleSelect ? "radio" : "checkbox";
   const selected = getConstraint(st("classIn"));
   const groupName = useId();
+  // The dropdown panel is positioned against this facet's own chips box (see style.css): a unique
+  // anchor name per instance, since several facets can be open at once.
+  const anchorName = `--st-subclass-facet-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const chips: Term[] = selected;
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -145,6 +148,7 @@ export default function SubClassFacet({
     <div
       ref={containerRef}
       className="st-subclass-facet"
+      style={{ "--st-subclass-facet-anchor": anchorName } as CSSProperties}
       onBlur={(event) => {
         if (!containerRef.current?.contains(event.relatedTarget as Node | null)) {
           setSearch("");

@@ -25,6 +25,8 @@
   padding: var(--size-1) var(--size-2);
   border: 1px solid var(--gray-5);
   border-radius: var(--radius-2);
+  /* The panel below anchors to this box (see .st-subclass-facet__panel). */
+  anchor-name: var(--st-subclass-facet-anchor);
 
   &:hover,
   &:focus-within {
@@ -44,13 +46,20 @@
   padding: var(--size-1) 0;
 }
 
-/* Floats over whatever comes after this field instead of pushing it down, same as
-   shui:SubClassEditor's own .st-subclass__panel / .st-autocomplete__results. */
+/* Over what follows, anchored to the facet's chips box (CSS anchor positioning, as
+   ConceptSchemeFacet). Fixed, so a scrolling filter panel around the facet doesn't clip it; above
+   the box when there's no room below, and hidden when the box scrolls out of view. At least as wide
+   as the box, wider when the indented tree's unwrapped labels need it. */
 @layer overlay {
   .st-subclass-facet__panel {
-    position: absolute;
-    top: calc(100% + var(--size-2));
-    left: 0;
+    position: fixed;
+    position-anchor: var(--st-subclass-facet-anchor);
+    inset: auto;
+    top: calc(anchor(bottom) + var(--size-2));
+    left: anchor(left);
+    min-width: anchor-size(width);
+    position-try-fallbacks: flip-block;
+    position-visibility: anchors-visible;
     z-index: var(--st-z-overlay);
     box-sizing: border-box;
     display: flex;
