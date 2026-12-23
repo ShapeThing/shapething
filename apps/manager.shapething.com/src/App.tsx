@@ -59,6 +59,7 @@ import { FileBrowser } from "./FileBrowser.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
+import { openGraphSearch } from "./manager/hierarchy/urlFilter.ts";
 import { NewGraphForm } from "./NewGraphForm.tsx";
 import { DatasetForm, DatasetSettings, readBaseIri, readConnection } from "./DatasetForm.tsx";
 
@@ -715,7 +716,11 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     const page = manager.current?.getPage();
     if (mayLeave()) return;
     event.stopImmediatePropagation();
-    writeParams({ dataset, file }, { page });
+    history.pushState(
+      null,
+      "",
+      `${location.pathname}${openGraphSearch()}${page ? `#${page}` : ""}`,
+    );
   });
   const guardUnload = useEffectEvent((event: BeforeUnloadEvent) => {
     if (pendingChanges() > 0) event.preventDefault();

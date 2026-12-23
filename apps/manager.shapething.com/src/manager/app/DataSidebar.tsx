@@ -12,13 +12,13 @@ import {
 } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { facetShapeOf, filterPattern, type FacetShape } from "../hierarchy/facetShape.ts";
-import { parseFilterShape, serializeFilterShape } from "../hierarchy/filterStorage.ts";
 import { HierarchyFacets } from "../hierarchy/HierarchyFacets.tsx";
 import { HierarchyGraph } from "../hierarchy/HierarchyGraph.tsx";
 import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
 import { NEW_RESOURCE_PATH, resourcePath } from "../hierarchy/ResourcePage.tsx";
 import type { Hierarchy } from "../hierarchy/roles.ts";
 import { hierarchiesOfShapes, useShapesGraphs } from "../hierarchy/shapesGraphs.ts";
+import { useUrlFilter } from "../hierarchy/urlFilter.ts";
 import { CreateButton } from "./edit/CreateButton.tsx";
 import { GraphLensTabs } from "./graphLens.tsx";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
@@ -90,13 +90,6 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     if (moving === "expand") setExpansion("expanded");
     setMoving(undefined);
   };
-  // What the facets make: the tree shows only what it lets through. Kept per browser and data model
-  // (storage.ts), so a reload reopens the same narrowing instead of the facets starting empty.
-  const [filterShape, setFilterShape] = useStored(
-    "st-data-sidebar-filters",
-    parseFilterShape,
-    serializeFilterShape,
-  );
   // Where the filters are, as last left for this data model: their own column, or above the
   // resources, which gives the page the column's room. Until moved, it depends on how many there
   // are (facetsPlaceOf).
@@ -114,12 +107,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   return (
     <>
       <Suspense fallback={null}>
-        <FacetsColumn
-          storedPlace={storedFacetsPlace}
-          onMove={setFacetsPlace}
-          filterShape={filterShape}
-          onChange={setFilterShape}
-        />
+        <FacetsColumn storedPlace={storedFacetsPlace} onMove={setFacetsPlace} />
       </Suspense>
       <aside
         className={[
@@ -174,9 +162,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
             moved={moved}
             collapseOnOpen={collapseOnOpen}
             onFlat={setFlat}
-            filterShape={filterShape}
             storedFacetsPlace={storedFacetsPlace}
-            onFilterChange={setFilterShape}
           />
         </Suspense>
         <SidebarResizer />
@@ -210,13 +196,9 @@ function facetsPlaceOf(
 function FacetsColumn({
   storedPlace,
   onMove,
-  filterShape,
-  onChange,
 }: {
   storedPlace: FacetsPlace | undefined;
   onMove: (to: FacetsPlace) => void;
-  filterShape: RdfStore | undefined;
-  onChange: (filterShape: RdfStore) => void;
 }) {
   const found = useHierarchy();
   const { l10n } = useLocalization();
@@ -231,11 +213,7 @@ function FacetsColumn({
           <FacetsPlaceButton place="column" storedPlace={storedPlace} onMove={onMove} />
         </div>
       </div>
-      <HierarchyFacets
-        facetShape={found.facetShape}
-        restoredFilter={filterShape}
-        onChange={onChange}
-      />
+      <HierarchyFacets facetShape={found.facetShape} />
       <FacetsResizer />
     </aside>
   );
@@ -282,9 +260,7 @@ function Hierarchies({
   moved,
   collapseOnOpen,
   onFlat,
-  filterShape,
   storedFacetsPlace,
-  onFilterChange,
 }: {
   view: View;
   setView: (value: View) => void;
@@ -294,16 +270,15 @@ function Hierarchies({
   moved: (event: AnimationEvent) => void;
   collapseOnOpen: (event: MouseEvent) => void;
   onFlat: (flat: boolean) => void;
-  // What the facets make: the tree and graph show only what it lets through.
-  filterShape: RdfStore | undefined;
   // Where the filters were last moved to, if anywhere (facetsPlaceOf): above the resources, they
   // are rendered here rather than in their own column (FacetsColumn).
   storedFacetsPlace: FacetsPlace | undefined;
-  onFilterChange: (filterShape: RdfStore) => void;
 }) {
   const found = useHierarchy();
   const { shapesGraph: store, hierarchy } = found;
   const { store: data } = useDataModel();
+  // What the facets make: the tree and graph show only what it lets through.
+  const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
   // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs.
   const flat = hierarchy?.up === undefined;
   const id = useId();
@@ -320,11 +295,7 @@ function Hierarchies({
   return (
     <>
       {found.hierarchy && facetsPlaceOf(found, storedFacetsPlace) === "above" && (
-        <HierarchyFacets
-          facetShape={found.facetShape}
-          restoredFilter={filterShape}
-          onChange={onFilterChange}
-        />
+        <HierarchyFacets facetShape={found.facetShape} />
       )}
       {/* A flat list alone is no choice: the tabs are there whenever there is a hierarchy to show. */}
       {!flat && (

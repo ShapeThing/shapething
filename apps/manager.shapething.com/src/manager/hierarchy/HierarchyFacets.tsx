@@ -4,32 +4,38 @@ import { useMemo, useState } from "react";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { filterRoot, inDefaultGraph, type FacetShape } from "./facetShape.ts";
-import { parseFilterShape, serializeFilterShape } from "./filterStorage.ts";
+import { useUrlFilter } from "./urlFilter.ts";
 
-// The filters of a hierarchy's tree, in their own column or above it: the renderer in facet mode, on the data graph, through the
-// shape of the hierarchy's st:FacetRole property shapes. Each change hands back the filter shape
-// the facets make.
-export function HierarchyFacets({
+// The filters of a hierarchy's tree, in their own column or above it: the renderer in facet mode, on
+// the data graph, through the shape of the hierarchy's st:FacetRole property shapes. What is chosen
+// goes to the URL, which the tree filters by (urlFilter.ts).
+export function HierarchyFacets({ facetShape }: { facetShape: FacetShape }) {
+  const { filterShape, revision, setFilter } = useUrlFilter(facetShape);
+  return (
+    <Facets
+      // Edited data gives another facet shape, which the renderer starts again for: from the filter
+      // as it is now.
+      key={`${revision} ${facetShape.nodeShape.value}`}
+      facetShape={facetShape}
+      filterShape={filterShape}
+      onChange={setFilter}
+    />
+  );
+}
+
+function Facets({
   facetShape: { shapesGraph, nodeShape },
-  // The filter so far, from a previous visit (DataSidebar, storage.ts) or from the facets before
-  // they moved between their column and the sidebar: they open on it, so the tree and the facets
-  // agree from the first paint.
-  restoredFilter: currentFilter,
+  filterShape,
   onChange,
 }: {
   facetShape: FacetShape;
-  restoredFilter?: RdfStore;
+  filterShape: RdfStore | undefined;
   onChange: (filterShape: RdfStore) => void;
 }) {
   const { store } = useDataModel();
   const nodeShapes = useMemo(() => [nodeShape], [nodeShape]);
-  // Read once, on mount: later changes flow back through onChange. A copy, so the renderer seeds
-  // its own shape from it without touching the one an earlier renderer handed back.
-  const [restoredFilter] = useState(() =>
-    currentFilter ? parseFilterShape(serializeFilterShape(currentFilter)) : undefined,
-  );
-  // The renderer seeds its own generated shape from these, once, on mount. Without a root to name
-  // there is nothing to restore, the facets then start empty.
+  // Read once, on mount: from then on the renderer has its own.
+  const [restoredFilter] = useState(filterShape);
   const restoredRoot = restoredFilter && filterRoot(restoredFilter);
   return (
     <div className="st-hierarchy__facets">
@@ -41,7 +47,7 @@ export function HierarchyFacets({
         shapesGraph={shapesGraph}
         nodeShapes={nodeShapes}
         dataGraph={inDefaultGraph(store)}
-        filterGraph={restoredRoot ? restoredFilter : undefined}
+        filterGraph={restoredFilter}
         filterShape={restoredRoot}
         enableFacetOptionCounts
         enableFacetSingleOptionHiding

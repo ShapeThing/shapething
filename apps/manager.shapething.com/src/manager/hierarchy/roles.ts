@@ -4,7 +4,7 @@ import type { RdfStore } from "rdf-stores";
 import { factory, termKey, type Resource } from "../data-model/rdf.ts";
 import { withSubClasses } from "./subClasses.ts";
 
-const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
+export const st = (name: string) => factory.namedNode(`http://shapething.com/${name}`);
 
 // A hierarchy the shapes graph describes by the roles of a node shape's property shapes:
 // st:ParentRole and st:ChildRole say where an instance of its target classes sits, st:RootRole
@@ -36,7 +36,7 @@ export type Hierarchy = {
 
 const iri = (term: Term) => `<${term.value.replace(/[<>"{}|^`\\\s]/g, encodeURIComponent)}>`;
 
-function listItems(store: RdfStore, list: Term): Term[] {
+export function listItems(store: RdfStore, list: Term): Term[] {
   const items: Term[] = [];
   for (let node = list; !node.equals(rdf("nil"));) {
     const first = store.getQuads(node, rdf("first"), null, null)[0];
