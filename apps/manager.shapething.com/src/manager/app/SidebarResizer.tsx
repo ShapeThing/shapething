@@ -33,3 +33,13 @@ export const FacetsResizer = createResizer({
   max: () => window.innerWidth * 0.4,
   label: "resize-facets",
 });
+
+// A saved query's text beside its results (SavedQuery), in --st-query-width; half of the page by
+// default. The page's CSS keeps room for the results.
+export const QueryResizer = createResizer({
+  property: "--st-query-width",
+  storageKey: "st-query-width",
+  min: () => 20 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+  max: () => window.innerWidth * 0.8,
+  label: "resize-query",
+});

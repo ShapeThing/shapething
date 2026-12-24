@@ -12,6 +12,8 @@
   --st-color-rdfs: var(--st-color-owl);
   --st-color-shacl: var(--yellow-10);
   --st-color-data: var(--blue-7);
+  --st-color-metadata: var(--pink-8);
+  --st-color-visualisations: var(--cyan-8);
 }
 
 body {
@@ -1048,6 +1050,108 @@ button.app-path__segment:focus-visible {
   margin: 0;
 }
 
+/* The dataset by its metadata, at the top of its page: its title is the page's. */
+.app-metadata h1 {
+  margin: 0;
+  font-size: var(--font-size-5);
+  font-weight: var(--font-weight-6);
+}
+
+/* One list of what is known about the dataset, short enough to keep the graphs in sight: its groups
+   are the form's tabs. */
+.app-metadata .st-property-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.app-metadata .st-property-group__legend {
+  display: none;
+}
+
+.app-metadata .st-property-group__body {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* From a fixed height down: centred, its tabs would move at every switch to a longer or shorter one. */
+.app-dialog--metadata {
+  width: min(64rem, 100% - 2 * var(--app-gutter));
+  margin-block-start: 8vh;
+  max-height: 84vh;
+}
+
+/* Its tabs: a plain menu beside the fields, with a line between them, rather than the renderer's
+   buttons joined to a frame. */
+.app-dialog--metadata .st-vertical-tabbed-group {
+  gap: var(--size-4);
+  margin-block: var(--size-3) var(--size-4);
+}
+
+.app-dialog--metadata .st-vertical-tabbed-group-nav {
+  width: 11rem;
+  gap: 2px;
+  padding: 0 var(--size-3) 0 0;
+  border-inline-end: 1px solid var(--st-color-border);
+}
+
+.app-dialog--metadata .st-vertical-tabbed-group-nav .st-vertical-tabbed-group-nav__tab {
+  max-width: none;
+  padding: var(--size-2) var(--size-3);
+  border: 0;
+  border-radius: var(--radius-2);
+  background-color: transparent;
+  font-size: var(--st-font-size);
+  font-weight: var(--font-weight-4);
+  color: var(--st-color-text);
+
+  &:hover {
+    background-color: var(--gray-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+
+  &[aria-selected="true"] {
+    background-color: var(--st-primary-color-lighter);
+    font-weight: var(--font-weight-6);
+    color: var(--st-primary-color);
+  }
+}
+
+.app-dialog--metadata .st-property-group.st-vertical-tabbed-group__panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  & > .st-property-group__body > .st-form-element:first-child {
+    padding-block-start: 0;
+  }
+}
+
+/* No room beside the fields: in a row above them. */
+@media (width <= 48rem) {
+  .app-dialog--metadata .st-vertical-tabbed-group {
+    flex-direction: column;
+  }
+
+  .app-dialog--metadata .st-vertical-tabbed-group-nav {
+    flex-flow: row wrap;
+    width: auto;
+    padding: 0 0 var(--size-2);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--st-color-border);
+
+    & .st-vertical-tabbed-group-nav__tab {
+      width: auto;
+    }
+  }
+}
+
 /* The dataset's settings, framed as the data models' list below them is. The labels are quiet,
    the values carry the weight. */
 .app-settings {
@@ -1292,6 +1396,10 @@ button.app-path__segment:focus-visible {
 
 .app-new-graph .st-radios-checkboxes__tile:has(img[src*="polygon"]) {
   --color: var(--st-color-data);
+}
+
+.app-new-graph .st-radios-checkboxes__tile:has(img[src*="line"]) {
+  --color: var(--st-color-visualisations);
 }
 
 .app-new-graph .st-radios-checkboxes__tile:has(input:focus-visible) {

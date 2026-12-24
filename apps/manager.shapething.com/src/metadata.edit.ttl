@@ -1,0 +1,23 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix dcterms: <http://purl.org/dc/terms/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/manager/metadata-meta#>.
+
+# What only the form has: the title, and the groups as vertical tabs.
+meta:dataset sh:property meta:title .
+
+meta:title
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Title"@en, "Titel"@nl ;
+    sh:path dcterms:title ;
+    sh:group meta:general ;
+    sh:datatype ( xsd:string rdf:langString ) ;
+    sh:minCount 1 .
+
+meta:general a st:VerticalTabbedPropertyGroup .
+meta:publishing a st:VerticalTabbedPropertyGroup .
+meta:versions a st:VerticalTabbedPropertyGroup .
+meta:other a st:VerticalTabbedPropertyGroup .

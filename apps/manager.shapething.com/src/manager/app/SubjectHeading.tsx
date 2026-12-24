@@ -7,6 +7,8 @@ import type { RdfStore } from "rdf-stores";
 import type { ReactNode } from "react";
 import { isDeprecated } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { dcatDataset, visualisationGraph } from "../data-model/graphRoles.ts";
+import { st } from "../hierarchy/roles.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
@@ -62,9 +64,20 @@ export type HeadingActions = {
 };
 
 // The mark a type is shown with: a circle for a class or property (knowledge), a square for a
-// shape, the group mark for a property group, a triangle for a data graph. It says which
+// shape, the group mark for a property group, a triangle for a data graph, a diamond for the
+// dataset's metadata, bars for saved queries, with a mark for its folders and its queries. It says which
 // perspective a page is in, as the sidebar's rows do.
-type Mark = "class" | "shape" | "group" | "triangle";
+type Mark =
+  | "class"
+  | "shape"
+  | "group"
+  | "triangle"
+  | "diamond"
+  | "bars"
+  | "matrix"
+  | "calendar"
+  | "folder"
+  | "query";
 
 const marks: Record<string, Mark> = {
   [owl("Class").value]: "class",
@@ -94,14 +107,35 @@ const marks: Record<string, Mark> = {
   [owl("Ontology").value]: "class",
   [sh("ShapesGraph").value]: "shape",
   [sh("DataGraph").value]: "triangle",
+  // A graph of saved queries, and what is in it.
+  [visualisationGraph.value]: "bars",
+  [st("Folder").value]: "folder",
+  [st("Query").value]: "query",
+  [st("BarChart").value]: "bars",
+  [st("Matrix").value]: "matrix",
+  [st("Calendar").value]: "calendar",
 };
-const markOf = (type: Resource) => marks[type.value];
+// The dataset a metadata graph describes; a dcat:Dataset in a data graph is a resource like any other.
+const isMetadataType = (type: Resource, metadata: boolean) =>
+  metadata && type.value === dcatDataset.value;
+
+const markOf = (type: Resource, metadata: boolean): Mark | undefined =>
+  isMetadataType(type, metadata) ? "diamond" : marks[type.value];
 
 // A type's mark, wherever a type is shown: the heading's chips, a breadcrumb's crumbs and a host's
 // own list (the dataset page's file browser). One component, so a type reads the same everywhere.
 // The mark takes the colour of the text around it.
-export function TypeMark({ type, className }: { type: Resource; className?: string }) {
-  const mark = markOf(type);
+export function TypeMark({
+  type,
+  metadata = false,
+  className,
+}: {
+  type: Resource;
+  // The type is that of a metadata graph (see graphKindMessage).
+  metadata?: boolean;
+  className?: string;
+}) {
+  const mark = markOf(type, metadata);
   if (!mark) return null;
   return (
     <span
@@ -111,13 +145,37 @@ export function TypeMark({ type, className }: { type: Resource; className?: stri
   );
 }
 
+const visualisationTypes = new Set<string>(
+  [visualisationGraph, st("Folder"), st("Query"), st("BarChart"), st("Matrix"), st("Calendar")].map(
+    ({ value }) => value,
+  ),
+);
+
+// The word for what is in a graph of saved queries, as a message id.
+const itemKindMessage = (type: Resource) =>
+  type.value === st("Folder").value
+    ? "kind-folder"
+    : type.value === st("Query").value
+      ? "kind-query"
+      : type.value === st("BarChart").value
+        ? "kind-bar-chart"
+        : type.value === st("Matrix").value
+          ? "kind-matrix"
+          : type.value === st("Calendar").value
+            ? "kind-calendar"
+            : undefined;
+
 // A type's chip class: its vocabulary's colour, except a data graph, which the app shows in its own
 // data colour (blue) apart from the shapes graph's SHACL yellow. The mark above still says it is a
 // SHACL kind.
-const typeChipClass = (type: Resource) =>
-  type.value === sh("DataGraph").value
-    ? "st-chip vocabulary-data"
-    : vocabularyClass("st-chip", vocabularyOf(type));
+const typeChipClass = (type: Resource, metadata = false) =>
+  isMetadataType(type, metadata)
+    ? "st-chip vocabulary-metadata"
+    : type.value === sh("DataGraph").value
+      ? "st-chip vocabulary-data"
+      : visualisationTypes.has(type.value)
+        ? "st-chip vocabulary-visualisations"
+        : vocabularyClass("st-chip", vocabularyOf(type));
 
 // A type in the heading: a link to where it is described, as a link to it in the page is
 // (useClassLink): its class page, here or in another graph of the host's. No link for a type
@@ -183,7 +241,7 @@ export function SubjectHeading({
   // A graph's own kind reads as its word (Knowledge, Shapes, Data); any other type by
   // its label, as the breadcrumb does.
   const kindLabel = (type: Resource) => {
-    const kind = graphKindMessage(type);
+    const kind = graphKindMessage(type) ?? itemKindMessage(type);
     return kind ? l10n.getString(kind) : undefined;
   };
   const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel, kindLabel);
@@ -274,7 +332,8 @@ export function GraphTypeChips({
   fallback,
   className,
 }: {
-  types: { type: Resource; label?: string }[];
+  // `metadata`: the type is that of the dataset's metadata graph.
+  types: { type: Resource; label?: string; metadata?: boolean }[];
   fallback: string;
   className?: string;
 }) {
@@ -286,11 +345,11 @@ export function GraphTypeChips({
           <Localized id={fallback} />
         </span>
       ) : (
-        types.map(({ type, label }) => {
-          const kind = graphKindMessage(type);
+        types.map(({ type, label, metadata = false }) => {
+          const kind = graphKindMessage(type, metadata);
           return (
-            <span key={termKey(type)} className={typeChipClass(type)} title={type.value}>
-              <TypeMark type={type} />
+            <span key={termKey(type)} className={typeChipClass(type, metadata)} title={type.value}>
+              <TypeMark type={type} metadata={metadata} />
               {kind ? l10n.getString(kind) : (label ?? type.value)}
             </span>
           );

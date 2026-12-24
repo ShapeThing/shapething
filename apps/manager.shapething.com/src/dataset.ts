@@ -2,8 +2,13 @@ import type { NamedNode, Quad } from "@rdfjs/types";
 import {
   graphDependencies,
   graphRoles,
+  isMetadataGraph,
+  datasetTitle,
+  declaredVisualisations,
+  dcatDataset,
   type GraphDependency,
   type LoadGraph,
+  type QueryResult,
 } from "./manager/index.tsx";
 import { type BCP47, dereferenceUrl, rdf, termLabel } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
@@ -32,6 +37,8 @@ export type Dataset = {
   listGraphs: () => Promise<NamedNode[]>;
   hasGraph: (graph: NamedNode) => Promise<boolean>;
   readGraph: (graph: NamedNode) => Promise<Quad[]>;
+  // Runs a SELECT query over its graphs, for a dataset that answers queries itself (see queryDataset).
+  query?: (query: string) => Promise<QueryResult>;
   // The prefixes a graph's own source declares.
   prefixes: (graph: NamedNode) => Promise<Record<string, string>>;
   // Writes a graph that was read as before and is now after, declaring `prefixes` too where the
@@ -60,8 +67,9 @@ export const datasetParam = ({ kind, id }: Pick<Dataset, "kind" | "id">) =>
   kind === "example" ? kind : `${kind}:${id}`;
 
 // A graph's own rdf:type, as the manager shows it on the graph's page: the term, and the label the
-// graph itself gives it (its rdfs:label, else its local name, humanized).
-export type GraphType = { type: NamedNode; label?: string };
+// graph itself gives it (its rdfs:label, else its local name, humanized). `metadata`: the
+// dcat:Dataset of the dataset's own metadata, which is a kind of graph; any other is just a type.
+export type GraphType = { type: NamedNode; label?: string; metadata?: boolean };
 
 // A graph and the data model it holds: the subject it declares an owl:Ontology or sh:ShapesGraph,
 // or the graph's own name when it declares none. The title is the data model's label as the
@@ -87,9 +95,15 @@ export type DataGraphFile = {
   shapesGraphs: NamedNode[];
 };
 
+// The graph that describes the dataset itself, which its page shows and edits: named by the dataset,
+// with what it says.
+export type MetadataFile = PlainGraphFile & { quads: Quad[] };
+
 export type DatasetGraphs = {
   models: DataModelFile[];
   dataGraphs: DataGraphFile[];
+  // The graphs that describe the dataset itself, by its base IRI (isMetadataGraph); one, normally.
+  metadata: MetadataFile[];
   // The graphs that declare neither a data model nor a data graph: listed as a graph, with no role.
   plain: PlainGraphFile[];
   // Which graphs import or refer to which.
@@ -97,7 +111,8 @@ export type DatasetGraphs = {
 };
 
 // A graph that got no role: a file that declares no data-model type and is no data graph. Named by
-// its own graph name.
+// its own graph name, or the IRI a graph of saved queries declares. Or the dataset's metadata, named
+// by the dataset.
 export type PlainGraphFile = {
   file: NamedNode;
   iri: NamedNode;
@@ -169,6 +184,9 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
   const withRole = new Set(
     [...roles.dataModels, ...roles.dataGraphs].map(({ file }) => file.value),
   );
+  const baseIri = DataFactory.namedNode(dataset.baseIri());
+  const withoutRole = graphs.filter(({ file }) => !withRole.has(file.value));
+  const isMetadata = ({ quads }: { quads: Quad[] }) => isMetadataGraph(quads, baseIri.value);
   return {
     models: roles.dataModels
       .map((model) => ({ ...model, ...describe(model.file, model.iri) }))
@@ -176,10 +194,27 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
     dataGraphs: roles.dataGraphs
       .map((data) => ({ ...data, ...describe(data.file, data.iri) }))
       .sort(byFile),
-    // A graph that got no role at all: listed with no role, under its own graph name.
-    plain: graphs
-      .filter(({ file }) => !withRole.has(file.value))
-      .map(({ file }) => ({ file, iri: file, ...describe(file, file) }))
+    metadata: withoutRole
+      .filter(isMetadata)
+      .map(({ file, quads }) => {
+        const { types, ...described } = describe(file, baseIri);
+        return {
+          file,
+          iri: baseIri,
+          quads,
+          ...described,
+          title: datasetTitle(quads, baseIri, [...navigator.languages] as BCP47[]),
+          types: types.map((type) => ({ ...type, metadata: type.type.equals(dcatDataset) })),
+        };
+      })
+      .sort(byFile),
+    // A graph that got no role at all: listed with no role.
+    plain: withoutRole
+      .filter((graph) => !isMetadata(graph))
+      .map(({ file, quads }) => {
+        const iri = declaredVisualisations(quads) ?? file;
+        return { file, iri, ...describe(file, iri) };
+      })
       .sort(byFile),
     dependencies: graphDependencies(graphs),
   };

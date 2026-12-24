@@ -26,9 +26,12 @@ named-graph = Named graph
 graph-kind-knowledge = Kennis
 graph-kind-shapes = Shapes
 graph-kind-data = Data
+graph-kind-metadata = Metadata
+graph-kind-visualisations = Visualisaties
 named-graph-dataset-graphs = Graphs in deze dataset
 data-sidebar-title = Data
 sidebar-resources = Resources
+sidebar-queries = Queries en grafieken
 facets-title = Filters
 facets-move-above =
     .aria-label = Filters boven de resources tonen
@@ -70,6 +73,10 @@ kind-group = Eigenschapsgroep
 kind-class-and-shape = Klasse en shape
 kind-property = Eigenschap
 kind-query = Query
+kind-bar-chart = Staafdiagram
+kind-matrix = Matrix
+kind-calendar = Kalender
+kind-folder = Map
 kind-rule = Regel
 kind-individual = Individu
 kind-resource = Resource
@@ -96,9 +103,26 @@ search-no-match = Niets komt overeen met “{ $query }”.
 
 ## Create buttons
 
+new = Nieuw
+new-title = Wat wil je maken?
+new-of-class = Nieuw: { $name }
+new-class-description = Een soort ding, zoals een persoon of een recept.
+new-shape-description = Hoe de gegevens over iets eruit moeten zien, en het formulier ervoor.
+new-property-description = Een veld van de shape, met de beperkingen ervan.
+new-group-description = Een kop om eigenschappen van de shape onder te zetten.
+new-folder-description = Houdt queries en grafieken bij elkaar.
+new-query-description = Een opgeslagen SPARQL-query, met de resultaten.
+new-bar-chart-description = Een getal per ding, uit een of meer queries.
+new-matrix-description = Een getal voor elk paar van twee dingen, zoals recepten en allergenen.
+new-calendar-description = Gebeurtenissen op hun dag, uit een query met datums.
 new-class = Nieuwe klasse
 new-shape = Nieuwe shape
 new-resource = Nieuwe resource
+folder-move =
+    .aria-label = { $label } verplaatsen
+    .title = Sleep naar een andere map
+folder-move-top = Zet hier neer om het uit de map te halen
+new-folder = Nieuwe map
 new-group = Nieuwe groep
 property-tree-move =
     .aria-label = { $label } verplaatsen
@@ -107,6 +131,9 @@ property-tree-unused-groups = Groepen die deze shape nog niet gebruikt: sleep er
 new-property = Nieuwe eigenschap
 new-individual = Nieuw individu
 new-query = Nieuwe query
+new-bar-chart = Nieuw staafdiagram
+new-matrix = Nieuwe matrix
+new-calendar = Nieuwe kalender
 new-rule = Nieuwe regel
 
 ## Sidebar
@@ -236,6 +263,9 @@ resize-sidebar =
     .title = { -resize-hint }
 resize-facets =
     .aria-label = Breedte van de filters aanpassen
+    .title = { -resize-hint }
+resize-query =
+    .aria-label = Breedte van de query
     .title = { -resize-hint }
 resize-list =
     .aria-label = Breedte van de lijst aanpassen
@@ -404,3 +434,27 @@ problem-path-undeclared = { $term } is geen eigenschap in het datamodel of zijn 
 problem-path-not-of-class = Deze eigenschap hoort niet bij { $term }: het domein is een andere klasse.
 problem-group-unused = Er zit geen property shape in deze groep.
 problem-shape-unused = Deze shape heeft geen target, en geen andere shape verwijst ernaar.
+
+## Saved queries
+
+query-results = Resultaten
+query-results-count = { $count ->
+    [one] 1 rij
+   *[other] { $count } rijen
+}
+query-results-more = Toon er nog { $count }
+query-run = Uitvoeren
+query-run-hint = De query uitvoeren (Ctrl+Enter)
+query-running = Bezig…
+query-failed = De query is mislukt: { $error }
+chart-refresh = Vernieuwen
+chart-empty = De queries vinden niets.
+chart-no-query = Een reeks heeft geen query, of een zonder tekst.
+chart-no-column = Het resultaat heeft geen kolom “{ $column }”.
+chart-no-numbers = Het resultaat heeft geen getallen om te tekenen.
+chart-without-query = De grafiek heeft geen query, of een zonder tekst.
+matrix-no-columns = Een matrix heeft twee kolommen zonder getallen nodig: een voor de rijen en een voor de kolommen.
+matrix-cell-twice = Het resultaat heeft meer dan één waarde voor “{ $row }” en “{ $column }”.
+matrix-too-wide = Het resultaat heeft { $count } kolommen om te tekenen; een matrix heeft er hooguit { $max }.
+calendar-no-dates = Het resultaat heeft geen datums om te tonen.
+calendar-no-event = Een kalender heeft een kolom nodig die zegt wat elke gebeurtenis is.

@@ -19,11 +19,13 @@ import {
 } from "./dataset.ts";
 import { favoritesOf, saveFavorites } from "./favorites.ts";
 
-// A graph in the browser, once: a data model, a data graph, both, or neither (a graph with no role).
+// A graph in the browser, once: a data model, a data graph, both, the dataset's metadata, or neither (a
+// graph with no role).
 type Entry = {
   file: NamedNode;
   model?: DataModelFile;
   data?: DataGraphFile;
+  metadata?: PlainGraphFile;
   plain?: PlainGraphFile;
 };
 
@@ -35,7 +37,7 @@ type Directory = {
   files: Entry[];
 };
 
-export function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[] {
+export function entriesOf({ models, dataGraphs, metadata, plain }: DatasetGraphs): Entry[] {
   const entries = new Map<string, Entry>();
   const entry = (file: NamedNode) => {
     let found = entries.get(file.value);
@@ -44,6 +46,7 @@ export function entriesOf({ models, dataGraphs, plain }: DatasetGraphs): Entry[]
   };
   for (const model of models) entry(model.file).model = model;
   for (const data of dataGraphs) entry(data.file).data = data;
+  for (const about of metadata) entry(about.file).metadata = about;
   for (const withoutRole of plain) entry(withoutRole.file).plain = withoutRole;
   return [...entries.values()];
 }
@@ -76,7 +79,8 @@ const count = (directory: Directory): number =>
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
-export const describedBy = ({ model, data, plain }: Entry) => model ?? data ?? plain;
+export const describedBy = ({ model, data, metadata, plain }: Entry) =>
+  model ?? data ?? metadata ?? plain;
 
 // What a graph is called: the label it declares, else its local name, its file's.
 export const nameOf = (entry: Entry) =>
@@ -119,8 +123,10 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
   // The favorites are on top, out of their folders.
   const isFavorite = (entry: Entry) => favorites.includes(fileLabel(entry.file, dataset));
   const favoriteFiles = shown.filter(isFavorite).sort(byLabel);
+  // Then the dataset's metadata, out of its folder too: it is about all of them.
+  const metadataFiles = shown.filter((entry) => entry.metadata && !isFavorite(entry)).sort(byLabel);
   const root = buildTree(
-    shown.filter((entry) => !isFavorite(entry)),
+    shown.filter((entry) => !entry.metadata && !isFavorite(entry)),
     dataset,
   );
 
@@ -174,6 +180,14 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
                 key={entry.file.value}
                 entry={entry}
                 favorite
+                onOpen={() => onOpen(entry.file)}
+                onToggleFavorite={() => toggleFavorite(fileLabel(entry.file, dataset))}
+              />
+            ))}
+            {metadataFiles.map((entry) => (
+              <FileRow
+                key={entry.file.value}
+                entry={entry}
                 onOpen={() => onOpen(entry.file)}
                 onToggleFavorite={() => toggleFavorite(fileLabel(entry.file, dataset))}
               />
@@ -282,7 +296,10 @@ export function GraphSummary({ entry }: { entry: Entry }) {
       </span>
       <GraphTypeChips types={typesOf(entry)} fallback="named-graph" />
       <span className="file-browser__things">
-        <Localized id="file-browser-things" vars={{ count: describedBy(entry)?.things ?? 0 }} />
+        {/* Metadata is about the dataset: it holds no things of its own. */}
+        {!entry.metadata && (
+          <Localized id="file-browser-things" vars={{ count: describedBy(entry)?.things ?? 0 }} />
+        )}
       </span>
     </>
   );
@@ -319,9 +336,9 @@ function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite 
 
 // A graph's own rdf:type(s), as the data model page's heading shows them for the graph itself. A
 // graph that is a data graph by a link (sh:dataGraph) is one too, and says so on its page.
-export function typesOf({ model, data, plain }: Entry): GraphType[] {
-  const declared = model?.types ?? data?.types ?? plain?.types ?? [];
-  if (!data) return declared;
+export function typesOf(entry: Entry): GraphType[] {
+  const declared = describedBy(entry)?.types ?? [];
+  if (!entry.data) return declared;
   return declared.some(({ type }) => type.equals(sh("DataGraph")))
     ? declared
     : [...declared, { type: sh("DataGraph") }];
@@ -332,7 +349,9 @@ const filterTypes = (entry: Entry): (GraphType | undefined)[] => {
   const types = typesOf(entry);
   return types.length ? types : [undefined];
 };
-const typeKey = (type?: GraphType) => type?.type.value ?? "";
+// A dcat:Dataset that is not the dataset's metadata is another type to filter by.
+const typeKey = (type?: GraphType) =>
+  type ? `${type.metadata ? "metadata " : ""}${type.type.value}` : "";
 
 const iconProps = {
   width: 16,

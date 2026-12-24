@@ -1,5 +1,14 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { owl, rdf, sh } from "@shapething/shacl-renderer";
+import { bestByLanguage, type BCP47, owl, rdf, sh } from "@shapething/shacl-renderer";
+import { factory } from "./rdf.ts";
+
+// The type of the dataset in its metadata (isMetadataGraph).
+export const dcatDataset = factory.namedNode("http://www.w3.org/ns/dcat#Dataset");
+
+// The type of a graph of saved queries and what is made of them, in folders.
+export const visualisationGraph = factory.namedNode("http://shapething.com/VisualisationGraph");
+
+const dctermsTitle = factory.namedNode("http://purl.org/dc/terms/title");
 
 // A graph of a dataset and what it holds.
 export type DatasetGraph = { file: NamedNode; quads: Quad[] };
@@ -13,8 +22,8 @@ export type GraphRoles = {
   dataGraphs: { file: NamedNode; iri: NamedNode; shapesGraphs: NamedNode[] }[];
 };
 
-// The types a graph declares itself by, the ones graphRoles reads.
-const graphKinds = [owl("Ontology"), sh("ShapesGraph"), sh("DataGraph")];
+// The types a graph declares itself by, the ones its place in the dataset follows from.
+const graphKinds = [owl("Ontology"), sh("ShapesGraph"), sh("DataGraph"), visualisationGraph];
 
 // Whether changes to a graph's own quads can have changed the roles in the dataset: the kind it
 // declares itself, or a link between the two sides. Only an rdf:type of a graph kind counts, so an
@@ -49,7 +58,35 @@ const declaredModel = (quads: Quad[]) =>
 
 // The subjects a graph declares itself by, which other graphs may name it by.
 export const declaredNames = (quads: Quad[]): NamedNode[] =>
-  [declaredModel(quads), typed(quads, sh("DataGraph"))].filter((name) => name !== undefined);
+  [declaredModel(quads), typed(quads, sh("DataGraph")), declaredVisualisations(quads)].filter(
+    (name) => name !== undefined,
+  );
+
+// The subject a graph declares a st:VisualisationGraph.
+export const declaredVisualisations = (quads: Quad[]) => typed(quads, visualisationGraph);
+
+// Whether a graph is the dataset's metadata: it describes the dataset itself, by its base IRI, as a
+// dcat:Dataset. Any other dcat:Dataset is data, such as in a graph that holds a catalogue, and a graph
+// that declares itself a data model or a data graph is that.
+export const isMetadataGraph = (quads: Quad[], baseIri: string): boolean =>
+  declaredNames(quads).length === 0 &&
+  quads.some(
+    ({ subject, predicate, object }) =>
+      subject.value === baseIri && predicate.equals(rdf("type")) && object.equals(dcatDataset),
+  );
+
+// What the metadata calls the dataset: its dcterms:title, which is no label predicate elsewhere.
+export const datasetTitle = (
+  quads: Quad[],
+  dataset: NamedNode,
+  languages: BCP47[],
+): string | undefined =>
+  bestByLanguage(
+    quads
+      .filter(({ subject, predicate }) => subject.equals(dataset) && predicate.equals(dctermsTitle))
+      .map(({ object }) => object),
+    languages,
+  )?.value;
 
 // The role of each graph in a dataset (SHACL 1.2). A data graph is linked to the shapes graph that
 // validates it from either side: the shapes graph names it with sh:dataGraph, or it names the

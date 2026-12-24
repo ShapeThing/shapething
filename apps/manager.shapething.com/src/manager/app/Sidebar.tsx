@@ -866,28 +866,40 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
             />
           </h3>
           <div className="st-manager__section-actions">
-            {toggles.owl && (
-              <CreateButton
-                {...owlMeta.class.edit}
-                label="new-class"
-                kind="class"
-                type={owl("Class")}
-                path="/knowledge/managed/new"
-                back="/"
-                to={(segment) => classPath("managed", segment)}
-              />
-            )}
-            {toggles.shacl && (
-              <CreateButton
-                {...shaclMeta.shape.edit}
-                label="new-shape"
-                kind="shape"
-                type={sh("NodeShape")}
-                path="/shapes/managed/new/shape"
-                back="/"
-                to={(segment) => subjectPath("managed", "shape", segment)}
-              />
-            )}
+            <CreateButton
+              types={[
+                ...(toggles.owl
+                  ? [
+                      {
+                        ...owlMeta.class.edit,
+                        label: "new-class",
+                        name: "kind-class",
+                        description: "new-class-description",
+                        kind: "class",
+                        type: owl("Class"),
+                        path: "/knowledge/managed/new",
+                        back: "/",
+                        to: (segment: string) => classPath("managed", segment),
+                      },
+                    ]
+                  : []),
+                ...(toggles.shacl
+                  ? [
+                      {
+                        ...shaclMeta.shape.edit,
+                        label: "new-shape",
+                        name: "kind-shape",
+                        description: "new-shape-description",
+                        kind: "shape",
+                        type: sh("NodeShape"),
+                        path: "/shapes/managed/new/shape",
+                        back: "/",
+                        to: (segment: string) => subjectPath("managed", "shape", segment),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
         </header>
         {empty && filtering ? (

@@ -1,0 +1,136 @@
+/* A saved query on its page: its text and its results side by side, as wide as the strip between them
+   was dragged (QueryResizer); below each other where there is no room for both. */
+.st-saved-query {
+  display: grid;
+  margin-block-start: var(--size-3);
+  border-block-start: 1px solid var(--st-color-border);
+}
+
+.st-saved-query__text {
+  position: relative;
+  min-width: 0;
+  padding-block: var(--size-3) var(--size-5);
+}
+
+@media (width > 64rem) {
+  .st-saved-query:has(> .st-query-results) {
+    grid-template-columns:
+      minmax(0, max(20rem, min(var(--st-query-width, 50%), 100% - 20rem)))
+      minmax(0, 1fr);
+
+    & > .st-saved-query__text {
+      padding-inline-end: var(--size-4);
+      border-inline-end: 1px solid var(--st-color-border);
+    }
+
+    & > .st-query-results {
+      padding-inline-start: var(--size-4);
+    }
+  }
+}
+
+@media (width <= 64rem) {
+  .st-saved-query__text > .st-manager__resizer {
+    display: none;
+  }
+}
+
+/* The editor, with Run in the place of the form's own submit button. */
+.st-query-editor {
+  & .st-form-element {
+    padding-block-end: 0;
+  }
+
+  & .st-edit-mode--actions {
+    justify-content: flex-end;
+    margin-block-start: var(--size-2);
+  }
+
+  /* One field: no errors to step through. */
+  & .st-error-navigator,
+  & .st-edit-mode--actions > button[type="submit"]:last-of-type:not(:only-of-type) {
+    display: none;
+  }
+}
+
+/* What it finds. */
+.st-query-results {
+  display: grid;
+  gap: var(--size-2);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding-block: var(--size-3) var(--size-5);
+
+  /* The last results while the query runs again; not dimmed for a run that takes no time. */
+  & > :not(header) {
+    transition: opacity 0.2s;
+  }
+
+  &[aria-busy="true"] > :not(header) {
+    opacity: 0.5;
+    transition-delay: 0.2s;
+  }
+
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    /* As high as the editor's label, so the table starts where the text does. */
+    min-height: 1.75rem;
+
+    & > h3 {
+      margin: 0;
+      font-size: var(--st-font-size);
+      font-weight: 700;
+    }
+
+    & > [role="status"] {
+      font-size: var(--st-font-size-small);
+      color: var(--st-manager-text-muted);
+    }
+  }
+
+  & table {
+    border-collapse: collapse;
+    font-size: var(--st-font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & :is(th, td) {
+    max-width: 32rem;
+    padding: var(--size-1) var(--size-3);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    border-block-end: 1px solid var(--st-color-border);
+  }
+
+  & th {
+    position: sticky;
+    inset-block-start: 0;
+    background-color: var(--st-manager-surface);
+  }
+
+  & td[data-numeric] {
+    text-align: end;
+  }
+
+  & td a {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-query-results__scroller {
+  max-width: 100%;
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+}
+
+.st-query-results__error {
+  margin: 0;
+  color: var(--red-8);
+  overflow-wrap: anywhere;
+}

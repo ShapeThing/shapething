@@ -1,0 +1,82 @@
+/* A row of the tree of folders, with room for its handle at the start, as a shape's property rows
+   have it (.st-property-tree__handle): always there, muted until hovered or dragged. As specific as
+   needed to override the row's own padding. */
+.st-hierarchy__item.st-folder-row {
+  padding-inline-start: calc(1rem + var(--size-1));
+
+  &[data-dragging] {
+    opacity: 0.4;
+  }
+
+  /* The folder it would go into. */
+  &[data-over] {
+    background-color: var(--st-primary-color-lighter);
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.st-folder-row__handle {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-5);
+  cursor: grab;
+  touch-action: none;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    color: var(--st-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+    border-radius: var(--radius-2);
+  }
+}
+
+/* What is under the pointer. */
+.st-folder-dragged {
+  width: max-content;
+  max-width: 20rem;
+  background-color: white;
+  box-shadow: var(--shadow-3);
+  font-size: var(--st-font-size-small);
+  cursor: grabbing;
+
+  & > .st-tree__icon {
+    color: var(--st-color-visualisations);
+  }
+}
+
+/* Out of every folder, below the tree. */
+.st-folder-top {
+  flex: none;
+  margin: var(--size-2);
+  padding: var(--size-3);
+  border: 1px dashed var(--gray-5);
+  border-radius: var(--radius-2);
+  font-size: var(--st-font-size-small);
+  text-align: center;
+  color: var(--st-manager-text-muted);
+
+  &[data-over] {
+    border: 1px solid var(--st-primary-color);
+    background-color: var(--st-primary-color-lighter);
+    color: var(--st-primary-color);
+  }
+}

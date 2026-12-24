@@ -66,8 +66,9 @@ meta:namedGraph
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
-        # What a graph can be: an ontology, a shapes graph, a data graph (SHACL 1.2), or several.
-        st:suggestedValues ( owl:Ontology sh:ShapesGraph sh:DataGraph ) ;
+        # What a graph can be: an ontology, a shapes graph, a data graph (SHACL 1.2), or several;
+        # or saved queries, which it is alone.
+        st:suggestedValues ( owl:Ontology sh:ShapesGraph sh:DataGraph st:VisualisationGraph ) ;
     ] ;
 
     # Versions: this version's own IRI and how it relates to earlier ones
@@ -237,6 +238,8 @@ meta:other
     a sh:PropertyGroup ;
     sh:name "Other"@en, "Overig"@nl ;
     sh:order 3 .
+
+st:VisualisationGraph rdfs:label "Visualisations"@en, "Visualisaties"@nl .
 
 # Names for the suggested imports.
 <https://raw.githubusercontent.com/Geonovum/NL-SBB/refs/heads/main/shacl/1.0.1-cv/skos-ap-nl.ttl> rdfs:label "NL-SBB (SKOS-AP-NL)" .

@@ -53,6 +53,32 @@ export function commitEdit(dataModel: DataModel, submitted: RdfStore): DataModel
   return { ...dataModel, store: next };
 }
 
+// The data model with `value` as the one text `term` has for `predicate` in its own graph, or with none
+// for an empty one.
+export const withLiteral = (
+  dataModel: DataModel,
+  term: Resource,
+  predicate: NamedNode,
+  value: string,
+): DataModel =>
+  withValue(dataModel, term, predicate, value.trim() ? factory.literal(value) : undefined);
+
+// The data model with `value` as the one value `term` has for `predicate` in its own graph, or without
+// any.
+export function withValue(
+  dataModel: DataModel,
+  term: Resource,
+  predicate: NamedNode,
+  value: Quad["object"] | undefined,
+): DataModel {
+  const own = RdfStore.createDefault();
+  for (const quad of ownQuads(dataModel)) {
+    if (!(quad.subject.equals(term) && quad.predicate.equals(predicate))) own.addQuad(quad);
+  }
+  if (value) own.addQuad(factory.quad(term, predicate, value, dataModel.dataModelIRI));
+  return commitEdit(dataModel, own);
+}
+
 export function ownQuads({ store, dataModelIRI }: DataModel): Quad[] {
   return store.getQuads(null, null, null, dataModelIRI);
 }

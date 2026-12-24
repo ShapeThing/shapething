@@ -1,0 +1,32 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix dcat: <http://www.w3.org/ns/dcat#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#>.
+@prefix lang: <http://publications.europa.eu/resource/authority/language/>.
+@prefix theme: <http://publications.europa.eu/resource/authority/data-theme/>.
+
+# The metadata of the dataset itself, named by its base IRI rather than by this graph. The editors and
+# their address are made up.
+
+<http://demo.manager.shapething.com/>
+    a dcat:Dataset ;
+    dct:title "Kitchen Atlas"@en, "Kitchen Atlas"@nl ;
+    dct:description "Recipes with their ingredients, cuisines and chefs, and the ontology and shapes that describe them."@en,
+        "Recepten met hun ingrediënten, keukens en chef-koks, en de ontologie en shapes die ze beschrijven."@nl ;
+    dcat:keyword "recipes"@en, "cuisines"@en, "recepten"@nl, "keukens"@nl ;
+    dcat:theme theme:AGRI, theme:EDUC ;
+    dct:language lang:ENG, lang:NLD ;
+    dct:publisher [
+        a foaf:Agent ;
+        foaf:name "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+    ] ;
+    dcat:contactPoint [
+        a vcard:Kind ;
+        vcard:fn "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+        vcard:hasEmail <mailto:editors@kitchen-atlas.example> ;
+    ] ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcat:version "2.1.0" ;
+    dct:issued "2025-09-02"^^xsd:date ;
+    dct:modified "2026-12-18"^^xsd:date .

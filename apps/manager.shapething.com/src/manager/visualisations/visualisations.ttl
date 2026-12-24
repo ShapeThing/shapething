@@ -1,0 +1,219 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix dcterms: <http://purl.org/dc/terms/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix viz: <http://shapething.com/manager/visualisations#>.
+
+# The shapes of every st:VisualisationGraph, which the manager brings itself: folders, and the saved
+# queries and the charts of them in those.
+
+# What folders, queries and charts share. One shape for both, so they are in one tree (st:ParentRole).
+viz:item
+    a sh:NodeShape ;
+    sh:targetClass st:Folder, st:Query, st:BarChart, st:Matrix, st:Calendar ;
+    # Changed by dragging in the tree: not in the form, nor under its other properties.
+    sh:ignoredProperties ( dcterms:isPartOf ) ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path rdfs:label ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:minCount 1 ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:path rdfs:comment ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:singleLine false ;
+    ] ;
+
+    # Says what the tree is made of, and is no field of the form.
+    sh:property [
+        sh:deactivated true ;
+        sh:path dcterms:isPartOf ;
+        sh:class st:Folder ;
+        shui:propertyRole st:ParentRole ;
+    ] .
+
+viz:query
+    a sh:NodeShape ;
+    sh:targetClass st:Query ;
+
+    # Edited on the page itself, above its results (viz:queryText).
+    sh:ignoredProperties ( sh:select ) ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Prefixes from"@en, "Prefixen van"@nl ;
+        sh:description "The graph whose prefix declarations the query may use."@en,
+            "De graph waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
+        sh:path sh:prefixes ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] .
+
+# The form on a query's page. It targets nothing: the page names it.
+viz:queryText
+    a sh:NodeShape ;
+    sh:property [
+        sh:name "Query"@en, "Query"@nl ;
+        sh:path sh:select ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minLength 1 ;
+        shui:editor st:SparqlEditor ;
+    ] .
+
+# A bar chart: a bar for every row its queries find. Rows of several queries with the same label are
+# beside each other, each query in its own colour. As many as there are colours to tell apart.
+viz:barChart
+    a sh:NodeShape ;
+    sh:targetClass st:BarChart ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Series"@en, "Reeks"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:series ;
+        shui:editor shui:DetailsEditor ;
+        # Each a box of its own (barChart.css).
+        st:cssClass "st-chart-series" ;
+        sh:minCount 1 ;
+        sh:maxCount 8 ;
+    ] .
+
+viz:matrix
+    a sh:NodeShape ;
+    sh:targetClass st:Matrix ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Query"@en, "Query"@nl ;
+        sh:path st:query ;
+        sh:class st:Query ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Rows"@en, "Rijen"@nl ;
+        sh:description "The column of the query with what each row is. Its names come from the column that ends in “Label”, such as ?recipeLabel for ?recipe. Empty: the first without numbers."@en,
+            "De kolom van de query met wat elke rij is. De namen komen uit de kolom die op “Label” eindigt, zoals ?recipeLabel bij ?recipe. Leeg: de eerste zonder getallen."@nl ;
+        sh:path st:rowColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "Columns"@en, "Kolommen"@nl ;
+        sh:description "The column with what each column is, named in the same way. Empty: the second without numbers."@en,
+            "De kolom met wat elke kolom is, met namen op dezelfde manier. Leeg: de tweede zonder getallen."@nl ;
+        sh:path st:columnColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "Values"@en, "Waarden"@nl ;
+        sh:description "The column with the numbers in the cells. Empty: the first with numbers."@en,
+            "De kolom met de getallen in de cellen. Leeg: de eerste met getallen."@nl ;
+        sh:path st:valueColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:calendar
+    a sh:NodeShape ;
+    sh:targetClass st:Calendar ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Query"@en, "Query"@nl ;
+        sh:path st:query ;
+        sh:class st:Query ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Event"@en, "Evenement"@nl ;
+        sh:description "The column of the query with what each event is of. Its names come from the column that ends in “Label”, such as ?eventLabel for ?event. Empty: the first without dates."@en,
+            "De kolom van de query met waar elk evenement over gaat. De namen komen uit de kolom die op “Label” eindigt, zoals ?eventLabel bij ?event. Leeg: de eerste zonder datums."@nl ;
+        sh:path st:eventColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "Start"@en, "Begin"@nl ;
+        sh:description "The column with the date, or the date and time, it starts. Empty: the first with dates."@en,
+            "De kolom met de datum, of de datum en tijd, waarop het begint. Leeg: de eerste met datums."@nl ;
+        sh:path st:startColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "End"@en, "Einde"@nl ;
+        sh:description "The column with when it ends. Empty: the second with dates, if there is one."@en,
+            "De kolom met wanneer het eindigt. Leeg: de tweede met datums, als die er is."@nl ;
+        sh:path st:endColumn ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:series
+    a sh:NodeShape ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Query"@en, "Query"@nl ;
+        sh:path st:query ;
+        sh:class st:Query ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Label column"@en, "Kolom met labels"@nl ;
+        sh:description "Names each bar. Empty: the first column with text."@en,
+            "Geeft elke staaf een naam. Leeg: de eerste kolom met tekst."@nl ;
+        sh:path st:labelColumn ;
+        sh:group viz:columns ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Value column"@en, "Kolom met waarden"@nl ;
+        sh:description "The length of each bar. Empty: the first column with numbers."@en,
+            "De lengte van elke staaf. Leeg: de eerste kolom met getallen."@nl ;
+        sh:path st:valueColumn ;
+        sh:group viz:columns ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+# The two columns side by side.
+viz:columns
+    a st:HorizontalPropertyGroup ;
+    sh:order 1 .

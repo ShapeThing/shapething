@@ -1,14 +1,32 @@
 import { Localized } from "@fluent/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { use, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useContentLanguage } from "../app/contentLanguage.tsx";
+import { useGraphTypes } from "../app/graphTypes.ts";
+import { TypeMark } from "../app/SubjectHeading.tsx";
 import { ExpandBelowHint } from "../app/ExpandBelowHint.tsx";
 import { isExpandBelowClick } from "../app/expandBelow.ts";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
 import { useTermParam } from "../app/useTermParam.ts";
-import { ClassificationChip, localName, visibleClassifications } from "@shapething/shacl-renderer";
+import {
+  ClassificationChip,
+  localName,
+  rdf,
+  visibleClassifications,
+} from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
-import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useCommit, useDataModel } from "../data-model/dataModelContext.ts";
+import { FolderDrag, FolderRow } from "../visualisations/FolderDrag.tsx";
+import { moveToFolder, type Place } from "../visualisations/folders.ts";
 import { contextScheme } from "./contextScheme.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { useClassLink } from "../owl/classLink.ts";
@@ -25,7 +43,8 @@ type Level = HierarchyRow[] | "loading" | "failed";
 // loading. `key` is the row's place, the rows above it included: a node under two parents is two
 // rows, opened apart.
 type Line =
-  | { kind: "row"; row: HierarchyRow; depth: number; key: string }
+  // `parent`: the row it is below.
+  | { kind: "row"; row: HierarchyRow; depth: number; key: string; parent?: Place }
   | { kind: "loading" | "failed"; depth: number; key: string };
 
 const childKey = (parent: string, term: Resource) => `${parent}\u0000${termKey(term)}`;
@@ -37,6 +56,17 @@ const childKey = (parent: string, term: Resource) => `${parent}\u0000${termKey(t
 export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; filter: string }) {
   const dataModel = useDataModel();
   const { store } = dataModel;
+  const commit = useCommit();
+  // Folders and queries are in one tree: a mark says which a row is.
+  const { isVisualisations } = useGraphTypes();
+  const marksOf = (term: Resource) =>
+    isVisualisations
+      ? store
+          .getQuads(term, rdf("type"))
+          .flatMap(({ object }) =>
+            object.termType === "NamedNode" ? <TypeMark key={object.value} type={object} /> : [],
+          )
+      : null;
   // The one concept scheme of the loaded graph, whose chip would only repeat the context (see
   // contextScheme) - left out of the rows the same way a value display leaves it out.
   const scheme = contextScheme(dataModel);
@@ -53,6 +83,9 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
   const bestByLanguage = useBestByLanguage();
 
   const [levels, setLevels] = useState(() => new Map<string, Level>());
+  // The levels as they were before an edit, shown until they are loaded again, so the tree does not
+  // blink at every edit.
+  const [before, setBefore] = useState(() => new Map<string, Level>());
   const [open, setOpen] = useState(() => new Set<string>());
   // While a filter is active (the search box the facets shape, or any other facet), every branch
   // is open by default, so the rows that matched show without opening each one by hand; collapsing
@@ -69,6 +102,13 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     source.language !== language ||
     source.filter !== filter
   ) {
+    const edited =
+      source.hierarchy === hierarchy && source.language === language && source.filter === filter;
+    setBefore(
+      edited
+        ? new Map([...before, ...[...levels].filter(([, level]) => Array.isArray(level))])
+        : new Map(),
+    );
     setSource({ store, hierarchy, language, filter });
     setLevels(new Map());
     setClosed(new Set());
@@ -76,18 +116,21 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
 
   const lines: Line[] = [];
   const missing: string[] = [];
-  const walk = (key: string, depth: number) => {
-    const level = levels.get(key);
+  const walk = (key: string, depth: number, parent?: Place) => {
+    const loaded = levels.get(key);
+    if (loaded === undefined) missing.push(key);
+    const level = loaded === undefined || loaded === "loading" ? before.get(key) : loaded;
     if (level === undefined || level === "loading" || level === "failed") {
-      if (level === undefined) missing.push(key);
       // Its own key: the level's is its row's.
       lines.push({ kind: level === "failed" ? "failed" : "loading", depth, key: `${key}\u0001` });
       return;
     }
     for (const row of level) {
       const rowKey = childKey(key, row.term);
-      lines.push({ kind: "row", row, depth, key: rowKey });
-      if (row.hasChildren && isOpen(rowKey)) walk(rowKey, depth + 1);
+      lines.push({ kind: "row", row, depth, key: rowKey, parent });
+      if (row.hasChildren && isOpen(rowKey)) {
+        walk(rowKey, depth + 1, { key: rowKey, term: row.term });
+      }
     }
   };
   walk("", 0);
@@ -212,7 +255,13 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
     );
   };
 
-  return (
+  const move = (term: Resource, folder: Place | undefined) => {
+    commit(moveToFolder(dataModel, term, folder?.term));
+    // It shows where it went.
+    if (folder) setOpen((open) => new Set(open).add(folder.key));
+  };
+
+  const tree = (
     <div className="st-hierarchy" ref={scroller}>
       <div className="st-hierarchy__space" style={{ height: virtualizer.getTotalSize() }}>
         {items.map((item) => {
@@ -281,7 +330,19 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
               ) : (
                 <span className="st-hierarchy__toggle" />
               )}
-              <div className="st-hierarchy__item">
+              <Item
+                {...(isVisualisations && {
+                  folderRow: {
+                    row: { key: line.key, term: row.term },
+                    parent: line.parent,
+                    label: label ?? row.term.value,
+                    marks: marksOf(row.term),
+                    // Not while a filter hides where things are.
+                    movable: !searching,
+                  },
+                })}
+              >
+                {marksOf(row.term)}
                 <NavLink
                   to={resourcePath(termToSegment(row.term, dataModel))}
                   className="st-hierarchy__label"
@@ -312,11 +373,27 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
                     </span>
                   );
                 })}
-              </div>
+              </Item>
             </div>
           );
         })}
       </div>
     </div>
+  );
+  return isVisualisations ? <FolderDrag onMove={move}>{tree}</FolderDrag> : tree;
+}
+
+// A row's box: one that moves between folders, in a graph of saved queries.
+function Item({
+  folderRow,
+  children,
+}: {
+  folderRow?: Omit<ComponentProps<typeof FolderRow>, "children">;
+  children: ReactNode;
+}) {
+  return folderRow ? (
+    <FolderRow {...folderRow}>{children}</FolderRow>
+  ) : (
+    <div className="st-hierarchy__item">{children}</div>
   );
 }

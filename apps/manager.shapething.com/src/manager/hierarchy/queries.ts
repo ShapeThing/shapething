@@ -1,5 +1,5 @@
 import type { Term } from "@rdfjs/types";
-import { select } from "@shapething/shacl-renderer";
+import { rdf, select } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { cached } from "../data-model/storeCache.ts";
@@ -192,7 +192,8 @@ const bySortLabel = (a: HierarchyRow, b: HierarchyRow) =>
         ? -1
         : a.sortLabel.localeCompare(b.sortLabel);
 
-// The rows below `parent`, or the top rows without one, sorted by their label in `language`.
+// The rows below `parent`, or the top rows without one, sorted by their label in `language`,
+// what others can be in before the rest (parentClasses).
 // Per store, so an edit loads them again.
 export function levelOf(
   store: RdfStore,
@@ -206,13 +207,16 @@ export function levelOf(
     const index = await indexOf(store, hierarchy, filter);
     const nodes = parent ? (index.children.get(termKey(parent)) ?? []) : index.roots;
     const labels = await labelsOf(store, nodes, labelPath(hierarchy));
+    const parents = withSubClasses(hierarchy.parentClasses ?? [], store);
+    const isParent = ({ term }: HierarchyRow) =>
+      parents.some((cls) => store.countQuads(term, rdf("type"), cls, null) > 0);
     return nodes
       .map((term) => ({
         term,
         hasChildren: index.children.has(termKey(term)),
         sortLabel: sortLabel(labels.get(termKey(term)) ?? [], language),
       }))
-      .sort(bySortLabel);
+      .sort((a, b) => Number(isParent(b)) - Number(isParent(a)) || bySortLabel(a, b));
   });
 }
 

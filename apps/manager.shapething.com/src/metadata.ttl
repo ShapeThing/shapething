@@ -1,0 +1,237 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix dcat: <http://www.w3.org/ns/dcat#>.
+@prefix dcterms: <http://purl.org/dc/terms/>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix lang: <http://publications.europa.eu/resource/authority/language/>.
+@prefix theme: <http://publications.europa.eu/resource/authority/data-theme/>.
+@prefix meta: <http://shapething.com/manager/metadata-meta#>.
+
+# How the dataset's metadata is shown on its page: the dataset it describes, a dcat:Dataset named by the dataset's base
+# IRI. The part of DCAT most datasets need, not a whole application profile. Predicates not declared
+# here are generated into meta:other.
+meta:dataset
+    a sh:NodeShape ;
+    st:missingPropertiesGroup meta:other ;
+    # The page's heading is the title, so only the form has it (metadata.edit.ttl); the type is what
+    # makes it the metadata, and not to be edited.
+    sh:ignoredProperties ( rdf:type dcterms:title ) ;
+
+    # General
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:path dcterms:description ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:singleLine false ;
+        sh:minCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Keywords"@en, "Trefwoorden"@nl ;
+        sh:path dcat:keyword ;
+        sh:group meta:general ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Themes"@en, "Thema's"@nl ;
+        sh:path dcat:theme ;
+        sh:group meta:general ;
+        sh:nodeKind sh:IRI ;
+        # The data themes of the EU, as DCAT-AP asks for.
+        st:suggestedValues (
+            theme:AGRI theme:ECON theme:EDUC theme:ENER theme:ENVI theme:GOVE theme:HEAL theme:INTR
+            theme:JUST theme:REGI theme:SOCI theme:TECH theme:TRAN
+        ) ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Languages"@en, "Talen"@nl ;
+        sh:path dcterms:language ;
+        sh:group meta:general ;
+        sh:nodeKind sh:IRI ;
+        st:suggestedValues ( lang:ENG lang:NLD lang:DEU lang:FRA lang:SPA lang:ITA ) ;
+    ] ;
+
+    # Publishing: who is behind the dataset, and on what terms
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Publisher"@en, "Uitgever"@nl ;
+        sh:path dcterms:publisher ;
+        sh:group meta:publishing ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:maxCount 1 ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:agent ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Creators"@en, "Makers"@nl ;
+        sh:path dcterms:creator ;
+        sh:group meta:publishing ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:agent ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Contact points"@en, "Contactpunten"@nl ;
+        sh:path dcat:contactPoint ;
+        sh:group meta:publishing ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        shui:editor shui:DetailsEditor ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:contact ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Licence"@en, "Licentie"@nl ;
+        sh:path dcterms:license ;
+        sh:group meta:publishing ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+        st:suggestedValues (
+            <https://creativecommons.org/publicdomain/zero/1.0/>
+            <https://creativecommons.org/licenses/by/4.0/>
+            <https://creativecommons.org/licenses/by-sa/4.0/>
+            <https://creativecommons.org/licenses/by-nc/4.0/>
+        ) ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Landing page"@en, "Webpagina"@nl ;
+        sh:description "A web page about the dataset."@en, "Een webpagina over de dataset."@nl ;
+        sh:path dcat:landingPage ;
+        sh:group meta:publishing ;
+        sh:nodeKind sh:IRI ;
+    ] ;
+
+    # Versions
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Version"@en, "Versie"@nl ;
+        sh:path dcat:version ;
+        sh:group meta:versions ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Issued"@en, "Uitgegeven"@nl ;
+        sh:path dcterms:issued ;
+        sh:group meta:versions ;
+        sh:datatype xsd:date ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Modified"@en, "Gewijzigd"@nl ;
+        sh:path dcterms:modified ;
+        sh:group meta:versions ;
+        sh:datatype xsd:date ;
+        sh:maxCount 1 ;
+    ] .
+
+# A person or organisation, by name. A new one gets the class its shape targets.
+meta:agent
+    a sh:NodeShape ;
+    sh:targetClass foaf:Agent ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path foaf:name ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:minCount 1 ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
+meta:contact
+    a sh:NodeShape ;
+    sh:targetClass vcard:Kind ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:path vcard:fn ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+        sh:minCount 1 ;
+        shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:order 1 ;
+        sh:name "Email"@en, "E-mail"@nl ;
+        sh:path vcard:hasEmail ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
+        sh:message "An email address after mailto:, such as mailto:info@example.org."@en,
+            "Een e-mailadres na mailto:, zoals mailto:info@example.org."@nl ;
+        sh:maxCount 1 ;
+    ] .
+
+meta:general
+    a sh:PropertyGroup ;
+    sh:name "General"@en, "Algemeen"@nl ;
+    sh:order 0 .
+
+meta:publishing
+    a sh:PropertyGroup ;
+    sh:name "Publishing"@en, "Publicatie"@nl ;
+    sh:order 1 .
+
+meta:versions
+    a sh:PropertyGroup ;
+    sh:name "Versions"@en, "Versies"@nl ;
+    sh:order 2 .
+
+meta:other
+    a sh:PropertyGroup ;
+    sh:name "Other"@en, "Overig"@nl ;
+    sh:order 3 .
+
+# Names for the suggested values.
+theme:AGRI rdfs:label "Agriculture, fisheries, forestry and food"@en, "Landbouw, visserij, bosbouw en voeding"@nl .
+theme:ECON rdfs:label "Economy and finance"@en, "Economie en financiën"@nl .
+theme:EDUC rdfs:label "Education, culture and sport"@en, "Onderwijs, cultuur en sport"@nl .
+theme:ENER rdfs:label "Energy"@en, "Energie"@nl .
+theme:ENVI rdfs:label "Environment"@en, "Milieu"@nl .
+theme:GOVE rdfs:label "Government and public sector"@en, "Overheid en publieke sector"@nl .
+theme:HEAL rdfs:label "Health"@en, "Gezondheid"@nl .
+theme:INTR rdfs:label "International issues"@en, "Internationale vraagstukken"@nl .
+theme:JUST rdfs:label "Justice, legal system and public safety"@en, "Justitie, rechtsstelsel en openbare veiligheid"@nl .
+theme:REGI rdfs:label "Regions and cities"@en, "Regio's en steden"@nl .
+theme:SOCI rdfs:label "Population and society"@en, "Bevolking en samenleving"@nl .
+theme:TECH rdfs:label "Science and technology"@en, "Wetenschap en technologie"@nl .
+theme:TRAN rdfs:label "Transport"@en, "Vervoer"@nl .
+
+lang:ENG rdfs:label "English"@en, "Engels"@nl .
+lang:NLD rdfs:label "Dutch"@en, "Nederlands"@nl .
+lang:DEU rdfs:label "German"@en, "Duits"@nl .
+lang:FRA rdfs:label "French"@en, "Frans"@nl .
+lang:SPA rdfs:label "Spanish"@en, "Spaans"@nl .
+lang:ITA rdfs:label "Italian"@en, "Italiaans"@nl .
+
+<https://creativecommons.org/publicdomain/zero/1.0/> rdfs:label "CC0 1.0" .
+<https://creativecommons.org/licenses/by/4.0/> rdfs:label "CC BY 4.0" .
+<https://creativecommons.org/licenses/by-sa/4.0/> rdfs:label "CC BY-SA 4.0" .
+<https://creativecommons.org/licenses/by-nc/4.0/> rdfs:label "CC BY-NC 4.0" .

@@ -16,7 +16,7 @@ type GraphSwitcherProps = {
 };
 
 // The open graph in the location: its label, in a field to search the dataset's other graphs in,
-// listed below it as on the dataset's page, the favorites first.
+// listed below it as on the dataset's page, the favorites first, then its metadata.
 export function GraphSwitcher({
   dataset,
   modelsPromise,
@@ -41,7 +41,12 @@ export function GraphSwitcher({
   const options = open
     ? entries
         .filter((entry) => matchesText(entry, text ?? "", dataset))
-        .sort((a, b) => Number(isFavorite(b.file)) - Number(isFavorite(a.file)) || byLabel(a, b))
+        .sort(
+          (a, b) =>
+            Number(isFavorite(b.file)) - Number(isFavorite(a.file)) ||
+            Number(!!b.metadata) - Number(!!a.metadata) ||
+            byLabel(a, b),
+        )
     : [];
   const initial = text ? 0 : options.findIndex((entry) => pathOf(entry.file) === file);
   const current = Math.min(active ?? Math.max(initial, 0), options.length - 1);

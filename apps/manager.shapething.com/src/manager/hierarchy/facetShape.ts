@@ -11,7 +11,8 @@ import { withSubClasses } from "./subClasses.ts";
 // path, name, sh:class and widget.
 export type FacetShape = { shapesGraph: RdfStore; nodeShape: NamedNode };
 
-const facetShapes = new WeakMap<RdfStore, WeakMap<RdfStore, WeakMap<Hierarchy, FacetShape>>>();
+// By the shapes graph, the hierarchy and the text fields: all a facet shape is made of.
+const facetShapes = new WeakMap<RdfStore, WeakMap<Hierarchy, Map<string, FacetShape>>>();
 
 // The text fields of the hierarchy's instances in the data: the predicates of their plain and
 // language-tagged literals.
@@ -35,13 +36,16 @@ function textFields(data: RdfStore, { memberClasses }: Hierarchy): NamedNode[] {
   return [...fields.values()].sort((a, b) => a.value.localeCompare(b.value));
 }
 
-// The same for the same stores and hierarchy, so the renderer keeps its state.
+// The same for the same shapes, hierarchy and text fields, so the renderer keeps its state: also after
+// an edit of the data that adds no field.
 export function facetShapeOf(shapes: RdfStore, data: RdfStore, hierarchy: Hierarchy): FacetShape {
-  let byData = facetShapes.get(shapes);
-  if (!byData) facetShapes.set(shapes, (byData = new WeakMap()));
-  let byHierarchy = byData.get(data);
-  if (!byHierarchy) byData.set(data, (byHierarchy = new WeakMap()));
-  const known = byHierarchy.get(hierarchy);
+  let byHierarchy = facetShapes.get(shapes);
+  if (!byHierarchy) facetShapes.set(shapes, (byHierarchy = new WeakMap()));
+  let byFields = byHierarchy.get(hierarchy);
+  if (!byFields) byHierarchy.set(hierarchy, (byFields = new Map()));
+  const fields = textFields(data, hierarchy);
+  const fieldsKey = fields.map(({ value }) => value).join(" ");
+  const known = byFields.get(fieldsKey);
   if (known) return known;
 
   const shapesGraph = RdfStore.createDefault();
@@ -55,7 +59,6 @@ export function facetShapeOf(shapes: RdfStore, data: RdfStore, hierarchy: Hierar
   add(nodeShape, rdf("type"), sh("NodeShape"));
   for (const type of hierarchy.classes) add(nodeShape, sh("targetClass"), type);
 
-  const fields = textFields(data, hierarchy);
   if (fields.length > 0) {
     const search = factory.blankNode();
     add(nodeShape, sh("property"), search);
@@ -76,7 +79,7 @@ export function facetShapeOf(shapes: RdfStore, data: RdfStore, hierarchy: Hierar
   for (const property of hierarchy.facets) add(nodeShape, sh("property"), property);
 
   const facetShape = { shapesGraph, nodeShape };
-  byHierarchy.set(hierarchy, facetShape);
+  byFields.set(fieldsKey, facetShape);
   return facetShape;
 }
 

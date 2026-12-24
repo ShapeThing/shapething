@@ -1,7 +1,7 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
 import { expect, test } from "vitest";
-import { changesRoles, graphRoles, type DatasetGraph } from "./graphRoles.ts";
+import { changesRoles, graphRoles, isMetadataGraph, type DatasetGraph } from "./graphRoles.ts";
 
 const base = "http://example.org/dataset/";
 
@@ -149,4 +149,18 @@ test("an ordinary edit does not change the roles", () => {
   expect(changed(`<Person> a owl:Class ; rdfs:label "Person" .`)).toBe(false);
   expect(changed(`<PersonShape> a sh:NodeShape ; sh:targetClass <Person> .`)).toBe(false);
   expect(changed(`<> owl:imports <other> .`)).toBe(false);
+});
+
+test("only a graph that describes the dataset by its base IRI is its metadata", () => {
+  const isMetadata = (turtle: string) =>
+    isMetadataGraph(
+      graph("graph", `@prefix dcat: <http://www.w3.org/ns/dcat#> . ${turtle}`).quads,
+      base,
+    );
+  expect(isMetadata(`<${base}> a dcat:Dataset .`)).toBe(true);
+  // A catalogue is data, also when it lists the dataset itself.
+  expect(isMetadata(`<other> a dcat:Dataset .`)).toBe(false);
+  expect(isMetadata(`<> a dcat:Dataset .`)).toBe(false);
+  expect(isMetadata(`<> a sh:DataGraph . <${base}> a dcat:Dataset .`)).toBe(false);
+  expect(isMetadata(`<> a owl:Ontology . <${base}> a dcat:Dataset .`)).toBe(false);
 });

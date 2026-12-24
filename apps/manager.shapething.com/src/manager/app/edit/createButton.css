@@ -1,0 +1,55 @@
+/* The types to make something new of, each a row with its mark, its name and what it is for. */
+.st-new-type ul {
+  display: grid;
+  gap: var(--size-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-new-type li > a {
+  display: grid;
+  grid-template-columns: 1rem 1fr;
+  align-items: center;
+  column-gap: var(--size-2);
+  padding: var(--size-2) var(--size-3);
+  border-radius: var(--radius-2);
+  color: var(--st-color-text);
+  text-decoration: none;
+
+  &:hover {
+    background-color: var(--st-manager-row-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+
+  & > .st-tree__icon {
+    justify-self: center;
+  }
+
+  /* As in the tree of a visualisations graph. */
+  &
+    > :is(
+      .st-tree__icon--folder,
+      .st-tree__icon--query,
+      .st-tree__icon--bars,
+      .st-tree__icon--matrix,
+      .st-tree__icon--calendar
+    ) {
+    color: var(--st-color-visualisations);
+  }
+}
+
+.st-new-type__name {
+  grid-column: 2;
+  font-weight: 600;
+}
+
+.st-new-type__description {
+  grid-column: 2;
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}

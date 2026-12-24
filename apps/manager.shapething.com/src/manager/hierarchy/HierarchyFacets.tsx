@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { filterRoot, inDefaultGraph, type FacetShape } from "./facetShape.ts";
+import { shownData } from "../visualisations/shownData.ts";
 import { useUrlFilter } from "./urlFilter.ts";
 
 // The filters of a hierarchy's tree, in their own column or above it: the renderer in facet mode, on
@@ -11,11 +12,14 @@ import { useUrlFilter } from "./urlFilter.ts";
 // goes to the URL, which the tree filters by (urlFilter.ts).
 export function HierarchyFacets({ facetShape }: { facetShape: FacetShape }) {
   const { filterShape, revision, setFilter } = useUrlFilter(facetShape);
+  const data = shownData(useDataModel());
+  // The renderer starts again for edited data and for another facet shape: from the filter as it is now.
+  const [shown, setShown] = useState({ data, version: 0 });
+  if (shown.data !== data) setShown({ data, version: shown.version + 1 });
   return (
     <Facets
-      // Edited data gives another facet shape, which the renderer starts again for: from the filter
-      // as it is now.
-      key={`${revision} ${facetShape.nodeShape.value}`}
+      key={`${revision} ${shown.version} ${facetShape.nodeShape.value}`}
+      data={data}
       facetShape={facetShape}
       filterShape={filterShape}
       onChange={setFilter}
@@ -24,15 +28,16 @@ export function HierarchyFacets({ facetShape }: { facetShape: FacetShape }) {
 }
 
 function Facets({
+  data,
   facetShape: { shapesGraph, nodeShape },
   filterShape,
   onChange,
 }: {
+  data: RdfStore;
   facetShape: FacetShape;
   filterShape: RdfStore | undefined;
   onChange: (filterShape: RdfStore) => void;
 }) {
-  const { store } = useDataModel();
   const nodeShapes = useMemo(() => [nodeShape], [nodeShape]);
   // Read once, on mount: from then on the renderer has its own.
   const [restoredFilter] = useState(filterShape);
@@ -46,7 +51,7 @@ function Facets({
         mode="facet"
         shapesGraph={shapesGraph}
         nodeShapes={nodeShapes}
-        dataGraph={inDefaultGraph(store)}
+        dataGraph={inDefaultGraph(data)}
         filterGraph={restoredFilter}
         filterShape={restoredRoot}
         enableFacetOptionCounts

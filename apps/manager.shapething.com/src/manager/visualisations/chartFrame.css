@@ -1,0 +1,49 @@
+/* What every chart on its page has (ChartFrame). */
+.st-chart {
+  /* In a fixed order, in which neighbours stay apart for colour-blind readers too. */
+  --series-0: #257de0;
+  --series-1: #f47230;
+  --series-2: #00b894;
+  --series-3: #f2a600;
+  --series-4: #ee7fac;
+  --series-5: #008a17;
+  --series-6: #6a4ce2;
+  --series-7: #ec4647;
+
+  display: grid;
+  gap: var(--size-3);
+  justify-items: start;
+  margin-block-start: var(--size-3);
+  padding-block: var(--size-3) var(--size-5);
+  border-block-start: 1px solid var(--st-color-border);
+
+  /* As a query's results: the last ones while the queries run again. */
+  & > :not(header) {
+    transition: opacity 0.2s;
+  }
+
+  &[aria-busy="true"] > :not(header) {
+    opacity: 0.5;
+    transition-delay: 0.2s;
+  }
+
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-3);
+    justify-self: stretch;
+
+    & > button {
+      margin-inline-start: auto;
+    }
+  }
+
+  & p {
+    margin: 0;
+  }
+}
+
+.st-chart__error {
+  color: var(--red-8);
+  overflow-wrap: anywhere;
+}

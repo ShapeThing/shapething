@@ -26,9 +26,12 @@ named-graph = Named graph
 graph-kind-knowledge = Knowledge
 graph-kind-shapes = Shapes
 graph-kind-data = Data
+graph-kind-metadata = Metadata
+graph-kind-visualisations = Visualisations
 named-graph-dataset-graphs = Graphs in this dataset
 data-sidebar-title = Data
 sidebar-resources = Resources
+sidebar-queries = Queries and charts
 facets-title = Filters
 facets-move-above =
     .aria-label = Show the filters above the resources
@@ -70,6 +73,10 @@ kind-group = Property group
 kind-class-and-shape = Class and shape
 kind-property = Property
 kind-query = Query
+kind-bar-chart = Bar chart
+kind-matrix = Matrix
+kind-calendar = Calendar
+kind-folder = Folder
 kind-rule = Rule
 kind-individual = Individual
 kind-resource = Resource
@@ -96,9 +103,26 @@ search-no-match = Nothing matches “{ $query }”.
 
 ## Create buttons
 
+new = New
+new-title = What do you want to make?
+new-of-class = New: { $name }
+new-class-description = A kind of thing, such as a person or a recipe.
+new-shape-description = What the data about a thing has to look like, and its form.
+new-property-description = A field of the shape, with its constraints.
+new-group-description = A heading to put properties of the shape under.
+new-folder-description = Keeps queries and charts together.
+new-query-description = A saved SPARQL query, with its results.
+new-bar-chart-description = A number for each thing, from one or more queries.
+new-matrix-description = A number for each pair of two things, such as recipes and allergens.
+new-calendar-description = Events on their day, by a query with dates.
 new-class = New class
 new-shape = New shape
 new-resource = New resource
+folder-move =
+    .aria-label = Move { $label }
+    .title = Drag to another folder
+folder-move-top = Drop here to take it out of its folder
+new-folder = New folder
 new-group = New group
 property-tree-move =
     .aria-label = Move { $label }
@@ -107,6 +131,9 @@ property-tree-unused-groups = Groups this shape doesn’t use yet: drop a proper
 new-property = New property
 new-individual = New individual
 new-query = New query
+new-bar-chart = New bar chart
+new-matrix = New matrix
+new-calendar = New calendar
 new-rule = New rule
 
 ## Sidebar
@@ -236,6 +263,9 @@ resize-sidebar =
     .title = { -resize-hint }
 resize-facets =
     .aria-label = Resize the filters
+    .title = { -resize-hint }
+resize-query =
+    .aria-label = Width of the query
     .title = { -resize-hint }
 resize-list =
     .aria-label = Resize the list
@@ -404,3 +434,27 @@ problem-path-undeclared = { $term } is not a property in the data model or its i
 problem-path-not-of-class = This property is not one of { $term }'s: its domain is another class.
 problem-group-unused = No property shape is in this group.
 problem-shape-unused = This shape has no target, and no other shape refers to it.
+
+## Saved queries
+
+query-results = Results
+query-results-count = { $count ->
+    [one] 1 row
+   *[other] { $count } rows
+}
+query-results-more = Show { $count } more
+query-run = Run
+query-run-hint = Run the query (Ctrl+Enter)
+query-running = Running…
+query-failed = The query failed: { $error }
+chart-refresh = Refresh
+chart-empty = The queries find nothing.
+chart-no-query = A series has no query, or one without a text.
+chart-no-column = The result has no column “{ $column }”.
+chart-no-numbers = The result has no numbers to draw.
+chart-without-query = The chart has no query, or one without a text.
+matrix-no-columns = A matrix needs two columns without numbers: one for its rows and one for its columns.
+matrix-cell-twice = The result has more than one value for “{ $row }” and “{ $column }”.
+matrix-too-wide = The result has { $count } columns to draw; a matrix has at most { $max }.
+calendar-no-dates = The result has no dates to show.
+calendar-no-event = A calendar needs a column that says what each event is.

@@ -62,26 +62,34 @@ export function SubjectList({ tab }: { tab: ListTab }) {
   // Only a shape of the data model's own takes new ones. A group to put the shape's properties in:
   // the tree offers it to drop one on.
   const newButtons = subject?.kind === "shape" && origin === "managed" && (
-    <>
-      {tab === listTabs.properties && (
-        <CreateButton
-          {...shaclMeta.shape.edit}
-          label="new-group"
-          kind="group"
-          type={sh("PropertyGroup")}
-          path={NEW_GROUP}
-          to={() => "."}
-        />
-      )}
-      <CreateButton
-        {...tab.shapes.edit}
-        label={create.label}
-        kind={create.kind}
-        type={create.type}
-        links={(node) => [factory.quad(subject.term, create.predicate, node)]}
-        to={(segment) => `./${segment}`}
-      />
-    </>
+    <CreateButton
+      types={[
+        {
+          ...tab.shapes.edit,
+          label: create.label,
+          name: "kind-property",
+          description: "new-property-description",
+          kind: create.kind,
+          type: create.type,
+          links: (node) => [factory.quad(subject.term, create.predicate, node)],
+          to: (segment) => `./${segment}`,
+        },
+        ...(tab === listTabs.properties
+          ? [
+              {
+                ...shaclMeta.shape.edit,
+                label: "new-group",
+                name: "kind-group",
+                description: "new-group-description",
+                kind: "group",
+                type: sh("PropertyGroup"),
+                path: NEW_GROUP,
+                to: () => ".",
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 
   return (

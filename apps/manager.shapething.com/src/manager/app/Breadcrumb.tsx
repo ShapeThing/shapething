@@ -175,9 +175,11 @@ function ResourceCrumbs({ resource }: { resource: string }) {
   const dataModel = useDataModel();
   const term = segmentToTerm(resource, dataModel);
   if (!term) return null;
+  // Written anew: the URL's segment arrives decoded, so the slashes of a whole IRI would be the path's.
+  const to = resourcePath(termToSegment(term, dataModel));
   return (
-    <Suspense fallback={<Crumb term={term} to={resourcePath(resource)} />}>
-      <ResourceTrail term={term} resource={resource} />
+    <Suspense fallback={<Crumb term={term} to={to} />}>
+      <ResourceTrail term={term} to={to} />
     </Suspense>
   );
 }
@@ -188,7 +190,7 @@ const noAncestors: Promise<never[]> = Promise.resolve([]);
 // A resource of a data graph, such as a concept, under the graph's own crumb: the path to it in the
 // graph's hierarchy, when its shapes graphs describe one and it sits below a root, then the
 // resource itself, labelled as its row in the tree is.
-function ResourceTrail({ term, resource }: { term: Resource; resource: string }) {
+function ResourceTrail({ term, to }: { term: Resource; to: string }) {
   const dataModel = useDataModel();
   const hierarchy = useHierarchy();
   const ancestors = useCached(
@@ -205,7 +207,7 @@ function ResourceTrail({ term, resource }: { term: Resource; resource: string })
         );
       })}
       <ResourceLabel term={term}>
-        {(label) => <Crumb term={term} to={resourcePath(resource)} label={label} />}
+        {(label) => <Crumb term={term} to={to} label={label} />}
       </ResourceLabel>
     </>
   );

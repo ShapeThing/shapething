@@ -81,7 +81,7 @@ graph:sparql
     sh:property graph:path, graph:type .
 
 # The data the form starts from, in this same file: the focus node is a data model to begin with
-# (an ontology and a shapes graph), and the three kinds the form offers, each a graph:Kind
+# (an ontology and a shapes graph), and the kinds the form offers, each a graph:Kind
 # instance with the name it is read by and the mark it is drawn with.
 <urn:manager:new-graph> a owl:Ontology, sh:ShapesGraph .
 
@@ -102,3 +102,30 @@ sh:DataGraph
     rdfs:label "Data graph"@en, "Datagraph"@nl ;
     schema:image
         <data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Cpolygon%20points%3D'32%2C6%2058%2C58%206%2C58'%20fill%3D'%231c7ed6'%2F%3E%3C%2Fsvg%3E> .
+
+st:VisualisationGraph
+    a graph:Kind ;
+    rdfs:label "Visualisations"@en, "Visualisaties"@nl ;
+    schema:image
+        <data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%20stroke%3D'%230c8599'%20stroke-width%3D'16'%3E%3Cline%20x1%3D'10'%20y1%3D'60'%20x2%3D'10'%20y2%3D'28'%2F%3E%3Cline%20x1%3D'32'%20y1%3D'60'%20x2%3D'32'%20y2%3D'4'%2F%3E%3Cline%20x1%3D'54'%20y1%3D'60'%20x2%3D'54'%20y2%3D'18'%2F%3E%3C%2Fsvg%3E> .
+
+# Saved queries are shown through the manager's own shapes: the kind goes with none of the others. Not
+# a sh:maxCount, which would make the checkboxes radio buttons. On the form's shapes, not on graph:type:
+# a property shape with a sh:sparql no longer checks its values' sh:class. The message is on the shapes
+# too: the form shows a constraint's own only when its shape has one.
+graph:folder
+    sh:sparql graph:visualisationsAlone ;
+    sh:message "Visualisations do not go with another type."@en, "Visualisaties gaan niet samen met een ander type."@nl .
+
+graph:sparql
+    sh:sparql graph:visualisationsAlone ;
+    sh:message "Visualisations do not go with another type."@en, "Visualisaties gaan niet samen met een ander type."@nl .
+
+graph:visualisationsAlone
+    a sh:SPARQLConstraint ;
+    sh:message "Visualisations do not go with another type."@en, "Visualisaties gaan niet samen met een ander type."@nl ;
+    sh:select """
+        SELECT DISTINCT $this WHERE {
+            $this a <http://shapething.com/VisualisationGraph>, ?other .
+            FILTER (?other != <http://shapething.com/VisualisationGraph>)
+        }""" .

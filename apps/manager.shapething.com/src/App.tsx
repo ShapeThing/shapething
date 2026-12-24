@@ -6,6 +6,7 @@ import {
   type GraphLink,
   type GraphSuggestion,
   type ShaclManagerHandle,
+  usesLabelFunction,
 } from "./manager/index.tsx";
 import { rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
@@ -51,8 +52,10 @@ import {
   sparqlDataset,
   type SparqlConnection,
 } from "./sparql.ts";
+import { queryDataset } from "./datasetQuery.ts";
 import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
+import { DatasetMetadata, DatasetMetadataDialog } from "./DatasetMetadata.tsx";
 import { DependencyPage } from "./DependencyPage.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { saveFavorites } from "./favorites.ts";
@@ -754,6 +757,12 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     enter(next);
   };
 
+  // The dataset's metadata is on the dataset's own page, at the top.
+  const openGraph = async (file: NamedNode) => {
+    const { metadata } = await modelsPromise;
+    select(metadata.some((about) => about.file.equals(file)) ? undefined : { file });
+  };
+
   const enter = (next?: Selection) => {
     // Back at the list: data models may have been added or declare another IRI by now.
     if (!next) {
@@ -805,7 +814,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
           page={showsDependencies ? "dependencies" : undefined}
           modelsPromise={modelsPromise}
           onDataset={() => select()}
-          onGraph={(file) => select({ file })}
+          onGraph={openGraph}
         />
         {dataset.repository && <GitPanel repository={dataset.repository} refresh={saves} />}
       </header>
@@ -890,16 +899,17 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
           }
         >
           {showsDependencies ? (
-            <DependencyPage
-              dataset={dataset}
-              modelsPromise={modelsPromise}
-              onOpen={(file) => select({ file })}
-            />
+            <DependencyPage dataset={dataset} modelsPromise={modelsPromise} onOpen={openGraph} />
           ) : (
             <GraphPicker
               dataset={dataset}
               modelsPromise={modelsPromise}
               onSelect={(selection) => select(selection)}
+              onMetadataSaved={() => {
+                setSaves((saves) => saves + 1);
+                // In a transition, so the page stays while the dataset is listed again.
+                startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
+              }}
               onEdit={onEdit}
               onDependencies={openDependencies}
             />
@@ -936,6 +946,15 @@ function FilePath({
     </span>
   );
 
+  // The title its metadata gives the dataset, its own name until that is read or without one.
+  const name = (
+    <ErrorBoundary key={dataset.baseIri()} fallback={() => dataset.name}>
+      <Suspense fallback={dataset.name}>
+        <DatasetTitle dataset={dataset} modelsPromise={modelsPromise} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+
   return (
     <Localized id="location" attrs={{ "aria-label": true }}>
       <nav className="app-path">
@@ -948,12 +967,12 @@ function FilePath({
                 attrs={{ title: true }}
               >
                 <button type="button" className="app-path__segment" onClick={onDataset}>
-                  {dataset.name}
+                  {name}
                 </button>
               </Localized>
             ) : (
               <span className="app-path__segment" aria-current="page" title={dataset.baseIri()}>
-                {dataset.name}
+                {name}
               </span>
             )}
           </li>
@@ -986,6 +1005,17 @@ function FilePath({
   );
 }
 
+function DatasetTitle({
+  dataset,
+  modelsPromise,
+}: {
+  dataset: Dataset;
+  modelsPromise: Promise<DatasetGraphs>;
+}) {
+  const { metadata } = use(modelsPromise);
+  return metadata[0]?.title ?? dataset.name;
+}
+
 // Makes the graph and gives it its rdf:type(s), unless it is already there: a graph that exists is
 // left as it is, the way choosing it by name does. A graph with no type at all is not written yet:
 // it is created on the first save.
@@ -999,6 +1029,8 @@ type GraphPickerProps = {
   dataset: Dataset;
   modelsPromise: Promise<DatasetGraphs>;
   onSelect: (selection: Selection) => void;
+  // The dataset is to be listed again.
+  onMetadataSaved: () => void;
   onEdit: () => void;
   onDependencies: () => void;
 };
@@ -1007,10 +1039,17 @@ function GraphPicker({
   dataset,
   modelsPromise,
   onSelect,
+  onMetadataSaved,
   onEdit,
   onDependencies,
 }: GraphPickerProps) {
   const graphs = use(modelsPromise);
+  const count =
+    graphs.models.length + graphs.dataGraphs.length + graphs.metadata.length + graphs.plain.length;
+  // A dataset has one; without it, the page goes by the dataset's name.
+  const [metadata] = graphs.metadata;
+  const connection = dataset.kind === "sparql" ? findConnection(dataset.id) : undefined;
+  const [editingMetadata, setEditingMetadata] = useState(false);
   const newModel = useRef<HTMLDialogElement>(null);
   const { l10n } = useLocalization();
 
@@ -1021,7 +1060,36 @@ function GraphPicker({
           <Localized id="example-hint" />
         </p>
       )}
-      {/* The dataset's settings: the base IRI names its data models, so only here, where they are
+      {/* The dataset itself, by its metadata. */}
+      <section className="app-metadata">
+        <header className="app-folder__header">
+          <h1>{metadata?.title ?? dataset.name}</h1>
+          <button
+            type="button"
+            className="st-button st-button-small"
+            onClick={() => setEditingMetadata(true)}
+          >
+            <Localized id="dataset-settings-edit" />
+          </button>
+        </header>
+        {metadata && (
+          <div className="app-settings">
+            <DatasetMetadata metadata={metadata} />
+          </div>
+        )}
+        {editingMetadata && (
+          <DatasetMetadataDialog
+            dataset={dataset}
+            metadata={metadata}
+            onSaved={() => {
+              setEditingMetadata(false);
+              onMetadataSaved();
+            }}
+            onClose={() => setEditingMetadata(false)}
+          />
+        )}
+      </section>
+      {/* The dataset's settings, with its name only while no metadata gives it a title: the base IRI names its data models, so only here, where they are
           listed. */}
       <section>
         <header className="app-folder__header">
@@ -1037,8 +1105,11 @@ function GraphPicker({
         <div className="app-settings">
           <DatasetSettings
             kind={dataset.kind === "sparql" ? "sparql" : "folder"}
-            connection={dataset.kind === "sparql" ? findConnection(dataset.id) : undefined}
-            folder={{ name: dataset.name, baseIri: dataset.baseIri() }}
+            connection={connection && (metadata?.title ? { ...connection, name: "" } : connection)}
+            folder={{
+              name: metadata?.title ? undefined : dataset.name,
+              baseIri: dataset.baseIri(),
+            }}
           />
         </div>
       </section>
@@ -1048,7 +1119,7 @@ function GraphPicker({
             <Localized id="data-models" />
           </h2>
           <div className="app-folder__actions">
-            {graphs.models.length + graphs.dataGraphs.length + graphs.plain.length > 1 && (
+            {count > 1 && (
               <button type="button" className="st-button st-button-small" onClick={onDependencies}>
                 <Localized id="dependencies" />
               </button>
@@ -1062,14 +1133,20 @@ function GraphPicker({
             </button>
           </div>
         </header>
-        {graphs.models.length === 0 &&
-        graphs.dataGraphs.length === 0 &&
-        graphs.plain.length === 0 ? (
+        {count === 0 ? (
           <p>
             <Localized id="no-models" vars={{ kind: dataset.kind }} />
           </p>
         ) : (
-          <FileBrowser dataset={dataset} graphs={graphs} onOpen={(file) => onSelect({ file })} />
+          <FileBrowser
+            dataset={dataset}
+            graphs={graphs}
+            onOpen={(file) =>
+              graphs.metadata.some((about) => about.file.equals(file))
+                ? window.scrollTo({ top: 0, behavior: "smooth" })
+                : onSelect({ file })
+            }
+          />
         )}
       </section>
       <dialog ref={newModel} className="app-dialog">
@@ -1150,27 +1227,29 @@ function Manager({
   searchContainer,
 }: ManagerProps) {
   const { language } = useAppLanguage();
+  const { l10n } = useLocalization();
   const { models, dataGraphs, plain } = use(modelsPromise);
   // An existing file decides its own IRI; a new one is named after its file. A data graph opens
   // in the manager too, by the IRI it declares.
   const data = dataGraphs.find(({ file }) => file.equals(selection.file));
+  const other = plain.find(({ file }) => file.equals(selection.file));
   const model = useMemo(
     () =>
       models.find(({ file }) => file.equals(selection.file)) ?? {
         file: selection.file,
-        iri: data?.iri ?? selection.file,
+        iri: data?.iri ?? other?.iri ?? selection.file,
         types: [],
         things: 0,
         dataGraphs: [],
       },
-    [models, data, selection],
+    [models, data, other, selection],
   );
   const source = sourceOf(dataset, model, models);
   // A link to a graph of the dataset, by its name or the IRI it declares, opens it here, on the
   // manager's page given.
   const graphLink = useMemo<GraphLink>(
     () => (iri, page) => {
-      const graph = [...models, ...dataGraphs].find(
+      const graph = [...models, ...dataGraphs, ...plain].find(
         ({ file, iri: declared }) => file.value === iri || declared.value === iri,
       );
       if (!graph || graph.file.equals(model.file)) return undefined;
@@ -1179,7 +1258,7 @@ function Manager({
         open: () => onOpenGraph(graph.file, page),
       };
     },
-    [models, dataGraphs, model, dataset, onOpenGraph],
+    [models, dataGraphs, plain, model, dataset, onOpenGraph],
   );
   // Every graph of the dataset a link field may offer, named by the IRI it is linked by: a graph
   // that declares itself is named by that IRI, else by its own name (see listDatasetGraphs). The
@@ -1215,6 +1294,12 @@ function Manager({
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
       interfaceLanguage={language}
+      runQuery={async (query, languages) => {
+        if (dataset.query && usesLabelFunction(query)) {
+          throw new Error(l10n.getString("query-label-at-endpoint"));
+        }
+        return queryDataset(dataset, query, languages);
+      }}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {

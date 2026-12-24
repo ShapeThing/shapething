@@ -1,0 +1,73 @@
+/* A matrix on its page: a table of numbers, each cell in a tint of one hue by its size. Wider than the
+   page it scrolls on its own, the names of its rows staying in view. */
+.st-matrix {
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: var(--st-font-size-small);
+
+  & table {
+    /* The gaps between the cells. */
+    border-collapse: separate;
+    border-spacing: 2px;
+  }
+
+  & th {
+    font-weight: 400;
+
+    & a {
+      color: var(--st-primary-color);
+    }
+  }
+
+  & thead th {
+    min-width: 5rem;
+    max-width: 8rem;
+    padding: 0 var(--size-1) var(--size-2);
+    vertical-align: bottom;
+    text-align: center;
+    hyphens: auto;
+  }
+
+  & :is(tbody th, thead td) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: white;
+  }
+
+  & tbody th {
+    max-width: 20rem;
+    padding: var(--size-1) var(--size-3) var(--size-1) 0;
+    text-align: end;
+  }
+
+  & tbody td {
+    height: 2rem;
+    padding: var(--size-1) var(--size-2);
+    border-radius: 2px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--gray-0);
+  }
+
+  /* Never darker than its number can be read on. Zero has no hue. */
+  & tbody td[style] {
+    --hue: var(--series-0);
+
+    background-color: color-mix(in oklab, var(--hue) calc(var(--strength) * 70%), var(--gray-0));
+  }
+
+  /* Below zero in another hue. */
+  & tbody td[data-negative] {
+    --hue: var(--series-1);
+  }
+
+  & tbody tr:hover > :is(th, td:not([style])) {
+    background-color: var(--gray-1);
+  }
+
+  & tbody td[style]:hover {
+    outline: 2px solid var(--st-color-text);
+    outline-offset: -1px;
+  }
+}

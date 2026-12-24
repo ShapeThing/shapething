@@ -1,0 +1,21 @@
+import type { NamedNode, Term } from "@rdfjs/types";
+import type { BCP47 } from "@shapething/shacl-renderer";
+import { createContext } from "react";
+import type { RdfStore } from "rdf-stores";
+
+export type QueryResult = {
+  variables: string[];
+  // A variable without a value in a row is not in it.
+  rows: Record<string, Term>[];
+  // What the graphs of the dataset say about IRIs of the result, each in its own name: at least the
+  // types, domains and superclasses of each and of its classes, and which graphs are ontologies or
+  // shapes graphs. For the links to their pages (datasetPages).
+  describe: (iris: NamedNode[]) => Promise<RdfStore>;
+};
+
+// Runs a SELECT query over the host's dataset: all of its graphs, unless the query names some with
+// FROM. From the host, which has the other graphs. `languages`: those of the labels it finds
+// (queryFunctions), most preferred first.
+export type RunQuery = (query: string, languages: BCP47[]) => Promise<QueryResult>;
+
+export const RunQueryContext = createContext<RunQuery | undefined>(undefined);

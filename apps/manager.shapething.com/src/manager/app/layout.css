@@ -26,6 +26,8 @@
   --st-color-rdfs: var(--st-color-owl);
   --st-color-shacl: var(--yellow-10);
   --st-color-data: var(--blue-7);
+  --st-color-metadata: var(--pink-8);
+  --st-color-visualisations: var(--cyan-8);
 
   /* The viewport's height, not more: every column scrolls on its own, the page never does. */
   display: flex;
@@ -678,6 +680,14 @@ button.st-hierarchy__toggle {
   --color: var(--st-color-data);
 }
 
+.vocabulary-metadata {
+  --color: var(--st-color-metadata);
+}
+
+.vocabulary-visualisations {
+  --color: var(--st-color-visualisations);
+}
+
 .st-manager__filter-chips > button:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 1px;
@@ -1020,6 +1030,62 @@ a.active > .st-manager__tab-count {
   clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
 }
 
+/* The dataset's metadata: a diamond. */
+.st-tree__icon--diamond {
+  border: 0;
+  background-color: currentColor;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+/* Saved queries: the bars of a chart. */
+.st-tree__icon--bars {
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) left bottom / 26% 55%,
+    linear-gradient(currentColor, currentColor) center bottom / 26% 100%,
+    linear-gradient(currentColor, currentColor) right bottom / 26% 75%;
+  background-repeat: no-repeat;
+}
+
+/* The cells of a matrix. */
+.st-tree__icon--matrix {
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) left top / 42% 42%,
+    linear-gradient(currentColor, currentColor) right top / 42% 42%,
+    linear-gradient(currentColor, currentColor) left bottom / 42% 42%,
+    linear-gradient(currentColor, currentColor) right bottom / 42% 42%;
+  background-repeat: no-repeat;
+}
+
+/* A calendar: a page with a thick top. */
+.st-tree__icon--calendar {
+  border: 1.5px solid currentColor;
+  border-block-start-width: 3.5px;
+  border-radius: 1px;
+  background: none;
+}
+
+/* Their folders, and a query: lines of text. */
+.st-tree__icon--folder {
+  border: 0;
+  background-color: currentColor;
+  clip-path: polygon(0% 8%, 42% 8%, 54% 24%, 100% 24%, 100% 92%, 0% 92%);
+}
+
+.st-tree__icon--query {
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) left 10% / 100% 1.5px,
+    linear-gradient(currentColor, currentColor) left 50% / 70% 1.5px,
+    linear-gradient(currentColor, currentColor) left 90% / 85% 1.5px;
+  background-repeat: no-repeat;
+}
+
+.st-hierarchy__item > .st-tree__icon {
+  color: var(--st-color-visualisations);
+}
+
 .st-tree__label {
   min-width: 0;
 }
@@ -1229,6 +1295,12 @@ a.active > .st-manager__tab-count {
 /* A data graph's start page: blue, as the app shows data. */
 .st-manager[data-perspective="data-graph"] {
   --st-perspective-color: var(--st-color-data);
+  --st-perspective-mark-radius: 30%;
+}
+
+/* Saved queries. */
+.st-manager[data-perspective="visualisations"] {
+  --st-perspective-color: var(--st-color-visualisations);
   --st-perspective-mark-radius: 30%;
 }
 

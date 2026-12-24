@@ -41,7 +41,7 @@ function Frame() {
   // what the graph is (its rdf:type, see useGraphTypes). A graph that is neither a data model nor a
   // data graph, such as a file that declares no kind, is neutral: it is not shown as a data model.
   const { lens } = useGraphLens();
-  const { isDataModel } = useGraphTypes();
+  const { isDataModel, isVisualisations } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
   // A resource of a data graph, a concept say, in the data graph's colour.
@@ -49,10 +49,14 @@ function Frame() {
   const perspective =
     usePerspective() ??
     (resource
-      ? "data-graph"
+      ? isVisualisations
+        ? "visualisations"
+        : "data-graph"
       : atStart || editing
         ? lens === "data"
-          ? "data-graph"
+          ? isVisualisations
+            ? "visualisations"
+            : "data-graph"
           : isDataModel
             ? "named-graph"
             : "plain"

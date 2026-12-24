@@ -121,12 +121,16 @@ export function ClassProperties() {
         term &&
         origin === "managed" && (
           <CreateButton
-            {...owlMeta.property.edit}
-            label="new-property"
-            kind="property"
-            type={rdf("Property")}
-            links={(node) => [factory.quad(node, rdfs("domain"), term)]}
-            to={(segment) => `./${segment}`}
+            types={[
+              {
+                ...owlMeta.property.edit,
+                label: "new-property",
+                kind: "property",
+                type: rdf("Property"),
+                links: (node) => [factory.quad(node, rdfs("domain"), term)],
+                to: (segment) => `./${segment}`,
+              },
+            ]}
           />
         )
       }

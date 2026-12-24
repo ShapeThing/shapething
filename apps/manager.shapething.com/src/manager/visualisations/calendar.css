@@ -1,0 +1,6 @@
+/* The renderer's calendar in a chart: as wide as the page, and a whole month in view. */
+.st-chart__calendar {
+  justify-self: stretch;
+  min-width: 0;
+  block-size: max(32rem, 100dvh - 24rem);
+}

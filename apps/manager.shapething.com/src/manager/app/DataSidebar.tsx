@@ -20,9 +20,12 @@ import type { Hierarchy } from "../hierarchy/roles.ts";
 import { hierarchiesOfShapes, useShapesGraphs } from "../hierarchy/shapesGraphs.ts";
 import { useUrlFilter } from "../hierarchy/urlFilter.ts";
 import { CreateButton } from "./edit/CreateButton.tsx";
+import { useGraphTypes } from "./graphTypes.ts";
+import { NewItemButton } from "../visualisations/NewItemButton.tsx";
 import { GraphLensTabs } from "./graphLens.tsx";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SaveButton } from "./SaveButton.tsx";
+import { termToSegment } from "../data-model/segments.ts";
 import { useTermLabel } from "./termLabel.ts";
 import {
   SidebarIcon,
@@ -281,6 +284,7 @@ function Hierarchies({
   const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
   // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs.
   const flat = hierarchy?.up === undefined;
+  const { isVisualisations } = useGraphTypes();
   const id = useId();
   // The sidebar outside needs to know: an expanded graph over a flat list would hide the page.
   useEffect(() => onFlat(flat), [flat, onFlat]);
@@ -326,10 +330,14 @@ function Hierarchies({
         >
           <div className="st-manager__section-header st-hierarchy__header">
             <h3>
-              <Localized id="sidebar-resources" />
+              <Localized id={isVisualisations ? "sidebar-queries" : "sidebar-resources"} />
             </h3>
             <div className="st-manager__section-actions">
-              <NewResourceButton hierarchy={hierarchy} shapesGraph={store!} />
+              {isVisualisations ? (
+                <NewItemButton shapesGraph={store!} />
+              ) : (
+                <NewResourceButton hierarchy={hierarchy} shapesGraph={store!} />
+              )}
             </div>
           </div>
           <HierarchyTree hierarchy={hierarchy} filter={filter} />
@@ -381,26 +389,36 @@ function Hierarchies({
 }
 
 // A new resource of the data graph, like the data model's own New class and New shape: minted in
-// the data graph's namespace, typed as the hierarchy's class (a concept, say), edited through the
-// data graph's shapes graphs, and opened once the form is submitted.
+// the data graph's namespace, typed as one of the hierarchy's classes (a concept, say), edited through
+// the data graph's shapes graphs, and opened once the form is submitted.
 function NewResourceButton({
-  hierarchy,
+  hierarchy: { classes },
   shapesGraph,
 }: {
   hierarchy: Hierarchy;
   shapesGraph: RdfStore;
 }) {
-  const cls = hierarchy.classes[0];
-  if (!cls) return null;
+  const dataModel = useDataModel();
+  const termLabel = useTermLabel();
+  const several = classes.length > 1;
   return (
     <CreateButton
-      shapesGraph={shapesGraph}
-      label="new-resource"
-      kind={(localName(cls) ?? "resource").replace(/[^\w-]/g, "").toLowerCase() || "resource"}
-      type={cls}
-      path={NEW_RESOURCE_PATH}
-      back="/"
-      to={resourcePath}
+      types={classes.map((cls) => {
+        const name = termLabel(cls);
+        return {
+          shapesGraph,
+          label: several ? "new-of-class" : "new-resource",
+          vars: { name },
+          name: { text: name },
+          kind: (localName(cls) ?? "resource").replace(/[^\w-]/g, "").toLowerCase() || "resource",
+          type: cls,
+          path: several
+            ? `${NEW_RESOURCE_PATH}/${termToSegment(cls, dataModel)}`
+            : NEW_RESOURCE_PATH,
+          back: "/",
+          to: resourcePath,
+        };
+      })}
     />
   );
 }

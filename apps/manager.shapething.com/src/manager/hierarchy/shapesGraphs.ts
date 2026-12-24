@@ -3,7 +3,8 @@ import { createContext, use } from "react";
 import { RdfStore } from "rdf-stores";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { loadDataModel, type LoadGraph } from "../data-model/loadDataModel.ts";
-import { vocabulariesOf } from "../data-model/vocabularies.ts";
+import { isVisualisationGraph, vocabulariesOf } from "../data-model/vocabularies.ts";
+import { visualisationShapes } from "../visualisations/shapes.ts";
 import { hierarchiesOf, type Hierarchy } from "./roles.ts";
 
 // The other shapes graphs of the open data graph, with their imports, in one store: the ones the
@@ -15,10 +16,11 @@ export const ShapesGraphsContext = createContext<Promise<RdfStore> | undefined>(
 // own when it is a sh:ShapesGraph itself, or both in one store. A graph that is a data model and a
 // data graph at once describes its own data, and its own shapes are read from the data model as it
 // is now, so a shape edited here describes the data at once - no save, no reload. Undefined when
-// there are no shapes at all.
+// there are no shapes at all. A graph of saved queries has the manager's own shapes instead.
 export function useShapesGraphs(): Promise<RdfStore> | undefined {
   const loaded = use(ShapesGraphsContext);
   const dataModel = useDataModel();
+  if (isVisualisationGraph(dataModel)) return ownShapes(visualisationShapes());
   // What the graph says about itself right now, edits included.
   const own = vocabulariesOf(dataModel).shacl ? dataModel.store : undefined;
   if (!own) return loaded;

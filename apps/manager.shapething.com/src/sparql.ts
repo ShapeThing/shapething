@@ -1,6 +1,8 @@
-import type { NamedNode } from "@rdfjs/types";
+import type { NamedNode, Term } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
+import { RdfStore } from "rdf-stores";
 import { SaveConflictError, type Dataset } from "./dataset.ts";
+import { selectClause, type QueryResult } from "./manager/index.tsx";
 import { sparqlSave } from "./sparqlDiff.ts";
 
 // A SPARQL endpoint as a dataset: its named graphs under the base IRI are the data models. The
@@ -61,9 +63,11 @@ async function request(
 const query = (connection: SparqlConnection, sparql: string, accept: string) =>
   request(connection, connection.queryUrl, "application/sparql-query", sparql, accept);
 
+type ResultTerm = { type: string; value: string; datatype?: string; "xml:lang"?: string };
 type Results = {
+  head?: { vars?: string[] };
   boolean?: boolean;
-  results?: { bindings: Record<string, { type: string; value: string }>[] };
+  results?: { bindings: Record<string, ResultTerm>[] };
 };
 
 async function select(connection: SparqlConnection, sparql: string): Promise<Results> {
@@ -80,6 +84,84 @@ export async function listGraphs(connection: SparqlConnection): Promise<NamedNod
   return (results?.bindings ?? [])
     .filter(({ g }) => g?.type === "uri")
     .map(({ g }) => DataFactory.namedNode(g.value));
+}
+
+const resultTerm = ({ type, value, datatype, "xml:lang": language }: ResultTerm): Term =>
+  type === "uri"
+    ? DataFactory.namedNode(value)
+    : type === "bnode"
+      ? DataFactory.blankNode(value)
+      : DataFactory.literal(
+          value,
+          language || (datatype ? DataFactory.namedNode(datatype) : undefined),
+        );
+
+// A saved query over the dataset: the named graphs under the base IRI, which the request names (SPARQL
+// Protocol), as an endpoint can have others and its default graph can be empty. A query with a FROM
+// names its own graphs, which the request's would replace.
+async function queryGraphs(connection: SparqlConnection, sparql: string): Promise<QueryResult> {
+  const form = new URLSearchParams({ query: sparql });
+  if (!selectClause(sparql).from) {
+    for (const { value } of await listGraphs(connection)) {
+      form.append("default-graph-uri", value);
+      form.append("named-graph-uri", value);
+    }
+  }
+  const response = await request(
+    connection,
+    connection.queryUrl,
+    "application/x-www-form-urlencoded",
+    form.toString(),
+    "application/sparql-results+json",
+  );
+  const { head, results }: Results = await response.json();
+  return {
+    variables: head?.vars ?? [],
+    rows: (results?.bindings ?? []).map((row) =>
+      Object.fromEntries(Object.entries(row).map(([name, term]) => [name, resultTerm(term)])),
+    ),
+    describe: (iris) => describe(connection, iris),
+  };
+}
+
+// What decides the page of a thing (see QueryResult.describe), per graph under the base IRI.
+async function describe(connection: SparqlConnection, iris: NamedNode[]): Promise<RdfStore> {
+  const store = RdfStore.createDefault();
+  if (iris.length === 0) return store;
+  const { results } = await select(
+    connection,
+    `PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+SELECT DISTINCT ?g ?s ?p ?o WHERE {
+  {
+    VALUES ?s { ${iris.map(iri).join(" ")} }
+    GRAPH ?g { ?s ?p ?o }
+  } UNION {
+    VALUES ?iri { ${iris.map(iri).join(" ")} }
+    GRAPH ?in { ?iri rdf:type|rdfs:domain ?s }
+    GRAPH ?g { ?s ?p ?o }
+  } UNION {
+    VALUES ?o { owl:Ontology sh:ShapesGraph }
+    GRAPH ?g { ?s ?p ?o }
+  }
+  FILTER (?p IN (rdf:type, rdfs:domain, rdfs:subClassOf, rdfs:subPropertyOf))
+  FILTER (STRSTARTS(STR(?g), ${JSON.stringify(connection.baseIri)}))
+}`,
+  );
+  for (const { g, s, p, o } of results?.bindings ?? []) {
+    if (!g || !s || !p || !o) continue;
+    store.addQuad(
+      DataFactory.quad(
+        resultTerm(s) as NamedNode,
+        resultTerm(p) as NamedNode,
+        resultTerm(o) as NamedNode,
+        resultTerm(g) as NamedNode,
+      ),
+    );
+  }
+  return store;
 }
 
 export function sparqlDataset(connection: SparqlConnection): Dataset {
@@ -111,6 +193,7 @@ export function sparqlDataset(connection: SparqlConnection): Dataset {
         DataFactory.quad(quad.subject, quad.predicate, quad.object, graph),
       );
     },
+    query: (sparql) => queryGraphs(connection, sparql),
     // An endpoint keeps no prefixes per graph.
     prefixes: async () => ({}),
     // Only what changed is written, and only when what it changes is still as it was read: else

@@ -23,6 +23,7 @@ import { GraphLinkContext, type GraphLink } from "./app/graphLink.ts";
 import { GraphSuggestionsContext, type GraphSuggestion } from "./app/graphSuggestions.ts";
 import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
 import { loadShapesGraphs, ShapesGraphsContext } from "./hierarchy/shapesGraphs.ts";
+import { RunQueryContext, type RunQuery } from "./visualisations/runQuery.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
   changesSince,
@@ -45,6 +46,11 @@ export { clearImportCache } from "./data-model/importCache.ts";
 export {
   changesRoles,
   graphRoles,
+  isMetadataGraph,
+  dcatDataset,
+  declaredVisualisations,
+  visualisationGraph,
+  datasetTitle,
   type GraphRoles,
   type DatasetGraph,
 } from "./data-model/graphRoles.ts";
@@ -57,6 +63,9 @@ export {
   dependencyParts,
   type DependencyPart,
 } from "./app/graph/DependencyGraph.tsx";
+export { resultVariables, selectClause } from "./data-model/selectClause.ts";
+export type { QueryResult, RunQuery } from "./visualisations/runQuery.ts";
+export { queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";
@@ -90,6 +99,9 @@ export type ShaclManagerProps = {
   // The graphs of the host's dataset, each with the label to show it by: offered as suggestions on
   // the fields that name one, such as a data model's sh:dataGraph and sh:shapesGraph.
   graphs?: GraphSuggestion[];
+  // Runs a saved query (in a st:VisualisationGraph) over the host's dataset; without it, queries are
+  // only kept.
+  runQuery?: RunQuery;
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
@@ -119,6 +131,7 @@ export function ShaclManager({
   shapesGraphIRIs = noTypes,
   graphLink,
   graphs = noGraphs,
+  runQuery,
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
@@ -177,23 +190,25 @@ export function ShaclManager({
         >
           <LanguagesContext value={languages}>
             <SearchContainerContext value={searchContainer}>
-              <CorsProxyContext value={corsProxyUrl}>
-                <LinkedGraphTypesContext value={linkedGraphTypes}>
-                  <GraphLinkContext value={graphLink}>
-                    <GraphSuggestionsContext value={graphs}>
-                      <ShapesGraphsContext value={shapes.promise}>
-                        <DataModelView
-                          key={load.dataModelIRI.value}
-                          dataModelPromise={load.promise}
-                          loadGraph={load.loadGraph}
-                          onSubmit={onSubmit}
-                          handle={ref}
-                        />
-                      </ShapesGraphsContext>
-                    </GraphSuggestionsContext>
-                  </GraphLinkContext>
-                </LinkedGraphTypesContext>
-              </CorsProxyContext>
+              <RunQueryContext value={runQuery}>
+                <CorsProxyContext value={corsProxyUrl}>
+                  <LinkedGraphTypesContext value={linkedGraphTypes}>
+                    <GraphLinkContext value={graphLink}>
+                      <GraphSuggestionsContext value={graphs}>
+                        <ShapesGraphsContext value={shapes.promise}>
+                          <DataModelView
+                            key={load.dataModelIRI.value}
+                            dataModelPromise={load.promise}
+                            loadGraph={load.loadGraph}
+                            onSubmit={onSubmit}
+                            handle={ref}
+                          />
+                        </ShapesGraphsContext>
+                      </GraphSuggestionsContext>
+                    </GraphLinkContext>
+                  </LinkedGraphTypesContext>
+                </CorsProxyContext>
+              </RunQueryContext>
             </SearchContainerContext>
           </LanguagesContext>
         </Suspense>

@@ -29,6 +29,7 @@ recent-remove =
 ## The base IRI
 
 base-iri-change = De instellingen wijzigen
+metadata-edit = De metadata bewerken
 dataset-settings = Instellingen
 dataset-settings-edit = Wijzigen
 base-iri-set = De basis-IRI van deze map instellen
@@ -88,6 +89,8 @@ named-graph = Named graph
 graph-kind-knowledge = Kennis
 graph-kind-shapes = Shapes
 graph-kind-data = Data
+graph-kind-metadata = Metadata
+graph-kind-visualisations = Visualisaties
 file-browser-favorite =
     .title = { $name } aan de favorieten toevoegen
     .aria-label = { $name } aan de favorieten toevoegen
@@ -170,3 +173,6 @@ app-settings-open =
 app-settings-language = Taal
 app-settings-language-hint = De taal van de eigen tekst van de app, zoals de knoppen en koppen. Inhoudslabels volgen de taal van de data, die apart in de werkbalk gekozen wordt.
 app-settings-close = Klaar
+
+# A saved query over an endpoint
+query-label-at-endpoint = Een SPARQL-endpoint kent st:label niet. Vraag het label zelf op, bijvoorbeeld met rdfs:label.

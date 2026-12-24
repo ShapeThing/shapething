@@ -120,3 +120,16 @@ test("a classification value is labelled by the sh:node of its property shape", 
   expect(hierarchy?.label).toBe("<http://example.org/name>");
   expect(hierarchy?.classificationLabel).toBe("<http://example.org/prefLabel>");
 });
+
+test("the class a parent is of counts when only some members are of it", () => {
+  const [hierarchy] = hierarchiesOf(
+    shapes(`ex:Item sh:targetClass ex:Folder, ex:Query ; sh:property ex:up .
+      ex:up sh:path ex:partOf ; sh:class ex:Folder ; shui:propertyRole st:ParentRole .`),
+  );
+  expect(hierarchy?.parentClasses).toMatchObject([{ value: "http://example.org/Folder" }]);
+  const [same] = hierarchiesOf(
+    shapes(`ex:Topic sh:targetClass ex:Topic ; sh:property ex:up .
+      ex:up sh:path ex:broader ; sh:class ex:Topic ; shui:propertyRole st:ParentRole .`),
+  );
+  expect(same?.parentClasses).toBeUndefined();
+});

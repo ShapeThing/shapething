@@ -55,12 +55,16 @@ export function ClassIndividuals() {
         term?.termType === "NamedNode" &&
         origin === "managed" && (
           <CreateButton
-            {...owlMeta.individual.edit}
-            label="new-individual"
-            kind="individual"
-            type={owl("NamedIndividual")}
-            links={(node) => [factory.quad(node, rdf("type"), term)]}
-            to={(segment) => `./${segment}`}
+            types={[
+              {
+                ...owlMeta.individual.edit,
+                label: "new-individual",
+                kind: "individual",
+                type: owl("NamedIndividual"),
+                links: (node) => [factory.quad(node, rdf("type"), term)],
+                to: (segment) => `./${segment}`,
+              },
+            ]}
           />
         )
       }

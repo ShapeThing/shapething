@@ -1,0 +1,180 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix viz: <http://demo.manager.shapething.com/visualisations#>.
+
+# Saved queries over the graphs of Kitchen Atlas, in folders. They use the prefixes declared here.
+
+<>
+    a st:VisualisationGraph ;
+    rdfs:label "Kitchen figures"@en, "Keukencijfers"@nl ;
+    dct:description "Saved queries about the recipes and restaurants of Kitchen Atlas."@en,
+        "Opgeslagen queries over de recepten en restaurants van Kitchen Atlas."@nl ;
+    sh:declare
+        [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ],
+        [ sh:prefix "st" ; sh:namespace "http://shapething.com/"^^xsd:anyURI ],
+        [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ],
+        [ sh:prefix "ing" ; sh:namespace "http://demo.manager.shapething.com/food/ingredients#"^^xsd:anyURI ],
+        [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ],
+        [ sh:prefix "cuisine" ; sh:namespace "http://demo.manager.shapething.com/id/cuisine/"^^xsd:anyURI ],
+        [ sh:prefix "recipe" ; sh:namespace "http://demo.manager.shapething.com/id/recipe/"^^xsd:anyURI ],
+        [ sh:prefix "restaurant" ; sh:namespace "http://demo.manager.shapething.com/id/restaurant/"^^xsd:anyURI ],
+        [ sh:prefix "ka" ; sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ] .
+
+viz:recipes
+    a st:Folder ;
+    rdfs:label "Recipes"@en, "Recepten"@nl .
+
+viz:nutrition
+    a st:Folder ;
+    rdfs:label "Nutrition"@en, "Voedingswaarde"@nl ;
+    dct:isPartOf viz:recipes .
+
+viz:restaurants
+    a st:Folder ;
+    rdfs:label "Restaurants"@en, "Restaurants"@nl .
+
+viz:recipes-per-cuisine
+    a st:Query ;
+    rdfs:label "Recipes per cuisine"@en, "Recepten per keuken"@nl ;
+    rdfs:comment "How many recipes each cuisine has."@en, "Hoeveel recepten elke keuken heeft."@nl ;
+    dct:isPartOf viz:recipes ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?cuisine (st:label(?cuisine) AS ?name) (COUNT(DISTINCT ?recipe) AS ?recipes)
+WHERE {
+  ?recipe a ka:Recipe ;
+    ka:cuisine ?cuisine .
+}
+GROUP BY ?cuisine
+ORDER BY DESC(?recipes) ?name""" .
+
+viz:energy-per-serving
+    a st:Query ;
+    rdfs:label "Energy per serving"@en, "Energie per portie"@nl ;
+    rdfs:comment "The recipes with the most energy per serving, in kcal."@en,
+        "De recepten met de meeste energie per portie, in kcal."@nl ;
+    dct:isPartOf viz:nutrition ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?recipe ?energy
+FROM <http://demo.manager.shapething.com/food/recipes>
+WHERE {
+  ?recipe a ka:Recipe ;
+    ka:energyPerServing ?energy .
+}
+ORDER BY DESC(?energy)""" .
+
+# The allergens of a recipe's ingredients, each as the one of the fourteen it is under: wheat and barley
+# are both gluten. A recipe without any is in it too, with none.
+viz:allergens-per-recipe
+    a st:Query ;
+    rdfs:label "Allergens per recipe"@en, "Allergenen per recept"@nl ;
+    rdfs:comment "How many of the fourteen EU allergens each recipe has, by its ingredients, and which."@en,
+        "Hoeveel van de veertien EU-allergenen elk recept heeft, op grond van de ingrediënten, en welke."@nl ;
+    dct:isPartOf viz:nutrition ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?recipe (st:label(?recipe) AS ?name)
+  (COUNT(DISTINCT ?allergen) AS ?allergens)
+  (GROUP_CONCAT(DISTINCT st:label(?allergen); separator=", ") AS ?which)
+WHERE {
+  ?recipe a ka:Recipe .
+  OPTIONAL {
+    ?recipe ka:ingredientLine/rdf:rest*/rdf:first/ka:ingredient ?ingredient .
+    ?ingredient ing:containsAllergen/skos:broader* ?allergen .
+    ?allergen skos:topConceptOf ?scheme .
+  }
+}
+GROUP BY ?recipe
+ORDER BY DESC(?allergens) ?name""" .
+
+viz:recipe-allergens
+    a st:Query ;
+    rdfs:label "Recipes by allergen"@en, "Recepten naar allergeen"@nl ;
+    rdfs:comment "How many ingredients bring each allergen into a recipe."@en,
+        "Hoeveel ingrediënten elk allergeen in een recept brengen."@nl ;
+    dct:isPartOf viz:nutrition ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?recipe (st:label(?recipe) AS ?recipeLabel)
+  ?allergen (st:label(?allergen) AS ?allergenLabel)
+  (COUNT(DISTINCT ?ingredient) AS ?ingredients)
+WHERE {
+  ?recipe a ka:Recipe .
+  OPTIONAL {
+    ?recipe ka:ingredientLine/rdf:rest*/rdf:first/ka:ingredient ?ingredient .
+    ?ingredient ing:containsAllergen/skos:broader* ?allergen .
+    ?allergen skos:topConceptOf ?scheme .
+  }
+}
+GROUP BY ?recipe ?allergen
+ORDER BY ?recipeLabel ?allergenLabel""" .
+
+viz:seats-per-restaurant
+    a st:Query ;
+    rdfs:label "Seats per restaurant"@en, "Plaatsen per restaurant"@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?restaurant ?name ?city ?seats
+WHERE {
+  ?restaurant a ka:Restaurant ;
+    schema:name ?name ;
+    ka:seats ?seats ;
+    schema:address/schema:addressLocality ?city .
+}
+ORDER BY DESC(?seats)""" .
+
+viz:restaurants-per-cuisine
+    a st:Query ;
+    rdfs:label "Restaurants per cuisine"@en, "Restaurants per keuken"@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?cuisine (st:label(?cuisine) AS ?name) (COUNT(DISTINCT ?restaurant) AS ?restaurants)
+WHERE {
+  ?restaurant a ka:Restaurant ;
+    ka:cuisine ?cuisine .
+}
+GROUP BY ?cuisine
+ORDER BY DESC(?restaurants) ?name""" .
+
+# A chart of one query, by the columns it finds itself, and one of two queries that share a label.
+viz:events
+    a st:Query ;
+    rdfs:label "Events"@en, "Evenementen"@nl ;
+    rdfs:comment "When the cooking classes and tasting dinners are."@en,
+        "Wanneer de kookcursussen en proefdiners zijn."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?event (st:label(?event) AS ?eventLabel) ?start ?end
+WHERE {
+  ?event schema:startDate ?start .
+  OPTIONAL { ?event schema:endDate ?end }
+}
+ORDER BY ?start""" .
+
+viz:events-calendar
+    a st:Calendar ;
+    rdfs:label "Agenda of the restaurants"@en, "Agenda van de restaurants"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:query viz:events .
+
+viz:seats-chart
+    a st:BarChart ;
+    rdfs:label "Seats"@en, "Plaatsen"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series [ st:query viz:seats-per-restaurant ] .
+
+viz:allergen-matrix
+    a st:Matrix ;
+    rdfs:label "Allergens in the recipes"@en, "Allergenen in de recepten"@nl ;
+    dct:isPartOf viz:nutrition ;
+    st:query viz:recipe-allergens ;
+    st:rowColumn "recipe" ;
+    st:columnColumn "allergen" ;
+    st:valueColumn "ingredients" .
+
+viz:cuisines-chart
+    a st:BarChart ;
+    rdfs:label "Recipes and restaurants per cuisine"@en, "Recepten en restaurants per keuken"@nl ;
+    st:series
+        [ st:query viz:recipes-per-cuisine ; st:labelColumn "name" ; st:valueColumn "recipes" ],
+        [ st:query viz:restaurants-per-cuisine ; st:labelColumn "name" ; st:valueColumn "restaurants" ] .

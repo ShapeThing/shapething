@@ -24,6 +24,9 @@ export type Hierarchy = {
   // From a node to the one above it: the parent paths, and the child paths read backwards. Absent
   // without a parent or child role, when every member is on one level (queries.ts).
   up?: string;
+  // The classes only some of its members are of that can be a parent (the sh:class of the parent
+  // role), such as folders among queries: those come first on a level. Absent when all can.
+  parentClasses?: NamedNode[];
   root?: string;
   label?: string;
   classification?: string;
@@ -102,6 +105,7 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       valueClasses: Resource[];
       // Their sh:node: the shapes that say what a chip's value is called.
       valueShapes: Resource[];
+      parentClasses: NamedNode[];
     }
   >();
   const shapeEntry = (shape: Resource) => {
@@ -110,7 +114,14 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
     if (!entry)
       byShape.set(
         key,
-        (entry = { shape, roles: new Map(), facets: [], valueClasses: [], valueShapes: [] }),
+        (entry = {
+          shape,
+          roles: new Map(),
+          facets: [],
+          valueClasses: [],
+          valueShapes: [],
+          parentClasses: [],
+        }),
       );
     return entry;
   };
@@ -129,6 +140,8 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       if (shape.termType !== "NamedNode" && shape.termType !== "BlankNode") continue;
       const entry = shapeEntry(shape);
       if (role.equals(st("FacetRole"))) entry.facets.push(property);
+      if (role.equals(st("ParentRole")) && valueClass?.termType === "NamedNode")
+        entry.parentClasses.push(valueClass);
       if (
         role.equals(shui("ClassificationRole")) &&
         (valueClass?.termType === "NamedNode" || valueClass?.termType === "BlankNode")
@@ -175,7 +188,8 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
     ]);
 
   const hierarchies: Hierarchy[] = [];
-  for (const { shape, roles, facets, valueClasses, valueShapes } of byShape.values()) {
+  for (const entry of byShape.values()) {
+    const { shape, roles, facets, valueClasses, valueShapes } = entry;
     const paths = (role: NamedNode) => roles.get(role.value) ?? [];
     const classes = store
       .getQuads(shape, sh("targetClass"), null, null)
@@ -185,12 +199,16 @@ export function hierarchiesOf(store: RdfStore): Hierarchy[] {
       ...paths(st("ParentRole")),
       ...paths(st("ChildRole")).map((path) => `^(${path})`),
     ]);
+    const parentClasses = entry.parentClasses.filter((parent) =>
+      classes.some((cls) => cls.equals(parent)),
+    );
     hierarchies.push({
       shape,
       facets,
       classes,
       memberClasses: withSubClasses(classes, store),
       ...(up !== undefined && { up }),
+      ...(parentClasses.length > 0 && parentClasses.length < classes.length && { parentClasses }),
       root: alternatives(paths(st("RootRole"))),
       label: alternatives(paths(shui("LabelRole"))),
       classification: alternatives(paths(shui("ClassificationRole"))),

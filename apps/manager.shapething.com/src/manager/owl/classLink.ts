@@ -1,11 +1,11 @@
-import { owl, rdf, rdfs, type ShaclRendererProps } from "@shapething/shacl-renderer";
+import { owl, rdf, rdfs, sh, type ShaclRendererProps } from "@shapething/shacl-renderer";
 import type { NamedNode } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { use, useCallback, type MouseEvent } from "react";
 import { useHref, useNavigate } from "react-router";
 import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
-import { classPath, resourcePath, type Origin } from "../app/paths.ts";
+import { classPath, resourcePath, subjectPath, type Origin } from "../app/paths.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { factory } from "../data-model/rdf.ts";
@@ -29,9 +29,12 @@ function isClass(store: RdfStore, iri: string): boolean {
 
 const domainIncludePredicates = domainIncludes.map((iri) => factory.namedNode(iri));
 
+// A graph and what is known around it: a loaded data model, or a graph of the host's (datasetPages).
+type Described = Pick<DataModel, "store" | "dataModelIRI">;
+
 // The class a property's page is under: its rdfs:domain, or else an imported schema:domainIncludes,
 // or else a super-property's, as propertyIndex.ts lists a property.
-function domainOf({ store, dataModelIRI }: DataModel, iri: string): NamedNode | undefined {
+function domainOf({ store, dataModelIRI }: Described, iri: string): NamedNode | undefined {
   const seen = new Set<string>();
   const queue = [iri];
   while (queue.length > 0) {
@@ -81,7 +84,7 @@ function knowledgePath(dataModel: DataModel, href: string): string | undefined {
 }
 
 function knowledgePage(
-  dataModel: DataModel,
+  dataModel: Described,
   href: string,
   // The graph that describes the IRI, whose individuals have a page there.
   graph: DataModel["dataModelIRI"],
@@ -169,6 +172,59 @@ function otherGraphLink(dataModel: DataModel, href: string, graphLink: GraphLink
     if (link) return link;
   }
   return undefined;
+}
+
+// The pages an IRI has in the host's dataset, by what its graphs say about it (QueryResult.describe),
+// each in the graph's own name: in an ontology a class's, property's or individual's, in a shapes
+// graph a shape's, in any other the resource's. A graph that gives it a type goes first: one that
+// only adds to it, such as a label, says less about what it is.
+export function datasetPages(store: RdfStore, iri: string): { graph: string; page: string }[] {
+  const term = factory.namedNode(iri);
+  const segment = iriToSegment(iri, {});
+  const graphs = new Map(
+    store.getQuads(term).map(({ graph }) => [graph.value, graph as NamedNode]),
+  );
+  const typed = (graph: NamedNode) => store.countQuads(term, rdf("type"), null, graph) > 0;
+  return [...graphs.values()]
+    .sort((a, b) => Number(typed(b)) - Number(typed(a)) || a.value.localeCompare(b.value))
+    .map((graph) => {
+      const holds = (type: NamedNode) => store.countQuads(null, rdf("type"), type, graph) > 0;
+      const page =
+        (holds(owl("Ontology"))
+          ? knowledgePage(
+              { store, dataModelIRI: graph },
+              iri,
+              graph,
+              (cls) => (store.countQuads(cls, null, null, graph) > 0 ? "managed" : "imported"),
+              ({ value }) => iriToSegment(value, {}),
+            )
+          : undefined) ??
+        (holds(sh("ShapesGraph")) && store.countQuads(term, rdf("type"), sh("NodeShape"), graph) > 0
+          ? subjectPath("managed", "shape", segment)
+          : resourcePath(segment));
+      return { graph: graph.value, page };
+    });
+}
+
+// useClassLink for the IRIs a query found, which can be in any graph of the dataset, also one the
+// open graph does not import. `store`: what the dataset says about them, once it is known.
+export function useDatasetLink(
+  store: RdfStore | undefined,
+): NonNullable<ShaclRendererProps["resolveLink"]> {
+  const resolveLink = useClassLink();
+  const graphLink = use(GraphLinkContext);
+  return useCallback(
+    (href: string) => {
+      const link = resolveLink(href);
+      if (link || !store || !graphLink) return link;
+      for (const { graph, page } of datasetPages(store, href)) {
+        const found = hostGraphLink(graph, graphLink, href, page);
+        if (found) return found;
+      }
+      return undefined;
+    },
+    [resolveLink, store, graphLink],
+  );
 }
 
 // The renderer's resolveLink for the manager: a link to a class's, property's or individual's IRI
