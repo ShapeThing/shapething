@@ -48,22 +48,27 @@ export function hasShape(dataModel: DataModel, cls: Resource): boolean {
   return shapes.some((shape) => !isDeactivated(dataModel, shape as Resource));
 }
 
-// The data model with a new node shape in its own graph that targets `cls`, named after it.
+// The data model with a new node shape in its own graph that targets `cls`, named after it, with a
+// property shape for each of `properties` (see propertyShapeQuads).
 export function createClassShape(
   dataModel: DataModel,
   cls: Resource,
+  properties: NamedNode[] = [],
 ): { dataModel: DataModel; shape: NamedNode } {
-  const shape = freeIri(dataModel, `${localName(cls) || "class"}Shape`);
+  const taken = new Set<string>();
+  const shape = freeIri(dataModel, `${localName(cls) || "class"}Shape`, taken);
   const quads = [
     factory.quad(shape, rdf("type"), sh("NodeShape")),
     factory.quad(shape, sh("targetClass"), cls),
+    ...properties.flatMap(
+      (property) => propertyShapeQuads(dataModel, cls, shape, property, taken).quads,
+    ),
   ];
   return { dataModel: withQuads(dataModel, quads), shape };
 }
 
 // The data model with a property shape for `property` on the data model's own shape for `cls`,
-// made first when there is none (see profileShape). The property shape says what the ontology
-// says about the property, see propertyConstraints.
+// made first when there is none (see profileShape).
 export function addPropertyToProfile(
   dataModel: DataModel,
   cls: Resource,
@@ -72,17 +77,32 @@ export function addPropertyToProfile(
   let shape = profileShape(dataModel, cls);
   let next = dataModel;
   if (!shape) ({ dataModel: next, shape } = createClassShape(dataModel, cls));
+  const { propertyShape, quads } = propertyShapeQuads(next, cls, shape, property);
+  return { dataModel: withQuads(next, quads), shape, propertyShape };
+}
+
+// A new property shape for `property` on `shape`, named after both, that says what the ontology
+// says about the property (see propertyConstraints). `taken`: IRIs given out but not in the data
+// model yet, as two properties can share a local name.
+function propertyShapeQuads(
+  dataModel: DataModel,
+  cls: Resource,
+  shape: NamedNode,
+  property: NamedNode,
+  taken?: Set<string>,
+): { propertyShape: NamedNode; quads: Quad[] } {
   const propertyShape = freeIri(
-    next,
+    dataModel,
     `${localName(shape) || "shape"}-${localName(property) || "property"}`,
+    taken,
   );
   const quads = [
     factory.quad(shape, sh("property"), propertyShape),
     factory.quad(propertyShape, rdf("type"), sh("PropertyShape")),
     factory.quad(propertyShape, sh("path"), property),
-    ...propertyConstraints(next.store, cls, property, propertyShape),
+    ...propertyConstraints(dataModel.store, cls, property, propertyShape),
   ];
-  return { dataModel: withQuads(next, quads), shape, propertyShape };
+  return { propertyShape, quads };
 }
 
 function withQuads(dataModel: DataModel, quads: Quad[]): DataModel {

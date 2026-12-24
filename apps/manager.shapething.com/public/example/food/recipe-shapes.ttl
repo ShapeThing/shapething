@@ -10,7 +10,7 @@
 @prefix foaf: <http://xmlns.com/foaf/0.1/>.
 @prefix prov: <http://www.w3.org/ns/prov#>.
 @prefix schema: <https://schema.org/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 @prefix ka: <http://demo.manager.shapething.com/kitchen#>.
 
 # The recipe form. A recipe points into three other graphs: its chef (chefs), its cuisine (cuisines)
@@ -28,13 +28,13 @@
     rdfs:label "Recipe shapes"@en, "Recept-shapes"@nl ;
     dct:description "The recipe form, its checks and the rule that works out a recipe's allergens."@en,
         "Het receptformulier, zijn controles en de regel die de allergenen van een recept afleidt."@nl ;
-    owl:imports <kitchen> ;
+    owl:imports <../kitchen> ;
     sh:declare [
         sh:prefix "ka" ;
         sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ;
     ], [
         sh:prefix "ing" ;
-        sh:namespace "http://demo.manager.shapething.com/ingredients#"^^xsd:anyURI ;
+        sh:namespace "http://demo.manager.shapething.com/food/ingredients#"^^xsd:anyURI ;
     ], [
         sh:prefix "schema" ;
         sh:namespace "https://schema.org/"^^xsd:anyURI ;

@@ -20,12 +20,15 @@ export type Dataset = {
   // What the dataset is found again by, in the query string: the folder's name, or the
   // endpoint's stored id.
   id: string;
-  name: string;
+  // What people call it: the name in its settings, else a folder's name on disk.
+  readonly name: string;
+  // The name its settings give, undefined for a folder without one.
+  configuredName: () => string | undefined;
   // The base IRI the graphs are named by.
   baseIri: () => string;
   // The base IRI the dataset sets itself, undefined while a folder has none.
   configuredBaseIri: () => string | undefined;
-  saveBaseIri: (baseIri: URL) => Promise<void>;
+  saveSettings: (settings: { name?: string; baseIri: URL }) => Promise<void>;
   listGraphs: () => Promise<NamedNode[]>;
   hasGraph: (graph: NamedNode) => Promise<boolean>;
   readGraph: (graph: NamedNode) => Promise<Quad[]>;

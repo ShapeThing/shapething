@@ -249,3 +249,17 @@ test("a file's IRI is its path under the base IRI, and back", () => {
   expect(store.filePath("https://elsewhere.org/ada.jpg")).toBeUndefined();
   expect(store.filePath(base)).toBeUndefined();
 });
+
+test("saves settings to .config, keeping the others and removing the undefined ones", async () => {
+  await store.saveConfig({ name: "Example", baseIri: "https://example.com/def/" });
+  expect(store.getBaseUri().toString()).toBe("https://example.com/def/");
+
+  await store.saveBaseUri(new URL("https://example.com/other/"));
+  expect(await store.loadConfig()).toEqual({
+    name: "Example",
+    baseIri: "https://example.com/other/",
+  });
+
+  await store.saveConfig({ name: undefined });
+  expect(await store.loadConfig()).toEqual({ baseIri: "https://example.com/other/" });
+});

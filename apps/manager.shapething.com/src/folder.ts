@@ -5,7 +5,7 @@ import { Repository } from "./git/repository.ts";
 import type { Dataset } from "./dataset.ts";
 
 // The files of a folder are graphs named after their path, appended to the folder's base IRI:
-// model.ttl is <{base}model>. The base IRI is kept in the folder's .config; until one is set the
+// model.ttl is <{base}model>. The base IRI and the folder's name for people are kept in its .config; without a base IRI the
 // graphs are named <file:///{folder}/model>, a name that only finds the file again.
 const folderBase = (folder: string) => `file:///${encodeURIComponent(folder)}/`;
 
@@ -18,7 +18,7 @@ export const listFolders = (): Promise<string[]> =>
 // Only the connection is forgotten, the folder on disk stays as it is.
 export async function forgetFolder(name: string) {
   await LocalStore.removeMount(name);
-  rememberBaseIri(name);
+  rememberFolder(name);
 }
 
 // Mounts a folder that was connected before (by name) or asks for a new one. Reading and writing
@@ -35,15 +35,21 @@ export async function openFolder(
 
   store.setBaseUri(new URL(folderBase(handle.name)));
   // The .config could not be read while mounting when permission was only given just now.
-  await store.loadConfig();
+  let { name: configuredName } = await store.loadConfig();
 
   return {
     kind: "folder",
     id: handle.name,
-    name: handle.name,
+    get name() {
+      return configuredName || handle.name;
+    },
+    configuredName: () => configuredName,
     baseIri: () => store.getBaseUri().toString(),
     configuredBaseIri: () => store.getConfiguredBaseUri()?.toString(),
-    saveBaseIri: (baseIri) => store.saveBaseUri(baseIri),
+    saveSettings: async ({ name, baseIri }) => {
+      await store.saveConfig({ name, baseIri: baseIri.toString() });
+      configuredName = name;
+    },
     listGraphs: async () => {
       const graphs: NamedNode[] = [];
       for await (const graph of store.getNamedGraphs()) {
@@ -97,23 +103,24 @@ async function filePrefixes(store: LocalStore, file: NamedNode): Promise<Record<
   return prefixes;
 }
 
-// The base IRI of each folder as it was last opened, by folder name, for the start screen: reading a
+// The settings of each folder as it was last opened, by folder name, for the start screen: reading a
 // folder's .config needs permission, which is only asked for when the folder is opened.
-const BASE_IRIS_KEY = "manager:base-iris";
+const FOLDERS_KEY = "manager:folders";
+type RememberedFolder = { name: string; baseIri: string };
 
-export const rememberedBaseIris = (): Record<string, string> => {
+export const rememberedFolders = (): Record<string, RememberedFolder> => {
   try {
-    return JSON.parse(localStorage.getItem(BASE_IRIS_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(FOLDERS_KEY) ?? "{}");
   } catch {
     return {};
   }
 };
 
-// Without a base IRI the folder is forgotten.
-export function rememberBaseIri(folder: string, baseIri?: string) {
-  const { [folder]: _, ...others } = rememberedBaseIris();
+// Without settings the folder is forgotten.
+export function rememberFolder(folder: string, settings?: RememberedFolder) {
+  const { [folder]: _, ...others } = rememberedFolders();
   localStorage.setItem(
-    BASE_IRIS_KEY,
-    JSON.stringify(baseIri ? { ...others, [folder]: baseIri } : others),
+    FOLDERS_KEY,
+    JSON.stringify(settings ? { ...others, [folder]: settings } : others),
   );
 }

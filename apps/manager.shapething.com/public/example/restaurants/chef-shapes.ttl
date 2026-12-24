@@ -21,7 +21,7 @@
     a sh:ShapesGraph ;
     rdfs:label "Chef shapes"@en, "Chef-shapes"@nl ;
     dct:description "The forms of chefs and restaurants."@en, "De formulieren van chef-koks en restaurants."@nl ;
-    owl:imports <kitchen> .
+    owl:imports <../kitchen> .
 
 ################################################################################################
 # Groups

@@ -117,7 +117,37 @@ function ontologyLink(dataModel: DataModel, href: string, graphLink: GraphLink) 
     const link = page && hostGraphLink(graph.value, graphLink, href, page);
     if (link) return link;
   }
+  return importedClassLink(dataModel, term, graphLink);
+}
+
+// A class of a vocabulary the host has no graph of, such as an allergen's skos:Concept: its page
+// among the imported classes of the first ontology that imports the vocabulary.
+function importedClassLink(
+  { store, importedGraphIRIs }: DataModel,
+  term: NamedNode,
+  graphLink: GraphLink,
+) {
+  if (!isClass(store, term.value)) return undefined;
+  const page = classPath("imported", iriToSegment(term.value, {}));
+  for (const graph of importedGraphIRIs) {
+    if (store.countQuads(graph, rdf("type"), owl("Ontology"), graph) === 0) continue;
+    if (!importsOf(store, graph).some((it) => store.countQuads(term, null, null, it) > 0)) continue;
+    const link = hostGraphLink(graph.value, graphLink, term.value, page);
+    if (link) return link;
+  }
   return undefined;
+}
+
+// The graphs a graph imports, directly or through another.
+function importsOf(store: RdfStore, graph: NamedNode): NamedNode[] {
+  const found = new Map([[graph.value, graph]]);
+  for (const importing of found.values()) {
+    for (const { object } of store.getQuads(null, owl("imports"), null, importing)) {
+      if (object.termType === "NamedNode") found.set(object.value, object);
+    }
+  }
+  found.delete(graph.value);
+  return [...found.values()];
 }
 
 // A resource the open graph describes itself: its page under /data.

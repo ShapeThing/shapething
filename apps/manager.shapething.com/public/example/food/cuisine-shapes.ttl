@@ -8,7 +8,7 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix foaf: <http://xmlns.com/foaf/0.1/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 @prefix ka: <http://demo.manager.shapething.com/kitchen#>.
 
 # The form of the world cuisines. The SKOS fields come from vocabulary-shapes; a cuisine adds its
@@ -18,7 +18,7 @@
     a sh:ShapesGraph ;
     rdfs:label "Cuisine shapes"@en, "Keuken-shapes"@nl ;
     dct:description "The form of the world cuisines."@en, "Het formulier van de wereldkeukens."@nl ;
-    owl:imports <vocabulary-shapes> ;
+    owl:imports <../vocabulary-shapes> ;
     sh:dataGraph <cuisines> .
 
 ka:CuisineShape

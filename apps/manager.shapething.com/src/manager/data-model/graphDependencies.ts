@@ -1,6 +1,8 @@
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { owl, rdf, sh } from "@shapething/shacl-renderer";
+import { owl, rdf, sh, shui, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { declaredNames, type DatasetGraph } from "./graphRoles.ts";
+import { termKey } from "./rdf.ts";
+import { sparqlIris } from "./sparqlIris.ts";
 
 // How one graph of a dataset depends on another.
 export type GraphDependency = {
@@ -12,7 +14,7 @@ export type GraphDependency = {
   // `from` names it with sh:shapesGraph or sh:dataGraph.
   shapes: boolean;
   // How many things described in `to` the triples of `from` are about or point to, imported or not:
-  // a class its resources are an instance of, a chef a recipe is by. Not those `from` describes too.
+  // a class its resources are an instance of, a chef a recipe is by. Also in its SPARQL queries. Not those `from` describes too.
   terms: number;
 };
 
@@ -49,6 +51,54 @@ export function importsReach(
   };
 }
 
+// The predicates whose value is a SPARQL query, or part of one.
+const queryPredicates = new Set(
+  [
+    ...["select", "ask", "construct", "update", "sparqlExpr"].map((name) => sh(name)),
+    shui("searchQuery"),
+  ].map(({ value }) => value),
+);
+
+// The prefixes each query of a graph is written with, by the node it is on: what the node its
+// sh:prefixes names declares (sh:declare), and the graphs that one imports.
+function queryPrefixes(graphs: DatasetGraph[]): (query: Quad["subject"]) => Record<string, string> {
+  // node → predicate → objects, of only the predicates needed.
+  const read = new Map<string, Quad["object"][]>();
+  const key = (node: Quad["object"] | Quad["subject"], predicate: NamedNode) =>
+    `${predicate.value} ${termKey(node)}`;
+  const names = ["prefixes", "declare", "prefix", "namespace"].map((name) => sh(name));
+  const needed = new Set([owl("imports"), ...names].map(({ value }) => value));
+  for (const { quads } of graphs) {
+    for (const { subject, predicate, object } of quads) {
+      if (!needed.has(predicate.value)) continue;
+      const at = key(subject, predicate as NamedNode);
+      const objects = read.get(at);
+      if (objects) objects.push(object);
+      else read.set(at, [object]);
+    }
+  }
+  const objects = (node: Quad["object"] | Quad["subject"], predicate: NamedNode) =>
+    read.get(key(node, predicate)) ?? [];
+  return (query) => {
+    const prefixes: Record<string, string> = {};
+    const seen = new Set<string>();
+    const nodes = [...objects(query, sh("prefixes"))];
+    // Grows while it is walked; imports may go round.
+    for (const node of nodes) {
+      if (seen.has(termKey(node))) continue;
+      seen.add(termKey(node));
+      for (const declaration of objects(node, sh("declare"))) {
+        const [prefix] = objects(declaration, sh("prefix"));
+        const [namespace] = objects(declaration, sh("namespace"));
+        // The nearest declaration counts.
+        if (prefix && namespace) prefixes[prefix.value] ??= namespace.value;
+      }
+      nodes.push(...objects(node, owl("imports")));
+    }
+    return { ...wellKnownPrefixes, ...prefixes };
+  };
+}
+
 // The dependencies between the graphs of a dataset, one per pair and direction: declared by the graph
 // itself (owl:imports, sh:shapesGraph, sh:dataGraph), or found in its triples. A thing is described
 // where it has an rdf:type.
@@ -72,6 +122,7 @@ export function graphDependencies(graphs: DatasetGraph[]): GraphDependency[] {
     }
   }
 
+  const prefixesOf = queryPrefixes(graphs);
   return graphs.flatMap(({ file, quads }, index) => {
     const found = new Map<string, GraphDependency>();
     const dependency = (to: NamedNode) => {
@@ -84,10 +135,10 @@ export function graphDependencies(graphs: DatasetGraph[]): GraphDependency[] {
     };
     const own = new Set([file.value, ...names[index]!.map(({ value }) => value)]);
     const seen = new Set<string>();
-    const refer = (term: Quad["subject"] | Quad["predicate"] | Quad["object"]) => {
-      if (term.termType !== "NamedNode" || seen.has(term.value)) return;
-      seen.add(term.value);
-      const files = describedIn.get(term.value);
+    const refer = (iri: string) => {
+      if (seen.has(iri)) return;
+      seen.add(iri);
+      const files = describedIn.get(iri);
       if (!files || files.has(file)) return;
       for (const other of files) dependency(other).terms++;
     };
@@ -102,9 +153,12 @@ export function graphDependencies(graphs: DatasetGraph[]): GraphDependency[] {
         )
           dependency(other).shapes = true;
       }
-      refer(subject);
-      refer(predicate);
-      refer(object);
+      for (const term of [subject, predicate, object]) {
+        if (term.termType === "NamedNode") refer(term.value);
+      }
+      if (object.termType === "Literal" && queryPredicates.has(predicate.value)) {
+        for (const iri of sparqlIris(object.value, prefixesOf(subject))) refer(iri);
+      }
     }
     return [...found.values()];
   });

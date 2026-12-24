@@ -9,7 +9,7 @@
 @prefix schema: <https://schema.org/>.
 @prefix geo: <http://www.opengis.net/ont/geosparql#>.
 @prefix unit: <http://qudt.org/vocab/unit/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 @prefix ka: <http://demo.manager.shapething.com/kitchen#>.
 
 # The Kitchen Atlas ontology: chefs, the restaurants they cook in, their recipes and the cuisines
@@ -18,7 +18,7 @@
 # ingredient lines that point at real ingredients, the steps of a method, a chef's training.
 #
 # Imports: the ingredients ontology (for ing:Ingredient and ing:Allergen), the schema.org terms it
-# builds on (schema-org, a subset of the schema.org release), PROV-O for where a recipe comes from,
+# builds on (imported/schema-org, a subset of the schema.org release), PROV-O for where a recipe comes from,
 # and Dublin Core terms.
 
 <>
@@ -36,8 +36,8 @@
     vann:preferredNamespacePrefix "ka" ;
     vann:preferredNamespaceUri "http://demo.manager.shapething.com/kitchen#" ;
     owl:imports
-        <ingredients>,
-        <schema-org>,
+        <food/ingredients>,
+        <imported/schema-org>,
         <http://www.w3.org/ns/prov-o>,
         <http://purl.org/dc/terms/> .
 

@@ -1,3 +1,10 @@
 .st-collapsible-property-group__title {
   margin-bottom: var(--size-1);
+  cursor: pointer;
+}
+
+/* An error in it can't be seen while it is closed. */
+.st-collapsible-property-group:not([open]):has(.st-validation-message[data-severity="Violation"])
+  > .st-collapsible-property-group__title {
+  color: var(--st-severity-error);
 }

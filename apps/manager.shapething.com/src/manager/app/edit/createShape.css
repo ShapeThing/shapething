@@ -1,0 +1,93 @@
+/* The Create shape dialog: only the properties scroll, so "All properties" and the buttons stay in
+   view. */
+.st-create-shape .st-modal__content {
+  overflow: hidden;
+}
+
+.st-create-shape__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-3);
+  min-height: 0;
+
+  & label {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    padding: var(--size-1) var(--size-2);
+    border-radius: var(--radius-1);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--st-manager-row-hover);
+    }
+  }
+
+  & input[type="checkbox"] {
+    flex: none;
+    margin: 0;
+    accent-color: var(--st-primary-color);
+  }
+
+  & > .st-confirm__actions {
+    margin-block-start: 0;
+  }
+}
+
+.st-create-shape__all {
+  font-weight: 600;
+}
+
+.st-create-shape__count {
+  margin-inline-start: auto;
+  font-size: var(--st-font-size-small);
+  font-weight: 400;
+  color: var(--st-manager-text-muted);
+}
+
+.st-create-shape__properties {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--st-color-border);
+  padding-block: var(--size-2);
+
+  & section + section {
+    margin-block-start: var(--size-3);
+  }
+
+  & h3 {
+    margin: 0;
+    font-size: var(--st-font-size-smallest);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gray-7);
+  }
+
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A large ontology's class has thousands: only the rows in view are laid out. */
+  & li {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The superclass's own name, not shouted like the words around it. */
+.st-create-shape__class {
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--gray-8);
+}
+
+.st-create-shape__covered {
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}

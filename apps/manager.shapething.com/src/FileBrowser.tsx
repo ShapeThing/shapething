@@ -81,7 +81,13 @@ export const describedBy = ({ model, data, plain }: Entry) => model ?? data ?? p
 // What a graph is called: the label it declares, else its local name, its file's.
 export const nameOf = (entry: Entry) =>
   describedBy(entry)?.title ?? decodeURI(entry.file.value.replace(/^.*[/#](?=.)/, ""));
-const byLabel = (a: Entry, b: Entry) => nameOf(a).localeCompare(nameOf(b));
+export const byLabel = (a: Entry, b: Entry) => nameOf(a).localeCompare(nameOf(b));
+
+// Whether a graph's path, name or IRI has the text typed in a search.
+export const matchesText = (entry: Entry, text: string, dataset: Dataset) =>
+  [fileLabel(entry.file, dataset), describedBy(entry)?.title, describedBy(entry)?.iri.value].some(
+    (value) => value?.toLowerCase().includes(text.trim().toLowerCase()),
+  );
 
 type FileBrowserProps = {
   dataset: Dataset;
@@ -97,15 +103,10 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
   const types = new Map(entries.flatMap(filterTypes).map((type) => [typeKey(type), type]));
   // A chosen type can be gone once the dataset is listed again.
   const active = chosen.filter((key) => types.has(key));
-  const query = text.trim().toLowerCase();
   const shown = entries.filter(
     (entry) =>
       (active.length === 0 || filterTypes(entry).some((type) => active.includes(typeKey(type)))) &&
-      [
-        fileLabel(entry.file, dataset),
-        describedBy(entry)?.title,
-        describedBy(entry)?.iri.value,
-      ].some((value) => value?.toLowerCase().includes(query)),
+      matchesText(entry, text, dataset),
   );
   const [favorites, setFavorites] = useState(() => favoritesOf(dataset));
   const toggleFavorite = (path: string) => {
@@ -268,10 +269,28 @@ type FileRowProps = {
 };
 
 // A graph, by its name over its IRI, with its own rdf:type(s) as chips, as the data model page's
-// heading shows them, and how much it holds. The row opens it, the star at its end makes it a favorite.
+// heading shows them, and how much it holds: the columns of a row.
+export function GraphSummary({ entry }: { entry: Entry }) {
+  const iri = (describedBy(entry)?.iri ?? entry.file).value;
+  return (
+    <>
+      <span className="file-browser__graph">
+        <span className="file-browser__title">{nameOf(entry)}</span>
+        <span className="file-browser__iri" title={iri}>
+          {iri}
+        </span>
+      </span>
+      <GraphTypeChips types={typesOf(entry)} fallback="named-graph" />
+      <span className="file-browser__things">
+        <Localized id="file-browser-things" vars={{ count: describedBy(entry)?.things ?? 0 }} />
+      </span>
+    </>
+  );
+}
+
+// A graph's row opens it, the star at its end makes it a favorite.
 function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite }: FileRowProps) {
   const name = nameOf(entry);
-  const iri = (describedBy(entry)?.iri ?? entry.file).value;
   return (
     <div className="file-browser__item" role="none" data-favorite={favorite || undefined}>
       <button
@@ -281,16 +300,7 @@ function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite 
         style={{ "--depth": depth } as CSSProperties}
         onClick={onOpen}
       >
-        <span className="file-browser__graph">
-          <span className="file-browser__title">{name}</span>
-          <span className="file-browser__iri" title={iri}>
-            {iri}
-          </span>
-        </span>
-        <GraphTypeChips types={typesOf(entry)} fallback="named-graph" />
-        <span className="file-browser__things">
-          <Localized id="file-browser-things" vars={{ count: describedBy(entry)?.things ?? 0 }} />
-        </span>
+        <GraphSummary entry={entry} />
       </button>
       <Localized
         id={favorite ? "file-browser-unfavorite" : "file-browser-favorite"}

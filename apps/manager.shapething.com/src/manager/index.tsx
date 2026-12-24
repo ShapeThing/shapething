@@ -52,7 +52,11 @@ export { isExpandBelowClick, isOnExpandBelowHint } from "./app/expandBelow.ts";
 export { ExpandBelowHint } from "./app/ExpandBelowHint.tsx";
 export { GraphTypeChips } from "./app/SubjectHeading.tsx";
 export { graphDependencies, type GraphDependency } from "./data-model/graphDependencies.ts";
-export { DependencyGraph } from "./app/graph/DependencyGraph.tsx";
+export {
+  DependencyGraph,
+  dependencyParts,
+  type DependencyPart,
+} from "./app/graph/DependencyGraph.tsx";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";

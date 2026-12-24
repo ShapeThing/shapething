@@ -121,7 +121,7 @@ body {
   translate: 0 calc(0.2175 * var(--logo-height));
 }
 
-/* folder / dir / model.ttl */
+/* dataset › graph: names, not a path. */
 /* Indented like the manager's toolbar, so it starts where the page does. */
 .app-path {
   min-width: 0;
@@ -137,15 +137,15 @@ body {
   white-space: nowrap;
 }
 
-.app-path li {
+.app-path > ol > li {
   display: flex;
   align-items: baseline;
   min-width: 0;
 }
 
-.app-path li + li::before {
-  content: "/";
-  padding-inline: 0.6ch;
+.app-path > ol > li + li::before {
+  content: "›";
+  padding-inline: 0.8ch;
   color: var(--gray-5);
 }
 
@@ -160,21 +160,18 @@ body {
   color: var(--gray-7);
 }
 
+/* Where it leads somewhere, it is underlined. */
 button.app-path__segment {
   cursor: pointer;
-}
-
-a.app-path__segment {
-  text-decoration: none;
-}
-
-:is(button, a).app-path__segment:hover {
-  color: var(--st-primary-color);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--st-primary-color);
+  }
 }
 
-:is(button, a).app-path__segment:focus-visible {
+button.app-path__segment:focus-visible {
   outline: 2px solid var(--st-primary-color);
   outline-offset: 2px;
   border-radius: var(--radius-1);
@@ -183,6 +180,101 @@ a.app-path__segment {
 .app-path__segment[aria-current="page"] {
   color: var(--st-color-text);
   font-weight: var(--font-weight-6);
+}
+
+/* The open graph's label as a field that reads as text, as wide as what is in it, with the dataset's
+   graphs below it while it has the focus (GraphSwitcher). */
+.app-switcher {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  anchor-name: --app-switcher;
+
+  /* Over the end of the field, which takes its clicks. */
+  & > svg {
+    flex: none;
+    margin-inline-start: -16px;
+    fill: none;
+    stroke: var(--gray-6);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+}
+
+.app-switcher__input {
+  box-sizing: border-box;
+  field-sizing: content;
+  min-width: 2ch;
+  padding-inline-end: calc(16px + var(--size-1));
+  max-width: 100%;
+  outline: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--st-primary-color);
+  }
+
+  &:focus {
+    min-width: 12rem;
+    color: var(--st-color-text);
+    cursor: text;
+  }
+}
+
+.app-switcher:focus-within {
+  border-radius: var(--radius-1);
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 2px;
+}
+
+.app-switcher__popover {
+  position: fixed;
+  position-anchor: --app-switcher;
+  inset: auto;
+  inset-block-start: calc(anchor(bottom) + var(--size-3));
+  inset-inline-start: anchor(left);
+  position-try-fallbacks: flip-inline;
+  box-sizing: border-box;
+  width: min(44rem, 100vw - 2 * var(--size-3));
+  max-height: min(32rem, 70dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--st-color-text);
+  background-color: white;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-3);
+
+  /* No folders, so no gutter for their chevrons. */
+  --chevron-gutter: 0px;
+
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & p {
+    margin: 0;
+    padding: var(--size-3) var(--size-4);
+    color: var(--st-color-text-muted);
+  }
+
+  & .file-browser__item[aria-selected="true"] {
+    background: var(--st-color-hover, #f1f3f6);
+
+    &[data-favorite] {
+      background: color-mix(in srgb, var(--yellow-3) 40%, white);
+    }
+
+    & .file-browser__title {
+      color: var(--st-primary-color);
+    }
+  }
 }
 
 /* A narrow screen: the name with its buttons, and the path on a line of its own below it. */
@@ -205,7 +297,7 @@ a.app-path__segment {
   }
 
   /* The graph's own name stays, the dataset's is cut off. */
-  .app-path li:last-child {
+  .app-path > ol > li:last-child {
     flex-shrink: 0;
     max-width: 100%;
   }
@@ -468,7 +560,7 @@ a.app-path__segment {
 }
 
 .app-new-model h3,
-.app-base-iri h2 {
+.app-folder-settings h2 {
   margin: 0;
 }
 
@@ -484,7 +576,7 @@ a.app-path__segment {
   inline-size: 100%;
 }
 
-.app-base-iri h2 {
+.app-folder-settings h2 {
   margin: 0;
 }
 
@@ -1033,6 +1125,49 @@ a.app-path__segment {
   content: none;
 }
 
+/* The dataset's own graphs stand out, each in the colour of its type; what is imported from elsewhere
+   steps back, with the lines to it. */
+.app-dependencies .st-graph__node:not(.st-graph__node--imported) {
+  --color: var(--gray-7);
+
+  &:is(.st-graph__node--class, .st-graph__node--class-shape) {
+    --color: var(--st-color-owl);
+  }
+
+  &.st-graph__node--shape {
+    --color: var(--st-color-shacl);
+  }
+
+  &.st-graph__node--data {
+    --color: var(--st-color-data);
+  }
+
+  & .st-graph__box {
+    fill: color-mix(in srgb, var(--color) 10%, white);
+    stroke: var(--color);
+    stroke-width: 1.5;
+  }
+}
+
+.app-dependencies .st-graph__node--imported {
+  & .st-graph__title {
+    font-weight: 400;
+    fill: var(--st-manager-text-muted);
+  }
+
+  & .st-graph__icon {
+    fill: var(--gray-5);
+  }
+}
+
+.app-dependencies
+  :is(.st-graph__edge--importsElsewhere, .st-graph__edge--usesImported):not(
+    .is-dimmed,
+    .is-highlighted
+  ) {
+  opacity: 0.4;
+}
+
 .app-dependencies__legend {
   position: absolute;
   inset-block-end: var(--size-2);
@@ -1047,34 +1182,40 @@ a.app-path__segment {
   border: 1px solid var(--st-color-border);
   border-radius: var(--radius-2);
 
-  & li {
+  & label {
     display: flex;
     align-items: center;
     gap: var(--size-2);
+    cursor: pointer;
   }
 
-  /* As the lines in the graph and their labels (graph.css). */
-  & .app-dependencies__count {
-    box-sizing: border-box;
-    width: 28px;
-    font-size: 10.5px;
-    text-align: center;
-    border: 1px solid var(--st-color-border);
-    border-radius: 3px;
+  & input {
+    margin: 0;
+    accent-color: var(--st-primary-color);
   }
 
+  /* As the graph draws them (graph.css). */
   & path {
     stroke: var(--gray-7);
     stroke-width: 1.25;
   }
 
-  & [data-kind="shapes"] path {
+  & rect {
+    fill: white;
+    stroke: var(--gray-5);
+  }
+
+  & [data-part="shapes"] path {
     stroke: var(--st-color-shacl);
     stroke-dasharray: 4 3;
   }
 
-  & [data-kind="uses"] path {
+  & :is([data-part="uses"], [data-part="uses-imported"]) path {
     stroke-dasharray: 1.5 2.5;
+  }
+
+  & [data-part="uses-imported"] {
+    opacity: 0.4;
   }
 }
 

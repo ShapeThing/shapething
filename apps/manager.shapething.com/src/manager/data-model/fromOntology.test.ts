@@ -111,6 +111,25 @@ test("a shape for a class, named after it", () => {
   expect(profileShape(next, zoo("Penguin"))?.equals(shape)).toBe(true);
 });
 
+test("a shape with several properties at once, also when two share a local name", () => {
+  const other = factory.namedNode("http://other.example/keeper");
+  const properties = [zoo("keeper"), other, zoo("note")];
+  const { dataModel: next, shape } = createClassShape(dataModel(), zoo("Penguin"), properties);
+  const propertyShapes = next.store
+    .getQuads(shape, sh("property"), null, main)
+    .map(({ object }) => object as Quad_Subject);
+  expect(propertyShapes.map(({ value }) => value).sort()).toEqual([
+    "http://example.org/model#PenguinShape-keeper",
+    "http://example.org/model#PenguinShape-keeper-2",
+    "http://example.org/model#PenguinShape-note",
+  ]);
+  // One path each, and constrained as a property added on its own is.
+  for (const propertyShape of propertyShapes) {
+    expect(next.store.countQuads(propertyShape, sh("path"), null, main)).toBe(1);
+  }
+  expect(next.store.countQuads(model("PenguinShape-note"), sh("nodeKind"), sh("Literal"))).toBe(1);
+});
+
 test("a property added to the profile makes the shape when there is none, and reuses it after", () => {
   const first = addPropertyToProfile(dataModel(), zoo("Penguin"), zoo("keeper"));
   expect(first.shape.value).toBe("http://example.org/model#PenguinShape");

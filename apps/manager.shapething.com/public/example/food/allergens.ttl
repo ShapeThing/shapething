@@ -6,20 +6,22 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 @prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
 
 # The fourteen allergens EU Regulation 1169/2011 requires on menus and labels, numbered as in its
 # Annex II. Cereals and tree nuts are named one by one in the regulation, so they have narrower
 # concepts here: an ingredient says it contains spelt, a menu can still say "gluten".
-# Described by allergen-shapes (see its sh:dataGraph).
+# Described by allergen-shapes (see its sh:dataGraph). Imports the ingredients ontology, which declares
+# the class ing:Allergen.
 
 <>
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "allergen" ;
     rdfs:label "Allergens"@en, "Allergenen"@nl ;
     dct:description "The fourteen allergens of EU Regulation 1169/2011, Annex II."@en,
-        "De veertien allergenen van EU-verordening 1169/2011, bijlage II."@nl .
+        "De veertien allergenen van EU-verordening 1169/2011, bijlage II."@nl ;
+    owl:imports <ingredients> .
 
 allergen:scheme
     a skos:ConceptScheme ;

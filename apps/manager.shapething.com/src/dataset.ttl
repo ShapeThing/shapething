@@ -7,7 +7,7 @@
 @prefix dataset: <http://shapething.com/manager/dataset#>.
 
 # The settings of a dataset, as the start screen and the dataset's own settings ask for them
-# (App.tsx, DatasetForm.tsx). A folder only has a base IRI; a SPARQL endpoint is connected with a
+# (App.tsx, DatasetForm.tsx). A folder has a base IRI and may have a name; a SPARQL endpoint is connected with a
 # name, its URLs, a base IRI and the HTTP headers it is sent.
 
 dataset:baseIri
@@ -25,7 +25,17 @@ dataset:baseIri
 
 dataset:folder
     a sh:NodeShape ;
-    sh:property dataset:baseIri .
+    sh:property dataset:baseIri ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Name"@en, "Naam"@nl ;
+        sh:description "What the dataset is called here. Without one, it goes by the name of its folder."@en,
+            "Hoe de dataset hier heet. Zonder naam heet hij naar zijn map."@nl ;
+        sh:path rdfs:label ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
 
 dataset:sparql
     a sh:NodeShape ;

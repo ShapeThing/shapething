@@ -206,12 +206,6 @@ graph-loose = Niet verbonden in deze weergave
 graph-export =
     .title = De graaf als SVG exporteren
     .aria-label = De graaf als SVG exporteren
-dataset-graph-imports = importeert deze (owl:imports)
-dataset-graph-shapes = is ermee verbonden als shapes en data (sh:shapesGraph, sh:dataGraph)
-dataset-graph-terms = { $count ->
-    [one] verwijst naar 1 ding dat daar beschreven is
-   *[other] verwijst naar { $count } dingen die daar beschreven zijn
-}
 graph-subclass-of = is een subklasse van
 graph-targets = is gericht op
 graph-operand = bestaat uit
@@ -378,7 +372,17 @@ rename-imported-references = { $count ->
 ## Specialising
 
 create-shape = Shape maken
-    .title = Maak een shape in het datamodel die op deze klasse richt
+    .title = Maak een shape in het datamodel die op deze klasse richt, met de eigenschappen die je kiest
+create-shape-title = Shape maken voor { $label }
+create-shape-description = Elke aangevinkte eigenschap krijgt een property shape, met de beperkingen uit de ontologie.
+create-shape-all = Alle eigenschappen
+create-shape-own = Eigen eigenschappen
+create-shape-selected = { $selected } van { $total }
+create-shape-covered = { $count ->
+    [one] 1 eigenschap is weggelaten: een shape voor deze klasse of een superklasse heeft die al.
+   *[other] { $count } eigenschappen zijn weggelaten: een shape voor deze klasse of een superklasse heeft die al.
+}
+create-shape-none = Er zijn geen eigenschappen om toe te voegen: dit maakt een shape zonder eigenschappen.
 profile-constrained = In het profiel: { $shapes }
 profile-add = Toevoegen aan { $shape }, met de beperkingen uit de ontologie
 profile-add-new = Toevoegen aan een nieuwe shape voor { $class }, met de beperkingen uit de ontologie

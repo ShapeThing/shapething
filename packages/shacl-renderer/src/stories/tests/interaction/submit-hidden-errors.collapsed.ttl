@@ -1,0 +1,40 @@
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix st: <http://shapething.com/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Name"@en ;
+        sh:path schema:name ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:group <#general> ;
+    ] ;
+    sh:property [
+        sh:name "Street"@en ;
+        sh:path schema:streetAddress ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:group <#address> ;
+    ] ;
+    .
+
+<#general>
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "General"@en ;
+    sh:order 0 .
+
+<#address>
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Address"@en ;
+    st:collapsed true ;
+    sh:order 1 .
+
+<#data>
+    a schema:Person ;
+    schema:name "Ada" .

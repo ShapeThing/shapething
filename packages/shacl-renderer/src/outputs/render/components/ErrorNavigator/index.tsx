@@ -1,40 +1,17 @@
 import { Localized } from "@fluent/react";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, ArrowUp } from "@/helpers/icons.tsx";
+import {
+  errorTargets,
+  goToError,
+  positionFrom,
+  type ErrorTarget,
+} from "@/outputs/render/components/ErrorNavigator/errorTargets.ts";
 import "./style.css";
 
-// Read from the rendered form rather than from validationContext: what's on screen already
-// accounts for everything that decides whether an error is shown at all (hasAttemptedSubmit's
-// gating, a collapsed group or an inactive tab not rendering its fields, ...), and in the order
-// the user sees it.
-const MESSAGE_SELECTOR = '.st-validation-message[data-severity="Violation"]';
-// A per-value message (see PropertyUIComponentObject) targets its own value row, so a property with
-// two invalid values is two stops; a property-wide one (e.g. sh:minCount) targets the whole field.
-// A node-level message (see NodeValidationMessages) has no field of its own, so it targets its own
-// summary block.
-const TARGET_SELECTOR = ".st-property-object, .st-form-element, .st-node-validation";
-const CONTROL_SELECTOR = 'input:not([type="hidden"]), select, textarea, [contenteditable="true"]';
-const FOCUSABLE_SELECTOR = `${CONTROL_SELECTOR}, button, [href], [tabindex]:not([tabindex="-1"])`;
-
-function errorTargets(form: HTMLFormElement): HTMLElement[] {
-  const targets = new Set<HTMLElement>();
-  for (const message of form.querySelectorAll<HTMLElement>(MESSAGE_SELECTOR)) {
-    if (!message.checkVisibility()) continue;
-    const target = message.closest<HTMLElement>(TARGET_SELECTOR);
-    if (target) targets.add(target);
-  }
-  return [...targets];
-}
-
-function firstEnabled(target: HTMLElement, selector: string): HTMLElement | undefined {
-  return [...target.querySelectorAll<HTMLElement>(selector)].find(
-    (element) => !(element as HTMLInputElement).disabled && element.checkVisibility(),
-  );
-}
-
 /**
- * Whether the <form> around `ref` currently shows any sh:Violation message - read from the
- * rendered form, see MESSAGE_SELECTOR above.
+ * Whether the <form> around `ref` has any sh:Violation to show, be it in a collapsed group or another
+ * tab - read from the rendered form, see errorTargets.
  */
 export function useFormShowsErrors(ref: RefObject<HTMLElement | null>): boolean {
   const [hasErrors, setHasErrors] = useState(false);
@@ -52,7 +29,7 @@ export function useFormShowsErrors(ref: RefObject<HTMLElement | null>): boolean 
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-severity", "open", "hidden"],
+      attributeFilter: ["data-severity", "aria-selected", "open", "hidden"],
     });
     update();
     return () => {
@@ -66,13 +43,27 @@ export function useFormShowsErrors(ref: RefObject<HTMLElement | null>): boolean 
 
 /**
  * Up/down buttons stepping focus to the previous/next field with an error, shown only while the
- * form shows any. "Next" is relative to whatever currently has focus in the form, so after the
- * user tabs or clicks somewhere the arrows carry on from there.
+ * form has any. A collapsed group or a tab it is in is opened on the way. "Next" is relative to
+ * whatever currently has focus in the form, so after the user tabs or clicks somewhere the arrows
+ * carry on from there.
  */
 export default function ErrorNavigator() {
   const ref = useRef<HTMLDivElement>(null);
   const lastTargetRef = useRef<HTMLElement | null>(null);
   const hasErrors = useFormShowsErrors(ref);
+
+  // Where the user is: clicking an arrow takes the focus off the field they were in.
+  useEffect(() => {
+    const form = ref.current?.closest("form");
+    if (!form) return;
+    const onFocusIn = ({ target }: FocusEvent) => {
+      if (target instanceof HTMLElement && !ref.current?.contains(target)) {
+        lastTargetRef.current = target;
+      }
+    };
+    form.addEventListener("focusin", onFocusIn);
+    return () => form.removeEventListener("focusin", onFocusIn);
+  }, []);
 
   const go = useCallback((direction: 1 | -1) => {
     const form = ref.current?.closest("form");
@@ -88,29 +79,18 @@ export default function ErrorNavigator() {
           ? lastTargetRef.current
           : null;
 
-    let target: HTMLElement | undefined;
-    if (!reference) {
-      target = direction === 1 ? targets[0] : targets.at(-1);
-    } else {
-      // A target containing the reference is the one the user is already in - skipped both ways.
-      const position = (candidate: HTMLElement) =>
-        candidate === reference || candidate.contains(reference)
-          ? 0
-          : reference.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING
-            ? 1
-            : -1;
-      target =
-        direction === 1
-          ? (targets.find((candidate) => position(candidate) === 1) ?? targets[0])
-          : (targets.findLast((candidate) => position(candidate) === -1) ?? targets.at(-1));
-    }
-    if (!target) return;
+    // The one the user is already in is skipped both ways.
+    const isAt = (position: 1 | -1) => (target: ErrorTarget) =>
+      !!reference && positionFrom(reference, target) === position;
+    const target =
+      direction === 1
+        ? (targets.find(isAt(1)) ?? targets[0])
+        : (targets.findLast(isAt(-1)) ?? targets.at(-1)!);
 
-    lastTargetRef.current = target;
-    target.scrollIntoView({ block: "center", behavior: "smooth" });
-    const focusable =
-      firstEnabled(target, CONTROL_SELECTOR) ?? firstEnabled(target, FOCUSABLE_SELECTOR);
-    focusable?.focus({ preventScroll: true });
+    lastTargetRef.current = target.element;
+    void goToError(target, direction).then((reached) => {
+      if (reached) lastTargetRef.current = reached;
+    });
   }, []);
 
   return (

@@ -185,7 +185,7 @@
 
 /* Between the graphs of a dataset: an import solid, a link between shapes and data dashed in SHACL's
    colour, one only found in the triples dotted. */
-.st-graph__edge--imports path {
+.st-graph__edge:is(.st-graph__edge--imports, .st-graph__edge--importsElsewhere) path {
   stroke: var(--gray-7);
 }
 
@@ -194,7 +194,7 @@
   stroke-dasharray: 4 3;
 }
 
-.st-graph__edge--uses path {
+.st-graph__edge:is(.st-graph__edge--uses, .st-graph__edge--usesImported) path {
   stroke: var(--gray-6);
   stroke-dasharray: 1.5 2.5;
 }
@@ -323,6 +323,8 @@
 
   & > .st-manager__icon-button:hover {
     color: var(--st-color-text);
+    /* The hover tint of the other icon buttons, but opaque: the graph is behind it. */
+    background-color: color-mix(in srgb, var(--st-primary-color) 10%, white);
     border-color: var(--gray-6);
   }
 

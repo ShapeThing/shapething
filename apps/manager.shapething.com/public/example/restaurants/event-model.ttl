@@ -10,7 +10,7 @@
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix schema: <https://schema.org/>.
 @prefix ka: <http://demo.manager.shapething.com/kitchen#>.
-@prefix evt: <http://demo.manager.shapething.com/event-model#>.
+@prefix evt: <http://demo.manager.shapething.com/restaurants/event-model#>.
 
 # Cooking classes and tasting dinners, modelled and shaped in one graph: it is an ontology (the
 # classes and properties below) and a shapes graph (their form) at once, for a model small enough
@@ -25,9 +25,9 @@
     dct:description "Cooking classes and tasting dinners: their classes, properties and form."@en,
         "Kookcursussen en proefdiners: hun klassen, eigenschappen en formulier."@nl ;
     vann:preferredNamespacePrefix "evt" ;
-    vann:preferredNamespaceUri "http://demo.manager.shapething.com/event-model#" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/event-model#" ;
     owl:versionInfo "1.0.0" ;
-    owl:imports <kitchen>, rdf: .
+    owl:imports <../kitchen>, rdf: .
 
 ################################################################################################
 # Classes and properties

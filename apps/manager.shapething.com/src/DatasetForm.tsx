@@ -64,19 +64,29 @@ export function readConnection(graph: RdfStore, id: string): SparqlConnection {
   };
 }
 
-const baseIriGraph = (baseIri?: string) => graphOf([[dataset("baseIri"), baseIri]]);
+// A folder's settings as the form edits them, and back.
+type FolderSettings = { name?: string; baseIri?: string };
 
-export const readBaseIri = (graph: RdfStore) => value(graph, focusNode, dataset("baseIri")) ?? "";
+const folderGraph = (folder?: FolderSettings) =>
+  graphOf([
+    [rdfsLabel, folder?.name],
+    [dataset("baseIri"), folder?.baseIri],
+  ]);
+
+export const readFolder = (graph: RdfStore) => ({
+  name: value(graph, focusNode, rdfsLabel)?.trim() || undefined,
+  baseIri: value(graph, focusNode, dataset("baseIri")) ?? "",
+});
 
 type DatasetSettingsProps = {
   kind: "sparql" | "folder";
   connection?: SparqlConnection;
-  baseIri?: string;
+  folder?: FolderSettings;
 };
 
 // The settings of a dataset as they are, rendered from dataset.ttl as the form edits them. Header
 // values stay hidden: an Authorization header is a secret.
-export function DatasetSettings({ kind, connection, baseIri }: DatasetSettingsProps) {
+export function DatasetSettings({ kind, connection, folder }: DatasetSettingsProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const dataGraph = useMemo(
     () =>
@@ -85,8 +95,8 @@ export function DatasetSettings({ kind, connection, baseIri }: DatasetSettingsPr
             ...connection,
             headers: connection.headers.map(([name]) => [name, "••••••••"]),
           })
-        : baseIriGraph(baseIri),
-    [kind, connection, baseIri],
+        : folderGraph(folder),
+    [kind, connection, folder],
   );
   const nodeShapes = useMemo(() => [dataset(kind)], [kind]);
   return (
@@ -106,10 +116,10 @@ export function DatasetSettings({ kind, connection, baseIri }: DatasetSettingsPr
 }
 
 type DatasetFormProps = {
-  // The connection or the folder's base IRI, as the form starts from.
+  // The connection or the folder's settings, as the form starts from.
   kind: "sparql" | "folder";
   connection?: SparqlConnection;
-  baseIri?: string;
+  folder?: FolderSettings;
   // What the form leads to, when that fails the form stays open and shows why.
   onSubmit: (dataGraph: RdfStore) => Promise<void>;
   // The embedder's buttons next to the form's own submit button, a Cancel say.
@@ -117,10 +127,10 @@ type DatasetFormProps = {
 };
 
 // The settings of a dataset, rendered from dataset.ttl as the SHACL renderer renders any form.
-export function DatasetForm({ kind, connection, baseIri, onSubmit, actions }: DatasetFormProps) {
+export function DatasetForm({ kind, connection, folder, onSubmit, actions }: DatasetFormProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const [dataGraph] = useState(() =>
-    kind === "sparql" ? connectionGraph(connection) : baseIriGraph(baseIri),
+    kind === "sparql" ? connectionGraph(connection) : folderGraph(folder),
   );
   const nodeShapes = useMemo(() => [dataset(kind)], [kind]);
   const [error, setError] = useState<string>();

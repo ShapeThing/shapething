@@ -28,12 +28,12 @@ recent-remove =
 
 ## The base IRI
 
-base-iri-change = De basis-IRI wijzigen
+base-iri-change = De instellingen wijzigen
 dataset-settings = Instellingen
 dataset-settings-edit = Wijzigen
 base-iri-set = De basis-IRI van deze map instellen
 base-iri-hint = De Turtle-bestanden in deze map krijgen hun naam door hun pad achter de basis-IRI te zetten, en relatieve IRI's erin, zoals <code>&lt;#Shape&gt;</code>, worden ten opzichte van die naam opgelost. Hij wordt opgeslagen in <code>.config</code> in de map, zodat hij maar één keer gevraagd wordt en met de map meegaat.
-base-iri-files-unchanged = De bestanden worden niet gewijzigd, hun relatieve IRI's worden ten opzichte van de nieuwe basis-IRI opgelost.
+base-iri-files-unchanged = Met een andere basis-IRI worden de bestanden niet gewijzigd, hun relatieve IRI's worden ten opzichte van de nieuwe basis-IRI opgelost.
 choose-another-folder = Een andere map kiezen
 
 ## A SPARQL endpoint
@@ -49,7 +49,10 @@ show-dataset = Dataset tonen
 location =
     .aria-label = Locatie
 location-dataset =
-    .title = { $dataset }, een ander datamodel kiezen
+    .title = { $baseIri }, een andere graph kiezen
+location-graph =
+    .aria-label = Naar een andere graph
+    .title = Naar een andere graph
 
 ## Choosing a graph
 
@@ -60,10 +63,13 @@ no-models = { $kind ->
 data-models = Graphs
 new-model = Graph aanmaken
 dependencies = Dependency graph
+dependencies-show =
+    .aria-label = Wat de graph toont
 dependencies-imports = Importeert
 dependencies-shapes = Verbindt shapes en data
 dependencies-uses = Verwijst ernaar, maar importeert het niet
-dependencies-count = Dingen waarnaar het daar verwijst
+dependencies-uses-imported = Verwijst ernaar, geïmporteerd via een andere graph
+dependencies-elsewhere = Graphs van buiten de dataset
 new-model-hint = { $kind ->
     [sparql] Met een type direct op het endpoint aangemaakt; leeg aangemaakt bij de eerste keer opslaan. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
     [example] Hij blijft in het geheugen, tot de pagina herladen wordt. Zijn IRI is de basis-IRI gevolgd door zijn pad: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

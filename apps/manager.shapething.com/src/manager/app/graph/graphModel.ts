@@ -24,7 +24,7 @@ export type GraphEdge = {
   // targetSubjectsOf, targetObjectsOf, targetSubjectsAndObjectsOf: a shape to the class its
   // sh:targetSubjectsOf / sh:targetObjectsOf imply (the properties' domain or range); `forward`
   // holds those properties.
-  // imports, shapesLink, uses: between the graphs of a dataset (DependencyGraph).
+  // imports, importsElsewhere, shapesLink, uses, usesImported: between the graphs of a dataset (DependencyGraph).
   kind:
     | "subClassOf"
     | "targetClass"
@@ -34,8 +34,10 @@ export type GraphEdge = {
     | "targetObjectsOf"
     | "targetSubjectsAndObjectsOf"
     | "imports"
+    | "importsElsewhere"
     | "shapesLink"
-    | "uses";
+    | "uses"
+    | "usesImported";
   forward: NamedNode[];
   backward: NamedNode[];
 };

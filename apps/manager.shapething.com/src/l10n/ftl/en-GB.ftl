@@ -28,12 +28,12 @@ recent-remove =
 
 ## The base IRI
 
-base-iri-change = Change the base IRI
+base-iri-change = Change the settings
 dataset-settings = Settings
 dataset-settings-edit = Edit
 base-iri-set = Set the base IRI of this folder
 base-iri-hint = The Turtle files in this folder are named by appending their path to the base IRI, and relative IRIs in them, such as <code>&lt;#Shape&gt;</code>, resolve against that name. It is saved in <code>.config</code> in the folder, so it is only asked once and travels with the folder.
-base-iri-files-unchanged = The files are not changed, their relative IRIs resolve against the new base IRI.
+base-iri-files-unchanged = With another base IRI the files are not changed, their relative IRIs resolve against the new base IRI.
 choose-another-folder = Choose another folder
 
 ## A SPARQL endpoint
@@ -49,7 +49,10 @@ show-dataset = Show dataset
 location =
     .aria-label = Location
 location-dataset =
-    .title = { $dataset }, choose another data model
+    .title = { $baseIri }, choose another graph
+location-graph =
+    .aria-label = Switch to another graph
+    .title = Switch to another graph
 
 ## Choosing a graph
 
@@ -60,10 +63,13 @@ no-models = { $kind ->
 data-models = Graphs
 new-model = Create graph
 dependencies = Dependency graph
+dependencies-show =
+    .aria-label = What the graph shows
 dependencies-imports = Imports
 dependencies-shapes = Links shapes and data
 dependencies-uses = Refers to it, but does not import it
-dependencies-count = Things it refers to there
+dependencies-uses-imported = Refers to it, imported through another graph
+dependencies-elsewhere = Graphs from outside the dataset
 new-model-hint = { $kind ->
     [sparql] With a type, created at the endpoint right away; empty, created there on the first save. Its IRI is the base IRI followed by its path: <code>model</code> is <code>&lt;{ $iri }&gt;</code>.
     [example] It is kept in memory, until the page is reloaded. Its IRI is the base IRI followed by its path: <code>model.ttl</code> is <code>&lt;{ $iri }&gt;</code>.

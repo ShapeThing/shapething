@@ -37,6 +37,14 @@
   }
 }
 
+/* An error in it can't be seen while it is closed. */
+.st-cardinality-property-group__advanced:not([open]):has(
+    .st-validation-message[data-severity="Violation"]
+  )
+  > .st-cardinality-property-group__advanced-title {
+  color: var(--st-severity-error);
+}
+
 .st-cardinality-property-group__advanced[open] .st-cardinality-property-group__advanced-title svg {
   transform: rotate(90deg);
 }

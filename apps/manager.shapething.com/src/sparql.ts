@@ -86,10 +86,14 @@ export function sparqlDataset(connection: SparqlConnection): Dataset {
   return {
     kind: "sparql",
     id: connection.id,
-    name: connection.name,
+    get name() {
+      return connection.name;
+    },
+    configuredName: () => connection.name,
     baseIri: () => connection.baseIri,
     configuredBaseIri: () => connection.baseIri,
-    saveBaseIri: async (baseIri) => {
+    saveSettings: async ({ name, baseIri }) => {
+      if (name) connection.name = name;
       connection.baseIri = baseIri.toString();
       saveConnection(connection);
     },

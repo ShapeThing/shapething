@@ -102,6 +102,12 @@
   }
 }
 
+/* MapLibre makes a map's open attribution visible, also inside a hidden panel, where it would show
+   through over the page: hidden with the map instead. */
+.st-manager .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  visibility: inherit;
+}
+
 /* Bringing it back, at the start of the toolbar, where the sidebar's edge was. */
 .st-manager__sidebar-expand {
   margin-inline-start: calc(var(--size-2) * -1);
@@ -1182,14 +1188,15 @@ a.active > .st-manager__tab-count {
 
 .st-breadcrumb a {
   color: var(--st-manager-text-muted);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .st-breadcrumb a:hover {
   color: var(--st-primary-color);
 }
 
-.st-breadcrumb li:last-child a {
+.st-breadcrumb li:last-child > * {
   color: var(--st-color-text);
   font-weight: 600;
 }

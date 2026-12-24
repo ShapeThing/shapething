@@ -6,8 +6,14 @@ import { tabbedPropertyGroupContext } from "@/outputs/render/contexts/tabbedProp
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { tabbedGroupPanelId, tabbedGroupTabId } from "@/structure/tabbedGroups.ts";
+import { elementKey } from "@/structure/elementKey.ts";
+import TabErrorMark from "@/outputs/render/components/TabErrorMark/index.tsx";
+import { useElementsWithViolations } from "@/outputs/render/hooks/useElementsWithViolations.tsx";
+import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
 import type { GroupWidgetProps } from "@/widgets/types.ts";
 import "./style.css";
+
+const NO_TABS: readonly GroupUIElement[] = [];
 
 export default function TabbedPropertyGroup({ group }: GroupWidgetProps) {
   const { mode } = useEnvironment();
@@ -35,6 +41,7 @@ export default function TabbedPropertyGroup({ group }: GroupWidgetProps) {
   // first tab nor the active one still renders null.
   const isFirstTab = tabs[0]?.node.equals(group.node) ?? false;
   const isActiveTab = activeTabIri?.equals(group.node) ?? false;
+  const withErrors = useElementsWithViolations(isFirstTab ? tabs : NO_TABS);
   if (!isFirstTab && !isActiveTab) return null;
 
   return (
@@ -43,6 +50,7 @@ export default function TabbedPropertyGroup({ group }: GroupWidgetProps) {
         <div className="st-tabbed-group-nav" role="tablist" data-iri={group.node.value}>
           {tabs.map((tab) => {
             const active = tab.node.equals(activeTabIri);
+            const hasErrors = withErrors.has(elementKey(tab));
             return (
               <button
                 key={tab.node.value}
@@ -50,11 +58,13 @@ export default function TabbedPropertyGroup({ group }: GroupWidgetProps) {
                 role="tab"
                 id={tabbedGroupTabId(tab.node)}
                 aria-selected={active}
+                data-severity={hasErrors ? "Violation" : undefined}
                 aria-controls={tabbedGroupPanelId(tab.node)}
                 className={clsx("st-button", active && "st-button--primary")}
                 onClick={() => setActiveTabIri(tab.node)}
               >
                 {tab.label([activeInterfaceLanguage]) ?? tab.node.value}
+                {hasErrors && <TabErrorMark />}
               </button>
             );
           })}

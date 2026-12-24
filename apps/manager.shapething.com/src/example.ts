@@ -65,10 +65,11 @@ export const exampleDataset = (): Dataset => ({
   kind: "example",
   id: "example",
   name: "Kitchen Atlas",
+  configuredName: () => "Kitchen Atlas",
   baseIri: () => baseIri,
   configuredBaseIri: () => baseIri,
   // Not offered: the example's files are written for this one.
-  saveBaseIri: () => Promise.reject(new Error("The base IRI of the example is fixed.")),
+  saveSettings: () => Promise.reject(new Error("The settings of the example are fixed.")),
   listGraphs: async () =>
     [...new Set([...fileOf.keys(), ...graphs.keys()])].map((name) => DataFactory.namedNode(name)),
   hasGraph: async ({ value }) => fileOf.has(value) || graphs.has(value),

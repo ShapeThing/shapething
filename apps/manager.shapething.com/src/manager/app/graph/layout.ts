@@ -61,7 +61,8 @@ const graphOptions = {
 
 // The hierarchy decides the layers; a property line, or one between graphs that is not declared, only
 // where it doesn't cost one.
-const isLoose = ({ kind }: GraphEdge) => kind === "property" || kind === "uses";
+const isLoose = ({ kind }: GraphEdge) =>
+  kind === "property" || kind === "uses" || kind === "usesImported";
 const edgeOptions = (edge: GraphEdge) => ({
   "elk.layered.priority.direction": isLoose(edge) ? "0" : "10",
   "elk.layered.priority.straightness": isLoose(edge) ? "0" : "5",

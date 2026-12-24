@@ -13,8 +13,13 @@ import {
 } from "@/structure/verticalTabbedGroups.ts";
 import { iconifyDatatype } from "@/helpers/namespaces.ts";
 import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
+import { elementKey } from "@/structure/elementKey.ts";
+import TabErrorMark from "@/outputs/render/components/TabErrorMark/index.tsx";
+import { useElementsWithViolations } from "@/outputs/render/hooks/useElementsWithViolations.tsx";
 import type { GroupWidgetProps } from "@/widgets/types.ts";
 import "./style.css";
+
+const NO_TABS: readonly GroupUIElement[] = [];
 
 // st:icon is either a literal typed with the iconifyDatatype sentinel (an Iconify icon name, e.g.
 // "mdi:home" - same convention as IconifyEditor/IconifyViewer) or anything else, treated as an
@@ -86,7 +91,9 @@ export default function VerticalTabbedPropertyGroup({ group }: GroupWidgetProps)
   // recurses into its own children, rather than always hard-coding edit's.
   const UIElementChildren = mode === "view" ? ViewUIElementChildren : EditUIElementChildren;
 
+  // Only the first tab renders the nav.
   const isFirstTab = tabs[0]?.node.equals(group.node) ?? false;
+  const withErrors = useElementsWithViolations(isFirstTab ? tabs : NO_TABS);
   if (!isFirstTab) return null;
 
   const activeTab = tabs.find((tab) => tab.node.equals(activeTabIri)) ?? tabs[0];
@@ -96,6 +103,7 @@ export default function VerticalTabbedPropertyGroup({ group }: GroupWidgetProps)
       <div className="st-vertical-tabbed-group-nav" role="tablist" aria-orientation="vertical">
         {tabs.map((tab) => {
           const active = tab.node.equals(activeTab.node);
+          const hasErrors = withErrors.has(elementKey(tab));
           const description = tab.description([activeInterfaceLanguage]);
           return (
             <button
@@ -104,6 +112,7 @@ export default function VerticalTabbedPropertyGroup({ group }: GroupWidgetProps)
               role="tab"
               id={verticalTabbedGroupTabId(tab.node)}
               aria-selected={active}
+              data-severity={hasErrors ? "Violation" : undefined}
               aria-controls={verticalTabbedGroupPanelId(tab.node)}
               className={clsx(
                 "st-button",
@@ -118,6 +127,7 @@ export default function VerticalTabbedPropertyGroup({ group }: GroupWidgetProps)
                 {tab.label([activeInterfaceLanguage]) ?? tab.node.value}
                 {description && <p className="st-property-group__description">{description}</p>}
               </span>
+              {hasErrors && <TabErrorMark />}
             </button>
           );
         })}

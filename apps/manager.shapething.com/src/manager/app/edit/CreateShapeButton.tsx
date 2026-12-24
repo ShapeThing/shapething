@@ -9,15 +9,18 @@ import type { Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
 import { useVocabularies } from "../../data-model/vocabularies.ts";
 import { subjectPath } from "../paths.ts";
+import { CreateShapeDialog } from "./CreateShapeDialog.tsx";
 
-// Makes a node shape in the data model that targets the class, and opens it once the edited data
-// model is in place (as SpecialiseButton does). Only for a data model with shapes, and only while
-// it has no shape of its own for the class: after that, its Properties tab adds to that one.
+// Makes a node shape in the data model that targets the class, with the properties chosen in its
+// dialog, and opens it once the edited data model is in place (as SpecialiseButton does). Only for
+// a data model with shapes, and only while it has no shape of its own for the class: after that,
+// its Properties tab adds to that one.
 export function CreateShapeButton({ term }: { term: Resource }) {
   const dataModel = useDataModel();
   const vocabularies = useVocabularies();
   const commit = useCommit();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<NamedNode>();
 
   useEffect(() => {
@@ -30,17 +33,20 @@ export function CreateShapeButton({ term }: { term: Resource }) {
     return null;
   }
 
-  const create = () => {
-    const result = createClassShape(dataModel, term);
+  const create = (properties: NamedNode[]) => {
+    const result = createClassShape(dataModel, term, properties);
     setCreated(result.shape);
     commit(result.dataModel);
   };
 
   return (
-    <Localized id="create-shape" attrs={{ title: true }}>
-      <button type="button" className="st-button" onClick={create}>
-        Create shape
-      </button>
-    </Localized>
+    <>
+      <Localized id="create-shape" attrs={{ title: true }}>
+        <button type="button" className="st-button" onClick={() => setOpen(true)}>
+          Create shape
+        </button>
+      </Localized>
+      {open && <CreateShapeDialog term={term} onCreate={create} onClose={() => setOpen(false)} />}
+    </>
   );
 }

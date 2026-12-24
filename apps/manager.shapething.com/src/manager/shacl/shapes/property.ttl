@@ -434,7 +434,8 @@ meta:shape
         sh:path sh:order ;
         sh:group meta:presentation ;
         sh:maxCount 1 ;
-        sh:datatype xsd:decimal ;
+        # `sh:order 1` in Turtle is an integer. The first is what a new value gets, so 1.5 can be typed.
+        sh:datatype ( xsd:decimal xsd:integer ) ;
     ] ;
 
     sh:property [

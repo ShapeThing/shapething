@@ -9,7 +9,7 @@
 @prefix st: <http://shapething.com/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix wd: <http://www.wikidata.org/entity/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 @prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
 @prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
 
@@ -29,7 +29,7 @@
         "Ingrediënten met hun soort, voedingswaarde, allergenen, seizoenen en bewaring."@nl ;
     owl:imports
         <ingredients>,
-        <vocabularies/allergens> .
+        <allergens> .
 
 food:carrot
     a ing:RootVegetable ;

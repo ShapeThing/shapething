@@ -92,6 +92,8 @@ export const CONFIG_FILE = ".config";
 export type LocalStoreConfig = {
   // The base IRI of the folder's graphs, overrides the base IRI the store was given.
   baseIri?: string;
+  // What people call the folder, where that is more than its name on disk.
+  name?: string;
   [key: string]: unknown;
 };
 
@@ -381,10 +383,18 @@ export class LocalStore implements Source, RdfJsStore {
    * resolve against the new base.
    */
   async saveBaseUri(baseUri: URL): Promise<void> {
-    assertBaseUri(baseUri);
-    await this.#writeConfig({ ...(await this.#readConfig()), baseIri: baseUri.toString() });
-    this.#configuredBaseUri = baseUri;
-    this.#baseUriChanged();
+    await this.saveConfig({ baseIri: baseUri.toString() });
+  }
+
+  /**
+   * Writes settings to the folder's .config and uses them from now on. The others in the .config are
+   * kept, one that is undefined is removed. About changing the base IRI, see saveBaseUri.
+   */
+  async saveConfig(settings: LocalStoreConfig): Promise<void> {
+    if (settings.baseIri !== undefined) assertBaseUri(new URL(settings.baseIri));
+    // An undefined value is left out of the JSON.
+    await this.#writeConfig({ ...(await this.#readConfig()), ...settings });
+    await this.loadConfig();
   }
 
   async #readConfig(): Promise<LocalStoreConfig> {

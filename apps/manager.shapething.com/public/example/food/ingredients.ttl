@@ -6,7 +6,7 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix foaf: <http://xmlns.com/foaf/0.1/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix ing: <http://demo.manager.shapething.com/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
 
 # The Kitchen Atlas ingredients ontology: what an ingredient is (a class hierarchy from plant and
 # animal down to root vegetables and shellfish), what it is made of, when it is in season, how it is
@@ -27,10 +27,10 @@
     dct:modified "2026-12-14"^^xsd:date ;
     dct:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "1.3.0" ;
-    owl:versionIRI <http://demo.manager.shapething.com/ingredients/1.3.0> ;
-    owl:priorVersion <http://demo.manager.shapething.com/ingredients/1.2.1> ;
+    owl:versionIRI <http://demo.manager.shapething.com/food/ingredients/1.3.0> ;
+    owl:priorVersion <http://demo.manager.shapething.com/food/ingredients/1.2.1> ;
     vann:preferredNamespacePrefix "ing" ;
-    vann:preferredNamespaceUri "http://demo.manager.shapething.com/ingredients#" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/food/ingredients#" ;
     owl:imports
         <http://www.w3.org/2004/02/skos/core>,
         <http://purl.org/dc/terms/>,

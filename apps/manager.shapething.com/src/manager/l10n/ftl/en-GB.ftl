@@ -206,12 +206,6 @@ graph-loose = Not connected in this view
 graph-export =
     .title = Export the graph as SVG
     .aria-label = Export the graph as SVG
-dataset-graph-imports = imports it (owl:imports)
-dataset-graph-shapes = is linked to it as shapes and data (sh:shapesGraph, sh:dataGraph)
-dataset-graph-terms = { $count ->
-    [one] refers to 1 thing described there
-   *[other] refers to { $count } things described there
-}
 graph-subclass-of = is a subclass of
 graph-targets = targets
 graph-operand = is made of
@@ -378,7 +372,17 @@ rename-imported-references = { $count ->
 ## Specialising
 
 create-shape = Create shape
-    .title = Make a shape in the data model that targets this class
+    .title = Make a shape in the data model that targets this class, with the properties you choose
+create-shape-title = Create a shape for { $label }
+create-shape-description = Each checked property gets a property shape, with the constraints from the ontology.
+create-shape-all = All properties
+create-shape-own = Own properties
+create-shape-selected = { $selected } of { $total }
+create-shape-covered = { $count ->
+    [one] 1 property is left out: a shape for this class or a superclass already has it.
+   *[other] { $count } properties are left out: a shape for this class or a superclass already has them.
+}
+create-shape-none = There are no properties to add: this makes a shape without any.
 profile-constrained = In the profile: { $shapes }
 profile-add = Add to { $shape }, with the constraints from the ontology
 profile-add-new = Add to a new shape for { $class }, with the constraints from the ontology

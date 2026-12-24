@@ -96,7 +96,7 @@ export type Box = BoxSize & {
   // How many rows a long list hides when closed, and whether it is open.
   more: number;
   opened: boolean;
-  tooltip: string;
+  tooltip?: string;
 };
 
 export type GraphViewProps = {
@@ -107,7 +107,7 @@ export type GraphViewProps = {
   boxes: Map<string, Box>;
   edges: GraphEdge[];
   labels: Map<string, EdgeLabel>;
-  edgeTitle: (edge: GraphEdge) => string;
+  edgeTitle?: (edge: GraphEdge) => string;
   onToggleOpened: (key: string) => void;
   // The panel it is in is growing or shrinking: the graph holds still, and only moves to the active
   // node once that is done.
@@ -537,7 +537,7 @@ export function GraphView({
                 onPointerEnter={() => setHoveredEdge(edge.key)}
                 onPointerLeave={() => setHoveredEdge(undefined)}
               >
-                <title>{edgeTitle(edge)}</title>
+                {edgeTitle && <title>{edgeTitle(edge)}</title>}
                 <path
                   d={pathOf(laidOut.points)}
                   markerEnd={edge.kind !== "property" || edge.forward.length ? head : undefined}
@@ -597,7 +597,7 @@ export function GraphView({
                 onPointerEnter={() => setHoveredEdge(edge.key)}
                 onPointerLeave={() => setHoveredEdge(undefined)}
               >
-                <title>{edgeTitle(edge)}</title>
+                {edgeTitle && <title>{edgeTitle(edge)}</title>}
                 <LineLabel label={label} at={at} />
               </g>
             );
@@ -718,7 +718,7 @@ function GraphBox({
 
   const content = (
     <>
-      <title>{box.tooltip}</title>
+      {box.tooltip && <title>{box.tooltip}</title>}
       <rect className="st-graph__box" width={box.width} height={box.height} rx="6" />
       {box.rows.length + box.more > 0 && (
         <path className="st-graph__divider" d={`M0 ${HEADER}H${box.width}`} />

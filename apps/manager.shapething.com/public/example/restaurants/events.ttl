@@ -6,7 +6,7 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix schema: <https://schema.org/>.
-@prefix evt: <http://demo.manager.shapething.com/event-model#>.
+@prefix evt: <http://demo.manager.shapething.com/restaurants/event-model#>.
 @prefix chef: <http://demo.manager.shapething.com/id/chef/>.
 @prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
 @prefix recipe: <http://demo.manager.shapething.com/id/recipe/>.
@@ -25,7 +25,7 @@
     dct:description "Cooking classes and tasting dinners hosted by the chefs of Kitchen Atlas."@en,
         "Kookcursussen en proefdiners van de chef-koks van Kitchen Atlas."@nl ;
     sh:shapesGraph <event-model> ;
-    owl:imports <event-model>, <chefs>, <recipes> .
+    owl:imports <event-model>, <chefs>, <../food/recipes> .
 
 event:winter-bouchon-dinner
     a evt:TastingDinner ;

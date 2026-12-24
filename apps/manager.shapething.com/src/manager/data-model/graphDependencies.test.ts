@@ -99,3 +99,22 @@ test("a graph has the prefix of its namespace, a declared one first", () => {
   expect(prefix("http://example.org/model")).toBeUndefined();
   expect(prefix("http://www.w3.org/2004/02/skos")).toBeUndefined();
 });
+
+test("the things a SPARQL query names count, by the prefixes it is declared with", () => {
+  expect(
+    summary(
+      graph("allergens", `<allergens#gluten> a ex:Allergen . <allergens#nuts> a ex:Allergen .`),
+      graph(
+        "declarations",
+        `<> sh:declare [ sh:prefix "al" ; sh:namespace "${base}allergens#" ] .`,
+      ),
+      graph(
+        "shapes",
+        `<> owl:imports <declarations> .
+         ex:check sh:prefixes <> ; sh:select "SELECT $this { $this ex:has al:gluten }" .
+         ex:rule sh:construct "CONSTRUCT { $this ex:has <${base}allergens#nuts> } { }" .
+         ex:text ex:note "al:gluten" .`,
+      ),
+    ),
+  ).toEqual(["shapes > declarations, imports", "shapes > allergens, 2 terms"]);
+});

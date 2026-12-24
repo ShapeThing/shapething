@@ -26,7 +26,7 @@
     dct:description "The chefs of Kitchen Atlas, the restaurants they cook in and who trained whom."@en,
         "De chef-koks van Kitchen Atlas, de restaurants waar ze koken en wie wie opleidde."@nl ;
     sh:shapesGraph <chef-shapes> ;
-    owl:imports <kitchen>, <vocabularies/cuisines> .
+    owl:imports <../kitchen>, <../food/cuisines> .
 
 ################################################################################################
 # Chefs

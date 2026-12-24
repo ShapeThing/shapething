@@ -1,6 +1,6 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { Suspense } from "react";
-import { Link, useMatch } from "react-router";
+import { Suspense, type ReactNode } from "react";
+import { Link, useLocation, useMatch, useResolvedPath } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { useCached } from "../data-model/storeCache.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
@@ -276,6 +276,24 @@ function Crumbs({ trail = [], selection }: { trail?: TreeNode[]; selection: Sele
   );
 }
 
+// A crumb that leads to its page, or says it is the one that is open: the last crumb is still a link
+// from a page below it, such as its edit form.
+function CrumbLink({ to, title, children }: { to: string; title?: string; children: ReactNode }) {
+  const { pathname } = useLocation();
+  if (useResolvedPath(to).pathname === pathname) {
+    return (
+      <span title={title} aria-current="page">
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link to={to} title={title}>
+      {children}
+    </Link>
+  );
+}
+
 // `to`: none for a row without a page of its own, which shows as text. `mark`: the sidebar's mark
 // before it: a circle for a class or property, a square for a shape, the group mark for a group.
 function Crumb({
@@ -300,9 +318,9 @@ function Crumb({
   return (
     <li>
       {to ? (
-        <Link to={to} title={termTitle(term, dataModel)}>
+        <CrumbLink to={to} title={termTitle(term, dataModel)}>
           {text}
-        </Link>
+        </CrumbLink>
       ) : (
         <span title={termTitle(term, dataModel)}>{text}</span>
       )}
@@ -320,9 +338,9 @@ function TabCrumbs({ selection }: { selection: Selection }) {
   return (
     <>
       <li>
-        <Link to={tabPath}>
+        <CrumbLink to={tabPath}>
           <Localized id={selection.tab!.label} />
-        </Link>
+        </CrumbLink>
       </li>
       {item && (
         <Crumb

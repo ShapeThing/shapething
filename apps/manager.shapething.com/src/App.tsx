@@ -27,8 +27,8 @@ import {
   forgetFolder,
   listFolders,
   openFolder,
-  rememberBaseIri,
-  rememberedBaseIris,
+  rememberFolder,
+  rememberedFolders,
 } from "./folder.ts";
 import {
   dataModelSource,
@@ -57,12 +57,13 @@ import { DependencyPage } from "./DependencyPage.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { saveFavorites } from "./favorites.ts";
 import { FileBrowser } from "./FileBrowser.tsx";
+import { GraphSwitcher } from "./GraphSwitcher.tsx";
 import { GitPanel } from "./GitPanel.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
 import { openGraphSearch } from "./manager/hierarchy/urlFilter.ts";
 import { NewGraphForm } from "./NewGraphForm.tsx";
-import { DatasetForm, DatasetSettings, readBaseIri, readConnection } from "./DatasetForm.tsx";
+import { DatasetForm, DatasetSettings, readConnection, readFolder } from "./DatasetForm.tsx";
 
 // The dataset and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
@@ -161,14 +162,15 @@ function Shell() {
   const [error, setError] = useState<string>();
   // The base IRI the dataset sets, kept here so the workspace starts over when it changes.
   const [baseIri, setBaseIri] = useState(() => dataset?.configuredBaseIri());
-  // Bumped when an endpoint's connection changes, which starts the workspace over too.
+  // Bumped when the dataset's settings change, which starts the workspace over too.
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
 
   // For the recent folders on the start screen.
   useEffect(() => {
-    if (dataset?.kind === "folder" && baseIri) rememberBaseIri(dataset.id, baseIri);
-  }, [dataset, baseIri]);
+    if (dataset?.kind !== "folder" || !baseIri) return;
+    rememberFolder(dataset.id, { name: dataset.name, baseIri });
+  }, [dataset, baseIri, revision]);
 
   // A dataset from before a reload is being opened again, by Back or Forward.
   const [reopening, setReopening] = useState(false);
@@ -247,6 +249,7 @@ function Shell() {
     // The files are other graphs now, a chosen one is chosen again.
     writeParams({ dataset }, { replace: true });
     setBaseIri(saved);
+    setRevision((revision) => revision + 1);
     setEditing(false);
   };
 
@@ -258,7 +261,7 @@ function Shell() {
         <h1 className="app-start__title">
           <img src="/logo.svg" alt="" className="app-logo" /> {dataset.name}
         </h1>
-        <BaseIriForm dataset={dataset} onSaved={onSaved} onCancel={close} />
+        <FolderForm dataset={dataset} onSaved={onSaved} onCancel={close} />
       </div>
     );
   }
@@ -285,7 +288,7 @@ function Shell() {
             onClose={() => setEditing(false)}
           />
         ) : (
-          <BaseIriDialog
+          <FolderDialog
             dataset={dataset}
             current={baseIri}
             onSaved={onSaved}
@@ -296,23 +299,23 @@ function Shell() {
   );
 }
 
-// Changing the base IRI: the form in a dialog, open from mount; closing it ends the change.
-function BaseIriDialog({
+// Changing a folder's settings: the form in a dialog, open from mount; closing it ends the change.
+function FolderDialog({
   onClose,
   ...props
-}: Omit<BaseIriFormProps, "onCancel"> & { onClose: () => void }) {
+}: Omit<FolderFormProps, "onCancel"> & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   return (
     <dialog ref={dialog} className="app-dialog" onClose={onClose}>
-      <BaseIriForm {...props} onCancel={() => dialog.current?.close()} />
+      <FolderForm {...props} onCancel={() => dialog.current?.close()} />
     </dialog>
   );
 }
 
-type BaseIriFormProps = {
+type FolderFormProps = {
   dataset: Dataset;
   // The base IRI the folder has, when it is changed.
   current?: string;
@@ -320,10 +323,10 @@ type BaseIriFormProps = {
   onCancel: () => void;
 };
 
-function BaseIriForm({ dataset, current, onSaved, onCancel }: BaseIriFormProps) {
+function FolderForm({ dataset, current, onSaved, onCancel }: FolderFormProps) {
   const { l10n } = useLocalization();
   return (
-    <div className="app-new-model app-base-iri">
+    <div className="app-new-model app-folder-settings">
       <h2>
         <Localized id={current ? "base-iri-change" : "base-iri-set"} />
       </h2>
@@ -337,10 +340,11 @@ function BaseIriForm({ dataset, current, onSaved, onCancel }: BaseIriFormProps) 
       )}
       <DatasetForm
         kind="folder"
-        baseIri={current}
+        folder={{ name: dataset.configuredName(), baseIri: current }}
         onSubmit={async (dataGraph) => {
-          const baseIri = new URL(readBaseIri(dataGraph));
-          await dataset.saveBaseIri(baseIri);
+          const folder = readFolder(dataGraph);
+          const baseIri = new URL(folder.baseIri);
+          await dataset.saveSettings({ name: folder.name, baseIri });
           onSaved(baseIri.toString());
         }}
         // In the renderer's form, whose own strings don't have the app's.
@@ -373,15 +377,14 @@ function DatasetPicker({
   error,
 }: DatasetPickerProps) {
   const [removed, setRemoved] = useState<string[]>([]);
-  const [baseIris] = useState(rememberedBaseIris);
+  const [remembered] = useState(rememberedFolders);
   const [connections] = useState(listConnections);
   const [connecting, setConnecting] = useState(false);
   const recent: Recent[] = [
-    ...use(folders).map((name) => ({
+    ...use(folders).map((id) => ({
       kind: "folder" as const,
-      id: name,
-      name,
-      baseIri: baseIris[name],
+      id,
+      ...(remembered[id] ?? { name: id }),
     })),
     ...connections.map(({ id, name, baseIri }) => ({ kind: "sparql" as const, id, name, baseIri })),
   ].filter((dataset) => !removed.includes(datasetParam(dataset)));
@@ -800,7 +803,9 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
           dataset={dataset}
           file={selection && fileLabel(selection.file, dataset)}
           page={showsDependencies ? "dependencies" : undefined}
+          modelsPromise={modelsPromise}
           onDataset={() => select()}
+          onGraph={(file) => select({ file })}
         />
         {dataset.repository && <GitPanel repository={dataset.repository} refresh={saves} />}
       </header>
@@ -905,25 +910,31 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
   );
 }
 
-// Where you are, as a path: the dataset's base IRI, then the data model in it. The base IRI leads
-// back to the data models. Or a page about the dataset itself, by the message id of its title.
+// Where you are, by name: the dataset, which leads back to its graphs, then the open graph, a field to
+// switch to another one. Or a page about the dataset itself, by the message id of its title.
 function FilePath({
   dataset,
   file,
   page,
+  modelsPromise,
   onDataset,
+  onGraph,
 }: {
   dataset: Dataset;
   file?: string;
   page?: string;
+  modelsPromise: Promise<DatasetGraphs>;
   onDataset: () => void;
+  onGraph: (file: NamedNode) => void;
 }) {
-  // A file outside the base IRI is labeled by its full IRI, which is not split up. A data model
-  // is named without its .ttl: the file format is no part of where you are.
+  // Its path until its label is there (GraphSwitcher). Without its .ttl: the file format is no part of
+  // where you are.
   const shown = file?.replace(/\.ttl$/i, "");
-  const segments = !shown ? [] : shown.includes("://") ? [shown] : shown.split("/");
-  // Its trailing slash is the path's first separator.
-  const base = dataset.baseIri().replace(/\/$/, "");
+  const graph = (
+    <span className="app-path__segment" aria-current="page">
+      {shown}
+    </span>
+  );
 
   return (
     <Localized id="location" attrs={{ "aria-label": true }}>
@@ -933,31 +944,35 @@ function FilePath({
             {file || page ? (
               <Localized
                 id="location-dataset"
-                vars={{ dataset: dataset.name }}
+                vars={{ baseIri: dataset.baseIri() }}
                 attrs={{ title: true }}
               >
                 <button type="button" className="app-path__segment" onClick={onDataset}>
-                  {base}
+                  {dataset.name}
                 </button>
               </Localized>
             ) : (
-              <span className="app-path__segment" aria-current="page">
-                {base}
+              <span className="app-path__segment" aria-current="page" title={dataset.baseIri()}>
+                {dataset.name}
               </span>
             )}
           </li>
-          {segments.map((segment, index) => (
-            <li key={index}>
-              {index === segments.length - 1 ? (
-                // The data model itself: back to its start page from anywhere in it.
-                <a className="app-path__segment" href="#/" aria-current="page">
-                  {segment}
-                </a>
-              ) : (
-                <span className="app-path__segment">{segment}</span>
-              )}
+          {file && shown && (
+            <li>
+              {/* Only the path while the dataset is read, or when it can't be. */}
+              <ErrorBoundary key={dataset.baseIri()} fallback={() => graph}>
+                <Suspense fallback={graph}>
+                  <GraphSwitcher
+                    dataset={dataset}
+                    modelsPromise={modelsPromise}
+                    file={file}
+                    fallback={shown}
+                    onOpen={onGraph}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </li>
-          ))}
+          )}
           {page && (
             <li>
               <span className="app-path__segment" aria-current="page">
@@ -1023,7 +1038,7 @@ function GraphPicker({
           <DatasetSettings
             kind={dataset.kind === "sparql" ? "sparql" : "folder"}
             connection={dataset.kind === "sparql" ? findConnection(dataset.id) : undefined}
-            baseIri={dataset.baseIri()}
+            folder={{ name: dataset.name, baseIri: dataset.baseIri() }}
           />
         </div>
       </section>

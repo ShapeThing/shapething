@@ -36,6 +36,10 @@ import InterfaceLanguageSwitcher from "@/outputs/render/components/InterfaceLang
 import Title from "@/outputs/render/components/Title/index.tsx";
 import FocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/index.tsx";
 import ErrorNavigator from "@/outputs/render/components/ErrorNavigator/index.tsx";
+import {
+  openCollapsedAround,
+  revealHiddenErrors,
+} from "@/outputs/render/components/ErrorNavigator/errorTargets.ts";
 import SaveWithViolationsButton, {
   SAVE_WITH_VIOLATIONS,
 } from "@/outputs/render/components/SaveWithViolationsButton/index.tsx";
@@ -227,6 +231,7 @@ export default function EditModeWrapper({ children, className }: Props) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const saveWithViolations =
       enableSaveWithViolations && submitter?.getAttribute("name") === SAVE_WITH_VIOLATIONS;
@@ -234,7 +239,7 @@ export default function EditModeWrapper({ children, className }: Props) {
     // and Enter submits without that happening. So the field is left and entered again: its value
     // is written before the data is validated and submitted, and the focus stays where it was.
     const active = document.activeElement;
-    if (active instanceof HTMLElement && event.currentTarget.contains(active)) {
+    if (active instanceof HTMLElement && form.contains(active)) {
       active.blur();
       active.focus({ preventScroll: true });
     }
@@ -247,7 +252,10 @@ export default function EditModeWrapper({ children, className }: Props) {
     const results = (await validateNowRef.current?.()) ?? latestValidationResultsRef.current;
     // Environment.enableSaveWithViolations' own button submits anyway.
     const conforms = worstSeverity(results) !== "Violation";
-    if (!conforms && !saveWithViolations) return;
+    if (!conforms && !saveWithViolations) {
+      void revealHiddenErrors(form);
+      return;
+    }
 
     // A sh:targetWhere fragment (see NodeUIComponent's own effectiveNodeShapes) that no longer
     // matches has already stopped rendering its fields - but nothing else prunes the triples those
@@ -382,6 +390,9 @@ export default function EditModeWrapper({ children, className }: Props) {
         >
           <form
             onSubmit={handleSubmit}
+            // The browser's own check (pattern, min, ...) comes before handleSubmit, and can't point
+            // at a field in a collapsed group: it would refuse the submit without a word.
+            onInvalidCapture={(event) => openCollapsedAround(event.target as Element)}
             onFocusCapture={claimUndo}
             onPointerDownCapture={claimUndo}
             className={clsx("st-edit-mode", className)}
