@@ -2,8 +2,10 @@ import { useEffect, useMemo } from "react";
 import type { Quad_Subject } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
 import { sh } from "@/helpers/namespaces.ts";
+import { transact } from "@/helpers/reactiveRdfStore.ts";
 import { Settings } from "@/helpers/icons.tsx";
 import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
+import { seedTargetClassTypes } from "@/structure/targetClassTypes.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 import "./style.css";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
@@ -49,9 +51,14 @@ export default function DetailsEditor({ shape, term, setTerm, autoFocus }: Widge
   useEffect(() => {
     if (!hasOwnPath) return;
     if (hasOwnTriples && !shape.getObjects().some((object) => object.equals(term))) {
-      setTerm(term);
+      // Being linked is what makes it a new resource, so it gets the class its shape targets then
+      // (see structure/targetClassTypes.ts), in the same undo step.
+      transact(shape.dataGraph, () => {
+        seedTargetClassTypes(nodeUiElement);
+        setTerm(term);
+      });
     }
-  }, [hasOwnPath, hasOwnTriples, shape, term, setTerm]);
+  }, [hasOwnPath, hasOwnTriples, shape, term, setTerm, nodeUiElement]);
 
   return (
     <div className="st-details-editor">

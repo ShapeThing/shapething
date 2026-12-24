@@ -30,3 +30,13 @@ test("localNameLabel - returns null for a scheme + authority-only IRI instead of
 test("localNameLabel - still uses a fragment on an authority-only IRI", () => {
   expect(localNameLabel(factory.namedNode("http://example.org#GivenName"))).toEqual("Given Name");
 });
+
+test("localNameLabel - gives an email address or phone number as it is", () => {
+  const label = (iri: string) => localNameLabel(factory.namedNode(iri));
+  expect(label("mailto:info@kitchen-atlas.example")).toEqual("info@kitchen-atlas.example");
+  expect(label("mailto:first%2Blist@example.org?subject=Hi")).toEqual("first+list@example.org");
+  expect(label("mailto:50%@example.org")).toEqual("50%@example.org");
+  expect(label("tel:+31-20-555-0100;ext=12")).toEqual("+31-20-555-0100");
+  // Nobody to mail: the IRI itself says more.
+  expect(label("mailto:?subject=Hi")).toBeNull();
+});

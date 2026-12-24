@@ -16,7 +16,25 @@ import { localName } from "@/helpers/localName.ts";
 // the hostname and humanize it into "www wittgen cam ac uk".
 const AUTHORITY_ONLY = /^[a-z][a-z0-9+.-]*:\/\/[^/#]*$/i;
 
+// An email address or phone number is read as it is, not as words: `mailto:info@example.org` is
+// "info@example.org". Without what a mail starts with (`?subject=...`) or a number's parameters
+// (`;ext=...`).
+const CONTACT = /^(?:mailto:([^?#]*)|tel:([^;?#]*))/i;
+
+function contactLabel(iri: string): string | null | undefined {
+  const match = CONTACT.exec(iri);
+  if (!match) return undefined;
+  const contact = match[1] ?? match[2];
+  try {
+    return decodeURIComponent(contact) || null;
+  } catch {
+    return contact;
+  }
+}
+
 export function localNameLabel(term?: Term): string | null {
+  const contact = term?.termType === "NamedNode" ? contactLabel(term.value) : undefined;
+  if (contact !== undefined) return contact;
   if (term?.termType === "NamedNode" && AUTHORITY_ONLY.test(term.value)) return null;
   const name = localName(term);
   return name ? humanizeLocalName(name) : null;

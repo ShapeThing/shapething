@@ -142,7 +142,7 @@ returns `undefined` when nothing is found. `bestByLanguage(values, configuredLan
 languages))` picks among other literals, such as `sh:message`, in the same way. `prefixedIri(term,
 prefixes)` gives the `prefix:local` form of an IRI, using the document's own prefixes first.
 
-**Queries.** `select(query, store, bindings?)` runs a SPARQL SELECT on a store, with the
+**Queries.** `select(query, store, bindings?, options?)` runs a SPARQL SELECT on a store, with the
 renderer's own Comunica engine, and returns the rows as plain objects of terms:
 
 ```ts
@@ -156,7 +156,8 @@ const rows = await select(query, store, { node });
 ```
 
 `bindings` pre-binds variables, blank nodes of the store included. Patterns outside `GRAPH {}` see
-all graphs. A query string branded with its row type, such as a `TypedQuery<Row>` from
+all graphs. `options.extensionFunctions` adds SPARQL functions, by their IRI: each gets the terms it is
+called with and returns a promise of a term. A query string branded with its row type, such as a `TypedQuery<Row>` from
 `@shapething/typed-sparql`, gives typed rows.
 
 **Vocabularies.** `rdf`, `rdfs`, `owl`, `sh`, `shui` and `xsd` build IRIs in their namespaces:

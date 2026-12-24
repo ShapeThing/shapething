@@ -1,0 +1,57 @@
+@prefix ex: <http://example.org/>.
+@prefix schema: <http://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+# Values made inline, of a property and of a list, whose shapes target a class. The property's
+# sh:class also makes the form refuse one without it.
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Book ;
+    sh:property [
+        sh:name "Author"@en ;
+        sh:order 1 ;
+        sh:path schema:author ;
+        sh:nodeKind sh:BlankNode ;
+        sh:class schema:Person ;
+        shui:editor shui:DetailsEditor ;
+        sh:node <#author> ;
+    ] ;
+    sh:property [
+        sh:name "Chapters"@en ;
+        sh:order 2 ;
+        sh:path ex:chapters ;
+        sh:memberShape [
+            sh:node <#chapter> ;
+            shui:editor shui:DetailsEditor ;
+        ] ;
+    ] ;
+    .
+
+<#author>
+    a sh:NodeShape ;
+    sh:targetClass schema:Person ;
+    sh:property [
+        sh:name "Name"@en ;
+        sh:path schema:name ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    .
+
+<#chapter>
+    a sh:NodeShape ;
+    sh:targetClass schema:Chapter ;
+    sh:property [
+        sh:name "Heading"@en ;
+        sh:path schema:headline ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    .
+
+<#data>
+    a schema:Book ;
+    schema:name "Voyage" ;
+    .

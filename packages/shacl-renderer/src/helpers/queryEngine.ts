@@ -2,6 +2,7 @@ import type { BlankNode, Bindings, Source, Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { withCorsProxy } from "@/helpers/corsProxy.ts";
 import { factory } from "@/helpers/factory.ts";
+import type { ExtensionFunction } from "@/helpers/geosparqlFunctions.ts";
 import { guardedFetch } from "@/helpers/requestGuard.ts";
 
 // The one Comunica engine every module in this package runs its SPARQL through - a local RDF/JS
@@ -225,12 +226,14 @@ export function unionSource(store: Source): Source {
  * name to term. The store is any RDF/JS source: an RdfStore, or one that wraps another store, such
  * as a TextStore (@shapething/textstore) or a LocalStore (@shapething/localstore). `bindings`
  * pre-binds variables (blank nodes from `store` included). Patterns outside GRAPH {} see the union
- * of all graphs. Blank nodes in the rows are the store's own.
+ * of all graphs. Blank nodes in the rows are the store's own. `extensionFunctions` adds SPARQL
+ * functions of the caller's, by their IRI; their arguments have the store's own blank nodes too.
  */
 export async function select<Query extends string>(
   query: Query,
   store: Source,
   bindings: Record<string, Term> = {},
+  { extensionFunctions = {} }: { extensionFunctions?: Record<string, ExtensionFunction> } = {},
 ): Promise<QueryRow<Query>[]> {
   const engine = await getQueryEngine();
   const { BindingsFactory } = await import("@comunica/utils-bindings-factory");
@@ -243,7 +246,15 @@ export async function select<Query extends string>(
     fetch: guardedFetch,
     unionDefaultGraph: true,
     initialBindings,
-    extensionFunctions: await getGeosparqlExtensionFunctions(),
+    extensionFunctions: {
+      ...(await getGeosparqlExtensionFunctions()),
+      ...Object.fromEntries(
+        Object.entries(extensionFunctions).map(([iri, run]) => [
+          iri,
+          (args: Term[]) => run(args.map(toFunctionArgument)),
+        ]),
+      ),
+    },
   } as never);
   const rows = await stream.toArray();
   return rows.map(
@@ -269,6 +280,10 @@ function toQueryTerm(term: Term): Term {
     equals: (other?: Term | null) => other?.termType === "BlankNode" && other.value === value,
   } as BlankNode;
 }
+
+// A function gets a blank node with only that label, the skolem IRI gone.
+const toFunctionArgument = (term: Term): Term =>
+  term.termType === "BlankNode" ? factory.blankNode(term.value.replace(/^bc_\d+_/, "")) : term;
 
 function toStoreTerm(term: Term): Term {
   const skolemized = (term as { skolemized?: Term }).skolemized;

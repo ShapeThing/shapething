@@ -31,6 +31,7 @@ import { memberShapeTableContext } from "@/outputs/render/contexts/memberShapeTa
 import MemberShapeListHeader from "@/outputs/render/modes/edit/MemberShapeListHeader.tsx";
 import MemberShapeListItem from "@/outputs/render/modes/edit/MemberShapeListItem.tsx";
 import { seedDefaultValues } from "@/structure/defaultValues.ts";
+import { seedTargetClassTypes } from "@/structure/targetClassTypes.ts";
 import { nestedNodeElement } from "@/outputs/render/hooks/useNestedNode.ts";
 import { horizontalTableColumns } from "@/structure/horizontalTableColumns.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -164,13 +165,16 @@ export default function MemberShapeList({
     });
   };
 
-  // A new item starts out with its shape's sh:defaultValue values, as a new resource does (see
-  // structure/defaultValues.ts), in the same undo step as adding it.
+  // A new item starts out with the class its shape targets and its sh:defaultValue values, as a new
+  // resource does (see structure/targetClassTypes.ts and defaultValues.ts), in the same undo step as
+  // adding it.
   const commitNew = (values: Term[], item: Term) => {
     transact(propertyUIElement.dataGraph, () => {
       const nodeShapes = memberElement.get(sh("node")) as Quad_Subject[];
       if (item.termType !== "Literal" && nodeShapes.length > 0) {
-        seedDefaultValues(nestedNodeElement(memberElement, item, { nodeShapes, nested: true }));
+        const node = nestedNodeElement(memberElement, item, { nodeShapes, nested: true });
+        seedTargetClassTypes(node);
+        seedDefaultValues(node);
       }
       commit(values);
     });

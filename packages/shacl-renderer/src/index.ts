@@ -24,8 +24,10 @@ export { localName } from "@/helpers/localName.ts";
 // The same label + language resolution (shui:labelPreference, shui:languagePreference, 8.1/8.2)
 // for a bare term and store, no PropertyUIElement needed - for tools that list a shapes graph's
 // contents, e.g. the manager. termLabel picks the right one for the term; bestByLanguage +
-// configuredLanguages pick among any other literals (e.g. sh:message) the same way.
+// configuredLanguages pick among any other literals (e.g. sh:message) the same way. focusNodeLabel
+// is for a resource of the data: by the shui:LabelRole of the node shapes it is given.
 export {
+  focusNodeLabel,
   graphTermLabel,
   nodeShapeLabel,
   propertyShapeLabel,

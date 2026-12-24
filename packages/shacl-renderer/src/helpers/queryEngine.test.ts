@@ -1,3 +1,4 @@
+import type { Term } from "@rdfjs/types";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vite-plus/test";
 import { ex } from "@/helpers/namespaces.ts";
@@ -56,4 +57,24 @@ test("selectBindings sees a local store's named graphs", async () => {
     store: source,
   });
   expect(rows).toHaveLength(2);
+});
+
+test("select runs the caller's own functions, on the store's own blank nodes", async () => {
+  const { store: source, node } = store();
+  const seen: Term[] = [];
+  const rows = await select(
+    "SELECT (<http://example.org/name-of>(?object) AS ?name) WHERE { ?subject <http://example.org/has> ?object }",
+    source,
+    {},
+    {
+      extensionFunctions: {
+        "http://example.org/name-of": async ([term]) => {
+          seen.push(term);
+          return source.getQuads(term, ex("name"))[0].object;
+        },
+      },
+    },
+  );
+  expect(seen[0].equals(node)).toBe(true);
+  expect(rows.map(({ name }) => name.value)).toEqual(["Blank"]);
 });

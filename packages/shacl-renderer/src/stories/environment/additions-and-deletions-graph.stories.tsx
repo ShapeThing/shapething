@@ -104,15 +104,24 @@ export const diff: Story = {
 
     // Only added.
     const nickname = await formElement(canvasElement, "Nickname");
-    expect(nickname.querySelector("ins[data-diff='added']")).toHaveTextContent("Ally");
+    // Its viewer is loaded on demand, after the marker around it.
+    await waitFor(() =>
+      expect(nickname.querySelector("ins[data-diff='added']")).toHaveTextContent("Ally"),
+    );
 
     // IRIs are never merged into one value: the old one removed, the new one added.
     const email = await formElement(canvasElement, "Email");
-    expect(email.querySelector("del[data-diff='removed']")).toHaveTextContent(/example org/);
-    expect(email.querySelector("ins[data-diff='added']")).toHaveTextContent(/example com/);
+    await waitFor(() => {
+      expect(email.querySelector("del[data-diff='removed']")).toHaveTextContent(
+        "alice@example.org",
+      );
+      expect(email.querySelector("ins[data-diff='added']")).toHaveTextContent("alice@example.com");
+    });
 
     // A property that only had a value before is still shown - as removed.
     const jobTitle = await formElement(canvasElement, "Job title");
-    expect(jobTitle.querySelector("del[data-diff='removed']")).toHaveTextContent("Engineer");
+    await waitFor(() =>
+      expect(jobTitle.querySelector("del[data-diff='removed']")).toHaveTextContent("Engineer"),
+    );
   },
 };
