@@ -1,14 +1,27 @@
-/* What is said about a value, below it: smaller and quieter than the value itself. */
+/* What is said about a value, below it: smaller and quieter than the value itself. The summary of the
+   list and the button to add one share a line, the opened list goes below both. */
 .st-reifiers {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--size-1);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+  column-gap: var(--size-3);
   font-family: var(--st-font-family);
   font-size: var(--st-font-size-small);
 }
 
+/* Its summary and content are laid out in the grid themselves. */
+.st-reifiers__list {
+  display: contents;
+
+  &::details-content {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
 .st-reifiers__summary {
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
   gap: var(--size-1);
@@ -55,9 +68,8 @@
 }
 
 .st-reifiers__add {
+  grid-row: 1;
   padding: var(--size-1);
-  /* The icon in line with the start of the value. */
-  margin-inline-start: calc(-1 * var(--size-1));
   font-size: inherit;
 }
 

@@ -40,6 +40,7 @@ export default function ReifierForm({
   reifier,
   staging,
   isNew,
+  name,
   label,
   title,
   onClose,
@@ -49,7 +50,8 @@ export default function ReifierForm({
   reifier: Quad_Subject;
   staging: StagingGraph;
   isNew: boolean;
-  // What a reifier is called within a sentence, e.g. "proof".
+  // What a reifier is called, e.g. "Proof", and within a sentence, "proof".
+  name: string;
   label: string;
   // The label of an existing reifier.
   title?: string;
@@ -112,7 +114,7 @@ export default function ReifierForm({
         onClose={requestClose}
         title={
           title ?? (
-            <Localized id="reifiers-add-title" vars={{ label }}>
+            <Localized id="reifiers-add-title" vars={{ name, label }}>
               <span>{`Add ${label}`}</span>
             </Localized>
           )

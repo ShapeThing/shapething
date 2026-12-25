@@ -1,5 +1,5 @@
 diff --git a/dist/ttlwriter.js b/dist/ttlwriter.js
-index 9307449fba8e40d727ddfc5b120b934c0a42a9df..a29ee6fd5b7c50c476248f290f4f6afc721ecee3 100644
+index 9307449fba8e40d727ddfc5b120b934c0a42a9df..8e4c167504040c3c8847caadecda5e111627aa88 100644
 --- a/dist/ttlwriter.js
 +++ b/dist/ttlwriter.js
 @@ -112,6 +112,21 @@ class TTLWriter {
@@ -45,12 +45,12 @@ index 9307449fba8e40d727ddfc5b120b934c0a42a9df..a29ee6fd5b7c50c476248f290f4f6afc
                  }
                  comma = true;
              }
-@@ -438,6 +454,33 @@ class TTLWriter {
+@@ -438,6 +454,30 @@ class TTLWriter {
              }
          });
      }
 +    // The blank nodes that reify `quad` (RDF 1.2), as annotations behind it: {| ... |}. Not one that
-+    // is referred to, or reifies something else too: that is written as a subject of its own.
++    // is referred to, says nothing itself, or reifies something else too: that is written as a subject of its own.
 +    writeReifiers(quad) {
 +        return __awaiter(this, void 0, void 0, function* () {
 +            const reifies = n3_1.DataFactory.namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies');
@@ -58,14 +58,11 @@ index 9307449fba8e40d727ddfc5b120b934c0a42a9df..a29ee6fd5b7c50c476248f290f4f6afc
 +                if (reifier.termType !== 'BlankNode'
 +                    || this.explicitBnodes.has(reifier.value)
 +                    || this.store.getQuads(null, null, reifier, this.currentGraph).length > 0
-+                    || this.store.getQuads(reifier, reifies, null, this.currentGraph).length !== 1) {
++                    || this.store.getQuads(reifier, reifies, null, this.currentGraph).length !== 1
++                    || this.store.getQuads(reifier, null, null, this.currentGraph).length === 1) {
 +                    continue;
 +                }
 +                this.store.removeQuads(this.store.getQuads(reifier, reifies, quad, this.currentGraph));
-+                if (this.store.getQuads(reifier, null, null, this.currentGraph).length === 0) {
-+                    this.writer.add(' ~ []');
-+                    continue;
-+                }
 +                this.writer.add(' {|');
 +                this.writer.indent();
 +                this.writer.newLine(1);

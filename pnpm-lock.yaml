@@ -168,7 +168,7 @@ overrides:
 packageExtensionsChecksum: sha256-Lkkv5MUjjvcr7LtxO/Wi4q0OuNVFNpAimDabS4iqV3E=
 
 patchedDependencies:
-  '@jeswr/pretty-turtle@1.8.2': c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422
+  '@jeswr/pretty-turtle@1.8.2': 319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f
   react-router@8.5.3: e832e5752dede591d6c970e2a2ad769f59ed37ce6b63bdf0f1c0e5825c3b7da4
   shacl-engine@1.0.2: 2618439a8c0ce36a80b1e2fcd7aa1cace10867c400b0d75707d44cf844c8ccae
 
@@ -299,7 +299,7 @@ importers:
         version: 1.7.0
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@lezer/common':
         specifier: ^1.5.5
         version: 1.5.7
@@ -690,7 +690,7 @@ importers:
         version: 6.0.4(react@19.3.1)
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@lezer/highlight':
         specifier: ^1.2.4
         version: 1.2.5
@@ -763,7 +763,7 @@ importers:
         version: 5.5.1
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@rdfjs/data-model':
         specifier: ^2.1.2
         version: 2.1.2
@@ -912,7 +912,7 @@ importers:
         version: 5.3.0
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@lezer/highlight':
         specifier: 1.2.4
         version: 1.2.4
@@ -985,7 +985,7 @@ importers:
     dependencies:
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@rdfjs/data-model':
         specifier: ^2.1.2
         version: 2.1.2
@@ -1077,7 +1077,7 @@ importers:
         version: 5.5.1
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
@@ -1182,7 +1182,7 @@ importers:
         version: 6.0.4(react@19.3.1)
       '@jeswr/pretty-turtle':
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)
+        version: 1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)
       '@js-temporal/polyfill':
         specifier: ^0.5.1
         version: 0.5.1
@@ -16905,7 +16905,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@jeswr/pretty-turtle@1.8.2(patch_hash=c7eece0c870b84ec51e43fb47e65f06a45aa7a2cdea89654454480984f1d1422)(@rdfjs/types@2.0.1)':
+  '@jeswr/pretty-turtle@1.8.2(patch_hash=319c5ba91f109d3962e470703f357b849edbe153a03a045472e6ee725659535f)(@rdfjs/types@2.0.1)':
     dependencies:
       '@rdfjs/types': 2.0.1
       n3: 2.13.12

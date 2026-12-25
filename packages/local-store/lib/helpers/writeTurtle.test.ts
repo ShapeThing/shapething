@@ -1,4 +1,4 @@
-import type { Quad } from "@rdfjs/types";
+import type { Quad, Term } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
@@ -81,4 +81,27 @@ test("the default graph is written with absolute IRIs", async () => {
   const quads = [quad(namedNode("file:///book/a"), schema("name"), literal("A"))];
   const turtle = await writeTurtle(quads, undefined, {});
   expect(turtle).toContain("<file:///book/a>");
+});
+
+test("reifiers read back the same, those without an IRI written behind their statement", async () => {
+  const graph = "https://example.com/book/quotes";
+  const quads = read(
+    `@prefix ex: <https://example.com/ns#> .
+    <#one> a ex:Quote ; ex:saidBy ex:ada {| ex:source "Notes" ; ex:pages ( 1 2 ) |} {| ex:source [ ex:title "Diary" ] |}, ex:charles .
+    <#two> ex:saidBy ex:ada ~ ex:proof . ex:proof ex:source "Letter" .
+    [] ex:saidBy ex:ada {| ex:source "Interview" |} .
+    <#three> ex:saidBy ex:ada ~ {| ex:source "Radio" |}, ex:charles ~ .`,
+    graph,
+  );
+  const turtle = await writeTurtle(quads, graph, { ex: "https://example.com/ns#" });
+  expect(turtle.match(/\{\|/g)?.length).toBeGreaterThanOrEqual(2);
+  const back = read(turtle, graph);
+  expect(back).toHaveLength(quads.length);
+  // N3's types leave triple terms out of the objects.
+  const reified = back
+    .map(({ object }) => object as Term)
+    .filter((term) => term.termType === "Quad");
+  expect(reified.map(({ object }) => object.value).sort()).toEqual(
+    ["ada", "ada", "ada", "ada", "ada", "charles"].map((name) => `https://example.com/ns#${name}`),
+  );
 });

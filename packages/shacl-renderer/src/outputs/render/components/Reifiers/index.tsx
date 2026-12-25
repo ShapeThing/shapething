@@ -71,7 +71,7 @@ function ReifiersOfTriple({
   const name =
     nodeShapes
       .map((node) => groupLabel({ node, shapesGraph, languages: [activeInterfaceLanguage] }))
-      .find((label) => label !== undefined) ?? l10n.getString("reifier-label", null, "reifier");
+      .find((label) => label !== undefined) ?? l10n.getString("reifier-label", null, "Reifier");
   const label = midSentence(name, activeInterfaceLanguage);
 
   const tripleKey = termKey(triple as Term);
@@ -166,7 +166,7 @@ function ReifiersOfTriple({
           onClick={add}
         >
           <Plus />
-          <Localized id="reifiers-add" vars={{ label }}>
+          <Localized id="reifiers-add" vars={{ name, label }}>
             <span>{`Add ${label}`}</span>
           </Localized>
         </button>
@@ -202,6 +202,7 @@ function ReifiersOfTriple({
             {...draft}
             propertyUIElement={propertyUIElement}
             nodeShapes={nodeShapes}
+            name={name}
             label={label}
             title={draft.isNew ? undefined : labelOf(draft.reifier)}
             onClose={() => setDraft(undefined)}

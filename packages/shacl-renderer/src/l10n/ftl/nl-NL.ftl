@@ -96,6 +96,17 @@ autocomplete-option-discard-title = Wijzigingen negeren?
 autocomplete-option-discard-message = Wijzigingen aan { $label } negeren? Dit kan niet ongedaan worden gemaakt.
 autocomplete-option-discard-cancel = Verder bewerken
 autocomplete-option-discard-confirm = Negeren
+reifier-label = Toelichting
+reifiers-summary = { $label } ({ $count })
+reifiers-add = { $name } toevoegen
+reifiers-add-title = { $name } toevoegen
+reifiers-edit = Bewerken
+reifiers-remove = Verwijderen
+reifiers-done = Klaar
+reifiers-discard-title = Wijzigingen weggooien?
+reifiers-discard-message = Je wijzigingen in { $label } worden niet bewaard.
+reifiers-discard-cancel = Verder bewerken
+reifiers-discard-confirm = Weggooien
 blank-node-editor-switch-to-iri = Omzetten naar IRI
 member-shape-list-add-item =
     .aria-label = Item toevoegen
@@ -223,6 +234,10 @@ report-constraint-xone = Moet aan precies één van de alternatieven voldoen
 report-constraint-node = { $known ->
     [yes] Voldoet niet aan de eisen voor { $value }
    *[no] Heeft niet de verwachte structuur
+}
+report-constraint-reifier-shape = { $known ->
+    [yes] Mist een geldige waarde voor { $value }
+   *[no] Mist geldige informatie hierover
 }
 report-constraint-qualified-min-count = { $known ->
     [yes] Moet minstens { $value } waarden van de vereiste soort hebben

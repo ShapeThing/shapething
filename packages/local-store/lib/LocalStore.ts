@@ -37,11 +37,15 @@ const isListingGraphs = (termNames: QuadTermName[], filters: (Term | undefined)[
  */
 const usedPrefixes = (prefixes: Record<string, string>, quads: Quad[]): Record<string, string> => {
   const iris = new Set<string>();
-  for (const quad of quads) {
-    for (const term of [quad.subject, quad.predicate, quad.object, quad.graph]) {
-      if (term.termType === "NamedNode") iris.add(term.value);
-      if (term.termType === "Literal") iris.add(term.datatype.value);
+  const addTerm = (term: Term) => {
+    if (term.termType === "NamedNode") iris.add(term.value);
+    if (term.termType === "Literal") iris.add(term.datatype.value);
+    if (term.termType === "Quad") {
+      for (const inner of [term.subject, term.predicate, term.object]) addTerm(inner);
     }
+  };
+  for (const quad of quads) {
+    for (const term of [quad.subject, quad.predicate, quad.object, quad.graph]) addTerm(term);
   }
   return Object.fromEntries(
     Object.entries(prefixes).filter(
