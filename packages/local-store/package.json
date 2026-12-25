@@ -31,7 +31,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@jeswr/pretty-turtle": "^1.8.2",
     "@rdfjs/data-model": "^2.1.2",
     "events": "^3.3.0",
     "hex-encoding": "^2.0.3",
@@ -42,6 +41,7 @@
   },
   "devDependencies": {
     "@comunica/query-sparql": "^5.4.1",
+    "@jeswr/pretty-turtle": "^1.8.2",
     "@rdfjs/types": "^2.0.1",
     "@testing-library/dom": "^10.4.2",
     "@types/events": "^3.0.3",
