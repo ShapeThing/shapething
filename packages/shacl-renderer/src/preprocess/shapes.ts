@@ -113,7 +113,8 @@ function predicatesUsedBy(instances: Quad_Subject[], dataGraph: RdfStore): Named
   const predicates: NamedNode[] = [];
   for (const instance of instances) {
     for (const quad of dataGraph.getQuads(instance)) {
-      if (quad.predicate.equals(rdf("type"))) continue;
+      // Nor rdf:reifies: a reifier is shown with the statement it is about (sh:reifierShape).
+      if (quad.predicate.equals(rdf("type")) || quad.predicate.equals(rdf("reifies"))) continue;
       if (quad.predicate.termType !== "NamedNode") continue;
       if (seen.has(quad.predicate.value)) continue;
       seen.add(quad.predicate.value);

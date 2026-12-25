@@ -29,5 +29,6 @@ packageExtensions:
 overrides:
   "@jeswr/pretty-turtle>n3": "^2.13.12"
 patchedDependencies:
+  "@jeswr/pretty-turtle@1.8.2": patches/@jeswr__pretty-turtle@1.8.2.patch
   react-router@8.5.3: patches/react-router@8.5.3.patch
   shacl-engine@1.0.2: patches/shacl-engine@1.0.2.patch

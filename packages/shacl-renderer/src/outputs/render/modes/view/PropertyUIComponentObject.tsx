@@ -2,6 +2,7 @@ import type { Literal, Term } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
 import { clsx } from "clsx";
 import WidgetSlot from "@/outputs/render/modes/view/WidgetSlot.tsx";
+import Reifiers from "@/outputs/render/components/Reifiers/index.tsx";
 import Link, { insideLinkContext } from "@/outputs/render/components/Link/index.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { termKey } from "@/helpers/termKey.ts";
@@ -79,6 +80,7 @@ export default function PropertyUIComponentObject({
           )}
         </div>
       </div>
+      <Reifiers propertyUIElement={propertyUIElement} value={object} />
     </Wrapper>
   );
 }

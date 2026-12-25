@@ -1,6 +1,7 @@
 import type { Quad_Object, Quad_Subject, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { factory } from "@/helpers/factory.ts";
+import { moveReifiers, tripleTerm } from "@/structure/reifiers.ts";
 import type { PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
 
 /**
@@ -10,6 +11,7 @@ import type { PropertyPath } from "@/structure/paths/parsePropertyPath.ts";
  * nothing if `oldValue` isn't actually reachable through `path` from `focusNode`. Supports the
  * same path shapes as `insertPropertyPath` - predicate, inverse and sequence - and throws for the
  * same reason on sh:alternativePath, sh:zeroOrMorePath, sh:oneOrMorePath and sh:zeroOrOnePath.
+ * What reified the old statement reifies the new one.
  */
 export function replacePropertyPath(
   path: PropertyPath,
@@ -37,11 +39,11 @@ function swap(
       if (!existing) return;
 
       dataGraph.removeQuad(existing);
-      dataGraph.addQuad(
-        inverse
-          ? factory.quad(asSubject(newValue), path.predicate, node)
-          : factory.quad(node, path.predicate, newValue as Quad_Object),
-      );
+      const replacement = inverse
+        ? factory.quad(asSubject(newValue), path.predicate, node)
+        : factory.quad(node, path.predicate, newValue as Quad_Object);
+      dataGraph.addQuad(replacement);
+      moveReifiers(tripleTerm(existing), replacement, dataGraph);
       return;
     }
 

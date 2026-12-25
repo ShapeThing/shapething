@@ -296,10 +296,15 @@ export function resolveReport(
 
   for (const { focusNode, path, values } of reportedValues.values()) {
     try {
-      for (const current of walkPropertyPath(path, focusNode, dataGraph)) {
-        removePropertyPath(path, focusNode, dataGraph, current);
+      // A value the data still has is left alone, so it keeps its reifiers.
+      const current = walkPropertyPath(path, focusNode, dataGraph);
+      const isIn = (terms: Term[], term: Term) => terms.some((other) => other.equals(term));
+      for (const value of current) {
+        if (!isIn(values, value)) removePropertyPath(path, focusNode, dataGraph, value);
       }
-      for (const value of values) insertPropertyPath(path, focusNode, dataGraph, value);
+      for (const value of values) {
+        if (!isIn(current, value)) insertPropertyPath(path, focusNode, dataGraph, value);
+      }
     } catch {
       // An alternative/repeatable path has no single place to put a value - dataGraph keeps its
       // own values there, and a reported value not among them shows as a property-wide message.

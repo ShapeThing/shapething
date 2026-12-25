@@ -3,6 +3,7 @@ import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { usePropertyValidationResults } from "@/outputs/render/hooks/usePropertyValidationResults.tsx";
 import PropertyUIComponentRemove from "@/outputs/render/modes/edit/PropertyUIComponentRemove.tsx";
 import WidgetSlot from "@/outputs/render/modes/edit/WidgetSlot.tsx";
+import Reifiers from "@/outputs/render/components/Reifiers/index.tsx";
 import ResultMessages from "@/outputs/render/components/ValidationMessages/ResultMessages.tsx";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { Term } from "@rdfjs/types";
@@ -93,6 +94,7 @@ export default function PropertyUIComponentObject({
           />
         )}
       </div>
+      <Reifiers propertyUIElement={propertyUIElement} value={object} editable />
     </div>
   );
 }

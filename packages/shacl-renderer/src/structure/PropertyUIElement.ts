@@ -1,4 +1,4 @@
-import type { Literal, NamedNode, Quad_Subject, Term } from "@rdfjs/types";
+import type { Literal, NamedNode, Quad, Quad_Object, Quad_Subject, Term } from "@rdfjs/types";
 import { memoByShapes } from "@/structure/shapeMemo.ts";
 import { RdfStore } from "rdf-stores";
 import { bestByLanguage } from "@/helpers/bestByLanguage.ts";
@@ -17,6 +17,7 @@ import {
   defaultWriteBranch,
   switchableAlternativeBranches,
 } from "@/structure/paths/alternativePathBranches.ts";
+import { moveReifiers } from "@/structure/reifiers.ts";
 import { transact } from "@/helpers/reactiveRdfStore.ts";
 import { score, select, type WidgetScoreResult } from "@/scoring/score.ts";
 import { createDefaultTerm } from "@/widgets/defaultTerm.ts";
@@ -383,6 +384,11 @@ export class PropertyUIElement {
     if (!currentBranch || currentBranch.equals(branch)) return;
 
     transact(this.dataGraph, () => {
+      moveReifiers(
+        factory.quad(this.focusNode, currentBranch, value as Quad_Object),
+        factory.quad(this.focusNode, branch, value as Quad_Object),
+        this.dataGraph,
+      );
       removePropertyPath(
         { type: "predicate", predicate: currentBranch },
         this.focusNode,
@@ -411,6 +417,23 @@ export class PropertyUIElement {
     const path = this.propertyPath();
     if (!path) return false;
     return walkPropertyPath(path, this.focusNode, readOnlyGraph).some((term) => term.equals(value));
+  }
+
+  /**
+   * The node shapes a reifier of this property's statements must conform to (sh:reifierShape).
+   * Only for a path that is an IRI, as SHACL requires with sh:reifierShape: a value found through
+   * any other path has no one statement to reify.
+   */
+  reifierShapes(): Quad_Subject[] {
+    if (this.propertyPath()?.type !== "predicate") return [];
+    return this.get(sh("reifierShape")) as Quad_Subject[];
+  }
+
+  /** The statement that gives this property `value`, as a triple term - see reifierShapes(). */
+  tripleOf(value: Term): Quad | undefined {
+    const path = this.propertyPath();
+    if (path?.type !== "predicate") return undefined;
+    return factory.quad(this.focusNode, path.predicate, value as Quad_Object);
   }
 
   /**

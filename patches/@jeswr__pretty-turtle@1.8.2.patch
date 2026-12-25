@@ -1,0 +1,81 @@
+diff --git a/dist/ttlwriter.js b/dist/ttlwriter.js
+index 9307449fba8e40d727ddfc5b120b934c0a42a9df..a29ee6fd5b7c50c476248f290f4f6afc721ecee3 100644
+--- a/dist/ttlwriter.js
++++ b/dist/ttlwriter.js
+@@ -112,6 +112,21 @@ class TTLWriter {
+                 addTerm(node);
+             }
+         }
++        // A blank node inside a triple term is referred to there, so it needs its label.
++        const labelBlankNodes = (term) => {
++            if (term.termType === 'BlankNode') {
++                this.explicitBnodes.add(term.value);
++            }
++            else if (term.termType === 'Quad') {
++                labelBlankNodes(term.subject);
++                labelBlankNodes(term.object);
++            }
++        };
++        for (const object of this.store.getObjects(null, null, null)) {
++            if (object.termType === 'Quad') {
++                labelBlankNodes(object);
++            }
++        }
+         const termList = [...terms];
+         termList.sort();
+         const allPrefixKeys = [...Object.keys(prefixes), ...Object.keys(defaultPrefixes)];
+@@ -292,10 +307,10 @@ class TTLWriter {
+                 if (!term.graph.equals(n3_1.DataFactory.defaultGraph())) {
+                     throw new Error('Default graph expected on nested quads');
+                 }
+-                return `<<${yield this.termToString(term.subject)} ${term.predicate.termType === 'NamedNode'
++                return `<<(${yield this.termToString(term.subject)} ${term.predicate.termType === 'NamedNode'
+                     && term.predicate.value === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+                     ? 'a'
+-                    : yield this.termToString(term.predicate)} ${yield this.termToString(term.object)}>>`;
++                    : yield this.termToString(term.predicate)} ${yield this.termToString(term.object)})>>`;
+             }
+             if (term.termType === 'Literal' && !WELL_DEFINED_DATATYPES.includes(term.datatype.value)) {
+                 return `"${(0, escape_1.escapeStringRDF)(term.value)}"^^${yield this.termToString(term.datatype)}`;
+@@ -395,6 +410,7 @@ class TTLWriter {
+                         yield this.writeTurtlePredicates(quad);
+                         this.writer.add(' |}');
+                     }
++                    yield this.writeReifiers(quad);
+                 }
+                 comma = true;
+             }
+@@ -438,6 +454,33 @@ class TTLWriter {
+             }
+         });
+     }
++    // The blank nodes that reify `quad` (RDF 1.2), as annotations behind it: {| ... |}. Not one that
++    // is referred to, or reifies something else too: that is written as a subject of its own.
++    writeReifiers(quad) {
++        return __awaiter(this, void 0, void 0, function* () {
++            const reifies = n3_1.DataFactory.namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies');
++            for (const reifier of this.store.getSubjects(reifies, quad, this.currentGraph)) {
++                if (reifier.termType !== 'BlankNode'
++                    || this.explicitBnodes.has(reifier.value)
++                    || this.store.getQuads(null, null, reifier, this.currentGraph).length > 0
++                    || this.store.getQuads(reifier, reifies, null, this.currentGraph).length !== 1) {
++                    continue;
++                }
++                this.store.removeQuads(this.store.getQuads(reifier, reifies, quad, this.currentGraph));
++                if (this.store.getQuads(reifier, null, null, this.currentGraph).length === 0) {
++                    this.writer.add(' ~ []');
++                    continue;
++                }
++                this.writer.add(' {|');
++                this.writer.indent();
++                this.writer.newLine(1);
++                yield this.writeTurtlePredicates(reifier);
++                this.writer.deindent();
++                this.writer.newLine(1);
++                this.writer.add('|}');
++            }
++        });
++    }
+     writeList(object_1) {
+         return __awaiter(this, arguments, void 0, function* (object, isSubject = false) {
+             let node = object;

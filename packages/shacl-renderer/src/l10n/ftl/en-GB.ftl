@@ -96,6 +96,17 @@ autocomplete-option-discard-title = Discard changes?
 autocomplete-option-discard-message = Discard your changes to { $label }? This cannot be undone.
 autocomplete-option-discard-cancel = Keep editing
 autocomplete-option-discard-confirm = Discard
+reifier-label = reifier
+reifiers-summary = { $label } ({ $count })
+reifiers-add = Add { $label }
+reifiers-add-title = Add { $label }
+reifiers-edit = Edit
+reifiers-remove = Remove
+reifiers-done = Done
+reifiers-discard-title = Discard changes?
+reifiers-discard-message = Your changes to the { $label } are not kept.
+reifiers-discard-cancel = Keep editing
+reifiers-discard-confirm = Discard
 blank-node-editor-assign-identifier = Change nested node to node with identifier
 blank-node-editor-identifier-placeholder =
     .placeholder = Identifier (IRI)…
@@ -225,6 +236,10 @@ report-constraint-xone = Must meet exactly one of the alternatives
 report-constraint-node = { $known ->
     [yes] Is not a valid { $value }
    *[no] Does not have the expected structure
+}
+report-constraint-reifier-shape = { $known ->
+    [yes] Needs a valid { $value }
+   *[no] Is missing valid information about it
 }
 report-constraint-qualified-min-count = { $known ->
     [yes] Must have at least { $value } values of the required kind

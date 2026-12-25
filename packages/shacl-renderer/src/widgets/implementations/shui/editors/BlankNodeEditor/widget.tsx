@@ -1,38 +1,23 @@
 import type { Quad_Subject } from "@rdfjs/types";
-import type { RdfStore } from "rdf-stores";
-import { factory } from "@/helpers/factory.ts";
 import { freshIri } from "@/helpers/freshIri.ts";
 import { sh } from "@/helpers/namespaces.ts";
 import { transact } from "@/helpers/reactiveRdfStore.ts";
+import { renameInStore } from "@/helpers/renameTerm.ts";
 import { useAutoFocusRef } from "@/outputs/render/hooks/useAutoFocusRef.ts";
 import type { WidgetProps } from "@/widgets/types.ts";
 import "./style.css";
 import { Code, Swap } from "@/helpers/icons.tsx";
 import { Localized } from "@fluent/react";
 
-// Moves `from`'s whole subgraph onto `to`: every quad hanging off it as subject (its own raw
-// properties, rendered as the fields below) and every quad pointing at it as object (the parent
-// property's own link, which setTerm()'s replaceObject() also updates, but only for that one
-// property - this covers any other reference too). Without this, giving the node an identifier
-// would leave its already-filled-in fields dangling off the blank node nothing points at any more.
-function retarget(dataGraph: RdfStore, from: Quad_Subject, to: Quad_Subject): void {
-  for (const quad of dataGraph.getQuads(from)) {
-    dataGraph.removeQuad(quad);
-    dataGraph.addQuad(factory.quad(to, quad.predicate, quad.object, quad.graph));
-  }
-  for (const quad of dataGraph.getQuads(null, null, from)) {
-    dataGraph.removeQuad(quad);
-    dataGraph.addQuad(factory.quad(quad.subject, quad.predicate, to, quad.graph));
-  }
-}
-
 export default function BlankNodeEditor({ shape, term, setTerm, autoFocus }: WidgetProps) {
   // Every identity change - the initial "assign an identifier" click as well as any later edit of
-  // that identifier's IRI - has to carry the node's own fields along with it, so this always goes
-  // through retarget() rather than a plain setTerm().
+  // that identifier's IRI - has to carry the node's own fields along with it, and every other
+  // reference to it than this property's own, so this always goes through renameInStore() rather
+  // than a plain setTerm(). Without it, giving the node an identifier would leave its already
+  // filled-in fields dangling off the blank node nothing points at any more.
   const changeIdentity = (next: Quad_Subject) => {
     transact(shape.dataGraph, () => {
-      retarget(shape.dataGraph, term as Quad_Subject, next);
+      renameInStore(shape.dataGraph, term, next);
       setTerm(next);
     });
   };
