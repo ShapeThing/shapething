@@ -71,3 +71,19 @@ ex:S
     ] .
 `);
 });
+
+test("what is said about a statement is written behind it, and described with its subject", () => {
+  const quads = parse(`
+    @prefix ex: <http://example.org/> .
+    ex:a ex:p ex:b {| ex:source "one" ; ex:page 3 |}, ex:c {| ex:source "two" |} .
+    ex:r ex:source "three" . ex:a ex:q "v"@en ~ ex:r .
+    _:s ex:p 1 {| ex:source "four" |} .
+  `);
+  const turtle = toTurtle(quads, prefixes);
+  expect(turtle.match(/\{\|/g)).toHaveLength(3);
+  expect(turtle).toContain('<<( ex:a ex:q "v"@en )>>');
+  expect(parse(turtle)).toHaveLength(quads.length);
+
+  const described = describe(quads, quads[0].subject);
+  expect(described.filter(({ predicate }) => predicate.value.endsWith("source"))).toHaveLength(3);
+});

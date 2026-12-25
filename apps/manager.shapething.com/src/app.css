@@ -303,6 +303,24 @@ button.app-path__segment:focus-visible {
     flex-shrink: 0;
     max-width: 100%;
   }
+
+  /* The graphs to switch to take the width of the screen, wherever the field starts. */
+  .app-switcher__popover {
+    inset-inline-start: var(--size-3);
+    position-try-fallbacks: none;
+  }
+}
+
+/* On a touch screen the keyboard takes the lower half: the list stays above it. A field with smaller
+   text than this makes iOS zoom in on it. */
+@media (pointer: coarse) {
+  .app-switcher__popover {
+    max-height: 45dvh;
+  }
+
+  .app-switcher__input {
+    font-size: max(1em, 16px);
+  }
 }
 
 .app-message,

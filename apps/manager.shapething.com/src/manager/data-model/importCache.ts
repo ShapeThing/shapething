@@ -15,7 +15,7 @@ import { factory } from "./rdf.ts";
 // they are kept in IndexedDB. The data model's own graph is never cached.
 
 // Bump when CacheEntry changes shape; older entries are then ignored and refetched.
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 
 // A failure may have been a network blip, so it is only remembered for a day.
 const UNRESOLVABLE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -29,7 +29,8 @@ type SerializedTerm =
   | ["N", string]
   | ["B", string]
   | ["L", string, string, string] // value, language, datatype
-  | ["D"];
+  | ["D"]
+  | ["T", SerializedTerm, SerializedTerm, SerializedTerm]; // a triple term
 type SerializedQuad = [SerializedTerm, SerializedTerm, SerializedTerm, SerializedTerm];
 type CacheEntry =
   | {
@@ -54,6 +55,13 @@ const serializeTerm = (term: Term): SerializedTerm => {
       return ["L", term.value, term.language, term.datatype.value];
     case "DefaultGraph":
       return ["D"];
+    case "Quad":
+      return [
+        "T",
+        serializeTerm(term.subject),
+        serializeTerm(term.predicate),
+        serializeTerm(term.object),
+      ];
     default:
       throw new Error(`Can not cache a ${term.termType}`);
   }
@@ -69,6 +77,12 @@ const reviveTerm = (term: SerializedTerm, blankNodePrefix: string): Term => {
       return factory.literal(term[1], term[2] || factory.namedNode(term[3]));
     case "D":
       return factory.defaultGraph();
+    case "T":
+      return factory.quad(
+        reviveTerm(term[1], blankNodePrefix) as Quad_Subject,
+        reviveTerm(term[2], blankNodePrefix) as Quad_Predicate,
+        reviveTerm(term[3], blankNodePrefix) as Quad_Object,
+      ) as Term;
   }
 };
 

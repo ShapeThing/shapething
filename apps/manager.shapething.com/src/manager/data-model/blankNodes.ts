@@ -19,6 +19,9 @@ export function describeBlankNode(
       const suffix = term.language ? `@${term.language}` : `^^<${term.datatype.value}>`;
       return `${JSON.stringify(term.value)}${suffix}`;
     }
+    if (term.termType === "Quad") {
+      return `<<( ${describe(term.subject)} ${describe(term.predicate)} ${describe(term.object)} )>>`;
+    }
     return `<${term.value}>`;
   };
   const pairs = store

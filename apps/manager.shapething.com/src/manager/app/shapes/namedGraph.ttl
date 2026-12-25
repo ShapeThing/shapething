@@ -230,8 +230,9 @@ meta:graphs
     sh:order 1.5 .
 
 meta:prefixes
-    a sh:PropertyGroup ;
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
     sh:name "Prefixes"@en, "Prefixen"@nl ;
+    st:collapsed true ;
     sh:order 2 .
 
 meta:other

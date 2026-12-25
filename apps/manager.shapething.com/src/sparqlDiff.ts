@@ -1,4 +1,4 @@
-import type { Quad, Quad_Object, Quad_Subject, Term } from "@rdfjs/types";
+import type { Quad, Quad_Object, Quad_Predicate, Quad_Subject, Term } from "@rdfjs/types";
 import { DataFactory, Writer } from "n3";
 
 // A save as SPARQL: what has to hold at the endpoint before writing (an ASK), and the update that
@@ -14,11 +14,18 @@ export type SparqlSave = { check: string; update: string };
 const { quad, variable } = DataFactory;
 
 const isBlank = (term: Term) => term.termType === "BlankNode";
-// Identifies a term among the triples, a literal by its value, language and datatype too.
-const termToId = (term: Term) =>
+// Identifies a term among the triples, a literal by its value, language and datatype too, a triple
+// term by the terms in it.
+const termToId = (term: Term): string =>
   term.termType === "Literal"
     ? `"${term.value}"@${term.language}^^${term.datatype.value}`
-    : `${term.termType}:${term.value}`;
+    : term.termType === "Quad"
+      ? `<<${termToId(term.subject)} ${termToId(term.predicate)} ${termToId(term.object)}>>`
+      : `${term.termType}:${term.value}`;
+// Whether a triple term names a blank node.
+const holdsBlank = (term: Term): boolean =>
+  term.termType === "Quad" &&
+  [term.subject, term.object].some((inner) => isBlank(inner) || holdsBlank(inner));
 const tripleKey = (q: Quad) =>
   `${termToId(q.subject)} ${termToId(q.predicate)} ${termToId(q.object)}`;
 const triple = (q: Quad) => quad(q.subject, q.predicate, q.object);
@@ -91,7 +98,14 @@ const ntriples = (quads: Quad[]) =>
 // The quads as a pattern: blank nodes become variables, so it matches the same structure at the
 // endpoint whatever its own blank nodes are.
 function pattern(quads: Quad[], variables: Map<string, string>) {
-  const asVariable = <T extends Term>(term: T) => {
+  const asVariable = (term: Term): Term => {
+    if (term.termType === "Quad" && holdsBlank(term)) {
+      return quad(
+        asVariable(term.subject) as Quad_Subject,
+        term.predicate as Quad_Predicate,
+        asVariable(term.object) as Quad_Object,
+      ) as Term;
+    }
     if (!isBlank(term)) return term;
     const id = termToId(term);
     if (!variables.has(id)) variables.set(id, `b${variables.size}`);
@@ -167,6 +181,12 @@ export function sparqlSave(
     };
     for (const q of removed) addRoot(q, old);
     for (const q of added) addRoot(q, next);
+    // A triple term may name a blank node that is under another subject, or about to be rewritten.
+    const changesBlanks =
+      roots.size > 0 || [...removed, ...added].some((q) => holdsBlank(q.object));
+    if (changesBlanks && [...before, ...after].some((q) => holdsBlank(q.object))) {
+      throw new Unsupported("a triple term with a blank node");
+    }
 
     const checks: string[] = [];
     const updates: string[] = [];

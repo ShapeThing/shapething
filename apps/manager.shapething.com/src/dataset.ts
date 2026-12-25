@@ -1,4 +1,4 @@
-import type { NamedNode, Quad } from "@rdfjs/types";
+import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import {
   graphDependencies,
   graphRoles,
@@ -251,10 +251,13 @@ export type DataModelSource = {
 // before it commits, which would otherwise read every graph again each time.
 // A term and a quad as a string, to tell them apart in a set. A quad's graph is left out: all are
 // in the data model's own graph.
-const termKey = (term: Quad["object"]) =>
+// A triple term by the terms in it: its own value is empty.
+const termKey = (term: Term): string =>
   term.termType === "Literal"
     ? `"${term.value}"@${term.language}^^${term.datatype.value}`
-    : `${term.termType}:${term.value}`;
+    : term.termType === "Quad"
+      ? `<<${termKey(term.subject)} ${termKey(term.predicate)} ${termKey(term.object)}>>`
+      : `${term.termType}:${term.value}`;
 const quadKey = ({ subject, predicate, object }: Quad) =>
   `${termKey(subject)} ${termKey(predicate)} ${termKey(object)}`;
 

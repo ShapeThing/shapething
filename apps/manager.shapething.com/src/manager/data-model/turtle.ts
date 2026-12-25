@@ -9,6 +9,23 @@ const pad = (depth: number) => " ".repeat(depth * 4);
 // A local name a prefixed name can hold as it is (PN_LOCAL, without escapes).
 const LOCAL_NAME = /^(?:[\p{L}\p{N}_]|[\p{L}\p{N}_][\p{L}\p{N}_.-]*[\p{L}\p{N}_-])?$/u;
 
+type Triple = Pick<Quad, "subject" | "predicate" | "object">;
+
+// Tells literals apart by their language and datatype too, which termKey does not.
+const tripleKey = ({ subject, predicate, object }: Triple): string => {
+  const kind = object.termType === "Literal" ? `@${object.language}^^${object.datatype.value}` : "";
+  return `${termKey(subject)} ${termKey(predicate)} ${termKey(object)}${kind}`;
+};
+
+// Referred to from inside a triple term, a blank node needs its label: it can't be written in place.
+const labelBlankNodes = (term: Term, references: Map<string, number>) => {
+  if (term.termType !== "Quad") return;
+  for (const inner of [term.subject, term.object]) {
+    if (inner.termType === "BlankNode") references.set(termKey(inner), Infinity);
+    else labelBlankNodes(inner, references);
+  }
+};
+
 const escape = (value: string) =>
   value
     .replaceAll("\\", "\\\\")
@@ -32,6 +49,22 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
       const object = termKey(quad.object);
       references.set(object, (references.get(object) ?? 0) + 1);
     }
+    labelBlankNodes(quad.object, references);
+  }
+  // The blank nodes that only say something about one statement, by that statement: written behind
+  // it, as {| ... |}.
+  const annotations = new Map<string, Quad[]>();
+  const annotating = new Set<string>();
+  const stated = new Set(quads.map(tripleKey));
+  for (const [key, own] of bySubject) {
+    const reified = own.filter(({ predicate }) => predicate.equals(rdf("reifies")));
+    const [first] = reified;
+    if (reified.length !== 1 || own.length === 1 || references.has(key)) continue;
+    if (first.subject.termType !== "BlankNode" || first.object.termType !== "Quad") continue;
+    const triple = tripleKey(first.object);
+    if (!stated.has(triple)) continue;
+    annotations.set(triple, [...(annotations.get(triple) ?? []), first]);
+    annotating.add(key);
   }
   const inline = (term: Term): term is BlankNode =>
     term.termType === "BlankNode" && references.get(termKey(term)) === 1;
@@ -78,7 +111,9 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
       ? iri(term.value)
       : term.termType === "Literal"
         ? literal(term)
-        : `_:${term.value.replace(/[^\w-]/g, "_")}`;
+        : term.termType === "Quad"
+          ? `<<( ${plain(term.subject)} ${plain(term.predicate)} ${plain(term.object)} )>>`
+          : `_:${term.value.replace(/[^\w-]/g, "_")}`;
 
   // A blank node in a cycle of inlined nodes is written by its label the second time.
   const writing = new Set<string>();
@@ -108,6 +143,20 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
     return written;
   };
 
+  // A statement's value, with what is said about the statement behind it.
+  const annotated = (quad: Quad, depth: number): string =>
+    [
+      object(quad.object, depth),
+      ...(annotations.get(tripleKey(quad)) ?? []).map((reifies) => {
+        const own = bySubject.get(termKey(reifies.subject)) ?? [];
+        const lines = predicates(
+          own.filter((other) => other !== reifies),
+          depth + 1,
+        );
+        return `{|\n${lines.map((line) => pad(depth + 1) + line).join(" ;\n")}\n${pad(depth)}|}`;
+      }),
+    ].join(" ");
+
   // One line (or block) per predicate, rdf:type first as "a", in the order they come otherwise.
   const predicates = (own: Quad[], depth: number): string[] => {
     const groups = new Map<string, Quad[]>();
@@ -120,9 +169,9 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
     return ordered.map(([key, group]) => {
       const verb = key === type ? "a" : plain(group[0].predicate);
       // On the predicate's line a value's block closes at the line's depth; one per line, deeper.
-      const values = group.map((quad) => object(quad.object, depth));
+      const values = group.map((quad) => annotated(quad, depth));
       if (values.length === 1 || fits(values, ", ")) return `${verb} ${values.join(", ")}`;
-      const listed = group.map((quad) => object(quad.object, depth + 1));
+      const listed = group.map((quad) => annotated(quad, depth + 1));
       return `${verb}\n${listed.map((value) => pad(depth + 1) + value).join(",\n")}`;
     });
   };
@@ -130,7 +179,7 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
   const blocks: string[] = [];
   for (const own of bySubject.values()) {
     const subject: Quad_Subject = own[0].subject;
-    if (inline(subject)) continue;
+    if (inline(subject) || annotating.has(termKey(subject))) continue;
     const lines = predicates(own, 1);
     blocks.push(`${plain(subject)}\n${lines.map((line) => pad(1) + line).join(" ;\n")} .`);
   }
@@ -147,12 +196,14 @@ const fits = (parts: string[], separator: string) =>
 
 function usedPrefixes(quads: Quad[], prefixes: Record<string, string>): Record<string, string> {
   const iris = new Set<string>();
-  for (const quad of quads) {
-    for (const term of [quad.subject, quad.predicate, quad.object]) {
+  const addTerms = ({ subject, predicate, object }: Triple) => {
+    for (const term of [subject, predicate, object]) {
       if (term.termType === "NamedNode") iris.add(term.value);
       if (term.termType === "Literal") iris.add(term.datatype.value);
+      if (term.termType === "Quad") addTerms(term);
     }
-  }
+  };
+  for (const quad of quads) addTerms(quad);
   // One prefix per namespace, the first.
   const namespaces = new Set<string>();
   return Object.fromEntries(
@@ -166,12 +217,16 @@ function usedPrefixes(quads: Quad[], prefixes: Record<string, string>): Record<s
 }
 
 // What is said about `term` in `quads`, together with the blank nodes it says that about, and
-// theirs: everything a page about it shows.
+// theirs, and what is said about those statements: everything a page about it shows.
 export function describe(quads: Quad[], term: Quad_Subject): Quad[] {
   const bySubject = new Map<string, Quad[]>();
+  const reifiers = new Map<string, Quad_Subject[]>();
   for (const quad of quads) {
     const key = termKey(quad.subject);
     bySubject.set(key, [...(bySubject.get(key) ?? []), quad]);
+    if (quad.object.termType !== "Quad" || !quad.predicate.equals(rdf("reifies"))) continue;
+    const triple = tripleKey(quad.object);
+    reifiers.set(triple, [...(reifiers.get(triple) ?? []), quad.subject]);
   }
   const result: Quad[] = [];
   const seen = new Set<string>();
@@ -181,6 +236,7 @@ export function describe(quads: Quad[], term: Quad_Subject): Quad[] {
     for (const quad of bySubject.get(termKey(subject)) ?? []) {
       result.push(quad);
       if (quad.object.termType === "BlankNode") visit(quad.object);
+      for (const reifier of reifiers.get(tripleKey(quad)) ?? []) visit(reifier);
     }
   };
   visit(term);

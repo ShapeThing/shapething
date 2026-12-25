@@ -57,6 +57,13 @@ ka:Restaurant
     rdfs:subClassOf schema:Restaurant ;
     rdfs:label "Restaurant"@en, "Restaurant"@nl .
 
+ka:Quote
+    a owl:Class ;
+    rdfs:subClassOf schema:CreativeWork ;
+    rdfs:label "Quote"@en, "Citaat"@nl ;
+    skos:definition "Something a chef said, in a few sentences. Where it was published is said about the ka:saidBy statement."@en,
+        "Iets wat een chef-kok zei, in een paar zinnen. Waar het verscheen, wordt over de uitspraak ka:saidBy gezegd."@nl .
+
 ka:Recipe
     a owl:Class ;
     rdfs:subClassOf schema:Recipe, prov:Entity ;
@@ -283,4 +290,22 @@ ka:typicalIngredient
 ka:position
     a owl:DatatypeProperty ;
     rdfs:label "position"@en, "positie"@nl ;
+    rdfs:range xsd:integer .
+
+ka:saidBy
+    a owl:ObjectProperty ;
+    rdfs:label "said by"@en, "uitgesproken door"@nl ;
+    rdfs:domain ka:Quote ;
+    rdfs:range ka:Chef .
+
+ka:publication
+    a owl:DatatypeProperty ;
+    rdfs:label "publication"@en, "publicatie"@nl ;
+    rdfs:comment "The magazine, book or broadcast that proves a statement."@en,
+        "Het tijdschrift, boek of programma dat een uitspraak bewijst."@nl ;
+    rdfs:range xsd:string .
+
+ka:page
+    a owl:DatatypeProperty ;
+    rdfs:label "page"@en, "pagina"@nl ;
     rdfs:range xsd:integer .

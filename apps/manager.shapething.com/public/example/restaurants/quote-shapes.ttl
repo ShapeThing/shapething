@@ -1,0 +1,118 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix schema: <https://schema.org/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+
+# The forms of the quotes graph. That a chef said something is a claim, so the statement itself
+# (quote ka:saidBy chef) carries its proof: a reifier of it, described by ka:ProofShape
+# (sh:reifierShape). The form asks for at least one (sh:reificationRequired).
+
+<>
+    a sh:ShapesGraph ;
+    rdfs:label "Quote shapes"@en, "Citaat-shapes"@nl ;
+    dct:description "The forms of quotes and of the proof that a chef said them."@en,
+        "De formulieren van citaten en van het bewijs dat een chef-kok ze uitsprak."@nl ;
+    owl:imports <../kitchen> .
+
+################################################################################################
+# How a linked resource is named
+################################################################################################
+
+ka:ChefName
+    a sh:NodeShape ;
+    rdfs:label "Chef name"@en, "Naam van een chef-kok"@nl ;
+    sh:property [
+        sh:path schema:name ;
+        shui:propertyRole shui:LabelRole ;
+    ] .
+
+################################################################################################
+# Quotes
+################################################################################################
+
+ka:QuoteShape
+    a sh:NodeShape ;
+    sh:targetClass ka:Quote ;
+    rdfs:label "Quote"@en, "Citaat"@nl ;
+    sh:property
+        ka:Quote-text,
+        ka:Quote-saidBy .
+
+ka:Quote-text
+    sh:path schema:text ;
+    sh:name "Quote"@en, "Citaat"@nl ;
+    sh:datatype rdf:langString ;
+    sh:languageIn ( "en" "nl" ) ;
+    sh:uniqueLang true ;
+    sh:minCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:order 0 .
+
+ka:Quote-saidBy
+    sh:path ka:saidBy ;
+    sh:name "Said by"@en, "Uitgesproken door"@nl ;
+    sh:class ka:Chef ;
+    sh:node ka:ChefName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:editor shui:AutoCompleteEditor ;
+    shui:propertyRole st:FacetRole ;
+    st:facet st:AutoCompleteFacet ;
+    sh:reifierShape ka:ProofShape ;
+    sh:reificationRequired true ;
+    sh:order 1 .
+
+################################################################################################
+# Proof: what is said about the statement that a chef said it
+################################################################################################
+
+ka:ProofShape
+    a sh:NodeShape ;
+    sh:name "Proof"@en, "Bewijs"@nl ;
+    sh:property
+        ka:Proof-publication,
+        ka:Proof-datePublished,
+        ka:Proof-page,
+        ka:Proof-url .
+
+ka:Proof-publication
+    sh:path ka:publication ;
+    sh:name "Published in"@en, "Verschenen in"@nl ;
+    sh:description "The magazine, book or broadcast the quote is from."@en,
+        "Het tijdschrift, boek of programma waar het citaat uit komt."@nl ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:LabelRole ;
+    sh:order 0 .
+
+ka:Proof-datePublished
+    sh:path schema:datePublished ;
+    sh:name "Date"@en, "Datum"@nl ;
+    sh:datatype xsd:date ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:order 1 .
+
+ka:Proof-page
+    sh:path ka:page ;
+    sh:name "Page"@en, "Pagina"@nl ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 1 ;
+    sh:maxCount 1 ;
+    sh:order 2 .
+
+ka:Proof-url
+    sh:path schema:url ;
+    sh:name "Link"@en, "Link"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 ;
+    shui:viewer shui:HyperlinkViewer ;
+    sh:order 3 .

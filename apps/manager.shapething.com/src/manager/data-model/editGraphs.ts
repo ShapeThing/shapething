@@ -1,4 +1,11 @@
-import type { NamedNode, Quad, Term } from "@rdfjs/types";
+import type {
+  NamedNode,
+  Quad,
+  Quad_Object,
+  Quad_Predicate,
+  Quad_Subject,
+  Term,
+} from "@rdfjs/types";
 import { rdf, sh, xsd } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import type { DataModel } from "./loadDataModel.ts";
@@ -253,11 +260,23 @@ export function deleteNode(dataModel: DataModel, term: Resource): DataModel {
     store.getQuads(subject, null, object, dataModelIRI);
 
   const removed = new Set([termKey(term)]);
+  // Whether what a reifier is about goes: a statement of, or a link to, something removed.
+  const isGone = (triple: Term) =>
+    triple.termType === "Quad" &&
+    (removed.has(termKey(triple.subject)) || triple.object.equals(term));
   let grew = true;
   while (grew) {
     grew = false;
     for (const quad of ownQuads(dataModel)) {
-      const { object } = quad;
+      const { object, subject } = quad;
+      if (isGone(object) && subject.termType === "BlankNode" && !removed.has(termKey(subject))) {
+        // What is said about it goes too, unless something else refers to it.
+        if (own(null, subject).length === 0) {
+          removed.add(termKey(subject));
+          grew = true;
+        }
+        continue;
+      }
       if (!removed.has(termKey(quad.subject)) || object.termType !== "BlankNode") continue;
       if (removed.has(termKey(object))) continue;
       if (own(null, object).every((ref) => removed.has(termKey(ref.subject)))) {
@@ -269,7 +288,7 @@ export function deleteNode(dataModel: DataModel, term: Resource): DataModel {
 
   const kept = RdfStore.createDefault();
   for (const quad of ownQuads(dataModel)) {
-    if (removed.has(termKey(quad.subject))) continue;
+    if (removed.has(termKey(quad.subject)) || isGone(quad.object)) continue;
     if (quad.object.equals(term) && !quad.predicate.equals(rdf("first"))) continue;
     kept.addQuad(quad);
   }
@@ -293,7 +312,16 @@ export const isUsed = ({ store }: DataModel, term: NamedNode): boolean =>
 // The data model with `from` renamed to `to` everywhere in its own graph. The imports are left as
 // they are.
 export function renameNode(dataModel: DataModel, from: NamedNode, to: NamedNode): DataModel {
-  const swap = <T extends Term>(term: T): T => (term.equals(from) ? (to as unknown as T) : term);
+  const swap = <T extends Term>(term: T): T => {
+    if (term.equals(from)) return to as unknown as T;
+    if (term.termType !== "Quad") return term;
+    // A triple term: what reifies a statement keeps reifying it.
+    return factory.quad(
+      swap(term.subject as Quad_Subject),
+      swap(term.predicate as Quad_Predicate),
+      swap(term.object as Quad_Object),
+    ) as unknown as T;
+  };
   const renamed = RdfStore.createDefault();
   for (const quad of ownQuads(dataModel)) {
     renamed.addQuad(

@@ -1,0 +1,104 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix chef: <http://demo.manager.shapething.com/id/chef/>.
+@prefix quote: <http://demo.manager.shapething.com/id/quote/>.
+
+# What the chefs of Kitchen Atlas said. The chefs, their words and the publications are all made up.
+#
+# Between {| and |} is what is said about the statement before it (RDF 1.2): the proof that this chef
+# said it. A statement can have several.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "quote" ;
+    rdfs:label "Quotes"@en, "Citaten"@nl ;
+    dct:description "What the chefs of Kitchen Atlas said, with the proof that they did."@en,
+        "Wat de chef-koks van Kitchen Atlas zeiden, met het bewijs daarvoor."@nl ;
+    sh:shapesGraph <quote-shapes> ;
+    owl:imports <../kitchen>, <chefs> .
+
+quote:a-sauce-remembers
+    a ka:Quote ;
+    schema:text "A sauce remembers every shortcut you took."@en,
+        "Een saus onthoudt elke bocht die je afsneed."@nl ;
+    ka:saidBy chef:margot-vellacourt {|
+        ka:publication "The Copper Ladle" ;
+        schema:datePublished "2014-05-09"^^xsd:date ;
+        ka:page 31 ;
+        schema:url <https://copper-ladle.example/2014/vellacourt> ;
+    |} {|
+        ka:publication "Evenings on the Saône" ;
+        schema:datePublished "2019-10-01"^^xsd:date ;
+        ka:page 112 ;
+    |} .
+
+quote:my-father-never-wrote-it-down
+    a ka:Quote ;
+    schema:text "My father never wrote a recipe down. He said I would only read it."@en,
+        "Mijn vader schreef nooit een recept op. Hij zei dat ik het toch alleen maar zou lezen."@nl ;
+    ka:saidBy chef:margot-vellacourt {|
+        ka:publication "Evenings on the Saône" ;
+        schema:datePublished "2019-10-01"^^xsd:date ;
+        ka:page 8 ;
+    |} .
+
+quote:fire-is-not-a-setting
+    a ka:Quote ;
+    schema:text "Fire is not a setting. It is a colleague with moods."@en,
+        "Vuur is geen stand. Het is een collega met buien."@nl ;
+    ka:saidBy chef:idris-okonkwo-hale {|
+        ka:publication "Smoke Signals, episode 12" ;
+        schema:datePublished "2022-02-17"^^xsd:date ;
+        schema:url <https://smoke-signals.example/12> ;
+    |} .
+
+quote:the-polder-decides
+    a ka:Quote ;
+    schema:text "I don't write the menu. The polder does, and it has poor handwriting."@en,
+        "Ik schrijf de kaart niet. Dat doet de polder, en die heeft een slordig handschrift."@nl ;
+    ka:saidBy chef:saskia-van-dalen {|
+        ka:publication "Het Zoutvat" ;
+        schema:datePublished "2023-04-21"^^xsd:date ;
+        ka:page 17 ;
+    |} .
+
+quote:silence-is-an-ingredient
+    a ka:Quote ;
+    schema:text "In a good broth, silence is the last ingredient."@en,
+        "In een goede bouillon is stilte het laatste ingrediënt."@nl ;
+    ka:saidBy chef:kenji-aramaki {|
+        ka:publication "Slow Water" ;
+        schema:datePublished "2017-11-03"^^xsd:date ;
+        ka:page 54 ;
+    |} {|
+        ka:publication "The Copper Ladle" ;
+        schema:datePublished "2018-01-12"^^xsd:date ;
+        ka:page 9 ;
+        schema:url <https://copper-ladle.example/2018/aramaki> ;
+    |} .
+
+quote:nobody-dances-to-a-quiet-stew
+    a ka:Quote ;
+    schema:text "Nobody ever danced home after a timid stew."@en,
+        "Niemand ging ooit dansend naar huis na een verlegen stoofpot."@nl ;
+    ka:saidBy chef:amara-diallo {|
+        ka:publication "Kitchen Radio Dakar" ;
+        schema:datePublished "2021-08-28"^^xsd:date ;
+        schema:url <https://kitchen-radio.example/diallo> ;
+    |} .
+
+quote:the-potato-was-here-first
+    a ka:Quote ;
+    schema:text "The potato was here before us. Show it some manners."@en,
+        "De aardappel was hier eerder dan wij. Wees er beleefd tegen."@nl ;
+    ka:saidBy chef:mateo-quispe {|
+        ka:publication "High Fields" ;
+        schema:datePublished "2024-06-14"^^xsd:date ;
+        ka:page 3 ;
+    |} .
