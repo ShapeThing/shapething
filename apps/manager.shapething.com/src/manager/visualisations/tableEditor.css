@@ -1,0 +1,106 @@
+/* The columns of a table in its form: each a row, with its handle, whether it is in the table, and its
+   heading. */
+.st-table-editor {
+  display: grid;
+  gap: var(--size-1);
+
+  & > p {
+    margin: 0;
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+  }
+
+  & ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    background-color: var(--st-manager-surface);
+    transition: opacity 0.2s;
+  }
+
+  & li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--size-2);
+    min-height: 2.75rem;
+    padding: var(--size-1) var(--size-2);
+    background-color: var(--st-manager-surface);
+
+    &:first-child {
+      border-start-start-radius: var(--radius-2);
+      border-start-end-radius: var(--radius-2);
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--radius-2);
+      border-end-end-radius: var(--radius-2);
+    }
+
+    &:not(:first-child) {
+      border-block-start: 1px solid var(--st-color-border);
+    }
+
+    &[data-dragging] {
+      position: relative;
+      z-index: 1;
+      box-shadow: var(--shadow-3);
+    }
+  }
+
+  & label {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    min-width: 0;
+    cursor: pointer;
+
+    & > input {
+      flex: none;
+      margin: 0;
+      accent-color: var(--st-primary-color);
+    }
+
+    & > span {
+      display: grid;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    & > [data-gone] {
+      color: var(--red-8);
+    }
+
+    & small {
+      overflow: hidden;
+      font-weight: 400;
+      color: var(--st-manager-text-muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+.st-table-editor__handle {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gray-5);
+  cursor: grab;
+  touch-action: none;
+
+  & svg {
+    stroke-width: 3;
+  }
+
+  &:hover {
+    color: var(--st-color-text);
+  }
+}

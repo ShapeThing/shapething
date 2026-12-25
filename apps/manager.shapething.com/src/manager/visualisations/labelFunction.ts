@@ -40,7 +40,7 @@ function classesOf(store: RdfStore, term: Resource): Term[] {
 }
 
 // The node shapes for instances of a class: those that target it, and the class when it is one itself.
-const shapesOf = (store: RdfStore, cls: Term): Resource[] => [
+export const shapesOf = (store: RdfStore, cls: Term): Resource[] => [
   ...store.getQuads(null, sh("targetClass"), cls).map(({ subject }) => subject as Resource),
   ...(store.countQuads(cls as NamedNode, rdf("type"), sh("NodeShape"), null) > 0
     ? [cls as NamedNode]

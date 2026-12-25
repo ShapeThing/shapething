@@ -1066,6 +1066,17 @@ a.active > .st-manager__tab-count {
   background-repeat: no-repeat;
 }
 
+/* A table: rows below each other, the first column apart. */
+.st-tree__icon--table {
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 33% / 100% 1px,
+    linear-gradient(currentColor, currentColor) 0 67% / 100% 1px,
+    linear-gradient(currentColor, currentColor) 35% 0 / 1px 100%;
+  background-repeat: no-repeat;
+}
+
 /* A calendar: a page with a thick top. */
 .st-tree__icon--calendar {
   border: 1.5px solid currentColor;

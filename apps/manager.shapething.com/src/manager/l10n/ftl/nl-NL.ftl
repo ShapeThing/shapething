@@ -77,6 +77,7 @@ kind-bar-chart = Staafdiagram
 kind-time-series = Tijdreeks
 kind-matrix = Matrix
 kind-calendar = Kalender
+kind-table = Tabel
 kind-folder = Map
 kind-rule = Regel
 kind-individual = Individu
@@ -117,6 +118,7 @@ new-bar-chart-description = Een getal per ding, uit een of meer queries.
 new-time-series-description = Getallen door de tijd als lijnen, uit een of meer queries.
 new-matrix-description = Een getal voor elk paar van twee dingen, zoals recepten en allergenen.
 new-calendar-description = Gebeurtenissen op hun dag, uit een query met datums.
+new-table-description = De rijen van een query, met de kolommen die je kiest.
 new-class = Nieuwe klasse
 new-shape = Nieuwe shape
 new-resource = Nieuwe resource
@@ -137,6 +139,7 @@ new-bar-chart = Nieuw staafdiagram
 new-time-series = Nieuwe tijdreeks
 new-matrix = Nieuwe matrix
 new-calendar = Nieuwe kalender
+new-table = Nieuwe tabel
 new-rule = Nieuwe regel
 
 ## Sidebar
@@ -446,8 +449,9 @@ query-results-count = { $count ->
    *[other] { $count } rijen
 }
 query-results-more = Toon er nog { $count }
+query-text = Query
 query-run = Uitvoeren
-query-run-hint = De query uitvoeren (Ctrl+Enter)
+    .title = De query uitvoeren (Ctrl+Enter)
 query-running = Bezig…
 query-failed = De query is mislukt: { $error }
 chart-refresh = Vernieuwen
@@ -483,3 +487,9 @@ chart-no-numbers = Het resultaat heeft geen getallen om te tekenen.
 matrix-cell-twice = Het resultaat heeft meer dan één waarde voor “{ $row }” en “{ $column }”.
 matrix-too-wide = Het resultaat heeft { $count } kolommen om te tekenen; een matrix heeft er hooguit { $max }.
 calendar-no-dates = Het resultaat heeft geen datums om te tonen.
+table-columns = Kolommen
+table-column-move =
+    .aria-label = { $column } verplaatsen
+    .title = Sleep om de volgorde van de kolommen te veranderen
+table-column-heading =
+    .aria-label = Kop van { $column }

@@ -77,6 +77,7 @@ kind-bar-chart = Bar chart
 kind-time-series = Time series
 kind-matrix = Matrix
 kind-calendar = Calendar
+kind-table = Table
 kind-folder = Folder
 kind-rule = Rule
 kind-individual = Individual
@@ -117,6 +118,7 @@ new-bar-chart-description = A number for each thing, from one or more queries.
 new-time-series-description = Numbers over time as lines, from one or more queries.
 new-matrix-description = A number for each pair of two things, such as recipes and allergens.
 new-calendar-description = Events on their day, by a query with dates.
+new-table-description = The rows of a query, with the columns you choose.
 new-class = New class
 new-shape = New shape
 new-resource = New resource
@@ -137,6 +139,7 @@ new-bar-chart = New bar chart
 new-time-series = New time series
 new-matrix = New matrix
 new-calendar = New calendar
+new-table = New table
 new-rule = New rule
 
 ## Sidebar
@@ -446,8 +449,9 @@ query-results-count = { $count ->
    *[other] { $count } rows
 }
 query-results-more = Show { $count } more
+query-text = Query
 query-run = Run
-query-run-hint = Run the query (Ctrl+Enter)
+    .title = Run the query (Ctrl+Enter)
 query-running = Running…
 query-failed = The query failed: { $error }
 chart-refresh = Refresh
@@ -483,3 +487,9 @@ chart-no-numbers = The result has no numbers to draw.
 matrix-cell-twice = The result has more than one value for “{ $row }” and “{ $column }”.
 matrix-too-wide = The result has { $count } columns to draw; a matrix has at most { $max }.
 calendar-no-dates = The result has no dates to show.
+table-columns = Columns
+table-column-move =
+    .aria-label = Move { $column }
+    .title = Drag to change the order of the columns
+table-column-heading =
+    .aria-label = Heading of { $column }

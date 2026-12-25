@@ -53,6 +53,7 @@ import {
   type SparqlConnection,
 } from "./sparql.ts";
 import { queryDataset } from "./datasetQuery.ts";
+import { forgetSuggestions, termSuggestions } from "./termSuggestions.ts";
 import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { DatasetMetadata, DatasetMetadataDialog } from "./DatasetMetadata.tsx";
@@ -1228,7 +1229,13 @@ function Manager({
 }: ManagerProps) {
   const { language } = useAppLanguage();
   const { l10n } = useLocalization();
-  const { models, dataGraphs, plain } = use(modelsPromise);
+  const listed = use(modelsPromise);
+  const { models, dataGraphs, plain } = listed;
+  const suggestions = useMemo(() => {
+    // Listed again: the graphs may be others by now.
+    forgetSuggestions(dataset);
+    return termSuggestions(dataset, listed);
+  }, [dataset, listed]);
   // An existing file decides its own IRI; a new one is named after its file. A data graph opens
   // in the manager too, by the IRI it declares.
   const data = dataGraphs.find(({ file }) => file.equals(selection.file));
@@ -1300,6 +1307,7 @@ function Manager({
         }
         return queryDataset(dataset, query, languages);
       }}
+      termSuggestions={suggestions}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {
         try {
@@ -1309,6 +1317,7 @@ function Manager({
           // The manager keeps the changes pending.
           throw error;
         }
+        forgetSuggestions(dataset);
         onSaved(changesRoles(changes));
       }}
     />

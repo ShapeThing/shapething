@@ -32,12 +32,17 @@ runs there, when the page opens and when its text changes, over every graph of t
 saved, or over the graphs it names with `FROM`. It can use the prefixes declared on the graph's own
 page (`sh:declare`).
 
+The editor of a query (`@shapething/sparql-editor`) completes the graphs, subjects, predicates and values of
+the dataset as it is saved, by what the query says around them: after `?recipe a ka:Recipe ;` the properties
+of recipes, by name or IRI. For a folder these come from the data, the shapes and the ontologies. For a
+SPARQL endpoint they come from queries, so from the data alone. Picking a term adds the `PREFIX` it needs.
+
 In a query `st:label(?thing)` is what a thing is called: by the `shui:LabelRole` of the shapes for it, as
 on its own page, in the content language of the toolbar. The app adds it to its own SPARQL engine, so it
 works for a folder and not for a SPARQL endpoint, which runs the query itself.
 
-A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Matrix` or `st:Calendar`,
-with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
+A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Matrix`, `st:Calendar`
+or `st:Table`, with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
 `st:labelColumn "name"`. A query is a `sh:select` or a `sh:construct`. The columns of a SELECT query are its
 variables. Those of a CONSTRUCT query are the predicates of what it makes, with a row for each subject,
 and `rdf:subject` for the subject itself: `st:valueColumn gst:guests`. A subject with several values for two
@@ -49,6 +54,11 @@ each column, with the kinds of values it takes in `st:columnKind`, the best firs
 names the things of another column. The kinds of query it takes are in `st:queryForm`. The
 `st:VisualisationEditor` widget makes its form from that, so another visualisation only needs a shape and
 a component that draws it.
+
+A table has any number of columns, so those are a list: `st:columns ( [ st:column "name" ; rdfs:label "Name" ] )`,
+in the order they are shown, each with a heading if it needs another one than the query gives it. It has a
+widget of its own, `st:TableEditor`, that lists the columns of the query to check, drag and name. A query that
+is picked starts with all of them, except the names of things that are a column themselves.
 
 Picking a query fills in the columns. The editor runs the query, finds the predicates each column comes
 from in its text, and looks up the roles these have in the shapes of the dataset: a column that comes from
@@ -69,6 +79,9 @@ a SPARQL endpoint, where the shapes are not read, that is by common properties s
   query, the columns by name, or by time when they are dates.
 - A calendar has an event for each row, which links to the page of its `st:thingColumn`. The renderer's
   calendar draws it. It opens at the next event when there are none this month.
+- A table has a row for each row of a SELECT query, or for each subject of a CONSTRUCT query, with all
+  values of a predicate in one cell. The renderer's table draws it, so the viewer of a value follows from
+  what it is, and a heading sorts.
 
 The view is kept in the URL hash, so a page can be linked to and survives a reload, for example
 `#/shapes/managed/shape/ex:PersonShape/properties`. An IRI appears as a prefixed name when one of

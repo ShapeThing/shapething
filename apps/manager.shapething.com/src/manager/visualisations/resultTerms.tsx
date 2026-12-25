@@ -1,6 +1,6 @@
 import type { NamedNode, Term } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
-import { prefixedIri } from "@shapething/shacl-renderer";
+import { localNameLabel, prefixedIri } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { useEffect, useState } from "react";
 import { useDatasetLink } from "../owl/classLink.ts";
@@ -37,6 +37,14 @@ export function useTermLinks(
 // What a column is called: a variable by its name, a predicate short by the query's prefixes.
 export const columnName = (column: string, prefixes: Record<string, string>): string =>
   isPredicate(column) ? (prefixedIri(factory.namedNode(column), prefixes) ?? column) : column;
+
+// The heading of a column that was not given one: its name as words. `subject`: that of what the triples
+// of a CONSTRUCT query are about.
+export const headingOf = (column: string, subject: string): string =>
+  column === SUBJECT
+    ? subject
+    : (localNameLabel(factory.namedNode(isPredicate(column) ? column : `urn:column#${column}`)) ??
+      column);
 
 export function ColumnName({
   column,

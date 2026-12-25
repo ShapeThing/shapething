@@ -13,7 +13,7 @@
 # What folders, queries and charts share. One shape for both, so they are in one tree (st:ParentRole).
 viz:item
     a sh:NodeShape ;
-    sh:targetClass st:Folder, st:Query, st:BarChart, st:TimeSeries, st:Matrix, st:Calendar ;
+    sh:targetClass st:Folder, st:Query, st:BarChart, st:TimeSeries, st:Matrix, st:Calendar, st:Table ;
     # Changed by dragging in the tree: not in the form, nor under its other properties.
     sh:ignoredProperties ( dcterms:isPartOf ) ;
 
@@ -46,7 +46,7 @@ viz:query
     a sh:NodeShape ;
     sh:targetClass st:Query ;
 
-    # Edited on the page itself, above its results (viz:selectText, viz:constructText).
+    # Edited on the page itself, above its results (QueryEditor).
     sh:ignoredProperties ( sh:select sh:construct ) ;
 
     sh:property [
@@ -56,31 +56,6 @@ viz:query
             "De graph waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
         sh:path sh:prefixes ;
         sh:nodeKind sh:BlankNodeOrIRI ;
-    ] .
-
-# The form on a query's page, by what kind of query it is. They target nothing: the page names one.
-viz:selectText
-    a sh:NodeShape ;
-    sh:property [
-        sh:name "Query"@en, "Query"@nl ;
-        sh:path sh:select ;
-        sh:datatype xsd:string ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:minLength 1 ;
-        shui:editor st:SparqlEditor ;
-    ] .
-
-viz:constructText
-    a sh:NodeShape ;
-    sh:property [
-        sh:name "Query"@en, "Query"@nl ;
-        sh:path sh:construct ;
-        sh:datatype xsd:string ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-        sh:minLength 1 ;
-        shui:editor st:SparqlEditor ;
     ] .
 
 ################################################################################################
@@ -369,6 +344,56 @@ viz:calendarEvents
         st:columnKind ( st:Thing ) ;
     ] .
 
+# A row for every one its query finds, with the columns that are chosen of it: any number of them, so they
+# are a list rather than a property each. Its own editor offers those the query has.
+viz:table
+    a sh:NodeShape ;
+    sh:targetClass st:Table ;
+    sh:property [
+        sh:order 4 ;
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:tableRows ;
+        shui:editor st:TableEditor ;
+        sh:message "Choose a query, and at least one column."@en,
+            "Kies een query, en minstens één kolom."@nl ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:tableRows
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Columns"@en, "Kolommen"@nl ;
+        sh:path st:columns ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:memberShape [ sh:node viz:tableColumn ] ;
+    ] .
+
+viz:tableColumn
+    a sh:NodeShape ;
+    sh:property [
+        sh:order 0 ;
+        sh:name "Column"@en, "Kolom"@nl ;
+        sh:path st:column ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] ;
+
+    # Without one it is what the query calls it.
+    sh:property [
+        sh:order 1 ;
+        sh:name "Heading"@en, "Kop"@nl ;
+        sh:path rdfs:label ;
+        sh:datatype ( xsd:string rdf:langString ) ;
+    ] .
+
 ################################################################################################
 # The page of a visualisation
 ################################################################################################
@@ -417,6 +442,17 @@ viz:calendarView
         sh:name "Data"@en, "Data"@nl ;
         sh:path st:series ;
         sh:node viz:calendarEvents ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:tableView
+    a sh:NodeShape ;
+    st:viewOf st:Table ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:tableRows ;
         sh:group viz:drawnFrom ;
     ] .
 

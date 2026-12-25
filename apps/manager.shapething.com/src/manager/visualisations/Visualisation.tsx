@@ -9,6 +9,8 @@ import { calendar } from "./calendarData.ts";
 import { barChart } from "./chartData.ts";
 import { Matrix } from "./Matrix.tsx";
 import { matrix } from "./matrixData.ts";
+import { Table } from "./Table.tsx";
+import { table } from "./tableData.ts";
 import { TimeSeries } from "./TimeSeries.tsx";
 import { timeSeries } from "./timeSeriesData.ts";
 
@@ -17,6 +19,7 @@ const kinds: [NamedNode, ComponentType<{ term: Resource }>][] = [
   [timeSeries, TimeSeries],
   [matrix, Matrix],
   [calendar, Calendar],
+  [table, Table],
 ];
 
 // Draws a visualisation, by what `store` says it is: nothing for anything else.

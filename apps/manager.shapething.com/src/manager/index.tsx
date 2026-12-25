@@ -24,6 +24,7 @@ import { GraphSuggestionsContext, type GraphSuggestion } from "./app/graphSugges
 import { LinkedGraphTypesContext } from "./app/graphTypes.ts";
 import { loadShapesGraphs, ShapesGraphsContext } from "./hierarchy/shapesGraphs.ts";
 import { RunQueryContext, type RunQuery } from "./visualisations/runQuery.ts";
+import { TermSuggestionsContext, type TermSuggestions } from "./visualisations/suggestTerms.ts";
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
   changesSince,
@@ -65,6 +66,8 @@ export {
 } from "./app/graph/DependencyGraph.tsx";
 export { resultVariables, selectClause } from "./data-model/selectClause.ts";
 export type { QueryResult, RunQuery } from "./visualisations/runQuery.ts";
+export { rank, suggestFrom, type TermSuggestions } from "./visualisations/suggestTerms.ts";
+export { suggestAt } from "./visualisations/suggestAtEndpoint.ts";
 export { constructParts, constructTable, hasFrom } from "./visualisations/constructTable.ts";
 export { commonLabels, queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
@@ -103,6 +106,9 @@ export type ShaclManagerProps = {
   // Runs a saved query (in a st:VisualisationGraph) over the host's dataset; without it, queries are
   // only kept.
   runQuery?: RunQuery;
+  // What the editor of a saved query completes with, of the host's dataset; without it, only with
+  // keywords, variables and prefixes.
+  termSuggestions?: TermSuggestions;
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
@@ -133,6 +139,7 @@ export function ShaclManager({
   graphLink,
   graphs = noGraphs,
   runQuery,
+  termSuggestions,
   loadGraph,
   fallback,
   languages = navigatorLanguages(),
@@ -191,25 +198,27 @@ export function ShaclManager({
         >
           <LanguagesContext value={languages}>
             <SearchContainerContext value={searchContainer}>
-              <RunQueryContext value={runQuery}>
-                <CorsProxyContext value={corsProxyUrl}>
-                  <LinkedGraphTypesContext value={linkedGraphTypes}>
-                    <GraphLinkContext value={graphLink}>
-                      <GraphSuggestionsContext value={graphs}>
-                        <ShapesGraphsContext value={shapes.promise}>
-                          <DataModelView
-                            key={load.dataModelIRI.value}
-                            dataModelPromise={load.promise}
-                            loadGraph={load.loadGraph}
-                            onSubmit={onSubmit}
-                            handle={ref}
-                          />
-                        </ShapesGraphsContext>
-                      </GraphSuggestionsContext>
-                    </GraphLinkContext>
-                  </LinkedGraphTypesContext>
-                </CorsProxyContext>
-              </RunQueryContext>
+              <TermSuggestionsContext value={termSuggestions}>
+                <RunQueryContext value={runQuery}>
+                  <CorsProxyContext value={corsProxyUrl}>
+                    <LinkedGraphTypesContext value={linkedGraphTypes}>
+                      <GraphLinkContext value={graphLink}>
+                        <GraphSuggestionsContext value={graphs}>
+                          <ShapesGraphsContext value={shapes.promise}>
+                            <DataModelView
+                              key={load.dataModelIRI.value}
+                              dataModelPromise={load.promise}
+                              loadGraph={load.loadGraph}
+                              onSubmit={onSubmit}
+                              handle={ref}
+                            />
+                          </ShapesGraphsContext>
+                        </GraphSuggestionsContext>
+                      </GraphLinkContext>
+                    </LinkedGraphTypesContext>
+                  </CorsProxyContext>
+                </RunQueryContext>
+              </TermSuggestionsContext>
             </SearchContainerContext>
           </LanguagesContext>
         </Suspense>

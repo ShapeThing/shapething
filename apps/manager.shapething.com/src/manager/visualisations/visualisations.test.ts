@@ -21,9 +21,10 @@ import { guessColumns, inputsOf } from "./inputs.ts";
 import { queryColumns } from "./queryColumns.ts";
 import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
 import type { RunQuery } from "./runQuery.ts";
-import { isProblem, seriesOf } from "./series.ts";
+import { isProblem, seriesOf, shownColumns } from "./series.ts";
 import { visualisationView } from "./shapes.ts";
 import { shownData } from "./shownData.ts";
+import { firstColumns, orderedColumns, showColumns, tableColumns, tableData } from "./tableData.ts";
 import { textsIn } from "./termText.ts";
 import { timeLines, timeTicks, valueTicks } from "./timeSeriesData.ts";
 import { queryFunctions, usesLabelFunction } from "./labelFunction.ts";
@@ -581,7 +582,13 @@ test("the axes of a time series have round values and whole times", () => {
 });
 
 test("every visualisation has a shape its page is shown through", () => {
-  for (const name of ["seats-chart", "guests-chart", "allergen-matrix", "events-calendar"]) {
+  for (const name of [
+    "seats-chart",
+    "guests-chart",
+    "allergen-matrix",
+    "events-calendar",
+    "allergens-table",
+  ]) {
     const view = visualisationView(queries, DataFactory.namedNode(`${base}visualisations#${name}`));
     expect(view, name).toBeDefined();
     expect(shapesStore.getQuads(view!, sh("property")), name).toHaveLength(2);
@@ -656,4 +663,93 @@ test("a guess for a changed query leaves the columns it still has", () => {
     columnColumn: "c",
     valueColumn: "n",
   });
+});
+
+const tableRun = runOver([
+  "food/recipes",
+  "food/recipe-shapes",
+  "food/ingredient-catalogue",
+  "food/allergens",
+  "food/allergen-shapes",
+]);
+
+test("a table: the chosen columns in their order, the rows in that of the query", async () => {
+  const term = DataFactory.namedNode(`${base}visualisations#allergens-table`);
+  const [{ query, shown }] = seriesOf(queries, term) as [ReturnType<typeof seriesOf>[number]];
+  const full = queryWithPrefixes(queries, query!, savedQuery(queries, query!)!.text);
+  const result = await tableRun(full, ["en"]);
+  // What the editor starts with has the same columns: not the name of the recipe.
+  const read = await queryColumns(full, result, tableRun);
+  expect(firstColumns(read).sort()).toEqual(shown.map(({ column }) => column).sort());
+
+  const columns = tableColumns(result, shown, ["nl"]);
+  if ("problem" in columns) throw new Error(columns.problem);
+  expect(columns.columns.map(({ label }) => label)).toEqual(["Recept", "Allergenen", "Aantal"]);
+  const { rows, things } = tableData(
+    result,
+    columns,
+    () => "Called",
+    (name) => name,
+  );
+  expect(things).toHaveLength(result.rows.length);
+  const first = DataFactory.namedNode("urn:manager:table:column-0");
+  const ordered = rows
+    .getQuads(null, first)
+    .sort((a, b) => a.subject.value.localeCompare(b.subject.value));
+  expect(ordered.map(({ object }) => object.value)).toEqual(
+    result.rows.map(({ recipe }) => recipe!.value),
+  );
+  expect(tableColumns({ variables: ["a"] }, shown, [])).toMatchObject({
+    problem: "chart-no-column",
+  });
+  expect(tableColumns(result, [], [])).toEqual({ problem: "chart-not-mapped" });
+});
+
+test("a table has a row for each subject of a CONSTRUCT query, and all of a SELECT query's", () => {
+  const triples = new Parser().parse(`PREFIX ex: <http://example.org/>
+    ex:a ex:p 1, 2 ; ex:q "x", "y" . ex:b ex:p 3 .`);
+  const columns = {
+    columns: ["p", "q"].map((name) => ({ column: `http://example.org/${name}` })),
+  };
+  const rowsOf = ({ rows }: { rows: RdfStore }) =>
+    new Set(rows.getQuads().map(({ subject }) => subject.value)).size;
+  const made = tableData(constructTable(triples, []), columns, textOf, (name) => name);
+  expect(rowsOf(made)).toBe(2);
+  // Its type, and two values in each of two cells.
+  const subject = DataFactory.namedNode("urn:manager:table:row-000000000");
+  expect(made.rows.getQuads(subject)).toHaveLength(5);
+  const same = { variables: ["a"], rows: [{ a: text("A") }, { a: text("A") }] };
+  expect(rowsOf(tableData(same, { columns: [{ column: "a" }] }, textOf, String))).toBe(2);
+});
+
+test("the columns of a table are written as a list, and keep their headings", () => {
+  const store = RdfStore.createDefault();
+  const series = DataFactory.blankNode("series");
+  const names = () => shownColumns(store, series).map(({ column }) => column);
+  showColumns(store, series, ["a", "http://example.org/p", "c"]);
+  expect(names()).toEqual(["a", "http://example.org/p", "c"]);
+  const [{ node }] = shownColumns(store, series) as [ReturnType<typeof shownColumns>[number]];
+  store.addQuad(
+    DataFactory.quad(
+      node as NamedNode,
+      DataFactory.namedNode("http://www.w3.org/2000/01/rdf-schema#label"),
+      DataFactory.literal("First", "en"),
+    ),
+  );
+  showColumns(store, series, ["c", "a"]);
+  expect(names()).toEqual(["c", "a"]);
+  expect(shownColumns(store, series)[1]!.labels.map(({ value }) => value)).toEqual(["First"]);
+  // Nothing of it is left behind.
+  showColumns(store, series, []);
+  expect(store.size).toBe(0);
+});
+
+test("a column that is unchecked stays where it is in the form", () => {
+  expect(orderedColumns([], ["c", "a"], ["a", "b", "c"])).toEqual(["c", "a", "b"]);
+  expect(orderedColumns(["a", "b", "c"], ["a", "c"], ["a", "b", "c"])).toEqual(["a", "b", "c"]);
+  // What is shown says its own order, as after an undo.
+  expect(orderedColumns(["a", "b", "c"], ["c", "a"], ["a", "b", "c"])).toEqual(["c", "b", "a"]);
+  // One the query no longer has, only while it is in the table.
+  expect(orderedColumns(["gone", "a"], ["a"], ["a"])).toEqual(["a"]);
+  expect(orderedColumns([], ["gone"], ["a"])).toEqual(["gone", "a"]);
 });

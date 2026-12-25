@@ -1,0 +1,5 @@
+/* The renderer's table in a chart: as wide as the page, which it scrolls in by itself. */
+.st-chart__table {
+  justify-self: stretch;
+  min-width: 0;
+}

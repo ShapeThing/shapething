@@ -11,6 +11,7 @@ import { calendar } from "./calendarData.ts";
 import { barChart } from "./chartData.ts";
 import { isFolder, isPartOf } from "./folders.ts";
 import { matrix } from "./matrixData.ts";
+import { table } from "./tableData.ts";
 import { timeSeries } from "./timeSeriesData.ts";
 import { NEW_RESOURCE_PATH, resourcePath } from "../hierarchy/ResourcePage.tsx";
 import { st } from "../hierarchy/roles.ts";
@@ -101,6 +102,16 @@ export function NewItemButton({ shapesGraph }: { shapesGraph: RdfStore }) {
           kind: "calendar",
           type: calendar,
           path: pathOf("calendar"),
+          links: inFolder,
+        },
+        {
+          ...shared,
+          label: "new-table",
+          name: "kind-table",
+          description: "new-table-description",
+          kind: "table",
+          type: table,
+          path: pathOf("table"),
           links: inFolder,
         },
       ]}

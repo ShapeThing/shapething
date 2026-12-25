@@ -7,7 +7,7 @@ import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
 import type { QueryResult, Unpaired } from "./runQuery.ts";
-import { isProblem, seriesOf, type Columns, type Problem } from "./series.ts";
+import { isProblem, seriesOf, type Columns, type Problem, type ShownColumn } from "./series.ts";
 import { useTexts, type TextOf } from "./termText.ts";
 import { useQueryRuns } from "./useQueryRuns.ts";
 
@@ -46,7 +46,12 @@ function readOnly(result: QueryResult, names: string[]): QueryResult | Unpaired 
 // but not saved yet. `read` makes what is drawn of a result, or says what is wrong with it.
 export function useSeries<Data extends object>(
   term: Resource,
-  read: (result: QueryResult, columns: Columns, textOf: TextOf) => Data | Problem,
+  read: (
+    result: QueryResult,
+    columns: Columns,
+    textOf: TextOf,
+    shown: ShownColumn[],
+  ) => Data | Problem,
 ): {
   enabled: boolean;
   running: boolean;
@@ -68,23 +73,24 @@ export function useSeries<Data extends object>(
   const { enabled, outcomes, running, again } = useQueryRuns(texts);
   const series = saved.map((it) => {
     const outcome = outcomes?.find((outcome) => outcome.query === it.text);
-    const result =
-      outcome && "result" in outcome ? resultOf(outcome.result, it.columns) : undefined;
+    const found = outcome && "result" in outcome ? outcome.result : undefined;
+    // A table has room for several values in a cell, so there is nothing to pair.
+    const result = found && (it.shown.length > 0 ? found : resultOf(found, it.columns));
     return { ...it, outcome, result };
   });
   // The whole dataset is behind each result, so one can say what the things of all are called.
   const { textOf, ready } = useTexts(
-    series.flatMap(({ result, columns }) => {
+    series.flatMap(({ result, columns, shown }) => {
       if (!result) return [];
       if ("unpaired" in result) return [result.subject];
-      const names = Object.values(columns);
+      const names = [...Object.values(columns), ...shown.map(({ column }) => column)];
       return result.rows.flatMap((row) => names.flatMap((name) => (name && row[name]) || []));
     }),
     outcomes?.flatMap((outcome) => ("result" in outcome ? outcome.result.describe : []))[0],
   );
 
   const drawn: DrawnSeries<Data>[] = [];
-  const problems = series.flatMap(({ query, text, columns, outcome, result }, slot) => {
+  const problems = series.flatMap(({ query, text, columns, shown, outcome, result }, slot) => {
     const problem = ({ problem, vars }: Problem) => [
       <ChartProblem
         key={slot}
@@ -113,7 +119,7 @@ export function useSeries<Data extends object>(
       const thing = textOf(result.subject);
       return problem({ problem: "chart-unpaired", vars: { thing, one: one!, other: other! } });
     }
-    const data = read(result, columns, textOf);
+    const data = read(result, columns, textOf, shown);
     if (isProblem(data)) {
       const { problem: id, vars } = data;
       const column = id === "chart-no-column" && String(vars?.column);

@@ -77,6 +77,7 @@ type Mark =
   | "line"
   | "matrix"
   | "calendar"
+  | "table"
   | "folder"
   | "query";
 
@@ -116,6 +117,7 @@ const marks: Record<string, Mark> = {
   [st("TimeSeries").value]: "line",
   [st("Matrix").value]: "matrix",
   [st("Calendar").value]: "calendar",
+  [st("Table").value]: "table",
 };
 // The dataset a metadata graph describes; a dcat:Dataset in a data graph is a resource like any other.
 const isMetadataType = (type: Resource, metadata: boolean) =>
@@ -155,6 +157,7 @@ const itemKinds: Record<string, string> = {
   [st("TimeSeries").value]: "kind-time-series",
   [st("Matrix").value]: "kind-matrix",
   [st("Calendar").value]: "kind-calendar",
+  [st("Table").value]: "kind-table",
 };
 const itemKindMessage = (type: Resource): string | undefined => itemKinds[type.value];
 

@@ -1,121 +1,104 @@
-import { useLocalization } from "@fluent/react";
-import type { NamedNode } from "@rdfjs/types";
-import { ShaclRenderer, type SubmitResult } from "@shapething/shacl-renderer";
-import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { useRendererProps } from "../app/rendererProps.ts";
+import { Localized } from "@fluent/react";
+import { wellKnownPrefixes } from "@shapething/shacl-renderer";
+import type { Suggest } from "@shapething/sparql-editor";
+import "@shapething/sparql-editor/style.css";
+import { lazy, Suspense, use, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { FocusEvent } from "react";
+import { LanguagesContext } from "../app/termLabel.ts";
 import { useCommit, useDataModel } from "../data-model/dataModelContext.ts";
-import { factory, type Resource } from "../data-model/rdf.ts";
-import { prefixLines } from "./queryWithPrefixes.ts";
-import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
-import { visualisationShapes } from "./shapes.ts";
+import type { Resource } from "../data-model/rdf.ts";
+import { prefixesOf, prefixLines } from "./queryWithPrefixes.ts";
+import { savedQuery, withQueryText } from "./queryText.ts";
+import { TermSuggestionsContext } from "./suggestTerms.ts";
 
-// The shape of the form, by the property the text is in: sh:select or sh:construct.
-const formShape = (form: NamedNode) =>
-  factory.namedNode(
-    `http://shapething.com/manager/visualisations#${form.value.replace(/^.*#/, "")}Text`,
-  );
+// Only the page of a query loads it.
+const SparqlEditor = lazy(() =>
+  import("@shapething/sparql-editor").then(({ SparqlEditor }) => ({ default: SparqlEditor })),
+);
 
-// The text of a saved query, edited on its page: the renderer's form for sh:select or sh:construct
-// alone, with Run as its submit button. Leaving the editor keeps the text among the pending changes too.
-// `onRun`: Run was asked for a text that did not change; a changed one is run for the change.
+// The text of a saved query, edited on its page, with Run. Leaving the editor keeps the text among the
+// pending changes too. `onRun`: Run was asked for a text that did not change; a changed one is run for
+// the change.
 export function QueryEditor({ term, onRun }: { term: Resource; onRun: () => void }) {
   const dataModel = useDataModel();
-  const { store } = dataModel;
   const commit = useCommit();
-  const saved = savedQuery(store, term);
-  const text = saved?.text ?? "";
-  const property = saved?.form ?? queryFormOf("");
+  const label = useId();
+  const text = savedQuery(dataModel.store, term)?.text ?? "";
+  const typed = useRef<string>(undefined);
 
-  // The form keeps its own copy of the data, so it starts over when the text changes from outside,
-  // such as by Cancel, but not for its own edit: that would lose the cursor and the undo history.
-  const [form, setForm] = useState<{ text: string; edit?: string; version: number }>({
-    text,
-    version: 0,
-  });
-  if (form.text !== text) {
-    setForm({ text, version: form.edit === text ? form.version : form.version + 1 });
-  }
-
-  const asked = useRef(false);
-  const submit = ({ dataGraph }: SubmitResult) => {
-    const next = dataGraph.getQuads(term, property)[0]?.object.value ?? "";
-    const run = asked.current;
-    asked.current = false;
-    if (next === text) {
-      if (run) onRun();
-      return;
-    }
-    setForm((form) => ({ ...form, edit: next }));
-    // Only the text: the rest of the form's copy may be behind the data model by now.
+  // Whether there was something to keep.
+  const keep = () => {
+    const next = typed.current;
+    typed.current = undefined;
+    if (next === undefined || next === text) return false;
     commit(withQueryText(dataModel, term, next));
+    return true;
   };
-
+  const run = () => {
+    if (!keep()) onRun();
+  };
   const onBlur = ({ currentTarget, relatedTarget }: FocusEvent<HTMLElement>) => {
-    // Not for a move within the form, nor for another window.
+    // Not for a move to Run, nor for another window.
     if (currentTarget.contains(relatedTarget) || currentTarget.contains(document.activeElement)) {
       return;
     }
-    currentTarget.querySelector("form")?.requestSubmit();
+    keep();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
-    // Before the editor, which would add a line.
-    event.preventDefault();
-    event.stopPropagation();
-    asked.current = true;
-    event.currentTarget.querySelector("form")?.requestSubmit();
-  };
+  // The ones the query has from elsewhere, the same object while they stay the same.
+  const lines = prefixLines(dataModel.store, term).join("\n");
+  const prefixes = useMemo(() => prefixesOf(lines), [lines]);
+  const { suggest, knownPrefixes } = useSuggestions(dataModel.prefixes);
 
   return (
-    <div className="st-query-editor" onBlur={onBlur} onKeyDownCapture={onKeyDown}>
-      <QueryForm
-        // The prefixes too: the editor completes them, and reports the ones it doesn't know.
-        // And the property, which changes when a SELECT query is made a CONSTRUCT one.
-        key={`${form.version} ${property.value} ${prefixLines(store, term).join(" ")}`}
-        term={term}
-        property={property}
-        onSubmit={submit}
-        onRun={() => (asked.current = true)}
-      />
+    <div className="st-query-editor" onBlur={onBlur}>
+      <h3 id={label}>
+        <Localized id="query-text" />
+      </h3>
+      <Suspense fallback={<pre className="st-sparql-editor">{text}</pre>}>
+        <SparqlEditor
+          value={text}
+          onChange={(next) => (typed.current = next)}
+          onRun={run}
+          prefixes={prefixes}
+          knownPrefixes={knownPrefixes}
+          suggest={suggest}
+          labelledBy={label}
+        />
+      </Suspense>
+      <Localized id="query-run" attrs={{ title: true }}>
+        <button type="button" className="st-button st-button--primary" onClick={run}>
+          Run
+        </button>
+      </Localized>
     </div>
   );
 }
 
-type QueryFormProps = {
-  term: Resource;
-  property: NamedNode;
-  onSubmit: (result: SubmitResult) => void;
-  onRun: () => void;
-};
-
-function QueryForm({ term, property, onSubmit, onRun }: QueryFormProps) {
-  const { l10n } = useLocalization();
-  const { store } = useDataModel();
-  // As it is when the form starts: another graph would start it over.
-  const [dataGraph] = useState(store);
-  const [nodeShape] = useState(() => formShape(property));
-  const props = useRendererProps({ shapesGraph: visualisationShapes(), nodeShape });
-  return (
-    <ShaclRenderer
-      {...props}
-      mode="edit"
-      dataGraph={dataGraph}
-      focusNode={term}
-      enableMissingShapesGeneration={false}
-      settleTimeout={0}
-      onSubmit={onSubmit}
-      formActions={
-        // In the renderer's form, whose own strings don't have the manager's.
-        <button
-          type="submit"
-          className="st-button st-button--primary"
-          title={l10n.getString("query-run-hint")}
-          onClick={onRun}
-        >
-          {l10n.getString("query-run")}
-        </button>
-      }
-    />
+// What the editor completes with: the terms of the host's dataset, and the prefixes to write them with.
+function useSuggestions(own: Record<string, string>) {
+  const suggestions = use(TermSuggestionsContext);
+  const languages = use(LanguagesContext);
+  const [declared, setDeclared] = useState<Record<string, string>>();
+  useEffect(() => {
+    let current = true;
+    suggestions?.prefixes().then(
+      (prefixes) => current && setDeclared(prefixes),
+      // Terms are written by the prefixes of this graph, then.
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [suggestions]);
+  const knownPrefixes = useMemo(
+    () => ({ ...wellKnownPrefixes, ...declared, ...own }),
+    [declared, own],
   );
+  const suggest = useMemo(
+    (): Suggest | undefined =>
+      suggestions && ((request) => suggestions.suggest(request, languages)),
+    [suggestions, languages],
+  );
+  return { suggest, knownPrefixes };
 }

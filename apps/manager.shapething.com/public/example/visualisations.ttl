@@ -260,6 +260,21 @@ viz:allergen-matrix
         st:valueColumn "ingredients" ;
     ] .
 
+# As many columns as it takes, in this order. A recipe is called what its label is, so the column with its
+# name is left out.
+viz:allergens-table
+    a st:Table ;
+    rdfs:label "Allergens of each recipe"@en, "Allergenen van elk recept"@nl ;
+    dct:isPartOf viz:nutrition ;
+    st:series [
+        st:query viz:allergens-per-recipe ;
+        st:columns (
+            [ st:column "recipe" ; rdfs:label "Recipe"@en, "Recept"@nl ]
+            [ st:column "which" ; rdfs:label "Allergens"@en, "Allergenen"@nl ]
+            [ st:column "allergens" ; rdfs:label "Number"@en, "Aantal"@nl ]
+        ) ;
+    ] .
+
 # Two queries that share a label.
 viz:cuisines-chart
     a st:BarChart ;
