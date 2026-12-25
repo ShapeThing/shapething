@@ -56,13 +56,16 @@ export function ChartProblem({
   id,
   vars,
   query,
+  isNote,
 }: {
   id: string;
   vars?: Record<string, string | number>;
   query?: Resource;
+  // Good to know, but nothing is wrong.
+  isNote?: boolean;
 }) {
   return (
-    <p role="alert" className="st-chart__error">
+    <p role={isNote ? "status" : "alert"} className={isNote ? "st-chart__note" : "st-chart__error"}>
       {query && (
         <>
           <QueryName query={query} />:{" "}
@@ -70,6 +73,16 @@ export function ChartProblem({
       )}
       <Localized id={id} vars={vars} />
     </p>
+  );
+}
+
+// What a series is called: its query, with the column its numbers are in where that query has more.
+export function SeriesName({ query, column }: { query: Resource; column: string | undefined }) {
+  return (
+    <>
+      <QueryName query={query} />
+      {column && `: ${column}`}
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import type { Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
@@ -14,14 +15,17 @@ export type Series = { node: Resource; query: Resource | undefined; columns: Col
 
 const COLUMN = /^http:\/\/shapething\.com\/(\w+Column)$/;
 
+// A column by its name, also when it is written as a query writes a variable: ?name.
+export const columnOf = (column: Term | undefined): string | undefined =>
+  column?.value.trim().replace(/^[?$]/, "") || undefined;
+
 export const seriesOf = (store: RdfStore, visualisation: Resource): Series[] =>
   store.getQuads(visualisation, st("series")).map(({ object }) => {
     const node = object as Resource;
     const columns: Columns = {};
     for (const { predicate, object: column } of store.getQuads(node)) {
       const name = COLUMN.exec(predicate.value)?.[1];
-      // As a query writes a variable, too: ?name.
-      if (name) columns[name] = column.value.trim().replace(/^[?$]/, "") || undefined;
+      if (name) columns[name] = columnOf(column);
     }
     return {
       node,

@@ -12,7 +12,7 @@ import {
   type WidgetProps,
 } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { use, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { factory, type Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
@@ -25,6 +25,7 @@ import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
 import { RunQueryContext } from "./runQuery.ts";
+import { columnOf } from "./series.ts";
 import "./visualisationEditor.css";
 
 export const visualisationEditorMeta: WidgetMeta = {
@@ -49,6 +50,9 @@ export default function VisualisationEditor(props: WidgetProps) {
   );
 }
 
+// Where a query is added: the button for it, or the choice of one.
+const ADD = ".st-visualisation-editor > button, [data-new] select";
+
 function SeriesList({ shape, term }: WidgetProps) {
   const { dataGraph, shapesGraph } = shape;
   const series = useReactiveRead(
@@ -63,6 +67,14 @@ function SeriesList({ shape, term }: WidgetProps) {
     [shapesGraph, seriesShape],
   );
   const most = shape.get(sh("maxCount")) ?? Infinity;
+  // What had the focus goes with a query that is added or removed: what takes its place gets it.
+  const root = useRef<HTMLDivElement>(null);
+  const focusOn = useRef<string>(undefined);
+  useEffect(() => {
+    if (!focusOn.current) return;
+    root.current?.querySelector<HTMLElement>(focusOn.current)?.focus();
+    focusOn.current = undefined;
+  });
   if (!seriesShape) return null;
 
   const add = (query: Resource) => {
@@ -73,15 +85,22 @@ function SeriesList({ shape, term }: WidgetProps) {
       shape.addObject(node);
     });
     setAdding(false);
+    focusOn.current = "section:last-of-type select";
   };
-  const remove = (node: Resource) =>
+  const stopAdding = () => {
+    setAdding(false);
+    focusOn.current = ADD;
+  };
+  const remove = (node: Resource) => {
+    focusOn.current = ADD;
     transact(dataGraph, () => {
       shape.removeObject(node);
       for (const quad of dataGraph.getQuads(node)) dataGraph.removeQuad(quad);
     });
+  };
 
   return (
-    <div className="st-visualisation-editor">
+    <div ref={root} className="st-visualisation-editor">
       {series.map((node) => (
         <SeriesFields
           key={node.value}
@@ -94,18 +113,25 @@ function SeriesList({ shape, term }: WidgetProps) {
         />
       ))}
       {(series.length === 0 || adding) && (
-        <section className="st-visualisation-editor__series">
+        <section className="st-visualisation-editor__series" data-new>
           <QueryField
             dataGraph={dataGraph}
             shapesGraph={shapesGraph}
             seriesShape={seriesShape}
             onPick={add}
-            onRemove={adding ? () => setAdding(false) : undefined}
+            onRemove={adding ? stopAdding : undefined}
           />
         </section>
       )}
       {series.length > 0 && !adding && series.length < most && (
-        <button type="button" className="st-button st-button-small" onClick={() => setAdding(true)}>
+        <button
+          type="button"
+          className="st-button st-button-small"
+          onClick={() => {
+            setAdding(true);
+            focusOn.current = ADD;
+          }}
+        >
           <Localized id="visualisation-add-query" />
         </button>
       )}
@@ -227,7 +253,7 @@ function SeriesFields({
     () => dataGraph.getQuads(node, st("query"))[0]?.object as Resource | undefined,
   );
   const chosen = useReactiveRead(dataGraph, `visualisation-columns@${node.value}`, () =>
-    inputs.map(({ path }) => dataGraph.getQuads(node, path)[0]?.object.value),
+    inputs.map(({ path }) => columnOf(dataGraph.getQuads(node, path)[0]?.object)),
   );
   const saved = query && savedQuery(dataGraph, query)?.text;
   const text = query && saved && queryWithPrefixes(dataGraph, query, saved);

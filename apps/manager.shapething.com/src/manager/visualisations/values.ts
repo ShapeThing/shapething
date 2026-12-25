@@ -12,6 +12,10 @@ export const isDate = (term: Term | undefined): boolean =>
   /#(date|dateTime|dateTimeStamp|gYearMonth|gYear)$/.test(term.datatype.value) &&
   /^\d{4}/.test(term.value);
 
+// A date with a day, which a calendar needs.
+export const isDay = (term: Term | undefined): boolean =>
+  isDate(term) && /^\d{4}-\d{2}-\d{2}/.test(term!.value);
+
 export const isGeo = (term: Term | undefined): boolean =>
   term?.termType === "Literal" && /#(wktLiteral|geoJSONLiteral)$/.test(term.datatype.value);
 

@@ -92,8 +92,9 @@ viz:constructText
 # property with a st:columnKind, and fills them in for a query that is picked.
 #
 # st:queryForm    on st:query: the kinds of query it takes, by the property their text is in
-# st:columnKind   the kinds of values it takes, the best one first: st:Text, st:Number, st:Date, st:Geo
-#                 (a place, as WKT or GeoJSON) or st:Thing (an IRI)
+# st:columnKind   the kinds of values it takes, the best one first: st:Text, st:Number, st:Date (also
+#                 only a month or a year), st:Day (a date with a day), st:Geo (a place, as WKT or
+#                 GeoJSON) or st:Thing (an IRI)
 # st:columnRole   the shui:propertyRole of the property its values are likely of. An input that is not
 #                 required is only filled in by its role
 # st:namesColumn  the input whose things it has the names of
@@ -341,7 +342,7 @@ viz:calendarEvents
         sh:nodeKind sh:IRIOrLiteral ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
-        st:columnKind ( st:Date ) ;
+        st:columnKind ( st:Day ) ;
         st:columnRole st:StartDateRole ;
     ] ;
 
@@ -353,7 +354,7 @@ viz:calendarEvents
         sh:path st:endColumn ;
         sh:nodeKind sh:IRIOrLiteral ;
         sh:maxCount 1 ;
-        st:columnKind ( st:Date ) ;
+        st:columnKind ( st:Day ) ;
         st:columnRole st:EndDateRole ;
     ] ;
 

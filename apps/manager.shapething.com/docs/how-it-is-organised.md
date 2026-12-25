@@ -40,11 +40,12 @@ A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Ma
 with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
 `st:labelColumn "name"`. A query is a `sh:select` or a `sh:construct`. The columns of a SELECT query are its
 variables. Those of a CONSTRUCT query are the predicates of what it makes, with a row for each subject,
-and `rdf:subject` for the subject itself: `st:valueColumn gst:guests`.
+and `rdf:subject` for the subject itself: `st:valueColumn gst:guests`. A subject with several values for two
+of the columns a visualisation draws is an error: nothing says which values belong together.
 
 What a visualisation needs is in the shape of its series, in `visualisations.ttl`: a property shape for
 each column, with the kinds of values it takes in `st:columnKind`, the best first (`st:Text`, `st:Number`,
-`st:Date`, `st:Geo`, `st:Thing`), the role it looks for in `st:columnRole`, and `st:namesColumn` when it
+`st:Date`, `st:Day`, `st:Geo`, `st:Thing`), the role it looks for in `st:columnRole`, and `st:namesColumn` when it
 names the things of another column. The kinds of query it takes are in `st:queryForm`. The
 `st:VisualisationEditor` widget makes its form from that, so another visualisation only needs a shape and
 a component that draws it.

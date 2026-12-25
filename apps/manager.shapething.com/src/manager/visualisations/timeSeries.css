@@ -3,6 +3,8 @@
 .st-time-series {
   --plot-height: 20rem;
 
+  container-type: inline-size;
+
   position: relative;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -32,6 +34,11 @@
 .st-time-series__plot {
   position: relative;
   height: var(--plot-height);
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: var(--size-2);
+  }
 
   & > svg {
     position: absolute;
@@ -78,13 +85,6 @@
     width: 11px;
     height: 11px;
   }
-}
-
-.st-time-series__target {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(var(--x) * 100%);
-  width: calc((var(--end) - var(--x)) * 100%);
 }
 
 /* A line down the plot at the time, with what each line has then beside it. */
@@ -151,5 +151,19 @@
     margin-inline-start: calc(var(--x) * 100%);
     white-space: nowrap;
     translate: -50% 0;
+  }
+}
+
+/* Where it is narrow: fewer names of times, and the values beside the line only as far as there is room. */
+@container (width < 40rem) {
+  .st-time-series__times > :nth-child(even) {
+    display: none;
+  }
+
+  .st-time-series__tooltip > div,
+  .st-time-series__tooltip[data-side="start"] > div {
+    inset-inline: 0 auto;
+    max-width: 14rem;
+    translate: calc(var(--x) * -100%) 0;
   }
 }

@@ -8,7 +8,7 @@ import { declaredVisualisations } from "../data-model/graphRoles.ts";
 import { resultVariables } from "../data-model/selectClause.ts";
 import { iriToSegment } from "../data-model/prefixes.ts";
 import { levelOf } from "../hierarchy/queries.ts";
-import { hierarchiesOf } from "../hierarchy/roles.ts";
+import { hierarchiesOf, st } from "../hierarchy/roles.ts";
 import { datasetPages } from "../owl/classLink.ts";
 import { withLiteral } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
@@ -478,6 +478,36 @@ WHERE { ?s ex:called ?n ; ex:tagged ?t }`;
   expect((await constructParts("CONSTRUCT WHERE { ?s ?p ?o }"))!.select).toBe(
     "SELECT ?s ?p ?o WHERE { ?s ?p ?o }",
   );
+});
+
+test("values of a CONSTRUCT query are only together when something says so", () => {
+  const iri = (name: string) => DataFactory.namedNode(`http://example.org/${name}`);
+  const quads = [
+    [iri("a"), iri("name"), text("A")],
+    [iri("a"), iri("month"), text("1")],
+    [iri("a"), iri("month"), text("2")],
+    [iri("a"), iri("guests"), number(10)],
+    [iri("a"), iri("guests"), number(20)],
+    [iri("a"), iri("guests"), number(30)],
+  ].map(([s, p, o]) => DataFactory.quad(s as Quad["subject"], p as NamedNode, o as Quad["object"]));
+  const { rows, rowsOf } = constructTable(quads, []);
+  const [name, months, guests] = [iri("name").value, iri("month").value, iri("guests").value];
+  expect(rows).toHaveLength(5);
+  expect(rows.some((row) => row[months] && row[guests])).toBe(false);
+  expect(rowsOf!([months, guests])).toEqual({ subject: iri("a"), unpaired: [months, guests] });
+  // What is not drawn doesn't matter: a row for each number, none twice.
+  const drawn = rowsOf!([name, guests]) as Record<string, Term>[];
+  expect(drawn.map((row) => [row[name]?.value, row[guests]?.value])).toEqual([
+    ["A", "10"],
+    ["A", "20"],
+    ["A", "30"],
+  ]);
+});
+
+test("a calendar is offered days, not months", () => {
+  const months = { name: "m", values: [month("2026-01")], roles: [st("StartDateRole").value] };
+  expect(short(guessColumns(inputsFor("calendarEvents"), [months]))).toEqual({});
+  expect(short(guessColumns(inputsFor("timeLines"), [months]))).toEqual({ timeColumn: "m" });
 });
 
 test("a query's text is in the property for its kind", () => {

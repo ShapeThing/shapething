@@ -54,34 +54,57 @@ function triplesOf(template: Template, row: Record<string, Term>, index: number)
 }
 
 // The triples a CONSTRUCT query makes as rows: one for each subject, with a column for each predicate. A
-// subject with several values for one has a row for each, as a SELECT query would find them; of a text
-// in several languages, the one in the best of `languages`.
+// subject with several values for one has a row for each. With several for two of them, nothing says which
+// belong together: then each value has a row without the others. Of a text in several languages, the one
+// in the best of `languages`.
 export function constructTable(
   quads: Quad[],
   languages: BCP47[],
-): Pick<QueryResult, "variables" | "rows"> {
+): Pick<QueryResult, "variables" | "rows" | "rowsOf"> {
   const predicates = new Set<string>();
-  const subjects = new Map<string, { subject: Term; values: Map<string, Map<string, Term>> }>();
+  const found = new Map<string, { subject: Term; values: Map<string, Map<string, Term>> }>();
   for (const { subject, predicate, object } of quads) {
     predicates.add(predicate.value);
     const key = termKey(subject);
-    let about = subjects.get(key);
-    if (!about) subjects.set(key, (about = { subject, values: new Map() }));
+    let about = found.get(key);
+    if (!about) found.set(key, (about = { subject, values: new Map() }));
     let values = about.values.get(predicate.value);
     if (!values) about.values.set(predicate.value, (values = new Map()));
     const type =
       object.termType === "Literal" ? ` ${object.language || object.datatype.value}` : "";
     values.set(termKey(object) + type, object);
   }
-  const rows = [...subjects.values()].flatMap(({ subject, values }) => {
-    let found: Record<string, Term>[] = [{ [SUBJECT]: subject }];
-    for (const [predicate, terms] of values) {
-      const each = inOneLanguage([...terms.values()], languages);
-      found = found.flatMap((row) => each.map((term) => ({ ...row, [predicate]: term })));
-    }
-    return found;
-  });
-  return { variables: quads.length > 0 ? [SUBJECT, ...predicates] : [], rows };
+  const subjects = [...found.values()].map(({ subject, values }) => ({
+    subject,
+    values: [...values].map(
+      ([predicate, terms]) => [predicate, inOneLanguage([...terms.values()], languages)] as const,
+    ),
+  }));
+  type Values = (typeof subjects)[number]["values"];
+  const rowsFor = (subject: Term, values: Values): Record<string, Term>[] => {
+    const same: Record<string, Term> = { [SUBJECT]: subject };
+    for (const [predicate, terms] of values) if (terms.length === 1) same[predicate] = terms[0]!;
+    const several = values.filter(([, terms]) => terms.length > 1);
+    if (several.length === 0) return [same];
+    return several.flatMap(([predicate, terms]) =>
+      terms.map((term) => ({ ...same, [predicate]: term })),
+    );
+  };
+  return {
+    variables: quads.length > 0 ? [SUBJECT, ...predicates] : [],
+    rows: subjects.flatMap(({ subject, values }) => rowsFor(subject, values)),
+    rowsOf: (columns) => {
+      const rows: Record<string, Term>[] = [];
+      for (const { subject, values } of subjects) {
+        const asked = values.filter(([predicate]) => columns.includes(predicate));
+        if (asked.length === 0) continue;
+        const [one, other] = asked.filter(([, terms]) => terms.length > 1);
+        if (one && other) return { subject, unpaired: [one[0], other[0]] };
+        rows.push(...rowsFor(subject, asked));
+      }
+      return rows;
+    },
+  };
 }
 
 function inOneLanguage(terms: Term[], languages: BCP47[]): Term[] {

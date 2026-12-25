@@ -3,7 +3,7 @@ import { use, useState, type CSSProperties } from "react";
 import type { Resource } from "../data-model/rdf.ts";
 import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
 import { barColumns, barsOf, scaleOf, type BarColumns } from "./chartData.ts";
-import { ChartFrame, Legend, QueryName } from "./ChartFrame.tsx";
+import { ChartFrame, Legend, SeriesName } from "./ChartFrame.tsx";
 import { IriLink, useTermLinks } from "./resultTerms.tsx";
 import { useSeries, type DrawnSeries } from "./useSeries.tsx";
 import "./barChart.css";
@@ -21,7 +21,10 @@ export function BarChart({ term }: { term: Resource }) {
       legend={
         count > 1 && (
           <Legend
-            items={drawn.map(({ slot, query }) => ({ slot, name: <QueryName query={query} /> }))}
+            items={drawn.map(({ slot, query, column }) => ({
+              slot,
+              name: <SeriesName query={query} column={column} />,
+            }))}
           />
         )
       }
@@ -63,7 +66,7 @@ function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
             <span className="st-bar-chart__bars">
               {values.map((value, index) => {
                 if (value === undefined) return null;
-                const { slot, query } = series[index]!;
+                const { slot, query, column } = series[index]!;
                 const { start, size } = scale.bar(value);
                 return (
                   <span
@@ -75,7 +78,7 @@ function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
                   >
                     {series.length > 1 && (
                       <span className="st-visually-hidden">
-                        <QueryName query={query} />:{" "}
+                        <SeriesName query={query} column={column} />:{" "}
                       </span>
                     )}
                     <span className="st-bar-chart__value">{format.format(value)}</span>

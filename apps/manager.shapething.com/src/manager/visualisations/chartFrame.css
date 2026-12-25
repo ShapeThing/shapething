@@ -43,6 +43,10 @@
   }
 }
 
+.st-chart__note {
+  color: var(--st-manager-text-muted);
+}
+
 .st-chart__error {
   color: var(--red-8);
   overflow-wrap: anywhere;

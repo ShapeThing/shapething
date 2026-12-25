@@ -5,7 +5,7 @@ import { factory } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
 import type { QueryResult } from "./runQuery.ts";
 import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
-import { isDate } from "./values.ts";
+import { isDay } from "./values.ts";
 
 export const calendar = st("Calendar");
 
@@ -15,10 +15,6 @@ export type CalendarColumns = {
   endColumn?: string;
   thingColumn?: string;
 };
-
-// A calendar has days: not only a month or a year.
-const isDay = (term: Term | undefined): boolean =>
-  isDate(term) && /^\d{4}-\d{2}-\d{2}/.test(term!.value);
 
 // The columns of the result a calendar draws, or what is wrong with them.
 export function calendarColumns(result: QueryResult, columns: Columns): CalendarColumns | Problem {

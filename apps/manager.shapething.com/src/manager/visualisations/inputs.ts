@@ -4,7 +4,7 @@ import type { RdfStore } from "rdf-stores";
 import type { Resource } from "../data-model/rdf.ts";
 import { listItems, st } from "../hierarchy/roles.ts";
 import type { QueryColumn } from "./queryColumns.ts";
-import { isDate, isGeo, isNumber, isText } from "./values.ts";
+import { isDate, isDay, isGeo, isNumber, isText } from "./values.ts";
 
 // What a visualisation needs a column for, as the shape of its series says (visualisations.ttl).
 export type Input = {
@@ -44,6 +44,7 @@ const kindTests: Record<string, (term: Term) => boolean> = {
   [st("Text").value]: isText,
   [st("Number").value]: isNumber,
   [st("Date").value]: isDate,
+  [st("Day").value]: isDay,
   [st("Geo").value]: isGeo,
   [st("Thing").value]: (term) => term.termType === "NamedNode",
 };

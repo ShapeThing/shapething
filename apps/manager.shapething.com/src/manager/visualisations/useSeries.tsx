@@ -4,7 +4,8 @@ import type { Resource } from "../data-model/rdf.ts";
 import { ChartProblem } from "./ChartFrame.tsx";
 import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
-import type { QueryResult } from "./runQuery.ts";
+import { columnName } from "./resultTerms.tsx";
+import type { QueryResult, Unpaired } from "./runQuery.ts";
 import { isProblem, seriesOf, type Columns, type Problem } from "./series.ts";
 import { useQueryRuns } from "./useQueryRuns.ts";
 
@@ -16,7 +17,29 @@ export type DrawnSeries<Data> = {
   prefixes: Record<string, string>;
   result: QueryResult;
   data: Data;
+  // The column its numbers are in, when another series is of the same query: their names are the same.
+  column: string | undefined;
 };
+
+// The result with the rows of the columns that are drawn alone. The same one each time: what is drawn is
+// kept by it.
+const drawnResults = new WeakMap<QueryResult, Map<string, ReturnType<typeof readOnly>>>();
+
+function resultOf(result: QueryResult, columns: Columns) {
+  const names = Object.values(columns).flatMap((column) => column ?? []);
+  const key = JSON.stringify(names);
+  let known = drawnResults.get(result);
+  if (!known) drawnResults.set(result, (known = new Map()));
+  let found = known.get(key);
+  if (!found) known.set(key, (found = readOnly(result, names)));
+  return found;
+}
+
+function readOnly(result: QueryResult, names: string[]): QueryResult | Unpaired {
+  const rows = result.rowsOf?.(names);
+  if (!rows) return result;
+  return "unpaired" in rows ? rows : { ...result, rows };
+}
 
 // The series of a visualisation with what their queries find, as they are now, also when one is edited
 // but not saved yet. `read` makes what is drawn of a result, or says what is wrong with it.
@@ -57,11 +80,28 @@ export function useSeries<Data extends object>(
     if ("error" in outcome) {
       return problem({ problem: "query-failed", vars: { error: outcome.error } });
     }
-    // Nothing found is an empty chart, not a query without the right columns.
-    if (outcome.result.rows.length === 0) return [];
-    const data = read(outcome.result, columns);
+    // Nothing found is an empty chart, not a query without the right columns. Beside others it is said
+    // which one that is.
+    if (outcome.result.rows.length === 0) {
+      return series.length > 1
+        ? [<ChartProblem key={slot} id="chart-query-empty" query={query} isNote />]
+        : [];
+    }
+    const prefixes = prefixesOf(text);
+    const result = resultOf(outcome.result, columns);
+    if ("unpaired" in result) {
+      const [one, other] = result.unpaired.map((column) => columnName(column, prefixes));
+      const { subject } = result;
+      const thing =
+        subject.termType === "NamedNode" ? columnName(subject.value, prefixes) : subject.value;
+      return problem({ problem: "chart-unpaired", vars: { thing, one: one!, other: other! } });
+    }
+    const data = read(result, columns);
     if (isProblem(data)) return problem(data);
-    drawn.push({ slot, query, prefixes: prefixesOf(text), result: outcome.result, data });
+    const isShared = series.some((other, index) => index !== slot && other.query?.equals(query));
+    const column =
+      isShared && columns.valueColumn ? columnName(columns.valueColumn, prefixes) : undefined;
+    drawn.push({ slot, query, prefixes, result, data, column });
     return [];
   });
   return {
