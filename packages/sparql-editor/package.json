@@ -1,6 +1,6 @@
 {
   "name": "@shapething/sparql-editor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A SPARQL 1.2 editor for React that completes the terms of your data.",
   "license": "GPL-3.0-only",
   "repository": {
