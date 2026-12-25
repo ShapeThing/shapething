@@ -30,6 +30,12 @@ A tool yet to be developed to create and manage SHACL shapes.
 
 A Vite plugin to have strong types for SPARQL select queries.
 
+## SPARQL editor
+
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-sparql-editor.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-sparql-editor.yml)
+
+A React editor for SPARQL 1.2 that completes the graphs, subjects, predicates and values of your data.
+
 ## Local store
 
 [![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-local-store.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-local-store.yml)

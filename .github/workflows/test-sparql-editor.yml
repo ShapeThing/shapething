@@ -1,0 +1,18 @@
+name: Test SPARQL editor
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/test-package.yml
+    secrets: inherit
+    with:
+      badge: test-sparql-editor
+      package: "@shapething/sparql-editor"

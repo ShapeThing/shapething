@@ -1030,4 +1030,12 @@ WHERE {
 }`,
     link: "https://www.w3.org/TR/sparql11-query/#rDatasetClause",
   },
+  STRENDS: {
+    type: "method",
+    label: "STRENDS",
+    description: `Whether the first text ends with the second`,
+    example: `STRENDS("foobar", "bar")`,
+    link: "https://www.w3.org/TR/sparql12-query/#func-strends",
+    boost: 10,
+  },
 };

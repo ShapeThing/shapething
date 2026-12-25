@@ -21,6 +21,7 @@
     "@rdfjs/types": "^2.0.1",
     "@shapething/localstore": "workspace:*",
     "@shapething/shacl-renderer": "workspace:*",
+    "@shapething/sparql-editor": "workspace:*",
     "@shapething/textstore": "workspace:*",
     "@tanstack/react-virtual": "^3.14.32",
     "@traqula/parser-sparql-1-2": "^1.5.0",
