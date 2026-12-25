@@ -334,28 +334,42 @@ function SeriesFields({
     if (value) dataGraph.addQuad(factory.quad(node, path, value as Resource));
   };
 
-  // A query without any column yet, as one just picked, has them filled in once they are known.
-  const isNew = !chosen.some(Boolean);
+  // Columns the query no longer had, by the path of the input that has another one now.
+  const [replaced, setReplaced] = useState<Record<string, string | undefined>>({});
+  // A query without any column yet, as one just picked, has them filled in once they are known. When the
+  // query was changed since, only those it no longer has: what was left empty stays so.
   useEffect(() => {
-    if (!columns || !isNew) return;
-    const guessed = guessColumns(inputs, columns);
-    if (guessed.size === 0) return;
-    transact(dataGraph, () => {
-      for (const { path } of inputs) {
-        const column = guessed.get(path.value);
-        if (column) set(path, columnTerm(column));
-      }
+    if (!columns) return;
+    const isNew = !chosen.some(Boolean);
+    const kept = new Map<string, string>();
+    const gone: Record<string, string> = {};
+    inputs.forEach(({ path }, index) => {
+      const name = chosen[index];
+      if (!name) return;
+      if (columns.some((column) => column.name === name)) kept.set(path.value, name);
+      else gone[path.value] = name;
     });
+    const open = isNew ? inputs : inputs.filter((_, index) => chosen[index]);
+    const guessed = [...guessColumns(open, columns, kept)].filter(([path]) => !kept.has(path));
+    if (guessed.length === 0) return;
+    transact(dataGraph, () => {
+      for (const [path, column] of guessed) set(factory.namedNode(path), columnTerm(column));
+    });
+    setReplaced(
+      Object.fromEntries(Object.entries(gone).filter(([path]) => new Map(guessed).has(path))),
+    );
     // Only for other columns: what the user clears after that stays empty.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [columns]);
 
-  const pick = (next: Resource) =>
+  const pick = (next: Resource) => {
+    setReplaced({});
     transact(dataGraph, () => {
       set(st("query"), next);
       // Those of the other query say nothing about this one.
       for (const { path } of inputs) set(path, undefined);
     });
+  };
 
   return (
     <section className="st-visualisation-editor__series" aria-busy={isRunning}>
@@ -380,9 +394,11 @@ function SeriesFields({
             isRunning={isRunning}
             prefixes={prefixes}
             value={chosen[index]}
-            onPick={(column) =>
-              transact(dataGraph, () => set(input.path, column ? columnTerm(column) : undefined))
-            }
+            replaced={replaced[input.path.value]}
+            onPick={(column) => {
+              setReplaced((all) => ({ ...all, [input.path.value]: undefined }));
+              transact(dataGraph, () => set(input.path, column ? columnTerm(column) : undefined));
+            }}
           />
         ))}
       </div>
@@ -397,6 +413,7 @@ function ColumnField({
   isRunning,
   prefixes,
   value,
+  replaced,
   onPick,
 }: {
   input: Input;
@@ -406,6 +423,8 @@ function ColumnField({
   isRunning: boolean;
   prefixes: Record<string, string>;
   value: string | undefined;
+  // The column it had, which is no longer in the result.
+  replaced: string | undefined;
   onPick: (column: string | undefined) => void;
 }) {
   const id = useId();
@@ -466,6 +485,14 @@ function ColumnField({
           ))}
         </select>
       </SelectBox>
+      {replaced && (
+        <p role="status" data-replaced>
+          <Localized
+            id="visualisation-column-replaced"
+            vars={{ column: columnName(replaced, prefixes) }}
+          />
+        </p>
+      )}
       <p id={hint} data-nothing={nothing || undefined}>
         {nothing && input.required ? (
           <Localized id="visualisation-nothing-fits" />

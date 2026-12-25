@@ -29,14 +29,14 @@ const today = () => {
 
 // A calendar on its page: an event for each row its query finds.
 export function Calendar({ term }: { term: Resource }) {
-  const { enabled, running, again, drawn, problems } = useSeries(term, calendarColumns);
+  const { enabled, running, again, drawn, problems, textOf } = useSeries(term, calendarColumns);
   const [found] = drawn;
   const result = found?.result;
   const key = JSON.stringify(found?.data);
   // The same graph for the same result: the renderer starts over for another one.
   const data = useMemo(
-    () => result && calendarData(result, JSON.parse(key) as CalendarColumns, today()),
-    [result, key],
+    () => result && calendarData(result, JSON.parse(key) as CalendarColumns, today(), textOf),
+    [result, key, textOf],
   );
   if (!enabled) return null;
   return (

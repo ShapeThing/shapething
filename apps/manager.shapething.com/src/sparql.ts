@@ -3,7 +3,13 @@ import { DataFactory, Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { SaveConflictError, type Dataset } from "./dataset.ts";
 import type { BCP47 } from "@shapething/shacl-renderer";
-import { constructParts, constructTable, hasFrom, type QueryResult } from "./manager/index.tsx";
+import {
+  commonLabels,
+  constructParts,
+  constructTable,
+  hasFrom,
+  type QueryResult,
+} from "./manager/index.tsx";
 import { sparqlSave } from "./sparqlDiff.ts";
 
 // A SPARQL endpoint as a dataset: its named graphs under the base IRI are the data models. The
@@ -133,7 +139,7 @@ async function queryGraphs(
   };
 }
 
-// What decides the page of a thing (see QueryResult.describe), per graph under the base IRI.
+// What decides the page of a thing, and what it is called (see QueryResult.describe), per graph under the base IRI.
 async function describe(connection: SparqlConnection, iris: NamedNode[]): Promise<RdfStore> {
   const store = RdfStore.createDefault();
   if (iris.length === 0) return store;
@@ -147,15 +153,17 @@ SELECT DISTINCT ?g ?s ?p ?o WHERE {
   {
     VALUES ?s { ${iris.map(iri).join(" ")} }
     GRAPH ?g { ?s ?p ?o }
+    FILTER (?p IN (rdf:type, rdfs:domain, rdfs:subClassOf, rdfs:subPropertyOf, ${commonLabels.map(iri).join(", ")}))
   } UNION {
     VALUES ?iri { ${iris.map(iri).join(" ")} }
     GRAPH ?in { ?iri rdf:type|rdfs:domain ?s }
     GRAPH ?g { ?s ?p ?o }
+    FILTER (?p IN (rdf:type, rdfs:domain, rdfs:subClassOf, rdfs:subPropertyOf))
   } UNION {
     VALUES ?o { owl:Ontology sh:ShapesGraph }
     GRAPH ?g { ?s ?p ?o }
+    FILTER (?p = rdf:type)
   }
-  FILTER (?p IN (rdf:type, rdfs:domain, rdfs:subClassOf, rdfs:subPropertyOf))
   FILTER (STRSTARTS(STR(?g), ${JSON.stringify(connection.baseIri)}))
 }`,
   );

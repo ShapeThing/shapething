@@ -5,6 +5,7 @@ import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
 import { barColumns, barsOf, scaleOf, type BarColumns } from "./chartData.ts";
 import { ChartFrame, Legend, SeriesName } from "./ChartFrame.tsx";
 import { IriLink, useTermLinks } from "./resultTerms.tsx";
+import type { TextOf } from "./termText.ts";
 import { useSeries, type DrawnSeries } from "./useSeries.tsx";
 import "./barChart.css";
 
@@ -12,7 +13,7 @@ const PAGE = 50;
 
 // A bar chart on its page.
 export function BarChart({ term }: { term: Resource }) {
-  const { enabled, running, again, count, drawn, problems } = useSeries(term, barColumns);
+  const { enabled, running, again, count, drawn, problems, textOf } = useSeries(term, barColumns);
   if (!enabled) return null;
   return (
     <ChartFrame
@@ -30,12 +31,12 @@ export function BarChart({ term }: { term: Resource }) {
       }
       problems={problems}
     >
-      {drawn.length > 0 && <Plot series={drawn} />}
+      {drawn.length > 0 && <Plot series={drawn} textOf={textOf} />}
     </ChartFrame>
   );
 }
 
-function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
+function Plot({ series, textOf }: { series: DrawnSeries<BarColumns>[]; textOf: TextOf }) {
   const language = use(InterfaceLanguageContext);
   const [shown, setShown] = useState(PAGE);
   const bars = barsOf(series.map(({ result: { rows }, data }) => ({ rows, columns: data })));
@@ -46,7 +47,6 @@ function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
     visible.map(({ label }) => label),
     series[0]!.result.describe,
   );
-  const prefixes = Object.assign({}, ...series.map(({ prefixes }) => prefixes));
   const format = new Intl.NumberFormat(language);
   return (
     <>
@@ -58,9 +58,9 @@ function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
               lang={label?.termType === "Literal" ? label.language || undefined : undefined}
             >
               {label?.termType === "NamedNode" ? (
-                <IriLink term={label} prefixes={prefixes} resolveLink={resolveLink} />
+                <IriLink term={label} label={textOf(label)} resolveLink={resolveLink} />
               ) : (
-                (label?.value ?? "–")
+                (label && textOf(label)) || "–"
               )}
             </span>
             <span className="st-bar-chart__bars">

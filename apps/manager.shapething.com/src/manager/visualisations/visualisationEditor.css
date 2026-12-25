@@ -82,6 +82,11 @@
     color: var(--st-manager-text-muted);
   }
 
+  & > p[data-replaced] {
+    color: var(--st-color-text);
+    font-weight: 600;
+  }
+
   & > p[data-nothing] {
     color: var(--red-8);
   }

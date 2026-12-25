@@ -3,6 +3,7 @@ import { termKey } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
 import type { QueryResult } from "./runQuery.ts";
 import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
+import type { TextOf } from "./termText.ts";
 import { isNumber } from "./values.ts";
 
 export const timeSeries = st("TimeSeries");
@@ -44,7 +45,11 @@ export const finest = (all: Precision[]): Precision =>
   precisions[Math.max(0, ...all.map((each) => precisions.indexOf(each)))]!;
 
 // The lines of a query's result: one, or one for each value of the column that says which it is on.
-export function timeLines(result: QueryResult, columns: Columns): TimeLines | Problem {
+export function timeLines(
+  result: QueryResult,
+  columns: Columns,
+  textOf: TextOf,
+): TimeLines | Problem {
   const checked = checkedColumns(result, columns, ["timeColumn", "valueColumn"]);
   if (isProblem(checked)) return checked;
   const { timeColumn, valueColumn, lineColumn } = checked;
@@ -66,7 +71,7 @@ export function timeLines(result: QueryResult, columns: Columns): TimeLines | Pr
     if (!line) lines.set(key, (line = { key, name, points: [], times: new Set() }));
     // One of them would be hidden by the other.
     if (line.times.has(time.at)) {
-      return { problem: "time-series-twice", vars: { time: row[timeColumn]!.value } };
+      return { problem: "time-series-twice", vars: { time: textOf(row[timeColumn]!) } };
     }
     line.times.add(time.at);
     line.points.push({ at: time.at, value });
@@ -159,7 +164,12 @@ export function timeTicks(
   return ticks;
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 export function formatTime(at: number, precision: Precision, language: string, short = false) {
+  const key = `${language} ${precision} ${short}`;
+  const known = formats.get(key);
+  if (known) return known.format(at);
   const options: Intl.DateTimeFormatOptions = {
     timeZone: "UTC",
     ...(!(short && precision === "minute") && { year: "numeric" }),
@@ -167,5 +177,8 @@ export function formatTime(at: number, precision: Precision, language: string, s
     ...((precision === "day" || precision === "minute") && { day: "numeric" }),
     ...(precision === "minute" && { hour: "2-digit", minute: "2-digit" }),
   };
-  return new Intl.DateTimeFormat(language, options).format(at);
+  // Making one is slow, and a chart has many times.
+  const format = new Intl.DateTimeFormat(language, options);
+  formats.set(key, format);
+  return format.format(at);
 }

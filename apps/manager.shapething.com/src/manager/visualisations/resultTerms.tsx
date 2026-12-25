@@ -58,7 +58,7 @@ export function IriLink({
 }: {
   term: NamedNode;
   label?: string;
-  prefixes: Record<string, string>;
+  prefixes?: Record<string, string>;
   resolveLink: ReturnType<typeof useDatasetLink>;
 }) {
   return (

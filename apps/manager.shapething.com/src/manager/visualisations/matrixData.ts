@@ -3,6 +3,8 @@ import { termKey } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
 import type { QueryResult } from "./runQuery.ts";
 import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
+import type { TextOf } from "./termText.ts";
+import { timeOf } from "./timeSeriesData.ts";
 import { isNumber } from "./values.ts";
 
 export const matrix = st("Matrix");
@@ -28,8 +30,8 @@ export function matrixColumns(result: QueryResult, columns: Columns): MatrixColu
   return checked;
 }
 
-// A row or column: what it is, and the text the query has for it.
-export type Heading = { key: string; term: Term; label: Term | undefined };
+// A row or column: what it is, and what it is called, by the query when that has a name for it.
+export type Heading = { key: string; term: Term; text: string; language: string | undefined };
 export type MatrixData = {
   rows: Heading[];
   columns: Heading[];
@@ -39,14 +41,13 @@ export type MatrixData = {
   most: number;
 };
 
-export const headingText = ({ term, label }: Heading) => (label ?? term).value;
-
-// The rows in the order of the query, the columns by name: which one comes first in the result only
+// The rows in the order of the query, the columns by name, or by time when they are dates: which one comes first in the result only
 // says what the first row has. A row without a column is in it, with nothing in its cells.
 export function matrixData(
   { rows: found }: QueryResult,
   { rowColumn, rowNameColumn, columnColumn, columnNameColumn, valueColumn }: MatrixColumns,
   language: string,
+  textOf: TextOf,
 ): MatrixData | Problem {
   const rows = new Map<string, Heading>();
   const columns = new Map<string, Heading>();
@@ -63,7 +64,16 @@ export function matrixData(
     // A text by what it says, as in a bar chart.
     const key = term.termType === "Literal" ? `"${term.value}` : termKey(term);
     let known = headings.get(key);
-    if (!known) headings.set(key, (known = { key, term, label: names ? row[names] : undefined }));
+    if (!known) {
+      const name = (names && row[names]) || term;
+      known = {
+        key,
+        term,
+        text: textOf(name),
+        language: (name.termType === "Literal" && name.language) || undefined,
+      };
+      headings.set(key, known);
+    }
     return known;
   };
   for (const row of found) {
@@ -78,7 +88,7 @@ export function matrixData(
     if (cellsOfRow.has(columnHeading.key)) {
       return {
         problem: "matrix-cell-twice",
-        vars: { row: headingText(rowHeading), column: headingText(columnHeading) },
+        vars: { row: rowHeading.text, column: columnHeading.text },
       };
     }
     cellsOfRow.set(columnHeading.key, value);
@@ -88,9 +98,13 @@ export function matrixData(
     return { problem: "matrix-too-wide", vars: { count: columns.size, max: MAX_COLUMNS } };
   }
   const { compare } = new Intl.Collator(language, { numeric: true });
+  const inOrder = (a: Heading, b: Heading) => {
+    const [first, second] = columnNameColumn ? [] : [timeOf(a.term), timeOf(b.term)];
+    return first && second ? first.at - second.at : compare(a.text, b.text);
+  };
   return {
     rows: [...rows.values()],
-    columns: [...columns.values()].sort((a, b) => compare(headingText(a), headingText(b))),
+    columns: [...columns.values()].sort(inOrder),
     cells,
     most,
   };

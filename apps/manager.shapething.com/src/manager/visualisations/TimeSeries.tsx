@@ -1,5 +1,4 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { localName } from "@shapething/shacl-renderer";
 import {
   use,
   useMemo,
@@ -28,16 +27,13 @@ import "./timeSeries.css";
 // A line of the chart, of whichever query; `slot` is its colour.
 type DrawnLine = { slot: number; name: ReactNode; line: Line };
 
-const nameOf = ({ name }: Line): string | undefined =>
-  name?.termType === "NamedNode" ? (localName(name) ?? name.value) : name?.value;
-
 // A time series on its page: a line for each query, or for each thing its queries have numbers of.
 export function TimeSeries({ term }: { term: Resource }) {
-  const { enabled, running, again, count, drawn, problems } = useSeries(term, timeLines);
+  const { enabled, running, again, count, drawn, problems, textOf } = useSeries(term, timeLines);
   if (!enabled) return null;
   const named = drawn.flatMap(({ slot, query, column, data }) =>
     data.lines.map((line) => {
-      const own = nameOf(line);
+      const own = line.name && textOf(line.name);
       const series = <SeriesName query={query} column={column} />;
       const name =
         own === undefined ? (

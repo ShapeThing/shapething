@@ -1,5 +1,13 @@
 import type { NamedNode, Term } from "@rdfjs/types";
-import { focusNodeLabel, rdf, rdfs, sh, termLabel, type BCP47 } from "@shapething/shacl-renderer";
+import {
+  bestByLanguage,
+  focusNodeLabel,
+  rdf,
+  rdfs,
+  sh,
+  termLabel,
+  type BCP47,
+} from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { factory, type Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
@@ -7,6 +15,17 @@ import { prefixesOf } from "./queryWithPrefixes.ts";
 
 // st:label(?thing) in a saved query: what the thing is called.
 const labelFunction = st("label").value;
+
+// The properties that commonly say what a thing is called, for one without a shape that says so.
+export const commonLabels: NamedNode[] = [
+  "http://www.w3.org/2000/01/rdf-schema#label",
+  "http://www.w3.org/2004/02/skos/core#prefLabel",
+  "http://purl.org/dc/terms/title",
+  "http://purl.org/dc/elements/1.1/title",
+  "http://xmlns.com/foaf/0.1/name",
+  "https://schema.org/name",
+  "http://schema.org/name",
+].map((iri) => factory.namedNode(iri));
 
 // The classes a thing is of, those above them included (rdfs:subClassOf).
 function classesOf(store: RdfStore, term: Resource): Term[] {
@@ -28,12 +47,12 @@ const shapesOf = (store: RdfStore, cls: Term): Resource[] => [
     : []),
 ];
 
-// The functions a saved query can use over the dataset in `store`, its data and its shapes. A label is
-// the shui:LabelRole of the shapes for the thing, as its form and its page have it, else what any term
-// is called, in the first of `languages` it has.
-export function queryFunctions(store: RdfStore, languages: BCP47[]) {
-  const labels = new Map<string, Term>();
-  const labelOf = (term: Resource) =>
+// What things are called by the dataset in `store`, its data and its shapes: the shui:LabelRole of the
+// shapes for the thing, as its form and its page have it, else what any term is called, in the first of
+// `languages` it has.
+export function labelsIn(store: RdfStore, languages: BCP47[]): (term: Resource) => string {
+  const labels = new Map<string, string>();
+  const read = (term: Resource) =>
     focusNodeLabel({
       term,
       nodeShapes: classesOf(store, term).flatMap((cls) => shapesOf(store, cls)),
@@ -41,18 +60,34 @@ export function queryFunctions(store: RdfStore, languages: BCP47[]) {
       dataGraph: store,
       languages,
     }) ??
+    commonLabels
+      .map((path) =>
+        bestByLanguage(
+          store.getQuads(term, path).map(({ object }) => object),
+          languages,
+        ),
+      )
+      .find(Boolean)?.value ??
     termLabel({ term, shapesGraph: store, languages }) ??
     term.value;
+  return (term) => {
+    const key = `${term.termType} ${term.value}`;
+    let label = labels.get(key);
+    if (label === undefined) labels.set(key, (label = read(term)));
+    return label;
+  };
+}
+
+// The functions a saved query can use over the dataset in `store`.
+export function queryFunctions(store: RdfStore, languages: BCP47[]) {
+  const labelOf = labelsIn(store, languages);
   return {
     [labelFunction]: async ([term]: Term[]): Promise<Term> => {
       // A text is what it says.
       if (term!.termType !== "NamedNode" && term!.termType !== "BlankNode") {
         return factory.literal(term!.value);
       }
-      const key = `${term!.termType} ${term!.value}`;
-      let label = labels.get(key);
-      if (!label) labels.set(key, (label = factory.literal(labelOf(term as Resource))));
-      return label;
+      return factory.literal(labelOf(term as Resource));
     },
   };
 }

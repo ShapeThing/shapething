@@ -8,6 +8,7 @@ import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
 import type { QueryResult, Unpaired } from "./runQuery.ts";
 import { isProblem, seriesOf, type Columns, type Problem } from "./series.ts";
+import { useTexts, type TextOf } from "./termText.ts";
 import { useQueryRuns } from "./useQueryRuns.ts";
 
 // A series that can be drawn. `slot`: its place among all of the visualisation's, which its colour
@@ -15,7 +16,6 @@ import { useQueryRuns } from "./useQueryRuns.ts";
 export type DrawnSeries<Data> = {
   slot: number;
   query: Resource;
-  prefixes: Record<string, string>;
   result: QueryResult;
   data: Data;
   // The column its numbers are in, when another series is of the same query: their names are the same.
@@ -46,7 +46,7 @@ function readOnly(result: QueryResult, names: string[]): QueryResult | Unpaired 
 // but not saved yet. `read` makes what is drawn of a result, or says what is wrong with it.
 export function useSeries<Data extends object>(
   term: Resource,
-  read: (result: QueryResult, columns: Columns) => Data | Problem,
+  read: (result: QueryResult, columns: Columns, textOf: TextOf) => Data | Problem,
 ): {
   enabled: boolean;
   running: boolean;
@@ -54,19 +54,37 @@ export function useSeries<Data extends object>(
   count: number;
   drawn: DrawnSeries<Data>[];
   problems: ReactNode[];
+  // What the values it draws read as.
+  textOf: TextOf;
 } {
   const { store } = useDataModel();
   const preview = use(PreviewContext);
-  const series = (preview ?? seriesOf(store, term)).map((it) => {
+  const saved = (preview ?? seriesOf(store, term)).map((it) => {
     const text = it.query && savedQuery(store, it.query)?.text;
     return { ...it, text: it.query && text && queryWithPrefixes(store, it.query, text) };
   });
   // Once each: two series can draw two columns of one query.
-  const texts = [...new Set(series.flatMap(({ text }) => text || []))];
+  const texts = [...new Set(saved.flatMap(({ text }) => text || []))];
   const { enabled, outcomes, running, again } = useQueryRuns(texts);
+  const series = saved.map((it) => {
+    const outcome = outcomes?.find((outcome) => outcome.query === it.text);
+    const result =
+      outcome && "result" in outcome ? resultOf(outcome.result, it.columns) : undefined;
+    return { ...it, outcome, result };
+  });
+  // The whole dataset is behind each result, so one can say what the things of all are called.
+  const { textOf, ready } = useTexts(
+    series.flatMap(({ result, columns }) => {
+      if (!result) return [];
+      if ("unpaired" in result) return [result.subject];
+      const names = Object.values(columns);
+      return result.rows.flatMap((row) => names.flatMap((name) => (name && row[name]) || []));
+    }),
+    outcomes?.flatMap((outcome) => ("result" in outcome ? outcome.result.describe : []))[0],
+  );
 
   const drawn: DrawnSeries<Data>[] = [];
-  const problems = series.flatMap(({ query, text, columns }, slot) => {
+  const problems = series.flatMap(({ query, text, columns, outcome, result }, slot) => {
     const problem = ({ problem, vars }: Problem) => [
       <ChartProblem
         key={slot}
@@ -76,9 +94,8 @@ export function useSeries<Data extends object>(
       />,
     ];
     if (!query || !text) return problem({ problem: "chart-no-query" });
-    const outcome = outcomes?.find((outcome) => outcome.query === text);
     // Still running for the first time, or since the query changed.
-    if (!outcome) return [];
+    if (!outcome || !ready) return [];
     if ("error" in outcome) {
       return problem({ problem: "query-failed", vars: { error: outcome.error } });
     }
@@ -90,29 +107,34 @@ export function useSeries<Data extends object>(
         : [];
     }
     const prefixes = prefixesOf(text);
-    const result = resultOf(outcome.result, columns);
+    if (!result) return [];
     if ("unpaired" in result) {
       const [one, other] = result.unpaired.map((column) => columnName(column, prefixes));
-      const { subject } = result;
-      const thing =
-        subject.termType === "NamedNode" ? columnName(subject.value, prefixes) : subject.value;
+      const thing = textOf(result.subject);
       return problem({ problem: "chart-unpaired", vars: { thing, one: one!, other: other! } });
     }
-    const data = read(result, columns);
-    if (isProblem(data)) return problem(data);
+    const data = read(result, columns, textOf);
+    if (isProblem(data)) {
+      const { problem: id, vars } = data;
+      const column = id === "chart-no-column" && String(vars?.column);
+      return problem(
+        column ? { problem: id, vars: { column: columnName(column, prefixes) } } : data,
+      );
+    }
     const isShared = series.some((other, index) => index !== slot && other.query?.equals(query));
     const column =
       isShared && columns.valueColumn ? columnName(columns.valueColumn, prefixes) : undefined;
-    drawn.push({ slot, query, prefixes, result, data, column });
+    drawn.push({ slot, query, result, data, column });
     return [];
   });
   return {
     enabled,
     // Until the first outcome, too.
-    running: running || (!outcomes && texts.length > 0),
+    running: running || (!outcomes && texts.length > 0) || !ready,
     again,
     count: series.length,
     drawn,
     problems,
+    textOf,
   };
 }

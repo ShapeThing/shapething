@@ -475,6 +475,7 @@ visualisation-column = { $column }
 visualisation-column-example = { $column } (bijv. { $example })
 visualisation-column-subject = Onderwerp (bijv. { $example })
 visualisation-column-gone = { $column } (niet in het resultaat)
+visualisation-column-replaced = Was { $column }, maar die kolom heeft de query niet meer.
 visualisation-preview = Voorbeeld
 visualisation-nothing-fits = Geen kolom van de query heeft hier waarden voor.
 chart-no-column = Het resultaat heeft geen kolom “{ $column }”.

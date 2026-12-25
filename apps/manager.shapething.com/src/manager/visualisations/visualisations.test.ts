@@ -24,6 +24,7 @@ import type { RunQuery } from "./runQuery.ts";
 import { isProblem, seriesOf } from "./series.ts";
 import { visualisationView } from "./shapes.ts";
 import { shownData } from "./shownData.ts";
+import { textsIn } from "./termText.ts";
 import { timeLines, timeTicks, valueTicks } from "./timeSeriesData.ts";
 import { queryFunctions, usesLabelFunction } from "./labelFunction.ts";
 import { matrixColumns, matrixData } from "./matrixData.ts";
@@ -148,6 +149,8 @@ const found = (variables: string[], rows: Record<string, Term>[]) => ({
   describe: async () => RdfStore.createDefault(),
 });
 
+const textOf = textsIn(RdfStore.createDefault(), ["en"], "en");
+
 test("a chart's series are its queries, with the columns they name", () => {
   const chart = DataFactory.namedNode(`${base}visualisations#cuisines-chart`);
   expect(
@@ -253,14 +256,14 @@ test("a matrix: rows and columns by what they are, named by their Label column",
   const result = found(["recipe", "recipeLabel", "allergen", "allergenLabel", "ingredients"], rows);
   const checked = matrixColumns(result, columns);
   if (isProblem(checked)) throw new Error(checked.problem);
-  const data = matrixData(result, checked, "en");
+  const data = matrixData(result, checked, "en", textOf);
   if ("problem" in data) throw new Error(data.problem);
-  const names = (headings: typeof data.rows) => headings.map(({ label }) => label?.value);
+  const names = (headings: typeof data.rows) => headings.map(({ text }) => text);
   // A recipe without allergens has a row, and makes no column.
   expect(names(data.rows)).toContain("Paella valenciana");
   expect(names(data.columns)).toEqual([...names(data.columns)].sort());
   const of = (headings: typeof data.rows, name: string) =>
-    headings.find(({ label }) => label?.value === name)!.key;
+    headings.find(({ text }) => text === name)!.key;
   expect(data.cells.get(of(data.rows, "Tarte Tatin"))?.get(of(data.columns, "Milk"))).toBe(3);
   expect(data.most).toBe(3);
 });
@@ -269,7 +272,7 @@ test("a matrix draws no value the query did not find", () => {
   const row = (r: string, c: string, v: number) => ({ r: text(r), c: text(c), v: number(v) });
   const columns = { rowColumn: "r", columnColumn: "c", valueColumn: "v" };
   const twice = found(["r", "c", "v"], [row("A", "X", 1), row("A", "X", 2)]);
-  expect(matrixData(twice, columns, "en")).toEqual({
+  expect(matrixData(twice, columns, "en", textOf)).toEqual({
     problem: "matrix-cell-twice",
     vars: { row: "A", column: "X" },
   });
@@ -327,7 +330,7 @@ test("a calendar: an event for each row with a date", async () => {
   const result = found(["event", "eventLabel", "start", "end"], rows);
   const columns = calendarColumns(result, chosen);
   if ("problem" in columns) throw new Error(columns.problem);
-  const { events, date, things } = calendarData(result, columns, "2026-12-25");
+  const { events, date, things } = calendarData(result, columns, "2026-12-25", textOf);
   expect(things).toHaveLength(rows.length);
   const objects = events.getQuads().map(({ object }) => object.value);
   expect(objects).toContain("Snertavond");
@@ -535,7 +538,7 @@ test("a time series: a line for each thing, its points in the order of time", ()
     ["t", "l", "v"],
     [row("2026-02", "A", 2), row("2026-01", "A", 1), row("2026-01", "B", 5)],
   );
-  const data = timeLines(result, columns);
+  const data = timeLines(result, columns, textOf);
   if (isProblem(data)) throw new Error(data.problem);
   expect(data.precision).toBe("month");
   expect(
@@ -545,9 +548,9 @@ test("a time series: a line for each thing, its points in the order of time", ()
     ["B", [5]],
   ]);
   // Without the column for the lines two values are at one time.
-  expect(timeLines(result, { ...columns, lineColumn: undefined })).toEqual({
+  expect(timeLines(result, { ...columns, lineColumn: undefined }, textOf)).toEqual({
     problem: "time-series-twice",
-    vars: { time: "2026-01" },
+    vars: { time: "January 2026" },
   });
 });
 
@@ -585,4 +588,72 @@ test("every visualisation has a shape its page is shown through", () => {
   }
   const query = DataFactory.namedNode(`${base}visualisations#events`);
   expect(visualisationView(queries, query)).toBeUndefined();
+});
+
+test("values read as what they are called, and dates as the language writes them", () => {
+  const dataset = storeOf([
+    ...parse("public/example/food/recipes.ttl", "food/recipes"),
+    ...parse("public/example/food/recipe-shapes.ttl", "food/recipe-shapes"),
+    ...new Parser().parse(
+      `<http://example.org/a> <http://www.w3.org/2004/02/skos/core#prefLabel> "Een"@nl, "One"@en .`,
+    ),
+  ]);
+  const read = textsIn(dataset, ["nl"], "nl");
+  const of = (value: string, type: string) =>
+    read(
+      DataFactory.literal(value, DataFactory.namedNode(`http://www.w3.org/2001/XMLSchema#${type}`)),
+    );
+  expect(read(DataFactory.namedNode(`${base}id/recipe/snert`))).toBe("Snert");
+  // Without a shape for it, as at an endpoint.
+  expect(read(DataFactory.namedNode("http://example.org/a"))).toBe("Een");
+  expect(of("2026-03-05", "date")).toBe("5 maart 2026");
+  expect(of("2026-03", "gYearMonth")).toBe("maart 2026");
+  expect(of("2026", "gYear")).toBe("2026");
+  expect(of("2026-03-05", "string")).toBe("2026-03-05");
+});
+
+test("a matrix has its columns that are dates in the order of time", () => {
+  const row = (at: string) => ({ r: text("A"), c: month(at), v: number(1) });
+  const result = found(["r", "c", "v"], ["2026-04", "2025-12", "2026-01"].map(row));
+  const columns = { rowColumn: "r", columnColumn: "c", valueColumn: "v" };
+  const data = matrixData(result, columns, "en", textOf);
+  if ("problem" in data) throw new Error(data.problem);
+  expect(data.columns.map(({ text }) => text)).toEqual([
+    "December 2025",
+    "January 2026",
+    "April 2026",
+  ]);
+});
+
+test("a guess for a changed query leaves the columns it still has", () => {
+  const column = (name: string, value: Term, names?: string) => ({
+    name,
+    values: [value],
+    roles: [],
+    names,
+  });
+  const path = (name: string) => `http://shapething.com/${name}`;
+  const bars = [column("city", text("A")), column("name", text("B")), column("size", number(1))];
+  // Not the first text for the label, but what was chosen.
+  expect(
+    short(guessColumns(inputsFor("barSeries"), bars, new Map([[path("labelColumn"), "name"]]))),
+  ).toEqual({ labelColumn: "name", valueColumn: "size" });
+  // The names of a thing that is kept.
+  const thing = DataFactory.namedNode("http://example.org/a");
+  const cells = [
+    column("r", thing),
+    column("rName", text("A"), "r"),
+    column("c", thing),
+    column("n", number(1)),
+  ];
+  const kept = new Map([
+    [path("rowColumn"), "r"],
+    [path("columnColumn"), "c"],
+  ]);
+  expect(short(guessColumns(inputsFor("matrixCells"), cells, kept))).toEqual({
+    rowColumn: "r",
+    rowNameColumn: "rName",
+    columnColumn: "c",
+    valueColumn: "n",
+  });
 });

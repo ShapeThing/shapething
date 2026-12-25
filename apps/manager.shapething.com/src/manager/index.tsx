@@ -66,7 +66,7 @@ export {
 export { resultVariables, selectClause } from "./data-model/selectClause.ts";
 export type { QueryResult, RunQuery } from "./visualisations/runQuery.ts";
 export { constructParts, constructTable, hasFrom } from "./visualisations/constructTable.ts";
-export { queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
+export { commonLabels, queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";

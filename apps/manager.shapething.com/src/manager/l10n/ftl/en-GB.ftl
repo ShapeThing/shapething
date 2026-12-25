@@ -475,6 +475,7 @@ visualisation-column = { $column }
 visualisation-column-example = { $column } (e.g. { $example })
 visualisation-column-subject = Subject (e.g. { $example })
 visualisation-column-gone = { $column } (not in the result)
+visualisation-column-replaced = Was { $column }, which the query no longer has.
 visualisation-preview = Preview
 visualisation-nothing-fits = No column of the query has values for this.
 chart-no-column = The result has no column “{ $column }”.

@@ -58,12 +58,17 @@ export const fits = (input: Input, column: QueryColumn): boolean =>
 
 // The columns that likely go with the inputs, by the path of the input. First by role: a column with the
 // values of a property that has the role in the shapes of the dataset. Then, for what is still needed, the
-// first column with the best kind of values. An input is only given a column no other one has.
-export function guessColumns(inputs: Input[], columns: QueryColumn[]): Map<string, string> {
+// first column with the best kind of values. An input is only given a column no other one has. `kept`: the
+// ones that are known already, by the same path.
+export function guessColumns(
+  inputs: Input[],
+  columns: QueryColumn[],
+  kept: Map<string, string> = new Map(),
+): Map<string, string> {
   const guessed = new Map<string, string>();
   const used = new Set<string>();
   const give = (input: Input, column: QueryColumn | undefined) => {
-    if (!column) return;
+    if (!column || guessed.has(input.path.value)) return;
     guessed.set(input.path.value, column.name);
     used.add(column.name);
     // Its names go with it, so nothing else takes those.
@@ -78,6 +83,14 @@ export function guessColumns(inputs: Input[], columns: QueryColumn[]): Map<strin
   const free = () => columns.filter(({ name }) => !used.has(name));
   const left = () => inputs.filter(({ path, names }) => !names && !guessed.has(path.value));
 
+  for (const name of kept.values()) used.add(name);
+  // Those with names of their own last: they give what is not kept of those.
+  for (const input of [...inputs].sort((a, b) => Number(!a.names) - Number(!b.names))) {
+    give(
+      input,
+      columns.find(({ name }) => name === kept.get(input.path.value)),
+    );
+  }
   for (const input of left()) {
     give(
       input,

@@ -15,8 +15,8 @@ export type QueryResult = {
   // for two of those, where nothing says which belong together.
   rowsOf?: (columns: string[]) => Record<string, Term>[] | Unpaired;
   // What the graphs of the dataset say about IRIs of the result, each in its own name: at least the
-  // types, domains and superclasses of each and of its classes, and which graphs are ontologies or
-  // shapes graphs. For the links to their pages (datasetPages).
+  // types, domains and superclasses of each and of its classes, its labels (commonLabels), and which graphs
+  // are ontologies or shapes graphs. For the links to their pages (datasetPages) and their names.
   describe: (iris: NamedNode[]) => Promise<RdfStore>;
 };
 

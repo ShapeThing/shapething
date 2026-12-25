@@ -2,6 +2,7 @@ import type { Term } from "@rdfjs/types";
 import { shui, type BCP47 } from "@shapething/shacl-renderer";
 import { st } from "../hierarchy/roles.ts";
 import { isPredicate, SUBJECT } from "./constructTable.ts";
+import { commonLabels } from "./labelFunction.ts";
 import { originsOf, parseQuery, templateOf, type Origin, type ParsedQuery } from "./parseQuery.ts";
 import type { QueryResult, RunQuery } from "./runQuery.ts";
 
@@ -22,13 +23,7 @@ const endRole = st("EndDateRole").value;
 
 // The roles of common properties, for a dataset without a shape that says so.
 const commonRoles: Record<string, string> = {
-  "http://www.w3.org/2000/01/rdf-schema#label": labelRole,
-  "http://www.w3.org/2004/02/skos/core#prefLabel": labelRole,
-  "http://purl.org/dc/terms/title": labelRole,
-  "http://purl.org/dc/elements/1.1/title": labelRole,
-  "http://xmlns.com/foaf/0.1/name": labelRole,
-  "https://schema.org/name": labelRole,
-  "http://schema.org/name": labelRole,
+  ...Object.fromEntries(commonLabels.map(({ value }) => [value, labelRole])),
   "https://schema.org/startDate": startRole,
   "http://schema.org/startDate": startRole,
   "https://schema.org/endDate": endRole,

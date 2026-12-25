@@ -1,10 +1,11 @@
 import type { Term } from "@rdfjs/types";
-import { localName, rdf, sh, shui, xsd } from "@shapething/shacl-renderer";
+import { rdf, sh, shui, xsd } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import { factory } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
 import type { QueryResult } from "./runQuery.ts";
 import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
+import type { TextOf } from "./termText.ts";
 import { isDay } from "./values.ts";
 
 export const calendar = st("Calendar");
@@ -71,6 +72,7 @@ export function calendarData(
   columns: CalendarColumns,
   // YYYY-MM-DD.
   today: string,
+  textOf: TextOf,
 ): CalendarData {
   const events = RdfStore.createDefault();
   const days: string[] = [];
@@ -83,10 +85,8 @@ export function calendarData(
     // A title that is a thing itself links to that.
     const thing = columns.thingColumn ? row[columns.thingColumn] : name;
     const end = columns.endColumn ? row[columns.endColumn] : undefined;
-    const text =
-      name?.termType === "NamedNode" ? (localName(name) ?? name.value) : (name?.value ?? "–");
     events.addQuad(factory.quad(event, rdf("type"), Event));
-    events.addQuad(factory.quad(event, label, factory.literal(text)));
+    events.addQuad(factory.quad(event, label, factory.literal(name ? textOf(name) : "–")));
     events.addQuad(factory.quad(event, starts, dateOf(start)));
     if (end && isDay(end)) events.addQuad(factory.quad(event, ends, dateOf(end)));
     if (thing?.termType === "NamedNode") {
