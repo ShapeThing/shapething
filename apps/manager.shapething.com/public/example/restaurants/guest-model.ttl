@@ -1,0 +1,108 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
+
+# The number of guests of a restaurant in a month, modelled and shaped in one graph as the event model
+# is. The guests graph points here with sh:shapesGraph.
+
+<>
+    a owl:Ontology, sh:ShapesGraph ;
+    rdfs:label "Guest model"@en, "Gastenmodel"@nl ;
+    dct:description "The number of guests of a restaurant, by month."@en,
+        "Het aantal gasten van een restaurant, per maand."@nl ;
+    vann:preferredNamespacePrefix "gst" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/guest-model#" ;
+    owl:versionInfo "1.0.0" ;
+    owl:imports <../kitchen> .
+
+gst:MonthlyGuests
+    a owl:Class ;
+    rdfs:label "Guests in a month"@en, "Gasten in een maand"@nl ;
+    rdfs:comment "How many guests a restaurant had in one month."@en,
+        "Hoeveel gasten een restaurant in een maand had."@nl .
+
+gst:restaurant
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "restaurant"@en, "restaurant"@nl ;
+    rdfs:domain gst:MonthlyGuests ;
+    rdfs:range ka:Restaurant .
+
+gst:month
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "month"@en, "maand"@nl ;
+    rdfs:domain gst:MonthlyGuests ;
+    rdfs:range xsd:gYearMonth .
+
+gst:guests
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "guests"@en, "gasten"@nl ;
+    rdfs:domain gst:MonthlyGuests ;
+    rdfs:range xsd:integer .
+
+gst:takeawayMeals
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "takeaway meals"@en, "afhaalmaaltijden"@nl ;
+    rdfs:domain gst:MonthlyGuests ;
+    rdfs:range xsd:integer .
+
+gst:RestaurantName
+    a sh:NodeShape ;
+    rdfs:label "Restaurant name"@en, "Naam van een restaurant"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] .
+
+gst:MonthlyGuestsShape
+    a sh:NodeShape ;
+    rdfs:label "Guests in a month"@en, "Gasten in een maand"@nl ;
+    sh:targetClass gst:MonthlyGuests ;
+    sh:property gst:MonthlyGuests-restaurant, gst:MonthlyGuests-month, gst:MonthlyGuests-guests,
+        gst:MonthlyGuests-takeawayMeals .
+
+gst:MonthlyGuests-restaurant
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Restaurant"@en, "Restaurant"@nl ;
+    sh:path gst:restaurant ;
+    sh:class ka:Restaurant ;
+    sh:node gst:RestaurantName ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole .
+
+# The role is also how a visualisation finds the time in a query's result.
+gst:MonthlyGuests-month
+    a sh:PropertyShape ;
+    sh:order 1 ;
+    sh:name "Month"@en, "Maand"@nl ;
+    sh:path gst:month ;
+    sh:datatype xsd:gYearMonth ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:StartDateRole .
+
+gst:MonthlyGuests-guests
+    a sh:PropertyShape ;
+    sh:order 2 ;
+    sh:name "Guests"@en, "Gasten"@nl ;
+    sh:path gst:guests ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:minCount 1 ;
+    sh:maxCount 1 .
+
+gst:MonthlyGuests-takeawayMeals
+    a sh:PropertyShape ;
+    sh:order 3 ;
+    sh:name "Takeaway meals"@en, "Afhaalmaaltijden"@nl ;
+    sh:path gst:takeawayMeals ;
+    sh:datatype xsd:integer ;
+    sh:minInclusive 0 ;
+    sh:maxCount 1 .

@@ -1,55 +1,33 @@
 import type { Term } from "@rdfjs/types";
 import { localName, rdf, sh, shui, xsd } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
-import { factory, type Resource } from "../data-model/rdf.ts";
+import { factory } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
-import { columnNamed, labelOf, type Problem } from "./columns.ts";
 import type { QueryResult } from "./runQuery.ts";
+import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
+import { isDate } from "./values.ts";
 
 export const calendar = st("Calendar");
 
-type Settings = { event?: string; start?: string; end?: string };
-type CalendarColumns = { event: string; start: string; end?: string };
+export type CalendarColumns = {
+  titleColumn: string;
+  startColumn: string;
+  endColumn?: string;
+  thingColumn?: string;
+};
 
-// A calendar's saved query, absent when it was deleted, and the columns of its result it names.
-export const calendarOf = (store: RdfStore, term: Resource): Settings & { query?: Resource } => ({
-  query: store.getQuads(term, st("query"))[0]?.object as Resource | undefined,
-  event: columnNamed(store, term, "eventColumn"),
-  start: columnNamed(store, term, "startColumn"),
-  end: columnNamed(store, term, "endColumn"),
-});
+// A calendar has days: not only a month or a year.
+const isDay = (term: Term | undefined): boolean =>
+  isDate(term) && /^\d{4}-\d{2}-\d{2}/.test(term!.value);
 
-const dateTypes = ["date", "dateTime", "dateTimeStamp"].map((name) => xsd(name).value);
-const isDate = (term: Term | undefined): boolean =>
-  term?.termType === "Literal" &&
-  dateTypes.includes(term.datatype.value) &&
-  /^\d{4}-\d{2}-\d{2}/.test(term.value);
-
-// The result's columns a calendar draws: those it names, or else the first two with dates, and the first
-// of the rest that isn't the labels of another. Or what is wrong.
-export function calendarColumnsOf(
-  { variables, rows }: QueryResult,
-  settings: Settings,
-): CalendarColumns | Problem {
-  const named = [settings.event, settings.start, settings.end];
-  for (const column of named) {
-    if (column && !variables.includes(column)) {
-      return { problem: "chart-no-column", vars: { column } };
-    }
+// The columns of the result a calendar draws, or what is wrong with them.
+export function calendarColumns(result: QueryResult, columns: Columns): CalendarColumns | Problem {
+  const checked = checkedColumns(result, columns, ["titleColumn", "startColumn"]);
+  if (isProblem(checked)) return checked;
+  if (!result.rows.some((row) => isDay(row[checked.startColumn]))) {
+    return { problem: "calendar-no-dates" };
   }
-  const hasDates = (variable: string) => rows.some((row) => isDate(row[variable]));
-  const dates = variables.filter((variable) => !named.includes(variable) && hasDates(variable));
-  const start = settings.start ?? dates.shift();
-  if (!start || !hasDates(start)) return { problem: "calendar-no-dates" };
-  const end = settings.end ?? dates.shift();
-  const labels = new Set(variables.map(labelOf));
-  const event =
-    settings.event ??
-    variables.find(
-      (variable) => !named.includes(variable) && !labels.has(variable) && !hasDates(variable),
-    );
-  if (!event) return { problem: "calendar-no-event" };
-  return { event, start, end };
+  return checked;
 }
 
 const node = (name: string) => factory.namedNode(`urn:manager:calendar:${name}`);
@@ -87,8 +65,8 @@ export type CalendarData = {
 
 // A date for the calendar, which shows an xsd:dateTime at its time and any other on its whole day.
 const dateOf = (term: Term) => {
-  const isDay = term.termType === "Literal" && term.datatype.equals(xsd("date"));
-  return factory.literal(term.value, xsd(isDay ? "date" : "dateTime"));
+  const whole = term.termType === "Literal" && term.datatype.equals(xsd("date"));
+  return factory.literal(term.value, xsd(whole ? "date" : "dateTime"));
 };
 
 // An event for each row with a start: a row of its own, as one thing can take place more than once.
@@ -102,18 +80,19 @@ export function calendarData(
   const days: string[] = [];
   const things: Term[] = [];
   rows.forEach((row, index) => {
-    const start = row[columns.start];
-    if (!start || !isDate(start)) return;
+    const start = row[columns.startColumn];
+    if (!start || !isDay(start)) return;
     const event = node(`event-${index}`);
-    const thing = row[columns.event];
-    const end = columns.end ? row[columns.end] : undefined;
-    const name = row[labelOf(columns.event)] ?? thing;
+    const name = row[columns.titleColumn];
+    // A title that is a thing itself links to that.
+    const thing = columns.thingColumn ? row[columns.thingColumn] : name;
+    const end = columns.endColumn ? row[columns.endColumn] : undefined;
     const text =
       name?.termType === "NamedNode" ? (localName(name) ?? name.value) : (name?.value ?? "–");
     events.addQuad(factory.quad(event, rdf("type"), Event));
     events.addQuad(factory.quad(event, label, factory.literal(text)));
     events.addQuad(factory.quad(event, starts, dateOf(start)));
-    if (end && isDate(end)) events.addQuad(factory.quad(event, ends, dateOf(end)));
+    if (end && isDay(end)) events.addQuad(factory.quad(event, ends, dateOf(end)));
     if (thing?.termType === "NamedNode") {
       events.addQuad(factory.quad(event, about, thing));
       things.push(thing);

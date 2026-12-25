@@ -1,0 +1,98 @@
+/* The queries of a visualisation in its form: each a box, with the column for each thing it needs. */
+.st-visualisation-editor {
+  display: grid;
+  gap: var(--size-3);
+  justify-items: start;
+  width: 100%;
+
+  & .st-select-wrapper {
+    min-width: 0;
+  }
+
+  & select {
+    text-overflow: ellipsis;
+  }
+
+  /* The renderer marks every field in a value that has an error: here only the one it is about. */
+  & .st-select-wrapper > .st-select:not([aria-invalid], [data-empty]) {
+    border-color: var(--st-color-border);
+  }
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  & label {
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+  }
+}
+
+.st-visualisation-editor__required {
+  margin-inline-start: var(--size-1);
+  color: var(--st-severity-error);
+}
+
+.st-visualisation-editor__series {
+  display: grid;
+  gap: var(--size-3);
+  justify-self: stretch;
+  padding: var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: var(--gray-0);
+}
+
+/* The button that removes it beside it. */
+.st-visualisation-editor__query {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--size-1) var(--size-2);
+
+  & > label {
+    grid-column: 1 / -1;
+  }
+}
+
+.st-visualisation-editor__inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--size-3);
+  transition: opacity 0.2s;
+
+  [aria-busy="true"] > & {
+    opacity: 0.5;
+    transition-delay: 0.2s;
+  }
+}
+
+.st-visualisation-editor__input {
+  display: grid;
+  gap: var(--size-1);
+  align-content: start;
+
+  & > p {
+    margin: 0;
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+  }
+
+  & > p[data-nothing] {
+    color: var(--red-8);
+  }
+
+  & select[aria-invalid="true"] {
+    border-color: var(--red-8);
+  }
+}
+
+.st-visualisation-editor__error {
+  margin: 0;
+  color: var(--red-8);
+  overflow-wrap: anywhere;
+}

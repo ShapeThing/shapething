@@ -2,16 +2,22 @@ import { select, type BCP47 } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import { RdfStore } from "rdf-stores";
 import type { Dataset } from "./dataset.ts";
-import { queryFunctions, resultVariables, type QueryResult } from "./manager/index.tsx";
+import {
+  constructParts,
+  constructTable,
+  queryFunctions,
+  resultVariables,
+  type QueryResult,
+} from "./manager/index.tsx";
 
-// Runs a SELECT query over a dataset, all its graphs as they are saved: at the endpoint that has them,
+// Runs a SELECT or CONSTRUCT query over a dataset, all its graphs as they are saved: at the endpoint that has them,
 // or else here, over the graphs read into one store.
 export async function queryDataset(
   dataset: Dataset,
   query: string,
   languages: BCP47[],
 ): Promise<QueryResult> {
-  if (dataset.query) return dataset.query(query);
+  if (dataset.query) return dataset.query(query, languages);
   const store = RdfStore.createDefault();
   const graphs = await dataset.listGraphs();
   await Promise.all(
@@ -22,13 +28,17 @@ export async function queryDataset(
       }
     }),
   );
+  // A CONSTRUCT query by its rows, so st:label works in it too.
+  const construct = await constructParts(query);
   const rows = await select(
-    query,
+    construct?.select ?? query,
     store,
     {},
     {
       extensionFunctions: queryFunctions(store, languages),
     },
   );
-  return { variables: resultVariables(query, rows), rows, describe: async () => store };
+  const describe = async () => store;
+  if (construct) return { ...constructTable(construct.make(rows), languages), describe };
+  return { variables: resultVariables(query, rows), rows, describe };
 }

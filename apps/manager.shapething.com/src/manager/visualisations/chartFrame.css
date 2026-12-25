@@ -47,3 +47,62 @@
   color: var(--red-8);
   overflow-wrap: anywhere;
 }
+
+/* What belongs to a series has its colour. */
+.st-chart {
+  & [data-slot="0"] {
+    --series: var(--series-0);
+  }
+
+  & [data-slot="1"] {
+    --series: var(--series-1);
+  }
+
+  & [data-slot="2"] {
+    --series: var(--series-2);
+  }
+
+  & [data-slot="3"] {
+    --series: var(--series-3);
+  }
+
+  & [data-slot="4"] {
+    --series: var(--series-4);
+  }
+
+  & [data-slot="5"] {
+    --series: var(--series-5);
+  }
+
+  & [data-slot="6"] {
+    --series: var(--series-6);
+  }
+
+  & [data-slot="7"] {
+    --series: var(--series-7);
+  }
+}
+
+.st-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-1) var(--size-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--st-font-size-small);
+
+  & > li {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+
+    &::before {
+      content: "";
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 2px;
+      background-color: var(--series);
+    }
+  }
+}

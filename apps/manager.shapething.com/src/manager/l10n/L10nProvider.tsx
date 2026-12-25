@@ -8,6 +8,10 @@ import { DEFAULT_LOCALE, mergeLocaleLoaders, negotiateLocale } from "./locales.t
 // The negotiated interface locale, so the renderers the manager shows use the same one.
 export const InterfaceLanguageContext = createContext<BCP47>(DEFAULT_LOCALE);
 
+// The manager's own strings, for a widget of the manager in a form of the renderer: there Localized has
+// the renderer's.
+export const ManagerL10nContext = createContext<ReactLocalization | undefined>(undefined);
+
 type Props = {
   // Most preferred first.
   languages: BCP47[];
@@ -26,7 +30,9 @@ export function L10nProvider({ languages, interfaceLocales, children }: Props) {
 
   return (
     <InterfaceLanguageContext value={locale as BCP47}>
-      <LocalizationProvider l10n={l10n}>{children}</LocalizationProvider>
+      <ManagerL10nContext value={l10n}>
+        <LocalizationProvider l10n={l10n}>{children}</LocalizationProvider>
+      </ManagerL10nContext>
     </InterfaceLanguageContext>
   );
 }

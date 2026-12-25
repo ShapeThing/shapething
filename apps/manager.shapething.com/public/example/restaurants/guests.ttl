@@ -1,0 +1,69 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
+@prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
+@prefix guests: <http://demo.manager.shapething.com/id/guests/>.
+
+# How many guests four of the restaurants had in each month of 2026, up to November, and how many meals
+# they sold to take away. Made-up numbers.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "guests" ;
+    rdfs:label "Guests"@en, "Gasten"@nl ;
+    dct:description "The number of guests and takeaway meals of the restaurants, by month."@en,
+        "Het aantal gasten en afhaalmaaltijden van de restaurants, per maand."@nl ;
+    sh:shapesGraph <guest-model> ;
+    owl:imports <guest-model>, <chefs> .
+
+guests:maison-vellacourt-2026-01 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-01"^^xsd:gYearMonth ; gst:guests 614 ; gst:takeawayMeals 111 .
+guests:maison-vellacourt-2026-02 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-02"^^xsd:gYearMonth ; gst:guests 642 ; gst:takeawayMeals 104 .
+guests:maison-vellacourt-2026-03 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-03"^^xsd:gYearMonth ; gst:guests 696 ; gst:takeawayMeals 90 .
+guests:maison-vellacourt-2026-04 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-04"^^xsd:gYearMonth ; gst:guests 686 ; gst:takeawayMeals 78 .
+guests:maison-vellacourt-2026-05 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-05"^^xsd:gYearMonth ; gst:guests 726 ; gst:takeawayMeals 70 .
+guests:maison-vellacourt-2026-06 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-06"^^xsd:gYearMonth ; gst:guests 684 ; gst:takeawayMeals 63 .
+guests:maison-vellacourt-2026-07 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-07"^^xsd:gYearMonth ; gst:guests 537 ; gst:takeawayMeals 56 .
+guests:maison-vellacourt-2026-08 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-08"^^xsd:gYearMonth ; gst:guests 242 ; gst:takeawayMeals 66 .
+guests:maison-vellacourt-2026-09 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-09"^^xsd:gYearMonth ; gst:guests 704 ; gst:takeawayMeals 79 .
+guests:maison-vellacourt-2026-10 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-10"^^xsd:gYearMonth ; gst:guests 756 ; gst:takeawayMeals 97 .
+guests:maison-vellacourt-2026-11 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-11"^^xsd:gYearMonth ; gst:guests 753 ; gst:takeawayMeals 104 .
+
+guests:ember-and-ash-2026-01 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-01"^^xsd:gYearMonth ; gst:guests 843 ; gst:takeawayMeals 502 .
+guests:ember-and-ash-2026-02 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-02"^^xsd:gYearMonth ; gst:guests 914 ; gst:takeawayMeals 457 .
+guests:ember-and-ash-2026-03 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-03"^^xsd:gYearMonth ; gst:guests 1046 ; gst:takeawayMeals 407 .
+guests:ember-and-ash-2026-04 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-04"^^xsd:gYearMonth ; gst:guests 1056 ; gst:takeawayMeals 365 .
+guests:ember-and-ash-2026-05 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-05"^^xsd:gYearMonth ; gst:guests 1115 ; gst:takeawayMeals 310 .
+guests:ember-and-ash-2026-06 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-06"^^xsd:gYearMonth ; gst:guests 1197 ; gst:takeawayMeals 294 .
+guests:ember-and-ash-2026-07 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-07"^^xsd:gYearMonth ; gst:guests 1164 ; gst:takeawayMeals 274 .
+guests:ember-and-ash-2026-08 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-08"^^xsd:gYearMonth ; gst:guests 1031 ; gst:takeawayMeals 306 .
+guests:ember-and-ash-2026-09 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-09"^^xsd:gYearMonth ; gst:guests 1073 ; gst:takeawayMeals 362 .
+guests:ember-and-ash-2026-10 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-10"^^xsd:gYearMonth ; gst:guests 1166 ; gst:takeawayMeals 423 .
+guests:ember-and-ash-2026-11 a gst:MonthlyGuests ; gst:restaurant restaurant:ember-and-ash ; gst:month "2026-11"^^xsd:gYearMonth ; gst:guests 1208 ; gst:takeawayMeals 472 .
+
+guests:de-groene-lepel-2026-01 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-01"^^xsd:gYearMonth ; gst:guests 921 ; gst:takeawayMeals 610 .
+guests:de-groene-lepel-2026-02 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-02"^^xsd:gYearMonth ; gst:guests 850 ; gst:takeawayMeals 544 .
+guests:de-groene-lepel-2026-03 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-03"^^xsd:gYearMonth ; gst:guests 762 ; gst:takeawayMeals 462 .
+guests:de-groene-lepel-2026-04 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-04"^^xsd:gYearMonth ; gst:guests 721 ; gst:takeawayMeals 420 .
+guests:de-groene-lepel-2026-05 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-05"^^xsd:gYearMonth ; gst:guests 770 ; gst:takeawayMeals 369 .
+guests:de-groene-lepel-2026-06 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-06"^^xsd:gYearMonth ; gst:guests 836 ; gst:takeawayMeals 337 .
+guests:de-groene-lepel-2026-07 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-07"^^xsd:gYearMonth ; gst:guests 885 ; gst:takeawayMeals 314 .
+guests:de-groene-lepel-2026-08 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-08"^^xsd:gYearMonth ; gst:guests 948 ; gst:takeawayMeals 371 .
+guests:de-groene-lepel-2026-09 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-09"^^xsd:gYearMonth ; gst:guests 785 ; gst:takeawayMeals 429 .
+guests:de-groene-lepel-2026-10 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-10"^^xsd:gYearMonth ; gst:guests 773 ; gst:takeawayMeals 524 .
+guests:de-groene-lepel-2026-11 a gst:MonthlyGuests ; gst:restaurant restaurant:de-groene-lepel ; gst:month "2026-11"^^xsd:gYearMonth ; gst:guests 863 ; gst:takeawayMeals 586 .
+
+guests:kaiseki-aramaki-2026-01 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-01"^^xsd:gYearMonth ; gst:guests 268 ; gst:takeawayMeals 79 .
+guests:kaiseki-aramaki-2026-02 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-02"^^xsd:gYearMonth ; gst:guests 254 ; gst:takeawayMeals 72 .
+guests:kaiseki-aramaki-2026-03 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-03"^^xsd:gYearMonth ; gst:guests 313 ; gst:takeawayMeals 60 .
+guests:kaiseki-aramaki-2026-04 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-04"^^xsd:gYearMonth ; gst:guests 352 ; gst:takeawayMeals 57 .
+guests:kaiseki-aramaki-2026-05 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-05"^^xsd:gYearMonth ; gst:guests 303 ; gst:takeawayMeals 51 .
+guests:kaiseki-aramaki-2026-06 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-06"^^xsd:gYearMonth ; gst:guests 258 ; gst:takeawayMeals 45 .
+guests:kaiseki-aramaki-2026-07 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-07"^^xsd:gYearMonth ; gst:guests 248 ; gst:takeawayMeals 41 .
+guests:kaiseki-aramaki-2026-08 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-08"^^xsd:gYearMonth ; gst:guests 231 ; gst:takeawayMeals 46 .
+guests:kaiseki-aramaki-2026-09 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-09"^^xsd:gYearMonth ; gst:guests 272 ; gst:takeawayMeals 54 .
+guests:kaiseki-aramaki-2026-10 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-10"^^xsd:gYearMonth ; gst:guests 339 ; gst:takeawayMeals 66 .
+guests:kaiseki-aramaki-2026-11 a gst:MonthlyGuests ; gst:restaurant restaurant:kaiseki-aramaki ; gst:month "2026-11"^^xsd:gYearMonth ; gst:guests 367 ; gst:takeawayMeals 73 .

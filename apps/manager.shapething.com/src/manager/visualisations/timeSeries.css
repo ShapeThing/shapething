@@ -1,0 +1,155 @@
+/* A time series: lines over a grid, the values left of it and the times below. Everything in the plot is
+   placed by its fraction of it (--x, --y), so it follows the width of the page. */
+.st-time-series {
+  --plot-height: 20rem;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--size-3);
+  justify-self: stretch;
+  max-width: 64rem;
+  /* Half a name of a time sticks out on the right. */
+  padding: var(--size-2) var(--size-7) 0 0;
+  font-size: var(--st-font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One on top of the other, so the column is as wide as the widest. */
+.st-time-series__values {
+  display: grid;
+  color: var(--st-manager-text-muted);
+
+  & > span {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: end;
+    margin-block-start: calc(var(--y) * var(--plot-height));
+    translate: 0 -50%;
+  }
+}
+
+.st-time-series__plot {
+  position: relative;
+  height: var(--plot-height);
+
+  & > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  & polyline {
+    fill: none;
+    stroke: var(--series);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.st-time-series__grid {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--y) * 100%);
+  height: 1px;
+  background-color: var(--gray-2);
+
+  &[data-zero] {
+    background-color: var(--gray-5);
+  }
+}
+
+.st-time-series__point {
+  position: absolute;
+  inset-inline-start: calc(var(--x) * 100%);
+  inset-block-start: calc(var(--y) * 100%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--series);
+  box-shadow: 0 0 0 2px var(--st-manager-surface, white);
+  translate: -50% -50%;
+
+  &[data-pointed] {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+.st-time-series__target {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--x) * 100%);
+  width: calc((var(--end) - var(--x)) * 100%);
+}
+
+/* A line down the plot at the time, with what each line has then beside it. */
+.st-time-series__tooltip {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: calc(var(--x) * 100%);
+  width: 1px;
+  background-color: var(--gray-5);
+  pointer-events: none;
+
+  & > div {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--size-3);
+    width: max-content;
+    max-width: 18rem;
+    padding: var(--size-2) var(--size-3);
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    background-color: white;
+    box-shadow: var(--shadow-2);
+  }
+
+  &[data-side="start"] > div {
+    inset-inline: auto var(--size-3);
+  }
+
+  & ul {
+    margin: var(--size-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 0.75rem;
+      height: 2px;
+      background-color: var(--series);
+    }
+
+    & > span {
+      color: var(--st-manager-text-muted);
+    }
+  }
+}
+
+.st-time-series__times {
+  display: grid;
+  grid-column: 2;
+  margin-block-start: var(--size-2);
+  color: var(--st-manager-text-muted);
+
+  & > span {
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin-inline-start: calc(var(--x) * 100%);
+    white-space: nowrap;
+    translate: -50% 0;
+  }
+}

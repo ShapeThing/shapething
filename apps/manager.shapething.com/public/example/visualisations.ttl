@@ -3,6 +3,8 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
+@prefix schema: <https://schema.org/>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
 @prefix viz: <http://demo.manager.shapething.com/visualisations#>.
 
 # Saved queries over the graphs of Kitchen Atlas, in folders. They use the prefixes declared here.
@@ -21,6 +23,8 @@
         [ sh:prefix "cuisine" ; sh:namespace "http://demo.manager.shapething.com/id/cuisine/"^^xsd:anyURI ],
         [ sh:prefix "recipe" ; sh:namespace "http://demo.manager.shapething.com/id/recipe/"^^xsd:anyURI ],
         [ sh:prefix "restaurant" ; sh:namespace "http://demo.manager.shapething.com/id/restaurant/"^^xsd:anyURI ],
+        [ sh:prefix "guests" ; sh:namespace "http://demo.manager.shapething.com/id/guests/"^^xsd:anyURI ],
+        [ sh:prefix "gst" ; sh:namespace "http://demo.manager.shapething.com/restaurants/guest-model#"^^xsd:anyURI ],
         [ sh:prefix "ka" ; sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ] .
 
 viz:recipes
@@ -136,7 +140,6 @@ WHERE {
 GROUP BY ?cuisine
 ORDER BY DESC(?restaurants) ?name""" .
 
-# A chart of one query, by the columns it finds itself, and one of two queries that share a label.
 viz:events
     a st:Query ;
     rdfs:label "Events"@en, "Evenementen"@nl ;
@@ -151,27 +154,113 @@ WHERE {
 }
 ORDER BY ?start""" .
 
+# A CONSTRUCT query: the columns of a visualisation are the predicates of what it makes.
+viz:guests-per-month
+    a st:Query ;
+    rdfs:label "Guests per month"@en, "Gasten per maand"@nl ;
+    rdfs:comment "How many guests the restaurants had in each month of 2026."@en,
+        "Hoeveel gasten de restaurants in elke maand van 2026 hadden."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:construct """CONSTRUCT {
+  ?figure gst:month ?month ;
+    schema:name ?name ;
+    gst:guests ?guests .
+}
+WHERE {
+  ?figure a gst:MonthlyGuests ;
+    gst:month ?month ;
+    gst:guests ?guests ;
+    gst:restaurant/schema:name ?name .
+}
+ORDER BY ?name""" .
+
+viz:total-guests
+    a st:Query ;
+    rdfs:label "Guests"@en, "Gasten"@nl ;
+    rdfs:comment "The guests of all restaurants together, by month."@en,
+        "De gasten van alle restaurants samen, per maand."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?month (SUM(?number) AS ?guests)
+WHERE {
+  ?figure gst:month ?month ;
+    gst:guests ?number .
+}
+GROUP BY ?month
+ORDER BY ?month""" .
+
+viz:total-takeaway
+    a st:Query ;
+    rdfs:label "Takeaway meals"@en, "Afhaalmaaltijden"@nl ;
+    rdfs:comment "The meals all restaurants together sold to take away, by month."@en,
+        "De maaltijden die alle restaurants samen om af te halen verkochten, per maand."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?month (SUM(?number) AS ?meals)
+WHERE {
+  ?figure gst:month ?month ;
+    gst:takeawayMeals ?number .
+}
+GROUP BY ?month
+ORDER BY ?month""" .
+
+################################################################################################
+# Visualisations: which column of a query goes where
+################################################################################################
+
+viz:guests-chart
+    a st:TimeSeries ;
+    rdfs:label "Guests through the year"@en, "Gasten door het jaar"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series [
+        st:query viz:guests-per-month ;
+        st:timeColumn gst:month ;
+        st:valueColumn gst:guests ;
+        st:lineColumn schema:name ;
+    ] .
+
+# Two queries: a line for each, called what the query is.
+viz:guests-takeaway-chart
+    a st:TimeSeries ;
+    rdfs:label "Guests and takeaway"@en, "Gasten en afhalen"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series
+        [ st:query viz:total-guests ; st:timeColumn "month" ; st:valueColumn "guests" ],
+        [ st:query viz:total-takeaway ; st:timeColumn "month" ; st:valueColumn "meals" ] .
+
 viz:events-calendar
     a st:Calendar ;
     rdfs:label "Agenda of the restaurants"@en, "Agenda van de restaurants"@nl ;
     dct:isPartOf viz:restaurants ;
-    st:query viz:events .
+    st:series [
+        st:query viz:events ;
+        st:titleColumn "eventLabel" ;
+        st:startColumn "start" ;
+        st:endColumn "end" ;
+        st:thingColumn "event" ;
+    ] .
 
 viz:seats-chart
     a st:BarChart ;
     rdfs:label "Seats"@en, "Plaatsen"@nl ;
     dct:isPartOf viz:restaurants ;
-    st:series [ st:query viz:seats-per-restaurant ] .
+    st:series [ st:query viz:seats-per-restaurant ; st:labelColumn "name" ; st:valueColumn "seats" ] .
 
 viz:allergen-matrix
     a st:Matrix ;
     rdfs:label "Allergens in the recipes"@en, "Allergenen in de recepten"@nl ;
     dct:isPartOf viz:nutrition ;
-    st:query viz:recipe-allergens ;
-    st:rowColumn "recipe" ;
-    st:columnColumn "allergen" ;
-    st:valueColumn "ingredients" .
+    st:series [
+        st:query viz:recipe-allergens ;
+        st:rowColumn "recipe" ;
+        st:rowNameColumn "recipeLabel" ;
+        st:columnColumn "allergen" ;
+        st:columnNameColumn "allergenLabel" ;
+        st:valueColumn "ingredients" ;
+    ] .
 
+# Two queries that share a label.
 viz:cuisines-chart
     a st:BarChart ;
     rdfs:label "Recipes and restaurants per cuisine"@en, "Recepten en restaurants per keuken"@nl ;

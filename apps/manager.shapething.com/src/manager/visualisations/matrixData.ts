@@ -1,54 +1,31 @@
 import type { Term } from "@rdfjs/types";
-import type { RdfStore } from "rdf-stores";
-import { termKey, type Resource } from "../data-model/rdf.ts";
+import { termKey } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
-import { columnNamed, labelOf, type Problem } from "./columns.ts";
-import { isNumber } from "./resultTerms.tsx";
 import type { QueryResult } from "./runQuery.ts";
+import { checkedColumns, isProblem, type Columns, type Problem } from "./series.ts";
+import { isNumber } from "./values.ts";
 
 export const matrix = st("Matrix");
 
 // More columns than this are not a matrix to read, and slow the page down.
 export const MAX_COLUMNS = 60;
 
-type Settings = { rows?: string; columns?: string; values?: string };
+export type MatrixColumns = {
+  rowColumn: string;
+  rowNameColumn?: string;
+  columnColumn: string;
+  columnNameColumn?: string;
+  valueColumn: string;
+};
 
-// A matrix's saved query, absent when it was deleted, and the columns of its result it names.
-export function matrixOf(store: RdfStore, term: Resource): Settings & { query?: Resource } {
-  const column = (name: string) => columnNamed(store, term, name);
-  return {
-    query: store.getQuads(term, st("query"))[0]?.object as Resource | undefined,
-    rows: column("rowColumn"),
-    columns: column("columnColumn"),
-    values: column("valueColumn"),
-  };
-}
-
-// The result's columns a matrix draws: those it names, or else the first two that are neither numbers
-// nor the labels of another, and the first with numbers. Or what is wrong.
-export function matrixColumnsOf(
-  { variables, rows }: QueryResult,
-  settings: Settings,
-): Required<Settings> | Problem {
-  const named = [settings.rows, settings.columns, settings.values];
-  for (const column of named) {
-    if (column && !variables.includes(column)) {
-      return { problem: "chart-no-column", vars: { column } };
-    }
+// The columns of the result a matrix draws, or what is wrong with them.
+export function matrixColumns(result: QueryResult, columns: Columns): MatrixColumns | Problem {
+  const checked = checkedColumns(result, columns, ["rowColumn", "columnColumn", "valueColumn"]);
+  if (isProblem(checked)) return checked;
+  if (!result.rows.some((row) => isNumber(row[checked.valueColumn]))) {
+    return { problem: "chart-no-numbers" };
   }
-  const hasNumbers = (variable: string) => rows.some((row) => isNumber(row[variable]));
-  const values =
-    settings.values ??
-    variables.find((variable) => !named.includes(variable) && hasNumbers(variable));
-  if (!values || !hasNumbers(values)) return { problem: "chart-no-numbers" };
-  const labels = new Set(variables.map(labelOf));
-  const free = variables.filter(
-    (variable) => !named.includes(variable) && !labels.has(variable) && !hasNumbers(variable),
-  );
-  const across = settings.rows ?? free.shift();
-  const down = settings.columns ?? free.shift();
-  if (!across || !down) return { problem: "matrix-no-columns" };
-  return { rows: across, columns: down, values };
+  return checked;
 }
 
 // A row or column: what it is, and the text the query has for it.
@@ -68,26 +45,31 @@ export const headingText = ({ term, label }: Heading) => (label ?? term).value;
 // says what the first row has. A row without a column is in it, with nothing in its cells.
 export function matrixData(
   { rows: found }: QueryResult,
-  { rows: down, columns: across, values }: Required<Settings>,
+  { rowColumn, rowNameColumn, columnColumn, columnNameColumn, valueColumn }: MatrixColumns,
   language: string,
 ): MatrixData | Problem {
   const rows = new Map<string, Heading>();
   const columns = new Map<string, Heading>();
   const cells: MatrixData["cells"] = new Map();
   let most = 0;
-  const heading = (headings: Map<string, Heading>, row: Record<string, Term>, column: string) => {
+  const heading = (
+    headings: Map<string, Heading>,
+    row: Record<string, Term>,
+    column: string,
+    names: string | undefined,
+  ) => {
     const term = row[column];
     if (!term) return undefined;
     // A text by what it says, as in a bar chart.
     const key = term.termType === "Literal" ? `"${term.value}` : termKey(term);
     let known = headings.get(key);
-    if (!known) headings.set(key, (known = { key, term, label: row[labelOf(column)] }));
+    if (!known) headings.set(key, (known = { key, term, label: names ? row[names] : undefined }));
     return known;
   };
   for (const row of found) {
-    const rowHeading = heading(rows, row, down);
-    const columnHeading = heading(columns, row, across);
-    const term = row[values];
+    const rowHeading = heading(rows, row, rowColumn, rowNameColumn);
+    const columnHeading = heading(columns, row, columnColumn, columnNameColumn);
+    const term = row[valueColumn];
     const value = isNumber(term) ? Number(term!.value) : NaN;
     if (!rowHeading || !columnHeading || !Number.isFinite(value)) continue;
     let cellsOfRow = cells.get(rowHeading.key);

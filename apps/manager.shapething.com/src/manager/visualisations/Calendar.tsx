@@ -1,20 +1,19 @@
 import { ShaclRenderer } from "@shapething/shacl-renderer";
 import { useMemo } from "react";
-import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import {
-  calendarColumnsOf,
+  calendarColumns,
   calendarData,
-  calendarOf,
   eventShape,
   eventShapes,
+  type CalendarColumns,
   type CalendarData,
 } from "./calendarData.ts";
-import { ChartFrame, ChartProblem } from "./ChartFrame.tsx";
+import { ChartFrame } from "./ChartFrame.tsx";
 import { useTermLinks } from "./resultTerms.tsx";
 import type { QueryResult } from "./runQuery.ts";
-import { useChartQuery } from "./useChartQuery.ts";
+import { useSeries } from "./useSeries.tsx";
 import "./calendar.css";
 
 const nodeShapes = [eventShape];
@@ -30,25 +29,19 @@ const today = () => {
 
 // A calendar on its page: an event for each row its query finds.
 export function Calendar({ term }: { term: Resource }) {
-  const { store } = useDataModel();
-  const { query, event, start, end } = calendarOf(store, term);
-  const { enabled, running, again, result, problem } = useChartQuery(query);
+  const { enabled, running, again, drawn, problems } = useSeries(term, calendarColumns);
+  const [found] = drawn;
+  const result = found?.result;
+  const key = JSON.stringify(found?.data);
   // The same graph for the same result: the renderer starts over for another one.
-  const data = useMemo(() => {
-    if (!result) return undefined;
-    const columns = calendarColumnsOf(result, { event, start, end });
-    return "problem" in columns ? columns : calendarData(result, columns, today());
-  }, [result, event, start, end]);
+  const data = useMemo(
+    () => result && calendarData(result, JSON.parse(key) as CalendarColumns, today()),
+    [result, key],
+  );
   if (!enabled) return null;
-
-  const wrong = problem ?? (data && "problem" in data ? data : undefined);
   return (
-    <ChartFrame
-      running={running}
-      again={again}
-      problems={wrong ? [<ChartProblem key="problem" id={wrong.problem} vars={wrong.vars} />] : []}
-    >
-      {data && "events" in data && <Events data={data} describe={result!.describe} />}
+    <ChartFrame running={running} again={again} problems={problems}>
+      {data && <Events data={data} describe={result!.describe} />}
     </ChartFrame>
   );
 }

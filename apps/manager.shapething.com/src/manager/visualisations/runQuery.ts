@@ -4,6 +4,8 @@ import { createContext } from "react";
 import type { RdfStore } from "rdf-stores";
 
 export type QueryResult = {
+  // The columns: the variables of a SELECT query, or for a CONSTRUCT query the predicates of what it
+  // makes, by their IRI, after rdf:subject (constructTable).
   variables: string[];
   // A variable without a value in a row is not in it.
   rows: Record<string, Term>[];
@@ -13,7 +15,7 @@ export type QueryResult = {
   describe: (iris: NamedNode[]) => Promise<RdfStore>;
 };
 
-// Runs a SELECT query over the host's dataset: all of its graphs, unless the query names some with
+// Runs a SELECT or CONSTRUCT query over the host's dataset: all of its graphs, unless the query names some with
 // FROM. From the host, which has the other graphs. `languages`: those of the labels it finds
 // (queryFunctions), most preferred first.
 export type RunQuery = (query: string, languages: BCP47[]) => Promise<QueryResult>;

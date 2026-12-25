@@ -1,79 +1,28 @@
 import { Localized } from "@fluent/react";
-import { sh } from "@shapething/shacl-renderer";
 import { use, useState, type CSSProperties } from "react";
-import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
-import { ChartFrame, ChartProblem, QueryName } from "./ChartFrame.tsx";
-import { barsOf, columnsOf, scaleOf, seriesOf, type Columns } from "./chartData.ts";
-import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
+import { barColumns, barsOf, scaleOf, type BarColumns } from "./chartData.ts";
+import { ChartFrame, Legend, QueryName } from "./ChartFrame.tsx";
 import { IriLink, useTermLinks } from "./resultTerms.tsx";
-import type { QueryResult } from "./runQuery.ts";
-import { useQueryRuns } from "./useQueryRuns.ts";
+import { useSeries, type DrawnSeries } from "./useSeries.tsx";
 import "./barChart.css";
 
 const PAGE = 50;
 
-// A series that can be drawn. `slot`: its place among all of the chart's, which its colour follows, so
-// it keeps that when another one fails.
-type Drawn = {
-  slot: number;
-  query: Resource;
-  prefixes: Record<string, string>;
-  result: QueryResult;
-  columns: Columns;
-};
-
-// A bar chart on its page: what its queries find, as they are now, also when one is edited but not
-// saved yet.
+// A bar chart on its page.
 export function BarChart({ term }: { term: Resource }) {
-  const { store } = useDataModel();
-  const series = seriesOf(store, term).map((it) => {
-    const text = it.query && store.getQuads(it.query, sh("select"))[0]?.object.value;
-    return { ...it, text: it.query && text && queryWithPrefixes(store, it.query, text) };
-  });
-  // Once each: two series can draw two columns of one query.
-  const texts = [...new Set(series.flatMap(({ text }) => text || []))];
-  const { enabled, outcomes, running, again } = useQueryRuns(texts);
+  const { enabled, running, again, count, drawn, problems } = useSeries(term, barColumns);
   if (!enabled) return null;
-
-  const drawn: Drawn[] = [];
-  const problems = series.flatMap(({ query, text, ...columnNames }, slot) => {
-    const problem = (id: string, vars?: Record<string, string>) => [
-      <ChartProblem key={slot} id={id} vars={vars} query={query} />,
-    ];
-    if (!query || !text) return problem("chart-no-query");
-    const outcome = outcomes?.find((outcome) => outcome.query === text);
-    // Still running for the first time, or since the query changed.
-    if (!outcome) return [];
-    if ("error" in outcome) return problem("query-failed", { error: outcome.error });
-    // Nothing found is an empty chart, not a query without numbers.
-    if (outcome.result.rows.length === 0) return [];
-    const columns = columnsOf(outcome.result, columnNames);
-    if ("problem" in columns) return problem(columns.problem, { column: columns.column ?? "" });
-    drawn.push({
-      slot,
-      query,
-      prefixes: prefixesOf(text),
-      result: outcome.result,
-      columns,
-    });
-    return [];
-  });
-
   return (
     <ChartFrame
-      running={running || (!outcomes && texts.length > 0)}
+      running={running}
       again={again}
       legend={
-        series.length > 1 && (
-          <ul className="st-bar-chart__legend">
-            {drawn.map(({ slot, query }) => (
-              <li key={slot} data-slot={slot % 8}>
-                <QueryName query={query} />
-              </li>
-            ))}
-          </ul>
+        count > 1 && (
+          <Legend
+            items={drawn.map(({ slot, query }) => ({ slot, name: <QueryName query={query} /> }))}
+          />
         )
       }
       problems={problems}
@@ -83,10 +32,10 @@ export function BarChart({ term }: { term: Resource }) {
   );
 }
 
-function Plot({ series }: { series: Drawn[] }) {
+function Plot({ series }: { series: DrawnSeries<BarColumns>[] }) {
   const language = use(InterfaceLanguageContext);
   const [shown, setShown] = useState(PAGE);
-  const bars = barsOf(series.map(({ result: { rows }, columns }) => ({ rows, columns })));
+  const bars = barsOf(series.map(({ result: { rows }, data }) => ({ rows, columns: data })));
   // Over all of them, so the bars keep their length when more are shown.
   const scale = scaleOf(bars);
   const visible = bars.slice(0, shown);

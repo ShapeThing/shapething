@@ -26,7 +26,7 @@ at the top, with its title as the dataset's name, and edits it there: the first 
 
 A visualisations graph (`st:VisualisationGraph`) holds saved queries in folders, and is no other type
 at the same time. The manager brings the shapes for it, so it needs no shapes graph. A query is a
-`st:Query` with its text in `sh:select`, a folder a `st:Folder`, and either is in a
+`st:Query` with its text in `sh:select` or `sh:construct`, a folder a `st:Folder`, and either is in a
 folder by `dcterms:isPartOf`, changed by dragging it in the tree. A query is edited on its page and
 runs there, when the page opens and when its text changes, over every graph of the dataset as it is
 saved, or over the graphs it names with `FROM`. It can use the prefixes declared on the graph's own
@@ -36,19 +36,31 @@ In a query `st:label(?thing)` is what a thing is called: by the `shui:LabelRole`
 on its own page, in the content language of the toolbar. The app adds it to its own SPARQL engine, so it
 works for a folder and not for a SPARQL endpoint, which runs the query itself.
 
-A chart is a `st:BarChart` in the same folders, with one or more `st:series`: each a `st:query`, and
-optionally the `st:labelColumn` and `st:valueColumn` of its result to draw. Without those it takes the
-first column with text and the first with numbers. Rows of several series with the same label are
-drawn together.
+A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Matrix` or `st:Calendar`,
+with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
+`st:labelColumn "name"`. A query is a `sh:select` or a `sh:construct`. The columns of a SELECT query are its
+variables. Those of a CONSTRUCT query are the predicates of what it makes, with a row for each subject,
+and `rdf:subject` for the subject itself: `st:valueColumn gst:guests`.
 
-A matrix is a `st:Matrix` of one `st:query`, with a number for each pair of two things: a row for each
-in the `st:rowColumn`, a column for each in the `st:columnColumn`, and the `st:valueColumn` in the
-cells, tinted by size. The rows are in the order of the query, the columns by name. A thing is named by
-the column that ends in `Label`, such as `?recipeLabel` for `?recipe`, and links to its page.
+What a visualisation needs is in the shape of its series, in `visualisations.ttl`: a property shape for
+each column, with the kinds of values it takes in `st:columnKind`, the best first (`st:Text`, `st:Number`,
+`st:Date`, `st:Geo`, `st:Thing`), the role it looks for in `st:columnRole`, and `st:namesColumn` when it
+names the things of another column. The kinds of query it takes are in `st:queryForm`. The
+`st:VisualisationEditor` widget makes its form from that, so another visualisation only needs a shape and
+a component that draws it.
 
-A calendar is a `st:Calendar` of one `st:query`: an event for each row, named by the `st:eventColumn` as in
-a matrix, on the date or time in the `st:startColumn`, until the one in the `st:endColumn`. The renderer's
-calendar draws it. It opens at the next event when there are none this month.
+Picking a query fills in the columns. The editor runs the query, finds the predicates each column comes
+from in its text, and looks up the roles these have in the shapes of the dataset: a column that comes from
+a property with the `shui:LabelRole` goes where a label is asked for. Without a role the kind of its values
+decides. What it fills in is saved and can be changed; the visualisation itself guesses nothing.
+
+- A bar chart draws a bar for each row. Rows of several series with the same label are together.
+- A time series draws a line for each series, or one for each value of the `st:lineColumn`. The time can be
+  a year, a month, a date or a date with a time.
+- A matrix has a number for each pair of two things, tinted by size. The rows are in the order of the
+  query, the columns by name.
+- A calendar has an event for each row, which links to the page of its `st:thingColumn`. The renderer's
+  calendar draws it. It opens at the next event when there are none this month.
 
 The view is kept in the URL hash, so a page can be linked to and survives a reload, for example
 `#/shapes/managed/shape/ex:PersonShape/properties`. An IRI appears as a prefixed name when one of

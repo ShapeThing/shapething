@@ -17,6 +17,8 @@ import { calendar } from "../visualisations/calendarData.ts";
 import { barChart } from "../visualisations/chartData.ts";
 import { Matrix } from "../visualisations/Matrix.tsx";
 import { matrix } from "../visualisations/matrixData.ts";
+import { TimeSeries } from "../visualisations/TimeSeries.tsx";
+import { timeSeries } from "../visualisations/timeSeriesData.ts";
 import { shownData } from "../visualisations/shownData.ts";
 import { SavedQuery } from "../visualisations/SavedQuery.tsx";
 import { ResourceLabel } from "./resourceLabel.tsx";
@@ -69,6 +71,7 @@ function ResourcePage() {
       </div>
       {isA(st("Query")) && <SavedQuery key={term.value} term={term} />}
       {isA(barChart) && <BarChart key={term.value} term={term} />}
+      {isA(timeSeries) && <TimeSeries key={term.value} term={term} />}
       {isA(matrix) && <Matrix key={term.value} term={term} />}
       {isA(calendar) && <Calendar key={term.value} term={term} />}
     </div>

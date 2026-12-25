@@ -2,7 +2,8 @@ import type { NamedNode, Term } from "@rdfjs/types";
 import { DataFactory, Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { SaveConflictError, type Dataset } from "./dataset.ts";
-import { selectClause, type QueryResult } from "./manager/index.tsx";
+import type { BCP47 } from "@shapething/shacl-renderer";
+import { constructParts, constructTable, hasFrom, type QueryResult } from "./manager/index.tsx";
 import { sparqlSave } from "./sparqlDiff.ts";
 
 // A SPARQL endpoint as a dataset: its named graphs under the base IRI are the data models. The
@@ -99,9 +100,15 @@ const resultTerm = ({ type, value, datatype, "xml:lang": language }: ResultTerm)
 // A saved query over the dataset: the named graphs under the base IRI, which the request names (SPARQL
 // Protocol), as an endpoint can have others and its default graph can be empty. A query with a FROM
 // names its own graphs, which the request's would replace.
-async function queryGraphs(connection: SparqlConnection, sparql: string): Promise<QueryResult> {
-  const form = new URLSearchParams({ query: sparql });
-  if (!selectClause(sparql).from) {
+async function queryGraphs(
+  connection: SparqlConnection,
+  sparql: string,
+  languages: BCP47[],
+): Promise<QueryResult> {
+  // A CONSTRUCT query by its rows: the same table as one over a folder.
+  const construct = await constructParts(sparql);
+  const form = new URLSearchParams({ query: construct?.select ?? sparql });
+  if (!hasFrom(sparql)) {
     for (const { value } of await listGraphs(connection)) {
       form.append("default-graph-uri", value);
       form.append("named-graph-uri", value);
@@ -115,11 +122,13 @@ async function queryGraphs(connection: SparqlConnection, sparql: string): Promis
     "application/sparql-results+json",
   );
   const { head, results }: Results = await response.json();
+  const rows = (results?.bindings ?? []).map((row) =>
+    Object.fromEntries(Object.entries(row).map(([name, term]) => [name, resultTerm(term)])),
+  );
   return {
-    variables: head?.vars ?? [],
-    rows: (results?.bindings ?? []).map((row) =>
-      Object.fromEntries(Object.entries(row).map(([name, term]) => [name, resultTerm(term)])),
-    ),
+    ...(construct
+      ? constructTable(construct.make(rows), languages)
+      : { variables: head?.vars ?? [], rows }),
     describe: (iris) => describe(connection, iris),
   };
 }
@@ -193,7 +202,7 @@ export function sparqlDataset(connection: SparqlConnection): Dataset {
         DataFactory.quad(quad.subject, quad.predicate, quad.object, graph),
       );
     },
-    query: (sparql) => queryGraphs(connection, sparql),
+    query: (sparql, languages) => queryGraphs(connection, sparql, languages),
     // An endpoint keeps no prefixes per graph.
     prefixes: async () => ({}),
     // Only what changed is written, and only when what it changes is still as it was read: else

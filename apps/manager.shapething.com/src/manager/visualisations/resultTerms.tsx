@@ -1,15 +1,12 @@
 import type { NamedNode, Term } from "@rdfjs/types";
+import { Localized } from "@fluent/react";
 import { prefixedIri } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import { useEffect, useState } from "react";
 import { useDatasetLink } from "../owl/classLink.ts";
+import { factory } from "../data-model/rdf.ts";
+import { isPredicate, SUBJECT } from "./constructTable.ts";
 import type { QueryResult } from "./runQuery.ts";
-
-const numeric =
-  /#(integer|decimal|double|float|(non|positive|negative|unsigned)?\w*(Integer|Int|Long|Short|Byte)|int|long|short|byte)$/;
-
-export const isNumber = (term: Term | undefined): boolean =>
-  term?.termType === "Literal" && numeric.test(term.datatype.value);
 
 // Links for the IRIs among `terms` to their pages in the dataset. Until those are known, and without an
 // answer, an IRI links to itself.
@@ -35,6 +32,21 @@ export function useTermLinks(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, describe]);
   return useDatasetLink(described);
+}
+
+// What a column is called: a variable by its name, a predicate short by the query's prefixes.
+export const columnName = (column: string, prefixes: Record<string, string>): string =>
+  isPredicate(column) ? (prefixedIri(factory.namedNode(column), prefixes) ?? column) : column;
+
+export function ColumnName({
+  column,
+  prefixes,
+}: {
+  column: string;
+  prefixes: Record<string, string>;
+}) {
+  if (column === SUBJECT) return <Localized id="column-subject" />;
+  return <>{columnName(column, prefixes)}</>;
 }
 
 // An IRI a query found, linked to its page: by `label`, or else short by the query's prefixes.

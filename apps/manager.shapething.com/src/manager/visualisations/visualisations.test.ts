@@ -13,12 +13,19 @@ import { datasetPages } from "../owl/classLink.ts";
 import { withLiteral } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { facetShapeOf } from "../hierarchy/facetShape.ts";
-import { calendarColumnsOf, calendarData, calendarOf, openingDay } from "./calendarData.ts";
-import { barsOf, columnsOf, scaleOf, seriesOf } from "./chartData.ts";
+import { calendarColumns, calendarData, openingDay } from "./calendarData.ts";
+import { barColumns, barsOf, scaleOf } from "./chartData.ts";
+import { constructParts, constructTable, hasFrom, SUBJECT } from "./constructTable.ts";
 import { canMove, isPartOf, moveToFolder } from "./folders.ts";
+import { guessColumns, inputsOf } from "./inputs.ts";
+import { queryColumns } from "./queryColumns.ts";
+import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
+import type { RunQuery } from "./runQuery.ts";
+import { isProblem, seriesOf } from "./series.ts";
 import { shownData } from "./shownData.ts";
+import { timeLines, timeTicks, valueTicks } from "./timeSeriesData.ts";
 import { queryFunctions, usesLabelFunction } from "./labelFunction.ts";
-import { matrixColumnsOf, matrixData, matrixOf } from "./matrixData.ts";
+import { matrixColumns, matrixData } from "./matrixData.ts";
 import { queryWithPrefixes } from "./queryWithPrefixes.ts";
 
 const root = new URL("../../../", import.meta.url);
@@ -143,10 +150,10 @@ const found = (variables: string[], rows: Record<string, Term>[]) => ({
 test("a chart's series are its queries, with the columns they name", () => {
   const chart = DataFactory.namedNode(`${base}visualisations#cuisines-chart`);
   expect(
-    seriesOf(queries, chart).map(({ query, labelColumn, valueColumn }) => [
+    seriesOf(queries, chart).map(({ query, columns }) => [
       query?.value.split("#")[1],
-      labelColumn,
-      valueColumn,
+      columns.labelColumn,
+      columns.valueColumn,
     ]),
   ).toEqual([
     ["recipes-per-cuisine", "name", "recipes"],
@@ -154,35 +161,22 @@ test("a chart's series are its queries, with the columns they name", () => {
   ]);
 });
 
-test("columns: those named, or else the first with text and the first with numbers", () => {
-  const result = found(
-    ["id", "name", "seats", "stars"],
-    [
-      {
-        id: DataFactory.namedNode("http://example.org/a"),
-        name: text("A"),
-        seats: number(3),
-        stars: number(1),
-      },
-    ],
-  );
-  const none = { labelColumn: undefined, valueColumn: undefined };
-  expect(columnsOf(result, none)).toEqual({ label: "name", value: "seats" });
-  expect(columnsOf(result, { labelColumn: "id", valueColumn: "stars" })).toEqual({
-    label: "id",
-    value: "stars",
-  });
-  expect(columnsOf(result, { ...none, valueColumn: "price" })).toEqual({
+test("columns: all that are needed, and in the result", () => {
+  const result = found(["name", "seats"], [{ name: text("A"), seats: number(3) }]);
+  const columns = { labelColumn: "name", valueColumn: "seats" };
+  expect(barColumns(result, columns)).toEqual(columns);
+  expect(barColumns(result, { labelColumn: "name" })).toEqual({ problem: "chart-not-mapped" });
+  expect(barColumns(result, { ...columns, valueColumn: "price" })).toEqual({
     problem: "chart-no-column",
-    column: "price",
+    vars: { column: "price" },
   });
-  expect(columnsOf(result, { ...none, valueColumn: "name" })).toEqual({
+  expect(barColumns(result, { ...columns, valueColumn: "name" })).toEqual({
     problem: "chart-no-numbers",
   });
 });
 
 test("bars: the same label together, one a series has twice apart", () => {
-  const columns = { label: "l", value: "v" };
+  const columns = { labelColumn: "l", valueColumn: "v" };
   const bars = barsOf([
     {
       columns,
@@ -245,7 +239,7 @@ test("a matrix: rows and columns by what they are, named by their Label column",
     ].flatMap((name) => parse(`public/example/${name}.ttl`, name)),
   );
   const node = DataFactory.namedNode(`${base}visualisations#allergen-matrix`);
-  const { query, ...settings } = matrixOf(queries, node);
+  const [{ query, columns }] = seriesOf(queries, node) as [ReturnType<typeof seriesOf>[number]];
   const text = queries.getQuads(query, sh("select"))[0]!.object.value;
   const rows = await select(
     queryWithPrefixes(queries, query!, text),
@@ -256,12 +250,9 @@ test("a matrix: rows and columns by what they are, named by their Label column",
     },
   );
   const result = found(["recipe", "recipeLabel", "allergen", "allergenLabel", "ingredients"], rows);
-  const columns = { rows: "recipe", columns: "allergen", values: "ingredients" };
-  expect(settings).toEqual(columns);
-  // Those it would find itself, too.
-  expect(matrixColumnsOf(result, {})).toEqual(columns);
-
-  const data = matrixData(result, columns, "en");
+  const checked = matrixColumns(result, columns);
+  if (isProblem(checked)) throw new Error(checked.problem);
+  const data = matrixData(result, checked, "en");
   if ("problem" in data) throw new Error(data.problem);
   const names = (headings: typeof data.rows) => headings.map(({ label }) => label?.value);
   // A recipe without allergens has a row, and makes no column.
@@ -275,14 +266,11 @@ test("a matrix: rows and columns by what they are, named by their Label column",
 
 test("a matrix draws no value the query did not find", () => {
   const row = (r: string, c: string, v: number) => ({ r: text(r), c: text(c), v: number(v) });
-  const columns = { rows: "r", columns: "c", values: "v" };
+  const columns = { rowColumn: "r", columnColumn: "c", valueColumn: "v" };
   const twice = found(["r", "c", "v"], [row("A", "X", 1), row("A", "X", 2)]);
   expect(matrixData(twice, columns, "en")).toEqual({
     problem: "matrix-cell-twice",
     vars: { row: "A", column: "X" },
-  });
-  expect(matrixColumnsOf(found(["r", "v"], [{ r: text("A"), v: number(1) }]), {})).toEqual({
-    problem: "matrix-no-columns",
   });
 });
 
@@ -322,10 +310,10 @@ test("a calendar: an event for each row with a date", async () => {
       parse(`public/example/${name}.ttl`, name),
     ),
   );
-  const { query, ...settings } = calendarOf(
+  const [{ query, columns: chosen }] = seriesOf(
     queries,
     DataFactory.namedNode(`${base}visualisations#events-calendar`),
-  );
+  ) as [ReturnType<typeof seriesOf>[number]];
   const saved = queries.getQuads(query, sh("select"))[0]!.object.value;
   const rows = await select(
     queryWithPrefixes(queries, query!, saved),
@@ -336,8 +324,7 @@ test("a calendar: an event for each row with a date", async () => {
     },
   );
   const result = found(["event", "eventLabel", "start", "end"], rows);
-  const columns = calendarColumnsOf(result, settings);
-  expect(columns).toEqual({ event: "event", start: "start", end: "end" });
+  const columns = calendarColumns(result, chosen);
   if ("problem" in columns) throw new Error(columns.problem);
   const { events, date, things } = calendarData(result, columns, "2026-12-25");
   expect(things).toHaveLength(rows.length);
@@ -345,7 +332,8 @@ test("a calendar: an event for each row with a date", async () => {
   expect(objects).toContain("Snertavond");
   // The first one, as there is none this month.
   expect(date).toBe("2027-01-15");
-  expect(calendarColumnsOf(found(["a"], [{ a: text("A") }]), {})).toEqual({
+  const none = found(["a"], [{ a: text("A") }]);
+  expect(calendarColumns(none, { titleColumn: "a", startColumn: "a" })).toEqual({
     problem: "calendar-no-dates",
   });
 });
@@ -356,4 +344,204 @@ test("a calendar opens where there is something", () => {
   expect(openingDay(days, "2026-12-25")).toBe("2027-01-15");
   expect(openingDay(days, "2028-01-01")).toBe("2027-03-02");
   expect(openingDay([], "2028-01-01")).toBe("2028-01-01");
+});
+
+// Runs a query over graphs of the example, as the app does over a folder.
+const runOver = (graphs: string[]): RunQuery => {
+  const dataset = storeOf(graphs.flatMap((name) => parse(`public/example/${name}.ttl`, name)));
+  return async (query, languages) => {
+    const construct = await constructParts(query);
+    const rows = await select(
+      construct?.select ?? query,
+      dataset,
+      {},
+      { extensionFunctions: queryFunctions(dataset, languages) },
+    );
+    return {
+      ...(construct
+        ? constructTable(construct.make(rows), languages)
+        : { variables: resultVariables(query, rows), rows }),
+      describe: async () => dataset,
+    };
+  };
+};
+
+const shapesStore = storeOf(parse("src/manager/visualisations/visualisations.ttl", "shapes"));
+const inputsFor = (series: string) =>
+  inputsOf(
+    shapesStore,
+    DataFactory.namedNode(`http://shapething.com/manager/visualisations#${series}`),
+  );
+const short = (columns: Iterable<[string, string]>) =>
+  Object.fromEntries([...columns].map(([path, column]) => [path.split("/").at(-1), column]));
+
+test("every visualisation of the example has the columns the editor would fill in", async () => {
+  const run = runOver([
+    "food/recipes",
+    "food/recipe-shapes",
+    "food/cuisines",
+    "food/cuisine-shapes",
+    "food/ingredient-catalogue",
+    "food/allergens",
+    "food/allergen-shapes",
+    "restaurants/chefs",
+    "restaurants/chef-shapes",
+    "restaurants/events",
+    "restaurants/event-model",
+    "restaurants/guests",
+    "restaurants/guest-model",
+    "vocabulary-shapes",
+  ]);
+  for (const [name, shape] of [
+    ["seats-chart", "barSeries"],
+    ["cuisines-chart", "barSeries"],
+    ["guests-chart", "timeLines"],
+    ["guests-takeaway-chart", "timeLines"],
+    ["allergen-matrix", "matrixCells"],
+    ["events-calendar", "calendarEvents"],
+  ] as const) {
+    const chart = DataFactory.namedNode(`${base}visualisations#${name}`);
+    for (const { query, columns } of seriesOf(queries, chart)) {
+      const full = queryWithPrefixes(queries, query!, savedQuery(queries, query!)!.text);
+      const read = await queryColumns(full, await run(full, ["en"]), run);
+      expect(short(guessColumns(inputsFor(shape), read)), name).toEqual(columns);
+    }
+  }
+});
+
+test("a guess goes by role first, then by the kind of values", async () => {
+  const prefixes = `PREFIX ex: <http://example.org/>
+PREFIX schema: <https://schema.org/>
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+`;
+  const dataset = storeOf(
+    new Parser().parse(`${prefixes}
+      [] sh:path ex:called ; shui:propertyRole shui:LabelRole .
+      ex:a ex:called "A" ; ex:city "Utrecht" ; ex:changed "2026-02-01"^^<http://www.w3.org/2001/XMLSchema#date> ;
+        ex:opened "2026-01-01"^^<http://www.w3.org/2001/XMLSchema#date> ; ex:size 3 .`),
+  );
+  const run: RunQuery = async (query) => {
+    const rows = await select(query, dataset);
+    return { variables: resultVariables(query, rows), rows, describe: async () => dataset };
+  };
+  const guess = async (series: string, query: string) => {
+    const full = prefixes + query;
+    return short(
+      guessColumns(inputsFor(series), await queryColumns(full, await run(full, []), run)),
+    );
+  };
+  // Not the city, the first text: what ex:called finds has the role of a label, also through STR().
+  expect(
+    await guess(
+      "barSeries",
+      "SELECT ?city (STR(?x) AS ?n) ?size { ?a ex:city ?city ; ex:called ?x ; ex:size ?size }",
+    ),
+  ).toEqual({ labelColumn: "n", valueColumn: "size" });
+  // An end that is not required is not just any second date.
+  expect(
+    await guess(
+      "calendarEvents",
+      "SELECT ?a ?city ?opened ?changed { ?a ex:city ?city ; ex:opened ?opened ; ex:changed ?changed }",
+    ),
+  ).toEqual({ titleColumn: "city", startColumn: "opened", thingColumn: "a" });
+  // A count is not of what it counts.
+  expect(
+    await guess(
+      "barSeries",
+      "SELECT ?city (COUNT(?x) AS ?n) { ?a ex:city ?city ; ex:called ?x } GROUP BY ?city",
+    ),
+  ).toEqual({ labelColumn: "city", valueColumn: "n" });
+});
+
+test("a CONSTRUCT query is a table with a column for each predicate", async () => {
+  const query = `PREFIX ex: <http://example.org/> # SELECT
+CONSTRUCT { ?s ex:name ?n ; ex:tag ?t . [] ex:of ?s } FROM <http://example.org/g>
+WHERE { ?s ex:called ?n ; ex:tagged ?t }`;
+  expect(hasFrom(query)).toBe(true);
+  expect(hasFrom("CONSTRUCT WHERE { ?s ?p ?o }")).toBe(false);
+  expect(hasFrom("CONSTRUCT { ?s ?p ?o } { { SELECT * { ?s ?p ?o } } }")).toBe(false);
+  expect(queryFormOf(query).value).toBe(sh("construct").value);
+  expect(queryFormOf("SELECT * { ?construct ?p 'CONSTRUCT {}' }").value).toBe(sh("select").value);
+  const parts = (await constructParts(query))!;
+  expect(parts.select).toContain("SELECT ?s ?n ?t  FROM <http://example.org/g>");
+  const s = DataFactory.namedNode("http://example.org/s");
+  const row = (n: Term, t: string) => ({ s, n, t: text(t) });
+  const quads = parts.make([row(text("Cheese", "en"), "x"), row(text("Kaas", "nl"), "y")]);
+  const { variables, rows } = constructTable(quads, ["nl"]);
+  const ex = (name: string) => `http://example.org/${name}`;
+  expect(variables).toEqual([SUBJECT, ex("name"), ex("tag"), ex("of")]);
+  // Both tags, and the name in one language; and what is of ?s, one for each row.
+  expect(rows.filter((each) => each[SUBJECT]!.equals(s))).toHaveLength(2);
+  expect(rows[0]![ex("name")]!.value).toBe("Kaas");
+  expect(rows).toHaveLength(4);
+  expect((await constructParts("CONSTRUCT WHERE { ?s ?p ?o }"))!.select).toBe(
+    "SELECT ?s ?p ?o WHERE { ?s ?p ?o }",
+  );
+});
+
+test("a query's text is in the property for its kind", () => {
+  const query = DataFactory.namedNode(`${base}visualisations#events`);
+  const dataModel = {
+    store: queries,
+    dataModelIRI: DataFactory.namedNode(`${base}visualisations`),
+    importedGraphIRIs: [],
+    prefixes: {},
+  } as unknown as DataModel;
+  const next = withQueryText(dataModel, query, "CONSTRUCT WHERE { ?s ?p ?o }");
+  expect(next.store.getQuads(query, sh("select"))).toHaveLength(0);
+  expect(savedQuery(next.store, query)?.form.value).toBe(sh("construct").value);
+  expect(shownData(next)).toBe(shownData(dataModel));
+});
+
+const month = (value: string) =>
+  DataFactory.literal(value, DataFactory.namedNode("http://www.w3.org/2001/XMLSchema#gYearMonth"));
+
+test("a time series: a line for each thing, its points in the order of time", () => {
+  const columns = { timeColumn: "t", valueColumn: "v", lineColumn: "l" };
+  const row = (t: string, l: string, v: number) => ({ t: month(t), l: text(l), v: number(v) });
+  const result = found(
+    ["t", "l", "v"],
+    [row("2026-02", "A", 2), row("2026-01", "A", 1), row("2026-01", "B", 5)],
+  );
+  const data = timeLines(result, columns);
+  if (isProblem(data)) throw new Error(data.problem);
+  expect(data.precision).toBe("month");
+  expect(
+    data.lines.map(({ name, points }) => [name?.value, points.map(({ value }) => value)]),
+  ).toEqual([
+    ["A", [1, 2]],
+    ["B", [5]],
+  ]);
+  // Without the column for the lines two values are at one time.
+  expect(timeLines(result, { ...columns, lineColumn: undefined })).toEqual({
+    problem: "time-series-twice",
+    vars: { time: "2026-01" },
+  });
+});
+
+test("the axes of a time series have round values and whole times", () => {
+  expect(valueTicks([3, 97])).toEqual([0, 20, 40, 60, 80, 100]);
+  expect(valueTicks([0.1, 0.3])).toEqual([0, 0.1, 0.2, 0.3]);
+  expect(valueTicks([1000, 1009])).toEqual([1000, 1002, 1004, 1006, 1008, 1010]);
+  expect(valueTicks([-4, 4])).toEqual([-4, -2, 0, 2, 4]);
+  expect(valueTicks([0])).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+  const ticks = (from: string, to: string, precision: "day" | "month" | "year" | "minute") =>
+    timeTicks(Date.parse(from), Date.parse(to), precision).map(({ at }) =>
+      new Date(at).toISOString().slice(0, 16),
+    );
+  expect(ticks("2026-01-01", "2026-11-01", "month")).toEqual(
+    ["01", "03", "05", "07", "09", "11"].map((each) => `2026-${each}-01T00:00`),
+  );
+  expect(ticks("2026-01-15", "2026-03-20", "month")).toEqual([
+    "2026-02-01T00:00",
+    "2026-03-01T00:00",
+  ]);
+  expect(ticks("1995-01-01", "2026-01-01", "year")).toHaveLength(7);
+  expect(ticks("2026-01-01", "2026-01-01", "year")).toEqual(["2026-01-01T00:00"]);
+  expect(ticks("2026-01-01T10:10:00Z", "2026-01-01T12:05:00Z", "minute")).toEqual(
+    ["10:15", "10:30", "10:45", "11:00", "11:15", "11:30", "11:45", "12:00"].map(
+      (each) => `2026-01-01T${each}`,
+    ),
+  );
 });

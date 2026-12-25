@@ -1047,6 +1047,14 @@ a.active > .st-manager__tab-count {
   background-repeat: no-repeat;
 }
 
+/* A line going up and down. */
+.st-tree__icon--line {
+  border: 0;
+  border-radius: 0;
+  background-color: currentColor;
+  clip-path: polygon(0% 72%, 34% 22%, 62% 52%, 100% 4%, 100% 32%, 62% 82%, 34% 52%, 0% 100%);
+}
+
 /* The cells of a matrix. */
 .st-tree__icon--matrix {
   border: 0;

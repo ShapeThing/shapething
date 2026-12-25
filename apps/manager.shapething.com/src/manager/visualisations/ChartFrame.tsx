@@ -38,6 +38,19 @@ export function ChartFrame({
   );
 }
 
+// The names of what is drawn, each with its colour.
+export function Legend({ items }: { items: { slot: number; name: ReactNode }[] }) {
+  return (
+    <ul className="st-chart__legend">
+      {items.map(({ slot, name }) => (
+        <li key={slot} data-slot={slot % 8}>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // `id`: a message id. `query`: the one it is about, where a chart has several.
 export function ChartProblem({
   id,

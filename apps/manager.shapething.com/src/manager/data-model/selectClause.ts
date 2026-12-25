@@ -37,6 +37,45 @@ export function selectClause(query: string): { variables: string[]; from: boolea
   return { variables, from: false };
 }
 
+// A CONSTRUCT query in parts: up to that word, its template with the braces (none for the short form,
+// CONSTRUCT WHERE { … }) and what comes after. Undefined for any other query.
+export function splitConstruct(
+  query: string,
+): { before: string; template: string; after: string; from: boolean } | undefined {
+  let start: number | undefined;
+  let open = 0;
+  let depth = 0;
+  for (const { 0: token, index, groups = {} } of query.matchAll(TOKENS)) {
+    const word = groups.word?.toUpperCase();
+    if (start === undefined) {
+      if (word && ["SELECT", "ASK", "DESCRIBE"].includes(word)) return undefined;
+      if (word === "CONSTRUCT") start = index;
+      continue;
+    }
+    const parts = (from: number, to: number) => {
+      const after = query.slice(to);
+      return {
+        before: query.slice(0, start),
+        template: query.slice(from, to),
+        after,
+        from: startsWithFrom(after),
+      };
+    };
+    if (depth === 0 && (word === "WHERE" || word === "FROM")) return parts(index, index);
+    if (token === "{" && depth++ === 0) open = index;
+    else if (token === "}" && --depth === 0) return parts(open, index + 1);
+  }
+  return undefined;
+}
+
+// Whether the first word is FROM, past any comments.
+function startsWithFrom(text: string): boolean {
+  for (const { 0: token, groups = {} } of text.matchAll(TOKENS)) {
+    if (!token.startsWith("#")) return groups.word?.toUpperCase() === "FROM";
+  }
+  return false;
+}
+
 // The columns of a query's result: what it selects, or for SELECT * the variables of its rows, in the
 // order the query first names them.
 export function resultVariables(query: string, rows: object[]): string[] {

@@ -37,8 +37,8 @@ export type Dataset = {
   listGraphs: () => Promise<NamedNode[]>;
   hasGraph: (graph: NamedNode) => Promise<boolean>;
   readGraph: (graph: NamedNode) => Promise<Quad[]>;
-  // Runs a SELECT query over its graphs, for a dataset that answers queries itself (see queryDataset).
-  query?: (query: string) => Promise<QueryResult>;
+  // Runs a SELECT or CONSTRUCT query over its graphs, for a dataset that answers queries itself (see queryDataset).
+  query?: (query: string, languages: BCP47[]) => Promise<QueryResult>;
   // The prefixes a graph's own source declares.
   prefixes: (graph: NamedNode) => Promise<Record<string, string>>;
   // Writes a graph that was read as before and is now after, declaring `prefixes` too where the

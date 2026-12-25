@@ -55,16 +55,23 @@ export function DependencyPage({ dataset, modelsPromise, onOpen }: DependencyPag
     setHidden(next);
   };
 
+  // Not the dataset's metadata: it is about the dataset, not one of the graphs that build on each other.
+  const isMetadata = (graph: NamedNode) => graphs.metadata.some(({ file }) => file.equals(graph));
+
   return (
     <main className="app-dependencies">
       <DependencyGraph
-        graphs={entriesOf(graphs).map((entry) => ({
-          file: entry.file,
-          iri: describedBy(entry)?.iri ?? entry.file,
-          name: nameOf(entry),
-          types: typesOf(entry).map(({ type }) => type),
-        }))}
-        dependencies={graphs.dependencies}
+        graphs={entriesOf(graphs)
+          .filter(({ file }) => !isMetadata(file))
+          .map((entry) => ({
+            file: entry.file,
+            iri: describedBy(entry)?.iri ?? entry.file,
+            name: nameOf(entry),
+            types: typesOf(entry).map(({ type }) => type),
+          }))}
+        dependencies={graphs.dependencies.filter(
+          ({ from, to }) => !isMetadata(from) && !isMetadata(to),
+        )}
         prefixes={use(prefixesOf(dataset, graphs))}
         hidden={hidden}
         exportName={dataset.name}

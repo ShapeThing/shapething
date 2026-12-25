@@ -1,9 +1,9 @@
-import { sh } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { predecessorOf } from "../data-model/storeCache.ts";
 import { isVisualisationGraph } from "../data-model/vocabularies.ts";
 import { isPartOf } from "./folders.ts";
+import { queryForms } from "./queryText.ts";
 
 const copies = new WeakMap<RdfStore, RdfStore>();
 
@@ -18,9 +18,8 @@ export function shownData(dataModel: DataModel): RdfStore {
   if (!copy) {
     copy = RdfStore.createDefault();
     for (const quad of store.readQuads(null, null, null, null)) {
-      if (!quad.predicate.equals(sh("select")) && !quad.predicate.equals(isPartOf)) {
+      if (![...queryForms, isPartOf].some((left) => quad.predicate.equals(left)))
         copy.addQuad(quad);
-      }
     }
     const before = previousCopy(store);
     if (before && sameQuads(before, copy)) copy = before;

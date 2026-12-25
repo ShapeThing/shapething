@@ -8,7 +8,7 @@ import queryLayout from "./shapes/query.edit.ttl?raw";
 import query from "./shapes/query.ttl?raw";
 import ruleLayout from "./shapes/rule.edit.ttl?raw";
 import rule from "./shapes/rule.ttl?raw";
-import { managerWidgets } from "../app/widgets.ts";
+import { defaultWidgets } from "@shapething/shacl-renderer";
 
 const base = "http://shapething.com/manager";
 
@@ -19,7 +19,7 @@ const choices = (field: string, widgets: Record<string, { widget: { value: strin
   const iris = [...new Set(Object.values(widgets).map((w) => w.widget.value))].sort();
   return `<${base}/property-meta#${field}> <http://www.w3.org/ns/shacl#in> ( ${iris.map((iri) => `<${iri}>`).join(" ")} ) .`;
 };
-const widgetChoices = `${choices("editor", managerWidgets.editors)}\n${choices("viewer", managerWidgets.viewers)}`;
+const widgetChoices = `${choices("editor", defaultWidgets.editors)}\n${choices("viewer", defaultWidgets.viewers)}`;
 
 // A shape, query or rule is the kind it is: its type shows in the form but doesn't change.
 const fixed = { fixedType: true };

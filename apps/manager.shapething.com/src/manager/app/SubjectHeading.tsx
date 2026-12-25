@@ -74,6 +74,7 @@ type Mark =
   | "triangle"
   | "diamond"
   | "bars"
+  | "line"
   | "matrix"
   | "calendar"
   | "folder"
@@ -112,6 +113,7 @@ const marks: Record<string, Mark> = {
   [st("Folder").value]: "folder",
   [st("Query").value]: "query",
   [st("BarChart").value]: "bars",
+  [st("TimeSeries").value]: "line",
   [st("Matrix").value]: "matrix",
   [st("Calendar").value]: "calendar",
 };
@@ -145,25 +147,18 @@ export function TypeMark({
   );
 }
 
-const visualisationTypes = new Set<string>(
-  [visualisationGraph, st("Folder"), st("Query"), st("BarChart"), st("Matrix"), st("Calendar")].map(
-    ({ value }) => value,
-  ),
-);
-
 // The word for what is in a graph of saved queries, as a message id.
-const itemKindMessage = (type: Resource) =>
-  type.value === st("Folder").value
-    ? "kind-folder"
-    : type.value === st("Query").value
-      ? "kind-query"
-      : type.value === st("BarChart").value
-        ? "kind-bar-chart"
-        : type.value === st("Matrix").value
-          ? "kind-matrix"
-          : type.value === st("Calendar").value
-            ? "kind-calendar"
-            : undefined;
+const itemKinds: Record<string, string> = {
+  [st("Folder").value]: "kind-folder",
+  [st("Query").value]: "kind-query",
+  [st("BarChart").value]: "kind-bar-chart",
+  [st("TimeSeries").value]: "kind-time-series",
+  [st("Matrix").value]: "kind-matrix",
+  [st("Calendar").value]: "kind-calendar",
+};
+const itemKindMessage = (type: Resource): string | undefined => itemKinds[type.value];
+
+const visualisationTypes = new Set([visualisationGraph.value, ...Object.keys(itemKinds)]);
 
 // A type's chip class: its vocabulary's colour, except a data graph, which the app shows in its own
 // data colour (blue) apart from the shapes graph's SHACL yellow. The mark above still says it is a

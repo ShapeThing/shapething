@@ -1,6 +1,6 @@
 import { Localized } from "@fluent/react";
 import type { Term } from "@rdfjs/types";
-import { prefixedIri, sh } from "@shapething/shacl-renderer";
+import { prefixedIri } from "@shapething/shacl-renderer";
 import { useState } from "react";
 import { QueryResizer } from "../app/SidebarResizer.tsx";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -8,9 +8,11 @@ import type { Resource } from "../data-model/rdf.ts";
 import type { useDatasetLink } from "../owl/classLink.ts";
 import { QueryEditor } from "./QueryEditor.tsx";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
-import { IriLink, isNumber, useTermLinks } from "./resultTerms.tsx";
+import { savedQuery } from "./queryText.ts";
+import { ColumnName, IriLink, useTermLinks } from "./resultTerms.tsx";
 import type { QueryResult } from "./runQuery.ts";
 import { useQueryRuns, type Outcome } from "./useQueryRuns.ts";
+import { isNumber } from "./values.ts";
 import "./savedQuery.css";
 
 const PAGE = 200;
@@ -19,7 +21,7 @@ const PAGE = 200;
 // text changes, and again with Run, for what the other graphs say by then.
 export function SavedQuery({ term }: { term: Resource }) {
   const { store } = useDataModel();
-  const text = store.getQuads(term, sh("select"))[0]?.object.value;
+  const text = savedQuery(store, term)?.text;
   const query = text && queryWithPrefixes(store, term, text);
   const { enabled, outcomes, running, again } = useQueryRuns(query ? [query] : []);
   return (
@@ -86,7 +88,7 @@ function ResultTable({
             <tr>
               {variables.map((variable) => (
                 <th key={variable} scope="col">
-                  {variable}
+                  <ColumnName column={variable} prefixes={prefixes} />
                 </th>
               ))}
             </tr>
