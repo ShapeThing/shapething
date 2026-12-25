@@ -22,6 +22,7 @@ import { queryColumns } from "./queryColumns.ts";
 import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
 import type { RunQuery } from "./runQuery.ts";
 import { isProblem, seriesOf } from "./series.ts";
+import { visualisationView } from "./shapes.ts";
 import { shownData } from "./shownData.ts";
 import { timeLines, timeTicks, valueTicks } from "./timeSeriesData.ts";
 import { queryFunctions, usesLabelFunction } from "./labelFunction.ts";
@@ -574,4 +575,14 @@ test("the axes of a time series have round values and whole times", () => {
       (each) => `2026-01-01T${each}`,
     ),
   );
+});
+
+test("every visualisation has a shape its page is shown through", () => {
+  for (const name of ["seats-chart", "guests-chart", "allergen-matrix", "events-calendar"]) {
+    const view = visualisationView(queries, DataFactory.namedNode(`${base}visualisations#${name}`));
+    expect(view, name).toBeDefined();
+    expect(shapesStore.getQuads(view!, sh("property")), name).toHaveLength(2);
+  }
+  const query = DataFactory.namedNode(`${base}visualisations#events`);
+  expect(visualisationView(queries, query)).toBeUndefined();
 });

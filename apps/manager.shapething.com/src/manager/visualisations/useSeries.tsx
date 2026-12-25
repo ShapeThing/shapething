@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { ChartProblem } from "./ChartFrame.tsx";
+import { PreviewContext } from "./preview.ts";
 import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
@@ -55,7 +56,8 @@ export function useSeries<Data extends object>(
   problems: ReactNode[];
 } {
   const { store } = useDataModel();
-  const series = seriesOf(store, term).map((it) => {
+  const preview = use(PreviewContext);
+  const series = (preview ?? seriesOf(store, term)).map((it) => {
     const text = it.query && savedQuery(store, it.query)?.text;
     return { ...it, text: it.query && text && queryWithPrefixes(store, it.query, text) };
   });

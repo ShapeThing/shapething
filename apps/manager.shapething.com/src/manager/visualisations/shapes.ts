@@ -1,5 +1,9 @@
 import { Parser } from "n3";
+import type { NamedNode } from "@rdfjs/types";
+import { rdf } from "@shapething/shacl-renderer";
 import { RdfStore } from "rdf-stores";
+import type { Resource } from "../data-model/rdf.ts";
+import { st } from "../hierarchy/roles.ts";
 import turtle from "./visualisations.ttl?raw";
 
 let shapes: RdfStore | undefined;
@@ -13,3 +17,10 @@ export function visualisationShapes(): RdfStore {
   }
   return shapes;
 }
+
+// The shape a visualisation is shown through on its page, if it is one (st:viewOf).
+export const visualisationView = (store: RdfStore, term: Resource): NamedNode | undefined =>
+  store
+    .getQuads(term, rdf("type"))
+    .flatMap(({ object }) => visualisationShapes().getQuads(null, st("viewOf"), object))
+    .map(({ subject }) => subject as NamedNode)[0];

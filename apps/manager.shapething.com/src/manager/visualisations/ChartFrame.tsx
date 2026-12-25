@@ -1,7 +1,8 @@
 import { Localized } from "@fluent/react";
-import type { ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import type { Resource } from "../data-model/rdf.ts";
 import { ResourceLabel } from "../hierarchy/resourceLabel.tsx";
+import { PreviewContext } from "./preview.ts";
 import "./chartFrame.css";
 
 // Around every kind of chart: the button that runs its queries again, what is wrong with it, and what
@@ -19,16 +20,22 @@ export function ChartFrame({
   problems: ReactNode[];
   children?: ReactNode;
 }) {
+  const isPreview = use(PreviewContext) !== undefined;
   return (
     <section className="st-chart" aria-busy={running}>
-      <header>
-        {legend}
-        <button type="button" className="st-button st-button-small" onClick={again}>
-          <Localized id="chart-refresh" />
-        </button>
-      </header>
+      {(legend || !isPreview) && (
+        <header>
+          {legend}
+          {!isPreview && (
+            <button type="button" className="st-button st-button-small" onClick={again}>
+              <Localized id="chart-refresh" />
+            </button>
+          )}
+        </header>
+      )}
       {problems}
-      {children ||
+      {/* Only to look at in a form: a link would leave it. */}
+      {(children && isPreview ? <div inert>{children}</div> : children) ||
         (problems.length === 0 && (
           <p>
             <Localized id={running ? "query-running" : "chart-empty"} />

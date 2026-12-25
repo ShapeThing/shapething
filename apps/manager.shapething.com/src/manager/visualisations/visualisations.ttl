@@ -368,3 +368,67 @@ viz:calendarEvents
         sh:maxCount 1 ;
         st:columnKind ( st:Thing ) ;
     ] .
+
+################################################################################################
+# The page of a visualisation
+################################################################################################
+
+# How a visualisation is shown above its chart: the description, and what it is drawn from in a group that
+# opens. The heading is the name. They target nothing: the page finds one by its st:viewOf.
+
+viz:barChartView
+    a sh:NodeShape ;
+    st:viewOf st:BarChart ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:barSeries ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:timeSeriesView
+    a sh:NodeShape ;
+    st:viewOf st:TimeSeries ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:timeLines ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:matrixView
+    a sh:NodeShape ;
+    st:viewOf st:Matrix ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:matrixCells ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:calendarView
+    a sh:NodeShape ;
+    st:viewOf st:Calendar ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:calendarEvents ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:shownDescription
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Description"@en, "Beschrijving"@nl ;
+    sh:path rdfs:comment ;
+    sh:singleLine false .
+
+viz:drawnFrom
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Details"@en, "Details"@nl ;
+    st:collapsed true ;
+    sh:order 1 .

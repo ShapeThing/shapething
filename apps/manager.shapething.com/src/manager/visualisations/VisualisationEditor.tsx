@@ -12,7 +12,17 @@ import {
   type WidgetProps,
 } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { use, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  use,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { factory, type Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
@@ -24,9 +34,15 @@ import { readColumns, type QueryColumn } from "./queryColumns.ts";
 import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
-import { RunQueryContext } from "./runQuery.ts";
-import { columnOf } from "./series.ts";
+import { PreviewContext } from "./preview.ts";
+import { RunQueryContext, type RunQuery } from "./runQuery.ts";
+import { columnOf, seriesOf } from "./series.ts";
 import "./visualisationEditor.css";
+
+// Loaded by itself: the calendar in it is drawn by a renderer with all widgets, this one too.
+const Visualisation = lazy(() =>
+  import("./Visualisation.tsx").then(({ Visualisation }) => ({ default: Visualisation })),
+);
 
 export const visualisationEditorMeta: WidgetMeta = {
   createTerm: () => factory.blankNode(),
@@ -40,11 +56,14 @@ export const visualisationEditorMeta: WidgetMeta = {
 // columns that likely belong there.
 export default function VisualisationEditor(props: WidgetProps) {
   const l10n = use(ManagerL10nContext);
+  const runQuery = useRunOnce();
   // The form around it has the renderer's own strings.
   return (
     l10n && (
       <LocalizationProvider l10n={l10n}>
-        <SeriesList {...props} />
+        <RunQueryContext value={runQuery}>
+          <SeriesList {...props} />
+        </RunQueryContext>
       </LocalizationProvider>
     )
   );
@@ -135,7 +154,56 @@ function SeriesList({ shape, term }: WidgetProps) {
           <Localized id="visualisation-add-query" />
         </button>
       )}
+      <Preview shape={shape} inputs={inputs} />
     </div>
+  );
+}
+
+// What the visualisation will look like, once there is something to draw: the series that have all they need.
+function Preview({ shape, inputs }: { shape: WidgetProps["shape"]; inputs: Input[] }) {
+  const { dataGraph, focusNode } = shape;
+  const term = focusNode as Resource;
+  const id = useId();
+  const series = useReactiveRead(dataGraph, `visualisation-preview@${term.value}`, () =>
+    seriesOf(dataGraph, term),
+  );
+  const needed = inputs.filter(({ required }) => required).map(({ path }) => localName(path)!);
+  const drawn = series.filter(
+    ({ query, columns }) => query && needed.every((column) => columns[column]),
+  );
+  if (drawn.length === 0) return null;
+  return (
+    <section className="st-visualisation-editor__preview" aria-labelledby={id}>
+      <p id={id}>
+        <Localized id="visualisation-preview" />
+      </p>
+      <div>
+        <Suspense fallback={<Localized id="loading" />}>
+          <PreviewContext value={drawn}>
+            <Visualisation term={term} store={dataGraph} />
+          </PreviewContext>
+        </Suspense>
+      </div>
+    </section>
+  );
+}
+
+// Runs each query once while the form is open: the columns to choose from and the preview are of the
+// same result.
+function useRunOnce(): RunQuery | undefined {
+  const runQuery = use(RunQueryContext);
+  const [runs] = useState(() => new Map<string, ReturnType<RunQuery>>());
+  return (
+    runQuery &&
+    ((query, languages) => {
+      const key = JSON.stringify([query, languages]);
+      let run = runs.get(key);
+      if (!run) {
+        runs.set(key, (run = runQuery(query, languages)));
+        run.catch(() => runs.delete(key));
+      }
+      return run;
+    })
   );
 }
 

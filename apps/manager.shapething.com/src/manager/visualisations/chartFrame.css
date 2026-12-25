@@ -15,7 +15,6 @@
   justify-items: start;
   margin-block-start: var(--size-3);
   padding-block: var(--size-3) var(--size-5);
-  border-block-start: 1px solid var(--st-color-border);
 
   /* As a query's results: the last ones while the queries run again. */
   & > :not(header) {

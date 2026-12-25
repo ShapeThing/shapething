@@ -53,7 +53,9 @@ a component that draws it.
 Picking a query fills in the columns. The editor runs the query, finds the predicates each column comes
 from in its text, and looks up the roles these have in the shapes of the dataset: a column that comes from
 a property with the `shui:LabelRole` goes where a label is asked for. Without a role the kind of its values
-decides. What it fills in is saved and can be changed; the visualisation itself guesses nothing.
+decides. What it fills in is saved and can be changed; the visualisation itself guesses nothing. Below it
+the form shows a preview, drawn as on the page from what is in the form (`PreviewContext`). The page itself
+shows a visualisation through a view shape (`st:viewOf`), with what it is drawn from in closed details.
 
 - A bar chart draws a bar for each row. Rows of several series with the same label are together.
 - A time series draws a line for each series, or one for each value of the `st:lineColumn`. The time can be

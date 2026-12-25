@@ -1,5 +1,4 @@
 import { rdf, ShaclRenderer } from "@shapething/shacl-renderer";
-import type { NamedNode } from "@rdfjs/types";
 import { Suspense, use } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
@@ -11,14 +10,8 @@ import { SubjectHeading } from "../app/SubjectHeading.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { owlMeta } from "../owl/metaShapes.ts";
-import { BarChart } from "../visualisations/BarChart.tsx";
-import { Calendar } from "../visualisations/Calendar.tsx";
-import { calendar } from "../visualisations/calendarData.ts";
-import { barChart } from "../visualisations/chartData.ts";
-import { Matrix } from "../visualisations/Matrix.tsx";
-import { matrix } from "../visualisations/matrixData.ts";
-import { TimeSeries } from "../visualisations/TimeSeries.tsx";
-import { timeSeries } from "../visualisations/timeSeriesData.ts";
+import { visualisationView } from "../visualisations/shapes.ts";
+import { Visualisation } from "../visualisations/Visualisation.tsx";
 import { shownData } from "../visualisations/shownData.ts";
 import { SavedQuery } from "../visualisations/SavedQuery.tsx";
 import { ResourceLabel } from "./resourceLabel.tsx";
@@ -57,8 +50,7 @@ function ResourcePage() {
   if (isVisualisations && term.equals(dataModelIRI)) {
     return <Navigate to={NAMED_GRAPH_PATH} replace />;
   }
-  const isA = (type: NamedNode) =>
-    isVisualisations && store.countQuads(term, rdf("type"), type, null) > 0;
+  const isQuery = isVisualisations && store.countQuads(term, rdf("type"), st("Query"), null) > 0;
   return (
     <div className="st-meta">
       <Suspense fallback={<SubjectHeading term={term} />}>
@@ -69,11 +61,8 @@ function ResourcePage() {
           <ResourceView term={term} />
         </Suspense>
       </div>
-      {isA(st("Query")) && <SavedQuery key={term.value} term={term} />}
-      {isA(barChart) && <BarChart key={term.value} term={term} />}
-      {isA(timeSeries) && <TimeSeries key={term.value} term={term} />}
-      {isA(matrix) && <Matrix key={term.value} term={term} />}
-      {isA(calendar) && <Calendar key={term.value} term={term} />}
+      {isQuery && <SavedQuery key={term.value} term={term} />}
+      {isVisualisations && <Visualisation term={term} store={store} />}
     </div>
   );
 }
@@ -98,7 +87,11 @@ function ResourceView({ term }: { term: NonNullable<ReturnType<typeof useTermPar
   const data = shownData(useDataModel());
   const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
-  const props = useRendererProps(shapesGraph ? { shapesGraph } : owlMeta.individual.view);
+  const { isVisualisations } = useGraphTypes();
+  const nodeShape = isVisualisations ? visualisationView(data, term) : undefined;
+  const props = useRendererProps(
+    shapesGraph ? { shapesGraph, nodeShape } : owlMeta.individual.view,
+  );
   return (
     <ShaclRenderer
       {...props}
