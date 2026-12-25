@@ -12,13 +12,17 @@ import { RdfStore } from "rdf-stores";
 import { fileGraph, SaveConflictError, type Dataset, type MetadataFile } from "./dataset.ts";
 import { InterfaceLanguageContext } from "./l10n/L10nProvider.tsx";
 import { dcatDataset } from "./manager/index.tsx";
-import metadataLayout from "./metadata.edit.ttl?raw";
-import metadataShapes from "./metadata.ttl?raw";
+import metadataForm from "./metadata.edit.ttl?raw";
+import metadataShared from "./metadata.ttl?raw";
+import metadataView from "./metadata.view.ttl?raw";
 
 const { namedNode, quad } = DataFactory;
 
-const nodeShapes = [namedNode("http://shapething.com/manager/metadata-meta#dataset")];
-const editShapes = `${metadataShapes}\n${metadataLayout}`;
+// Viewing and editing each have a shape of their own.
+const viewNodeShapes = [namedNode("http://shapething.com/manager/metadata-meta#datasetView")];
+const viewShapes = `${metadataShared}\n${metadataView}`;
+const editNodeShapes = [namedNode("http://shapething.com/manager/metadata-meta#datasetForm")];
+const editShapes = `${metadataShared}\n${metadataForm}`;
 
 function graphOf(quads: Quad[]) {
   const graph = RdfStore.createDefault();
@@ -32,17 +36,16 @@ function graphOf(quads: Quad[]) {
 function useRendererSettings() {
   const interfaceLanguage = use(InterfaceLanguageContext);
   return {
-    nodeShapes,
     interfaceLanguage,
     contentLanguage: interfaceLanguage,
     enableInterfaceLanguageSwitcher: false,
     enableShPathInLabelTitle: false,
-    // What metadata.ttl does not declare shows too, under Other.
+    // What the shape does not declare shows too, in its missing properties group.
     enableMissingShapesGeneration: true,
   } as const;
 }
 
-// The dataset's metadata as it is, rendered from metadata.ttl as the form edits it.
+// The dataset's metadata as it is, rendered from metadata.view.ttl.
 export function DatasetMetadata({ metadata }: { metadata: MetadataFile }) {
   const settings = useRendererSettings();
   const dataGraph = useMemo(() => graphOf(metadata.quads), [metadata]);
@@ -50,7 +53,8 @@ export function DatasetMetadata({ metadata }: { metadata: MetadataFile }) {
     <ShaclRenderer
       {...settings}
       mode="view"
-      shapesGraph={metadataShapes}
+      nodeShapes={viewNodeShapes}
+      shapesGraph={viewShapes}
       dataGraph={dataGraph}
       focusNode={metadata.iri}
       enableContentLanguageSwitcher={false}
@@ -139,6 +143,7 @@ export function DatasetMetadataDialog({
         <ShaclRenderer
           {...settings}
           mode="edit"
+          nodeShapes={editNodeShapes}
           shapesGraph={shapes}
           dataGraph={dataGraph}
           focusNode={focusNode}

@@ -1,0 +1,119 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix dcat: <http://www.w3.org/ns/dcat#>.
+@prefix dcterms: <http://purl.org/dc/terms/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/manager/metadata-meta#>.
+
+# How the dataset's metadata is shown on its page, under its title: the description, and the rest in a
+# group that opens. The form has a shape of its own (metadata.edit.ttl). Predicates not declared here
+# are generated into meta:other. Loaded with metadata.ttl.
+meta:datasetView
+    a sh:NodeShape ;
+    st:missingPropertiesGroup meta:other ;
+    # The page's heading is the title; the type is what makes it the metadata.
+    sh:ignoredProperties ( rdf:type dcterms:title ) ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:path dcterms:description ;
+        sh:singleLine false ;
+    ] ;
+
+    sh:property [
+        sh:order 0 ;
+        sh:name "Keywords"@en, "Trefwoorden"@nl ;
+        sh:path dcat:keyword ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Themes"@en, "Thema's"@nl ;
+        sh:path dcat:theme ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Languages"@en, "Talen"@nl ;
+        sh:path dcterms:language ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Publisher"@en, "Uitgever"@nl ;
+        sh:path dcterms:publisher ;
+        sh:group meta:details ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:agent ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Creators"@en, "Makers"@nl ;
+        sh:path dcterms:creator ;
+        sh:group meta:details ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:agent ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Contact points"@en, "Contactpunten"@nl ;
+        sh:path dcat:contactPoint ;
+        sh:group meta:details ;
+        shui:viewer shui:DetailsViewer ;
+        sh:node meta:contact ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "Licence"@en, "Licentie"@nl ;
+        sh:path dcterms:license ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "Landing page"@en, "Webpagina"@nl ;
+        sh:path dcat:landingPage ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 8 ;
+        sh:name "Version"@en, "Versie"@nl ;
+        sh:path dcat:version ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 9 ;
+        sh:name "Issued"@en, "Uitgegeven"@nl ;
+        sh:path dcterms:issued ;
+        sh:group meta:details ;
+    ] ;
+
+    sh:property [
+        sh:order 10 ;
+        sh:name "Modified"@en, "Gewijzigd"@nl ;
+        sh:path dcterms:modified ;
+        sh:group meta:details ;
+    ] .
+
+meta:details
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Details"@en, "Details"@nl ;
+    st:collapsed true ;
+    sh:order 1 .
+
+# In the details, after what is declared.
+meta:other
+    a sh:PropertyGroup ;
+    sh:name "Other"@en, "Overig"@nl ;
+    sh:group meta:details ;
+    sh:order 11 .
