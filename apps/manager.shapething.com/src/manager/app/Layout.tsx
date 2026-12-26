@@ -12,7 +12,7 @@ import { useStored } from "./storage.ts";
 import { Localized } from "@fluent/react";
 import { useState } from "react";
 import { Navigate, useLocation, useMatch } from "react-router";
-import { topicById, type TopicGroup } from "../about/topics.ts";
+import { AboutFlyOut } from "../about/About.tsx";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { compactPath } from "../data-model/prefixes.ts";
 import { SidebarFiltersProvider } from "./sidebarFilters.tsx";
@@ -47,11 +47,8 @@ function Frame() {
   const editing = useMatch("/edit");
   // A resource of a data graph, a concept say, in the data graph's colour.
   const resource = useMatch("/data/*");
-  // The page that explains a class, in the colour of what it is of.
-  const topic = topicById(useMatch("/about/:topic")?.params.topic);
   const perspective =
     usePerspective() ??
-    (topic && topicPerspectives[topic.group]) ??
     (resource
       ? isVisualisations
         ? "visualisations"
@@ -105,15 +102,9 @@ function Frame() {
         </div>
         <KeepAliveOutlet />
       </main>
+      <AboutFlyOut />
     </div>
   );
 }
-
-const topicPerspectives: Record<TopicGroup, string> = {
-  knowledge: "knowledge",
-  shapes: "shapes",
-  data: "data-graph",
-  visualisations: "visualisations",
-};
 
 const parseCollapsed = (stored: string | null) => stored === "true";

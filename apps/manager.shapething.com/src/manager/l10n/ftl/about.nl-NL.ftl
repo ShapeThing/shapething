@@ -3,11 +3,13 @@
 ## begint een lege regel een alinea; in -uses is elke regel een punt. `code`, [een link](naar een onderwerp).
 
 about-title = De bouwstenen
-about-all = Alle bouwstenen
+about-all =
+    .aria-label = Alle bouwstenen
+about-overview = Overzicht
 about-intro =
     Alles in de manager is gemaakt van een klein aantal bouwstenen. Een ontologie zegt welke soorten dingen er zijn, shapes zeggen hoe de gegevens daarover eruit moeten zien, de data beschrijft de dingen zelf, en queries en visualisaties laten zien wat erin zit.
 
-    Elke bouwsteen heeft een pagina die uitlegt wat het is en wat je ermee kunt. Je komt er ook door op het type voor de titel van een pagina te klikken.
+    Kies er een om te lezen wat het is en wat je ermee kunt. Je komt er ook door op het type voor de titel van een pagina te klikken.
 about-group-knowledge = Kennis: OWL en RDF Schema
 about-group-shapes = Shapes: SHACL
 about-group-data = Data

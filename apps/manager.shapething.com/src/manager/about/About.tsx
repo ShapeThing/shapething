@@ -1,8 +1,8 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { bestByLanguage, sh, type BCP47 } from "@shapething/shacl-renderer";
-import { use } from "react";
-import { Link, Navigate, useParams, type RouteObject } from "react-router";
-import { ABOUT_PATH, aboutPath } from "../app/paths.ts";
+import { use, useEffect, useRef } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { ABOUT_PARAM, aboutLink } from "../app/paths.ts";
 import { HeadingIri, TypeMark } from "../app/SubjectHeading.tsx";
 import { TurtleCode } from "../app/TurtleCode.tsx";
 import type { Resource } from "../data-model/rdf.ts";
@@ -22,31 +22,94 @@ import {
 } from "./topics.ts";
 import "./about.css";
 
-// What the classes are that the manager knows by itself, such as a node shape or a bar chart: a page for
-// each (topics.ts), which the type in a heading links to, and one that lists them.
-export const aboutRoute: RouteObject = {
-  path: "about",
-  children: [
-    { index: true, element: <AboutOverview /> },
-    { path: ":topic", element: <AboutTopic /> },
-  ],
-};
+// What the classes are that the manager knows by itself, such as a node shape or a bar chart (topics.ts): over
+// the page that is open, at its right, when that page's URL asks for it (aboutLink). A type in a heading
+// links to it. Beside the text is a list of all of them.
+export function AboutFlyOut() {
+  const [params] = useSearchParams();
+  const id = params.get(ABOUT_PARAM);
+  return id === null ? null : <FlyOut topic={topicById(id)} />;
+}
 
-// The pages share their scrollbar with every other page, and one that is kept is shown again (Activity
-// attaches the ref anew): each is read from its start.
-const fromTheTop = (page: HTMLElement | null) => page?.scrollIntoView();
+// In it one text follows another in the place of the one before (replace), so Back closes it.
+function FlyOut({ topic }: { topic: Topic | undefined }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  // The one that is open in view, however far down the list it is. Once the dialog shows: before that there is
+  // nothing to scroll.
+  useEffect(() => {
+    dialog.current
+      ?.querySelector(".st-about__nav [aria-current]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [topic]);
+  return (
+    <dialog
+      ref={dialog}
+      className={["st-about", topic && `st-about--${topic.group}`].filter(Boolean).join(" ")}
+      aria-labelledby="st-about-title"
+      // A click beside it closes it, as Escape does.
+      closedby="any"
+      onClose={() => navigate({ search: "" }, { replace: true })}
+    >
+      <header className="st-about__header">
+        <h2 id="st-about-title">
+          <Localized id="about-title" />
+        </h2>
+        <Localized id="close" attrs={{ "aria-label": true }}>
+          <button type="button" className="st-icon-button" onClick={() => dialog.current?.close()}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M18 6l-12 12" />
+              <path d="M6 6l12 12" />
+            </svg>
+          </button>
+        </Localized>
+      </header>
+      <div className="st-about__body">
+        <TopicNav current={topic} />
+        {/* Another text is read from its start. */}
+        <article key={topic?.id} className="st-about__text">
+          {topic ? <AboutTopic topic={topic} /> : <AboutOverview />}
+        </article>
+      </div>
+    </dialog>
+  );
+}
+
+function TopicNav({ current }: { current: Topic | undefined }) {
+  return (
+    <Localized id="about-all" attrs={{ "aria-label": true }}>
+      <nav className="st-about__nav">
+        <Link to={aboutLink()} replace aria-current={current ? undefined : "page"}>
+          <Localized id="about-overview" />
+        </Link>
+        {topicGroups.map((group) => (
+          <section key={group}>
+            <h3>
+              <Localized id={`about-group-${group}`} />
+            </h3>
+            <ul>
+              {topics
+                .filter((topic) => topic.group === group)
+                .map((topic) => (
+                  <li key={topic.id}>
+                    <TopicLink topic={topic} isCurrent={topic === current} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </Localized>
+  );
+}
 
 function AboutOverview() {
   return (
-    <div className="st-meta st-about" ref={fromTheTop}>
-      <header className="st-heading">
-        <h2>
-          <Localized id="about-title" />
-        </h2>
-      </header>
-      <div className="st-about__text">
-        <Prose id="about-intro" />
-      </div>
+    <>
+      <Prose id="about-intro" />
       {topicGroups.map((group) => (
         <section key={group}>
           <h3>
@@ -55,22 +118,18 @@ function AboutOverview() {
           <TopicCards of={topics.filter((topic) => topic.group === group)} />
         </section>
       ))}
-      <div className="st-about__text">
-        <h3>
-          <Localized id="about-stack-all" />
-        </h3>
-        <Stack />
-      </div>
-    </div>
+      <h3>
+        <Localized id="about-stack-all" />
+      </h3>
+      <Stack />
+    </>
   );
 }
 
-function AboutTopic() {
-  const topic = topicById(useParams().topic);
-  if (!topic) return <Navigate to={ABOUT_PATH} replace />;
+function AboutTopic({ topic }: { topic: Topic }) {
   const { id, types, layer, history, example, specs, related } = topic;
   return (
-    <div className="st-meta st-about" ref={fromTheTop}>
+    <>
       <header className="st-heading">
         <h2>
           <TopicMark topic={topic} />
@@ -78,76 +137,65 @@ function AboutTopic() {
         </h2>
         {types.length === 1 && <HeadingIri iri={types[0]!.value} />}
       </header>
-      <div className="st-meta__body">
-        <div className="st-about__text">
-          <Prose id={`about-${id}-intro`} />
+      <Prose id={`about-${id}-intro`} />
+      <h3>
+        <Localized id="about-uses" />
+      </h3>
+      <Prose id={`about-${id}-uses`} list />
+      <Columns topic={topic} />
+      {example && (
+        <>
           <h3>
-            <Localized id="about-uses" />
+            <Localized id="about-example" />
           </h3>
-          <Prose id={`about-${id}-uses`} list />
-          <Columns topic={topic} />
-          {example && (
-            <>
-              <h3>
-                <Localized id="about-example" />
-              </h3>
-              <pre className="st-turtle__code">
-                <TurtleCode text={example} />
-              </pre>
-            </>
-          )}
-          {history && (
-            <>
-              <h3>
-                <Localized id="about-history" />
-              </h3>
-              <Prose id={`about-history-${history}`} />
-            </>
-          )}
-          {layer && (
-            <>
-              <h3>
-                <Localized id="about-stack" />
-              </h3>
-              <Stack current={layer} />
-            </>
-          )}
-        </div>
-        <aside className="st-meta__aside st-about__aside">
+          <pre className="st-turtle__code">
+            <TurtleCode text={example} />
+          </pre>
+        </>
+      )}
+      {history && (
+        <>
           <h3>
-            <Localized id="about-related" />
+            <Localized id="about-history" />
           </h3>
-          <ul>
-            {related.map((other) => (
-              <li key={other}>
-                <TopicLink topic={topicById(other)!} />
+          <Prose id={`about-history-${history}`} />
+        </>
+      )}
+      {layer && (
+        <>
+          <h3>
+            <Localized id="about-stack" />
+          </h3>
+          <Stack current={layer} />
+        </>
+      )}
+      <h3>
+        <Localized id="about-related" />
+      </h3>
+      <ul className="st-about__links">
+        {related.map((other) => (
+          <li key={other}>
+            <TopicLink topic={topicById(other)!} />
+          </li>
+        ))}
+      </ul>
+      {specs && (
+        <>
+          <h3>
+            <Localized id="about-specs" />
+          </h3>
+          <ul className="st-about__links">
+            {specs.map(([name, href]) => (
+              <li key={href}>
+                <a href={href} target="_blank" rel="noreferrer">
+                  {name}
+                </a>
               </li>
             ))}
-            <li>
-              <Link to={ABOUT_PATH}>
-                <Localized id="about-all" />
-              </Link>
-            </li>
           </ul>
-          {specs && (
-            <>
-              <h3>
-                <Localized id="about-specs" />
-              </h3>
-              <ul>
-                {specs.map(([name, href]) => (
-                  <li key={href}>
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </aside>
-      </div>
-    </div>
+        </>
+      )}
+    </>
   );
 }
 
@@ -155,9 +203,14 @@ function TopicMark({ topic: { types } }: { topic: Topic }) {
   return <TypeMark type={types[0]!} metadata />;
 }
 
-function TopicLink({ topic }: { topic: Topic }) {
+function TopicLink({ topic, isCurrent = false }: { topic: Topic; isCurrent?: boolean }) {
   return (
-    <Link to={aboutPath(topic.id)} className={`st-about__link st-about__link--${topic.group}`}>
+    <Link
+      to={aboutLink(topic.id)}
+      replace
+      aria-current={isCurrent ? "page" : undefined}
+      className={`st-about__link st-about__link--${topic.group}`}
+    >
       <TopicMark topic={topic} />
       <Localized id={topicTitle(topic)}>
         <span />
@@ -173,7 +226,8 @@ function TopicCards({ of }: { of: Topic[] }) {
       {of.map((topic) => (
         <li key={topic.id}>
           <Link
-            to={aboutPath(topic.id)}
+            to={aboutLink(topic.id)}
+            replace
             className={`st-about__card st-about__card--${topic.group}`}
           >
             <strong>

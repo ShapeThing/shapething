@@ -10,7 +10,7 @@ export type Layer = (typeof layers)[number];
 export type TopicGroup = "knowledge" | "shapes" | "data" | "visualisations";
 export const topicGroups: TopicGroup[] = ["knowledge", "shapes", "data", "visualisations"];
 
-// A page that explains a class the manager knows by itself. Its texts are the messages about-<id>-short
+// What explains a class the manager knows by itself. Its texts are the messages about-<id>-short
 // (a few words, for the list), about-<id>-intro and about-<id>-uses, a use on each line
 // (l10n/ftl/about.*.ftl).
 export type Topic = {

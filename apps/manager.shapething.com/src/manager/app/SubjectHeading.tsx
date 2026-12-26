@@ -28,7 +28,7 @@ import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
 import { markOf as prefixMarkOf, placementOf, prefixedName } from "./navigation/navigation.ts";
 import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
-import { aboutPath, useOrigin } from "./paths.ts";
+import { aboutLink, useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
 import { TurtleButton, type TurtleScope } from "./TurtleButton.tsx";
 import { termTitle, useBestByLanguage, useTermLabel } from "./termLabel.ts";
@@ -189,8 +189,8 @@ const typeChipClass = (type: Resource, metadata = false) =>
         ? "st-chip vocabulary-visualisations"
         : vocabularyClass("st-chip", vocabularyOf(type));
 
-// A type in the heading. One the manager knows by itself, such as a node shape, links to the page that
-// explains it. Any other links to where it is described, as a link to it in the page is (useClassLink):
+// A type in the heading. One the manager knows by itself, such as a node shape, opens what explains it
+// (AboutFlyOut). Any other links to where it is described, as a link to it in the page is (useClassLink):
 // its class page, here or in another graph of the host's. A dcat:Dataset is as often a class of the data as
 // the manager's, so its own page goes first.
 function TypeChip({
@@ -216,7 +216,7 @@ function TypeChip({
   );
   if (topic && !described) {
     return (
-      <Link to={aboutPath(topic.id)} className={typeChipClass(type)} title={title}>
+      <Link to={aboutLink(topic.id)} className={typeChipClass(type)} title={title}>
         {content}
       </Link>
     );

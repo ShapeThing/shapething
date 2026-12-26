@@ -1,7 +1,7 @@
 import { useLocalization } from "@fluent/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { aboutPath } from "../app/paths.ts";
+import { aboutLink } from "../app/paths.ts";
 
 // `code`, or a [link](to) another topic by its id.
 const MARKUP = /`([^`]+)`|\[([^\]]+)\]\(([\w-]+)\)/g;
@@ -37,7 +37,7 @@ function marked(text: string): ReactNode[] {
       code ? (
         <code key={match.index}>{code}</code>
       ) : (
-        <Link key={match.index} to={aboutPath(topic!)}>
+        <Link key={match.index} to={aboutLink(topic)} replace>
           {label}
         </Link>
       ),

@@ -28,9 +28,10 @@ export const formPath = (segment: string) => `/shapes/form/${segment}`;
 export const resourcePath = (resource: string) => `/data/${resource}`;
 export const NEW_RESOURCE_PATH = "/data/new";
 
-// The page that explains a class the manager knows, by its topic (about/topics.ts), and the list of them.
-export const ABOUT_PATH = "/about";
-export const aboutPath = (topic: string) => `${ABOUT_PATH}/${topic}`;
+// What explains a class the manager knows, by its topic (about/topics.ts), or the list of them without one. It
+// is over the page that is open, so it is a parameter of that page's URL.
+export const ABOUT_PARAM = "about";
+export const aboutLink = (topic = "") => ({ search: `?${ABOUT_PARAM}=${topic}` });
 
 const isPerspective = (path?: string): path is Perspective =>
   perspectives.some((tab) => tab.path === path);

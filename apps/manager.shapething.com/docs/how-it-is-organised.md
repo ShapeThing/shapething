@@ -106,10 +106,11 @@ a SPARQL endpoint, where the shapes are not read, that is by common properties s
 The page of a folder lists what is in it, as a table or as a grid of cards (`FolderContents`). Which of the
 two is remembered in the browser, for all folders of the graph.
 
-The classes the manager knows by itself, such as a node shape, an OWL class or a bar chart, each have a page
-that explains what it is and what you can do with it, at `#/about/node-shape`. Those of a W3C standard also have an
-example, a little history and their place among the standards. The type in the heading of a page links to it,
-and `#/about` lists them all. They are in `about/topics.ts`, their texts in `l10n/ftl/about.*.ftl`. What a
+The classes the manager knows by itself, such as a node shape, an OWL class or a bar chart, are explained in a
+fly-out at the right of the page (`AboutFlyOut`), with a list of them beside the text: what it is and what you
+can do with it, and for those of a W3C standard also an example, a little history and their place among the
+standards. The type in the heading of a page opens it. It is a parameter of the page it is over, such as
+`#/?about=node-shape`, so Back closes it. They are in `about/topics.ts`, their texts in `l10n/ftl/about.*.ftl`. What a
 visualisation needs from a query is read from the shape of its form.
 
 A dataset has two pages besides the list of its graphs: how they depend on each other (`view=dependencies`), and

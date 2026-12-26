@@ -1,13 +1,15 @@
 
-## The pages that explain the classes the manager knows (about/topics.ts). In -intro and about-history-*
+## What explains the classes the manager knows (about/topics.ts). In -intro and about-history-*
 ## an empty line starts a paragraph; in -uses each line is an item. `code`, [a link](to another topic).
 
 about-title = The building blocks
-about-all = All building blocks
+about-all =
+    .aria-label = All building blocks
+about-overview = Overview
 about-intro =
     Everything in the manager is made of a small number of building blocks. An ontology says which kinds of things there are, shapes say what the data about them has to look like, the data describes the things themselves, and queries and visualisations show what is in it.
 
-    Each building block has a page that explains what it is and what you can do with it. You also get there by clicking the type before the title of a page.
+    Pick one to read what it is and what you can do with it. You also get there by clicking the type before the title of a page.
 about-group-knowledge = Knowledge: OWL and RDF Schema
 about-group-shapes = Shapes: SHACL
 about-group-data = Data
