@@ -1,0 +1,32 @@
+/* A query over the dataset, with what it finds below it, in the height that is left: the table scrolls, and
+   the page only when the query leaves too little room for it. */
+.st-dataset-query {
+  display: grid;
+  grid-template: auto minmax(20rem, 1fr) / minmax(0, 1fr);
+  gap: var(--size-3);
+  height: 100%;
+
+  & > .st-query-results {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    min-height: 0;
+    padding-block-end: 0;
+  }
+
+  & .st-query-results__scroller {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    /* As wide as the editor above it. */
+    width: 100%;
+  }
+
+  & .st-query-results table {
+    width: 100%;
+  }
+
+  & .st-query-results :is(th, td) {
+    max-width: none;
+  }
+}

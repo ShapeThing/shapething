@@ -38,15 +38,23 @@ export type Creatable = ShapeSource & {
 // The New button of a list. For one type it opens its form; for several, a dialog to pick one in, so the
 // button takes the same room however many there are.
 export function CreateButton({ types }: { types: Creatable[] }) {
-  const [only] = types;
   return (
     <>
-      {types.length > 1 ? <TypePicker types={types} /> : only && <CreateLink {...only} />}
-      {types.map((type) => (
-        <CreateDialog key={type.path ?? NEW} {...type} />
-      ))}
+      <NewButton types={types} />
+      <CreateDialogs types={types} />
     </>
   );
+}
+
+// The button without the forms it opens, for a second one of the same types: their forms open by the
+// URL, so they are in the page once (CreateDialogs).
+export function NewButton({ types }: { types: Creatable[] }) {
+  const [only] = types;
+  return types.length > 1 ? <TypePicker types={types} /> : only && <CreateLink {...only} />;
+}
+
+export function CreateDialogs({ types }: { types: Creatable[] }) {
+  return types.map((type) => <CreateDialog key={type.path ?? NEW} {...type} />);
 }
 
 function CreateLink({ label, vars, path = NEW, back }: Creatable) {

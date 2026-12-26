@@ -1,0 +1,110 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix schema: <https://schema.org/>.
+@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
+
+# From when until when a chef cooked at a restaurant, modelled and shaped in one graph as the event model
+# is. The careers graph points here with sh:shapesGraph.
+
+<>
+    a owl:Ontology, sh:ShapesGraph ;
+    rdfs:label "Career model"@en, "Loopbaanmodel"@nl ;
+    dct:description "When a chef cooked at which restaurant."@en,
+        "Wanneer een chef-kok bij welk restaurant kookte."@nl ;
+    vann:preferredNamespacePrefix "crr" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/career-model#" ;
+    owl:versionInfo "1.0.0" ;
+    owl:imports <../kitchen> .
+
+crr:Job
+    a owl:Class ;
+    rdfs:label "Job"@en, "Baan"@nl ;
+    rdfs:comment "The time a chef cooked at one restaurant."@en,
+        "De tijd dat een chef-kok bij één restaurant kookte."@nl .
+
+crr:chef
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "chef"@en, "chef-kok"@nl ;
+    rdfs:domain crr:Job ;
+    rdfs:range ka:Chef .
+
+crr:restaurant
+    a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "restaurant"@en, "restaurant"@nl ;
+    rdfs:domain crr:Job ;
+    rdfs:range ka:Restaurant .
+
+crr:from
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "from"@en, "van"@nl ;
+    rdfs:domain crr:Job ;
+    rdfs:range xsd:gYearMonth .
+
+crr:until
+    a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "until"@en, "tot en met"@nl ;
+    rdfs:comment "The last month. Absent while the chef still cooks there."@en,
+        "De laatste maand. Ontbreekt zolang de chef-kok er nog kookt."@nl ;
+    rdfs:domain crr:Job ;
+    rdfs:range xsd:gYearMonth .
+
+crr:Name
+    a sh:NodeShape ;
+    rdfs:label "Name of a chef or restaurant"@en, "Naam van een chef-kok of restaurant"@nl ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] .
+
+crr:JobShape
+    a sh:NodeShape ;
+    rdfs:label "Job"@en, "Baan"@nl ;
+    sh:targetClass crr:Job ;
+    sh:property crr:Job-chef, crr:Job-restaurant, crr:Job-from, crr:Job-until .
+
+crr:Job-chef
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Chef"@en, "Chef-kok"@nl ;
+    sh:path crr:chef ;
+    sh:class ka:Chef ;
+    sh:node crr:Name ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 .
+
+# The roles are also how a visualisation finds the groups and the times in a query's result.
+crr:Job-restaurant
+    a sh:PropertyShape ;
+    sh:order 1 ;
+    sh:name "Restaurant"@en, "Restaurant"@nl ;
+    sh:path crr:restaurant ;
+    sh:class ka:Restaurant ;
+    sh:node crr:Name ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole shui:ClassificationRole, st:FacetRole .
+
+crr:Job-from
+    a sh:PropertyShape ;
+    sh:order 2 ;
+    sh:name "From"@en, "Van"@nl ;
+    sh:path crr:from ;
+    sh:datatype xsd:gYearMonth ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:StartDateRole .
+
+crr:Job-until
+    a sh:PropertyShape ;
+    sh:order 3 ;
+    sh:name "Until"@en, "Tot en met"@nl ;
+    sh:path crr:until ;
+    sh:datatype xsd:gYearMonth ;
+    sh:maxCount 1 ;
+    shui:propertyRole st:EndDateRole .

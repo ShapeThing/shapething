@@ -41,8 +41,8 @@ In a query `st:label(?thing)` is what a thing is called: by the `shui:LabelRole`
 on its own page, in the content language of the toolbar. The app adds it to its own SPARQL engine, so it
 works for a folder and not for a SPARQL endpoint, which runs the query itself.
 
-A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Matrix`, `st:Calendar`
-or `st:Table`, with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
+A visualisation is in the same folders: a `st:BarChart`, `st:TimeSeries`, `st:Matrix`, `st:Calendar`,
+`st:Timeline`, `st:Map`, `st:Gallery`, `st:Network` or `st:Table`, with one or more `st:series`. A series is a `st:query` and which column of its result goes where, such as
 `st:labelColumn "name"`. A query is a `sh:select` or a `sh:construct`. The columns of a SELECT query are its
 variables. Those of a CONSTRUCT query are the predicates of what it makes, with a row for each subject,
 and `rdf:subject` for the subject itself: `st:valueColumn gst:guests`. A subject with several values for two
@@ -50,15 +50,20 @@ of the columns a visualisation draws is an error: nothing says which values belo
 
 What a visualisation needs is in the shape of its series, in `visualisations.ttl`: a property shape for
 each column, with the kinds of values it takes in `st:columnKind`, the best first (`st:Text`, `st:Number`,
-`st:Date`, `st:Day`, `st:Geo`, `st:Thing`), the role it looks for in `st:columnRole`, and `st:namesColumn` when it
+`st:Date`, `st:Day`, `st:Geo`, `st:Color`, `st:Icon`, `st:Image`, `st:Thing`), the role it looks for in `st:columnRole`, and `st:namesColumn` when it
 names the things of another column. The kinds of query it takes are in `st:queryForm`. The
 `st:VisualisationEditor` widget makes its form from that, so another visualisation only needs a shape and
 a component that draws it.
 
-A table has any number of columns, so those are a list: `st:columns ( [ st:column "name" ; rdfs:label "Name" ] )`,
-in the order they are shown, each with a heading if it needs another one than the query gives it. It has a
-widget of its own, `st:TableEditor`, that lists the columns of the query to check, drag and name. A query that
-is picked starts with all of them, except the names of things that are a column themselves.
+A table has any number of columns, so those are a list, in the order they are shown:
+`st:columns ( [ rdfs:label "Name" ; st:binding [ st:query viz:chefs ; st:column "name" ] ] )`. Each has a heading
+if it needs another one than the query gives it, and a `st:binding` for each query that fills it. The series of
+a table can have several `st:query`s, each a SELECT query. They run as one query (`tableQuery.ts`): each is a
+subquery of a `UNION`, with its columns renamed to those of the table, so every row of every query is a row
+of the table. A `FROM` can't be in a subquery and becomes a `GRAPH` around it, so a query with several of
+those is not combined with others. A table has a widget of its own, `st:TableEditor`. A query that is picked
+there fills the columns another query fills with a column of the same name, and adds one for each that is
+left, except the names of things that are a column themselves.
 
 Picking a query fills in the columns. The editor runs the query, finds the predicates each column comes
 from in its text, and looks up the roles these have in the shapes of the dataset: a column that comes from
@@ -79,9 +84,37 @@ a SPARQL endpoint, where the shapes are not read, that is by common properties s
   query, the columns by name, or by time when they are dates.
 - A calendar has an event for each row, which links to the page of its `st:thingColumn`. The renderer's
   calendar draws it. It opens at the next event when there are none this month.
-- A table has a row for each row of a SELECT query, or for each subject of a CONSTRUCT query, with all
-  values of a predicate in one cell. The renderer's table draws it, so the viewer of a value follows from
+- A timeline has a bar for each row, from its `st:startColumn` to the end of its `st:endColumn`: a year goes on to
+  the end of it. A row without an end goes on until today; without an `st:endColumn` a bar is as long as
+  its start is precise. The rows with the same `st:laneColumn` are together, in the order of time.
+- A map has a place for each row with a WKT or GeoJSON literal in its `st:geoColumn`: a point, a line or an
+  area. `st:labelColumn` and `st:descriptionColumn` are what it says, `st:colorColumn` its colour,
+  `st:iconColumn` and `st:depictionColumn` what a point has in its marker, and `st:thingColumn` the page it
+  links to. With a `st:typeColumn`, places of one type that are close together are one marker with their
+  number, which zooms in on them (`st:mapCluster`). A colour is a node as `st:ColorEditor` writes it (`st:hue`, `st:saturation`, `st:lightness`), or a
+  CSS colour as text. A SELECT query at a SPARQL endpoint can't bring what is in such a node, so there it has
+  to be a text, or a CONSTRUCT query that makes the node. The renderer's `st:MapViewer` draws it, by the roles
+  in `mapPlaces.ttl`.
+- A gallery has a card for each row: a picture, a label, a type and a description, which opens the page of its
+  `st:thingColumn`. The renderer's list draws it, by the shape in `galleryCards.ttl`.
+- A network has a line for each row, from its `st:fromColumn` to its `st:toColumn`, with the `st:relationColumn`
+  on it. All rows about the same two things share a line. The graph view of the sidebars draws it
+  (`GraphView`). One of more than 150 things or 300 lines is not drawn.
+- A table has a row for each row of its queries, those of one below those of another. The renderer's table draws it, so the viewer of a value follows from
   what it is, and a heading sorts.
+
+The page of a folder lists what is in it, as a table or as a grid of cards (`FolderContents`). Which of the
+two is remembered in the browser, for all folders of the graph.
+
+The classes the manager knows by itself, such as a node shape, an OWL class or a bar chart, each have a page
+that explains what it is and what you can do with it, at `#/about/node-shape`. Those of a W3C standard also have an
+example, a little history and their place among the standards. The type in the heading of a page links to it,
+and `#/about` lists them all. They are in `about/topics.ts`, their texts in `l10n/ftl/about.*.ftl`. What a
+visualisation needs from a query is read from the shape of its form.
+
+A dataset has two pages besides the list of its graphs: how they depend on each other (`view=dependencies`), and
+a query over all of them that is not saved (`view=query`), with its results below it. The query is in the URL
+once it is run, and only runs when asked, as the link can be someone else's.
 
 The view is kept in the URL hash, so a page can be linked to and survives a reload, for example
 `#/shapes/managed/shape/ex:PersonShape/properties`. An IRI appears as a prefixed name when one of

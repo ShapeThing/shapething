@@ -5,6 +5,8 @@ import type { Quad, Term } from "@rdfjs/types";
 import { owl, prefixedIri, rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { topicOf } from "../about/topics.ts";
 import { isDeprecated } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { dcatDataset, visualisationGraph } from "../data-model/graphRoles.ts";
@@ -26,7 +28,7 @@ import { PreviewButton, ShapePreviewButton } from "../owl/PreviewButton.tsx";
 import { markOf as prefixMarkOf, placementOf, prefixedName } from "./navigation/navigation.ts";
 import { PrefixChip } from "./PrefixChip.tsx";
 import { ProblemShield } from "./ProblemShield.tsx";
-import { useOrigin } from "./paths.ts";
+import { aboutPath, useOrigin } from "./paths.ts";
 import type { ShapeSource } from "./rendererProps.ts";
 import { TurtleButton, type TurtleScope } from "./TurtleButton.tsx";
 import { termTitle, useBestByLanguage, useTermLabel } from "./termLabel.ts";
@@ -77,6 +79,10 @@ type Mark =
   | "line"
   | "matrix"
   | "calendar"
+  | "timeline"
+  | "map"
+  | "gallery"
+  | "network"
   | "table"
   | "folder"
   | "query";
@@ -117,6 +123,10 @@ const marks: Record<string, Mark> = {
   [st("TimeSeries").value]: "line",
   [st("Matrix").value]: "matrix",
   [st("Calendar").value]: "calendar",
+  [st("Timeline").value]: "timeline",
+  [st("Map").value]: "map",
+  [st("Gallery").value]: "gallery",
+  [st("Network").value]: "network",
   [st("Table").value]: "table",
 };
 // The dataset a metadata graph describes; a dcat:Dataset in a data graph is a resource like any other.
@@ -157,9 +167,13 @@ const itemKinds: Record<string, string> = {
   [st("TimeSeries").value]: "kind-time-series",
   [st("Matrix").value]: "kind-matrix",
   [st("Calendar").value]: "kind-calendar",
+  [st("Timeline").value]: "kind-timeline",
+  [st("Map").value]: "kind-map",
+  [st("Gallery").value]: "kind-gallery",
+  [st("Network").value]: "kind-network",
   [st("Table").value]: "kind-table",
 };
-const itemKindMessage = (type: Resource): string | undefined => itemKinds[type.value];
+export const itemKindMessage = (type: Resource): string | undefined => itemKinds[type.value];
 
 const visualisationTypes = new Set([visualisationGraph.value, ...Object.keys(itemKinds)]);
 
@@ -175,9 +189,10 @@ const typeChipClass = (type: Resource, metadata = false) =>
         ? "st-chip vocabulary-visualisations"
         : vocabularyClass("st-chip", vocabularyOf(type));
 
-// A type in the heading: a link to where it is described, as a link to it in the page is
-// (useClassLink): its class page, here or in another graph of the host's. No link for a type
-// described elsewhere, such as SHACL's own.
+// A type in the heading. One the manager knows by itself, such as a node shape, links to the page that
+// explains it. Any other links to where it is described, as a link to it in the page is (useClassLink):
+// its class page, here or in another graph of the host's. A dcat:Dataset is as often a class of the data as
+// the manager's, so its own page goes first.
 function TypeChip({
   type,
   title,
@@ -188,14 +203,25 @@ function TypeChip({
   children: ReactNode;
 }) {
   const resolveLink = useClassLink();
-  const link = type.termType === "NamedNode" ? resolveLink(type.value) : undefined;
+  const topic = topicOf(type);
+  const described =
+    type.termType === "NamedNode" && (!topic || type.equals(dcatDataset))
+      ? resolveLink(type.value)
+      : undefined;
   const content = (
     <>
       <TypeMark type={type} />
       {children}
     </>
   );
-  if (!link) {
+  if (topic && !described) {
+    return (
+      <Link to={aboutPath(topic.id)} className={typeChipClass(type)} title={title}>
+        {content}
+      </Link>
+    );
+  }
+  if (!described) {
     return (
       <span className={typeChipClass(type)} title={title}>
         {content}
@@ -203,7 +229,7 @@ function TypeChip({
     );
   }
   return (
-    <a {...link} className={typeChipClass(type)} title={title}>
+    <a {...described} className={typeChipClass(type)} title={title}>
       {content}
     </a>
   );

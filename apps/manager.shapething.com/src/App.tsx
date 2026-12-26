@@ -3,10 +3,8 @@ import type { NamedNode } from "@rdfjs/types";
 import {
   changesRoles,
   ShaclManager,
-  type GraphLink,
   type GraphSuggestion,
   type ShaclManagerHandle,
-  usesLabelFunction,
 } from "./manager/index.tsx";
 import { rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
@@ -52,7 +50,9 @@ import {
   sparqlDataset,
   type SparqlConnection,
 } from "./sparql.ts";
-import { queryDataset } from "./datasetQuery.ts";
+import { graphLinkOf, runQueryOf } from "./datasetQuery.ts";
+import { paramsQuery, views, type Params, type View } from "./params.ts";
+import { QueryPage } from "./QueryPage.tsx";
 import { forgetSuggestions, termSuggestions } from "./termSuggestions.ts";
 import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
@@ -71,20 +71,6 @@ import { DatasetForm, DatasetSettings, readConnection, readFolder } from "./Data
 
 // The dataset and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
-
-// file is the path of the data model in the dataset, not its graph name, so it follows the base
-// IRI.
-// IRI. Without a file, view=dependencies is the page of how the dataset's graphs depend on each
-// other.
-type Params = { dataset?: Dataset; file?: string; view?: "dependencies" };
-
-const paramsQuery = (params: Params) => {
-  const search = new URLSearchParams();
-  if (params.dataset) search.set("dataset", datasetParam(params.dataset));
-  if (params.file) search.set("file", params.file);
-  if (params.view) search.set("view", params.view);
-  return search.size ? `?${search}` : "";
-};
 
 // Each dataset and graph opened is an entry in the browser's history, so Back returns from it (Shell
 // and Workspace follow popstate); `replace` is for a change to the page already open. A graph opens
@@ -694,7 +680,9 @@ function modelsOf(dataset: Dataset, { fresh = false } = {}) {
   return models;
 }
 
-const isDependencyView = () => !readParam("file") && readParam("view") === "dependencies";
+// The page about the dataset itself the URL is of, if any.
+const readView = (): View | undefined =>
+  readParam("file") ? undefined : views.find((view) => view === readParam("view"));
 
 type WorkspaceProps = { dataset: Dataset; onClose: () => void; onEdit: () => void };
 
@@ -704,7 +692,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     const path = readParam("file");
     return path ? { file: fileGraph(dataset, path) } : undefined;
   });
-  const [showsDependencies, setShowsDependencies] = useState(isDependencyView);
+  const [view, setView] = useState(readView);
   // Bumped on every save, so the git panel looks at the files again.
   const [saves, setSaves] = useState(0);
   // The manager keeps the changes of a save that failed, but does not say why.
@@ -772,12 +760,12 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     }
     setSaveError(undefined);
     setSelection(next);
-    setShowsDependencies(false);
+    setView(undefined);
   };
 
-  const openDependencies = () => {
-    writeParams({ dataset, view: "dependencies" });
-    setShowsDependencies(true);
+  const openView = (view: View) => {
+    writeParams({ dataset, view });
+    setView(view);
   };
 
   // Back and Forward between the graphs of this dataset and its list; another dataset is Shell's, a
@@ -788,7 +776,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     if (path !== (selection && fileLabel(selection.file, dataset))) {
       enter(path ? { file: fileGraph(dataset, path) } : undefined);
     }
-    setShowsDependencies(isDependencyView());
+    setView(readView());
   });
   useEffect(() => {
     window.addEventListener("popstate", onPopState);
@@ -812,7 +800,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
         <FilePath
           dataset={dataset}
           file={selection && fileLabel(selection.file, dataset)}
-          page={showsDependencies ? "dependencies" : undefined}
+          page={view && `view-${view}`}
           modelsPromise={modelsPromise}
           onDataset={() => select()}
           onGraph={openGraph}
@@ -899,8 +887,14 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
             </div>
           }
         >
-          {showsDependencies ? (
+          {view === "dependencies" ? (
             <DependencyPage dataset={dataset} modelsPromise={modelsPromise} onOpen={openGraph} />
+          ) : view === "query" ? (
+            <QueryPage
+              dataset={dataset}
+              modelsPromise={modelsPromise}
+              onOpen={(file, page) => select({ file }, page)}
+            />
           ) : (
             <GraphPicker
               dataset={dataset}
@@ -912,7 +906,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
                 startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
               }}
               onEdit={onEdit}
-              onDependencies={openDependencies}
+              onView={openView}
             />
           )}
         </Suspense>
@@ -1033,7 +1027,7 @@ type GraphPickerProps = {
   // The dataset is to be listed again.
   onMetadataSaved: () => void;
   onEdit: () => void;
-  onDependencies: () => void;
+  onView: (view: View) => void;
 };
 
 function GraphPicker({
@@ -1042,7 +1036,7 @@ function GraphPicker({
   onSelect,
   onMetadataSaved,
   onEdit,
-  onDependencies,
+  onView,
 }: GraphPickerProps) {
   const graphs = use(modelsPromise);
   const count =
@@ -1121,8 +1115,21 @@ function GraphPicker({
           </h2>
           <div className="app-folder__actions">
             {count > 1 && (
-              <button type="button" className="st-button st-button-small" onClick={onDependencies}>
-                <Localized id="dependencies" />
+              <button
+                type="button"
+                className="st-button st-button-small"
+                onClick={() => onView("dependencies")}
+              >
+                <Localized id="view-dependencies" />
+              </button>
+            )}
+            {count > 0 && (
+              <button
+                type="button"
+                className="st-button st-button-small"
+                onClick={() => onView("query")}
+              >
+                <Localized id="view-query" />
               </button>
             )}
             <button
@@ -1254,17 +1261,8 @@ function Manager({
   const source = sourceOf(dataset, model, models);
   // A link to a graph of the dataset, by its name or the IRI it declares, opens it here, on the
   // manager's page given.
-  const graphLink = useMemo<GraphLink>(
-    () => (iri, page) => {
-      const graph = [...models, ...dataGraphs, ...plain].find(
-        ({ file, iri: declared }) => file.value === iri || declared.value === iri,
-      );
-      if (!graph || graph.file.equals(model.file)) return undefined;
-      return {
-        href: `${paramsQuery({ dataset, file: fileLabel(graph.file, dataset) })}${page ? `#${page}` : ""}`,
-        open: () => onOpenGraph(graph.file, page),
-      };
-    },
+  const graphLink = useMemo(
+    () => graphLinkOf(dataset, { models, dataGraphs, plain }, onOpenGraph, model.file),
     [models, dataGraphs, plain, model, dataset, onOpenGraph],
   );
   // Every graph of the dataset a link field may offer, named by the IRI it is linked by: a graph
@@ -1301,12 +1299,7 @@ function Manager({
       searchContainer={searchContainer}
       corsProxyUrl={CORS_PROXY_URL}
       interfaceLanguage={language}
-      runQuery={async (query, languages) => {
-        if (dataset.query && usesLabelFunction(query)) {
-          throw new Error(l10n.getString("query-label-at-endpoint"));
-        }
-        return queryDataset(dataset, query, languages);
-      }}
+      runQuery={runQueryOf(dataset, l10n)}
       termSuggestions={suggestions}
       loadGraph={source.loadGraph}
       onSubmit={async (changes) => {

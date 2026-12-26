@@ -44,17 +44,17 @@ export function termSuggestions(
       { term: file, ...(title && { label: title }) },
     ]),
   );
+  let declared: Promise<Record<string, string>> | undefined;
   return {
     suggest: async (request, languages) => {
       if (request.position === "graph") return rank(graphs.values(), request);
       if (atEndpoint) return atEndpoint(request, languages);
       return (await read(dataset))(request, languages);
     },
-    prefixes: async () => {
-      const declared = await Promise.all(
+    // Read once: the editor and the results both ask.
+    prefixes: () =>
+      (declared ??= Promise.all(
         [...graphs.values()].map(({ term }) => dataset.prefixes(term).catch(() => ({}))),
-      );
-      return Object.assign({}, ...declared) as Record<string, string>;
-    },
+      ).then((all) => Object.assign({}, ...all) as Record<string, string>)),
   };
 }

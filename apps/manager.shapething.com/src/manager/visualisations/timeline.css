@@ -1,0 +1,127 @@
+/* A timeline: a row per period, with its name, when it was and a bar from its start to its end. Bars and
+   times are placed by their fraction of the whole time (--start, --size, --x). */
+.st-timeline {
+  --grid-line: linear-gradient(var(--gray-3), var(--gray-3));
+
+  container-type: inline-size;
+
+  justify-self: stretch;
+  max-width: 64rem;
+  /* Half a name of a time sticks out on the right. */
+  padding-inline-end: var(--size-7);
+  font-size: var(--st-font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The same columns in every row and above them, so the times are above the bars. */
+.st-timeline__times,
+.st-timeline__lane li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) 13rem minmax(0, 1fr);
+  column-gap: var(--size-3);
+}
+
+.st-timeline__times {
+  padding-block-end: var(--size-2);
+  color: var(--st-manager-text-muted);
+
+  /* One on top of the other, each moved to its time. */
+  & > span {
+    grid-area: 1 / -2;
+    justify-self: start;
+    margin-inline-start: calc(var(--x) * 100%);
+    white-space: nowrap;
+    translate: -50% 0;
+  }
+}
+
+.st-timeline__lane {
+  & > h4 {
+    margin: 0;
+    padding-block: var(--size-3) var(--size-1);
+    border-block-end: 1px solid var(--st-color-border);
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  & > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & li {
+    align-items: center;
+
+    &:hover {
+      background-color: var(--st-manager-row-hover);
+    }
+  }
+
+  & a {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-timeline__title {
+  padding-block: var(--size-1);
+  overflow-wrap: anywhere;
+}
+
+.st-timeline__period {
+  color: var(--st-manager-text-muted);
+}
+
+/* With a line at every time that is named above. */
+.st-timeline__track {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  min-height: 1.75rem;
+  background: var(--grid);
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+
+/* A moment, or a short period in a long time, still shows. */
+.st-timeline__bar {
+  flex: none;
+  width: calc(var(--size) * 100%);
+  min-width: 6px;
+  height: 0.875rem;
+  margin-inline-start: min(var(--start) * 100%, 100% - 6px);
+  border-radius: 4px;
+  background-color: var(--series-0);
+
+  /* It goes on. */
+  &[data-ongoing] {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    mask-image: linear-gradient(to right, black calc(100% - min(2rem, 50%)), rgb(0 0 0 / 35%));
+  }
+}
+
+/* Where it is narrow: when it was goes below the name, and there are fewer names of times. */
+@container (width < 44rem) {
+  .st-timeline__times,
+  .st-timeline__lane li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .st-timeline__title {
+    padding-block-end: 0;
+  }
+
+  .st-timeline__period {
+    grid-area: 2 / 1;
+    padding-block-end: var(--size-1);
+  }
+
+  .st-timeline__track {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .st-timeline__times > :nth-child(even) {
+    display: none;
+  }
+}

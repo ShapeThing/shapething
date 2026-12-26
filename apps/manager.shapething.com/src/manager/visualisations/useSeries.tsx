@@ -7,7 +7,14 @@ import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { columnName } from "./resultTerms.tsx";
 import type { QueryResult, Unpaired } from "./runQuery.ts";
-import { isProblem, seriesOf, type Columns, type Problem, type ShownColumn } from "./series.ts";
+import {
+  isProblem,
+  seriesOf,
+  type Columns,
+  type Problem,
+  type Series,
+  type ShownColumn,
+} from "./series.ts";
 import { useTexts, type TextOf } from "./termText.ts";
 import { useQueryRuns } from "./useQueryRuns.ts";
 
@@ -42,6 +49,15 @@ function readOnly(result: QueryResult, names: string[]): QueryResult | Unpaired 
   return "unpaired" in rows ? rows : { ...result, rows };
 }
 
+// A series with the text of its query, when it has any.
+export type SavedSeries = Series & { text: string | undefined };
+
+// Makes one series of several, whose query does what theirs do; with what is wrong with those it leaves out.
+export type Combine = (series: SavedSeries[]) => {
+  series: SavedSeries[];
+  problems: { query: Resource | undefined; problem: Problem }[];
+};
+
 // The series of a visualisation with what their queries find, as they are now, also when one is edited
 // but not saved yet. `read` makes what is drawn of a result, or says what is wrong with it.
 export function useSeries<Data extends object>(
@@ -52,6 +68,7 @@ export function useSeries<Data extends object>(
     textOf: TextOf,
     shown: ShownColumn[],
   ) => Data | Problem,
+  combine: Combine = (series) => ({ series, problems: [] }),
 ): {
   enabled: boolean;
   running: boolean;
@@ -64,17 +81,21 @@ export function useSeries<Data extends object>(
 } {
   const { store } = useDataModel();
   const preview = use(PreviewContext);
-  const saved = (preview ?? seriesOf(store, term)).map((it) => {
+  const all = (preview ?? seriesOf(store, term)).map((it) => {
     const text = it.query && savedQuery(store, it.query)?.text;
-    return { ...it, text: it.query && text && queryWithPrefixes(store, it.query, text) };
+    return {
+      ...it,
+      text: it.query && text ? queryWithPrefixes(store, it.query, text) : undefined,
+    };
   });
+  const { series: saved, problems: apart } = combine(all);
   // Once each: two series can draw two columns of one query.
   const texts = [...new Set(saved.flatMap(({ text }) => text || []))];
   const { enabled, outcomes, running, again } = useQueryRuns(texts);
   const series = saved.map((it) => {
     const outcome = outcomes?.find((outcome) => outcome.query === it.text);
     const found = outcome && "result" in outcome ? outcome.result : undefined;
-    // A table has room for several values in a cell, so there is nothing to pair.
+    // A table is of a SELECT query, whose rows are what it says they are.
     const result = found && (it.shown.length > 0 ? found : resultOf(found, it.columns));
     return { ...it, outcome, result };
   });
@@ -90,6 +111,14 @@ export function useSeries<Data extends object>(
   );
 
   const drawn: DrawnSeries<Data>[] = [];
+  const leftOut = apart.map(({ query, problem: { problem, vars } }, index) => (
+    <ChartProblem
+      key={`apart-${index}`}
+      id={problem}
+      vars={vars}
+      query={all.length > 1 ? query : undefined}
+    />
+  ));
   const problems = series.flatMap(({ query, text, columns, shown, outcome, result }, slot) => {
     const problem = ({ problem, vars }: Problem) => [
       <ChartProblem
@@ -138,9 +167,9 @@ export function useSeries<Data extends object>(
     // Until the first outcome, too.
     running: running || (!outcomes && texts.length > 0) || !ready,
     again,
-    count: series.length,
+    count: all.length,
     drawn,
-    problems,
+    problems: [...leftOut, ...problems],
     textOf,
   };
 }

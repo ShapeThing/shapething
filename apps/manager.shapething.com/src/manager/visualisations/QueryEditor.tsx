@@ -22,7 +22,6 @@ const SparqlEditor = lazy(() =>
 export function QueryEditor({ term, onRun }: { term: Resource; onRun: () => void }) {
   const dataModel = useDataModel();
   const commit = useCommit();
-  const label = useId();
   const text = savedQuery(dataModel.store, term)?.text ?? "";
   const typed = useRef<string>(undefined);
 
@@ -48,18 +47,48 @@ export function QueryEditor({ term, onRun }: { term: Resource; onRun: () => void
   // The ones the query has from elsewhere, the same object while they stay the same.
   const lines = prefixLines(dataModel.store, term).join("\n");
   const prefixes = useMemo(() => prefixesOf(lines), [lines]);
-  const { suggest, knownPrefixes } = useSuggestions(dataModel.prefixes);
 
   return (
-    <div className="st-query-editor" onBlur={onBlur}>
+    <div onBlur={onBlur}>
+      <QueryField
+        value={text}
+        onChange={(next) => (typed.current = next)}
+        onRun={run}
+        prefixes={prefixes}
+        ownPrefixes={dataModel.prefixes}
+      />
+    </div>
+  );
+}
+
+// The editor of a query's text, with Run below it.
+export function QueryField({
+  value,
+  onChange,
+  onRun,
+  prefixes,
+  ownPrefixes = noPrefixes,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  onRun: () => void;
+  // The ones it can use without declaring them.
+  prefixes?: Record<string, string>;
+  // More to write terms with, before those of the dataset.
+  ownPrefixes?: Record<string, string>;
+}) {
+  const label = useId();
+  const { suggest, knownPrefixes } = useSuggestions(ownPrefixes);
+  return (
+    <div className="st-query-editor">
       <h3 id={label}>
         <Localized id="query-text" />
       </h3>
-      <Suspense fallback={<pre className="st-sparql-editor">{text}</pre>}>
+      <Suspense fallback={<pre className="st-sparql-editor">{value}</pre>}>
         <SparqlEditor
-          value={text}
-          onChange={(next) => (typed.current = next)}
-          onRun={run}
+          value={value}
+          onChange={onChange}
+          onRun={onRun}
           prefixes={prefixes}
           knownPrefixes={knownPrefixes}
           suggest={suggest}
@@ -67,7 +96,7 @@ export function QueryEditor({ term, onRun }: { term: Resource; onRun: () => void
         />
       </Suspense>
       <Localized id="query-run" attrs={{ title: true }}>
-        <button type="button" className="st-button st-button--primary" onClick={run}>
+        <button type="button" className="st-button st-button--primary" onClick={onRun}>
           Run
         </button>
       </Localized>
@@ -75,10 +104,28 @@ export function QueryEditor({ term, onRun }: { term: Resource; onRun: () => void
   );
 }
 
+const noPrefixes: Record<string, string> = {};
+
 // What the editor completes with: the terms of the host's dataset, and the prefixes to write them with.
 function useSuggestions(own: Record<string, string>) {
   const suggestions = use(TermSuggestionsContext);
   const languages = use(LanguagesContext);
+  const declared = useDatasetPrefixes();
+  const knownPrefixes = useMemo(
+    () => ({ ...wellKnownPrefixes, ...declared, ...own }),
+    [declared, own],
+  );
+  const suggest = useMemo(
+    (): Suggest | undefined =>
+      suggestions && ((request) => suggestions.suggest(request, languages)),
+    [suggestions, languages],
+  );
+  return { suggest, knownPrefixes };
+}
+
+// The prefixes the graphs of the host's dataset declare, once they are read.
+export function useDatasetPrefixes(): Record<string, string> | undefined {
+  const suggestions = use(TermSuggestionsContext);
   const [declared, setDeclared] = useState<Record<string, string>>();
   useEffect(() => {
     let current = true;
@@ -91,14 +138,5 @@ function useSuggestions(own: Record<string, string>) {
       current = false;
     };
   }, [suggestions]);
-  const knownPrefixes = useMemo(
-    () => ({ ...wellKnownPrefixes, ...declared, ...own }),
-    [declared, own],
-  );
-  const suggest = useMemo(
-    (): Suggest | undefined =>
-      suggestions && ((request) => suggestions.suggest(request, languages)),
-    [suggestions, languages],
-  );
-  return { suggest, knownPrefixes };
+  return declared;
 }

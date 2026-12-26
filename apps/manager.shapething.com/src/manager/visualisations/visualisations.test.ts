@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { NamedNode, Quad, Term } from "@rdfjs/types";
+import type { Literal, NamedNode, Quad, Term } from "@rdfjs/types";
 import { select, sh, type BCP47 } from "@shapething/shacl-renderer";
 import { DataFactory, Parser } from "n3";
 import { RdfStore } from "rdf-stores";
@@ -15,20 +15,39 @@ import type { DataModel } from "../data-model/loadDataModel.ts";
 import { facetShapeOf } from "../hierarchy/facetShape.ts";
 import { calendarColumns, calendarData, openingDay } from "./calendarData.ts";
 import { barColumns, barsOf, scaleOf } from "./chartData.ts";
-import { constructParts, constructTable, hasFrom, SUBJECT } from "./constructTable.ts";
-import { canMove, isPartOf, moveToFolder } from "./folders.ts";
+import {
+  constructParts,
+  constructResult,
+  constructTable,
+  hasFrom,
+  SUBJECT,
+} from "./constructTable.ts";
+import { canMove, contentsOf, isPartOf, moveToFolder } from "./folders.ts";
+import { galleryColumns, galleryData } from "./galleryData.ts";
+import { mapColumns, mapData, mapNode, readColors } from "./mapData.ts";
 import { guessColumns, inputsOf } from "./inputs.ts";
 import { queryColumns } from "./queryColumns.ts";
 import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
 import type { RunQuery } from "./runQuery.ts";
-import { isProblem, seriesOf, shownColumns } from "./series.ts";
+import { columnsOfTable, isProblem, seriesOf } from "./series.ts";
 import { visualisationView } from "./shapes.ts";
 import { shownData } from "./shownData.ts";
-import { firstColumns, orderedColumns, showColumns, tableColumns, tableData } from "./tableData.ts";
+import {
+  bindColumn,
+  fillColumns,
+  firstColumns,
+  tableColumns,
+  tableData,
+  unbindQuery,
+  writeColumns,
+} from "./tableData.ts";
+import { combineTable } from "./tableQuery.ts";
 import { textsIn } from "./termText.ts";
+import { firstPeriods, timelineData } from "./timelineData.ts";
 import { timeLines, timeTicks, valueTicks } from "./timeSeriesData.ts";
 import { queryFunctions, usesLabelFunction } from "./labelFunction.ts";
 import { matrixColumns, matrixData } from "./matrixData.ts";
+import { MAX_NODES, networkData } from "./networkData.ts";
 import { queryWithPrefixes } from "./queryWithPrefixes.ts";
 
 const root = new URL("../../../", import.meta.url);
@@ -68,8 +87,18 @@ test("folders and queries are one tree, the folders first", async () => {
         parent ? DataFactory.namedNode(`${base}visualisations#${parent}`) : undefined,
       )
     ).map(({ sortLabel }) => sortLabel);
-  expect(await names()).toEqual(["Recipes", "Restaurants", "Recipes and restaurants per cuisine"]);
-  expect(await names("recipes")).toEqual(["Nutrition", "Recipes per cuisine"]);
+  expect(await names()).toEqual([
+    "Recipes",
+    "Restaurants",
+    "Recipes and restaurants per cuisine",
+    "What each cuisine has",
+  ]);
+  expect(await names("recipes")).toEqual([
+    "Nutrition",
+    "Recipes in pictures",
+    "Recipes per cuisine",
+    "Recipes with a photo",
+  ]);
 });
 
 test("the example's queries find something, over all graphs or those of FROM", async () => {
@@ -395,6 +424,8 @@ test("every visualisation of the example has the columns the editor would fill i
     "restaurants/event-model",
     "restaurants/guests",
     "restaurants/guest-model",
+    "restaurants/careers",
+    "restaurants/career-model",
     "vocabulary-shapes",
   ]);
   for (const [name, shape] of [
@@ -404,6 +435,8 @@ test("every visualisation of the example has the columns the editor would fill i
     ["guests-takeaway-chart", "timeLines"],
     ["allergen-matrix", "matrixCells"],
     ["events-calendar", "calendarEvents"],
+    ["careers-timeline", "timelinePeriods"],
+    ["chefs-network", "networkLines"],
   ] as const) {
     const chart = DataFactory.namedNode(`${base}visualisations#${name}`);
     for (const { query, columns } of seriesOf(queries, chart)) {
@@ -581,13 +614,120 @@ test("the axes of a time series have round values and whole times", () => {
   );
 });
 
+test("a timeline: a bar for each row, to the end of the year or month it ends in", () => {
+  const time = (value: string, type: string) =>
+    DataFactory.literal(value, DataFactory.namedNode(`http://www.w3.org/2001/XMLSchema#${type}`));
+  const row = (t: string, s?: Term, e?: Term, l?: string) =>
+    ({ t: text(t), ...(s && { s }), ...(e && { e }), ...(l && { l: text(l) }) }) as Record<
+      string,
+      Term
+    >;
+  const result = found(
+    ["t", "s", "e", "l"],
+    [
+      row("later", time("1900", "gYear"), time("1910", "gYear"), "x"),
+      row("other", time("1920-05", "gYearMonth"), undefined, "y"),
+      row("first", time("1850-03-01", "date"), time("1850-03-01", "date"), "x"),
+      row("backwards", time("1910", "gYear"), time("1900", "gYear"), "x"),
+      row("no start", undefined, time("1900", "gYear"), "z"),
+      row("to come", time("2030", "gYear"), undefined, "y"),
+    ],
+  );
+  const now = Date.UTC(2026, 0, 1);
+  const columns = { titleColumn: "t", startColumn: "s", endColumn: "e", laneColumn: "l" };
+  const data = timelineData(result, columns, now);
+  if (isProblem(data)) throw new Error(data.problem);
+  expect(
+    data.lanes.map(({ name, periods }) => [name?.value, periods.map((p) => p.title?.value)]),
+  ).toEqual([
+    ["x", ["first", "later"]],
+    ["y", ["other", "to come"]],
+  ]);
+  const [first, later] = data.lanes[0]!.periods;
+  expect(first!.to - first!.from).toBe(24 * 60 * 60 * 1000);
+  expect(later!.to).toBe(Date.UTC(1911, 0, 1));
+  // Without an end until now, unless it is still to come.
+  const [other, toCome] = data.lanes[1]!.periods;
+  expect(other).toMatchObject({ isOngoing: true, to: now });
+  expect(toCome).toMatchObject({ isOngoing: false, to: Date.UTC(2031, 0, 1) });
+  expect(data).toMatchObject({ backwards: 1, precision: "day", from: first!.from, to: toCome!.to });
+  expect(firstPeriods(data.lanes, 3).map(({ periods }) => periods.length)).toEqual([2, 1]);
+  expect(firstPeriods(data.lanes, 2)).toHaveLength(1);
+
+  // No column for the end: as long as the start is precise, and nothing goes on.
+  const starts = timelineData(result, { titleColumn: "t", startColumn: "s" }, now);
+  if (isProblem(starts)) throw new Error(starts.problem);
+  expect(starts.lanes).toHaveLength(1);
+  expect(starts.lanes[0]!.periods.some(({ isOngoing }) => isOngoing)).toBe(false);
+  expect(timelineData(result, { titleColumn: "t", startColumn: "t" }, now)).toEqual({
+    problem: "timeline-no-dates",
+  });
+});
+
+test("a gallery: a card for each row, in the order of the query", () => {
+  const thing = DataFactory.namedNode("http://example.org/b");
+  const rows = [
+    { l: text("B"), i: text("https://example.org/b.jpg"), t: thing },
+    { l: text("A"), i: text("no image") },
+    { t: thing },
+  ] as Record<string, Term>[];
+  const columns = { labelColumn: "l", depictionColumn: "i", thingColumn: "t" };
+  expect(galleryColumns(found(["l", "i", "t"], rows), columns)).toEqual(columns);
+  const { cards, things } = galleryData({ rows }, columns, textOf, 10);
+  const values = (name: string) =>
+    cards
+      .getQuads(null, DataFactory.namedNode(`urn:manager:gallery:${name}`))
+      .map(({ object }) => object.value);
+  expect(values("label")).toEqual(["B", "A", "–"]);
+  expect(values("index")).toEqual(["0", "1", "2"]);
+  expect(values("depiction")).toEqual(["https://example.org/b.jpg"]);
+  expect(things).toEqual([thing, thing]);
+  expect(galleryData({ rows }, columns, textOf, 2).things).toHaveLength(1);
+});
+
+test("a network: one line for two things, however many rows are about them", () => {
+  const row = (f?: string, t?: string, r?: string) =>
+    ({ ...(f && { f: text(f) }), ...(t && { t: text(t) }), ...(r && { r: text(r) }) }) as Record<
+      string,
+      Term
+    >;
+  const columns = { fromColumn: "f", toColumn: "t", relationColumn: "r" };
+  const read = (rows: Record<string, Term>[]) =>
+    networkData(found(["f", "t", "r"], rows), columns, textOf);
+  const data = read([
+    row("a", "b", "knows"),
+    row("a", "b", "likes"),
+    row("b", "a", "knows"),
+    row("a", "a", "is"),
+    row("c"),
+  ]);
+  if (isProblem(data)) throw new Error(data.problem);
+  expect(data.nodes.map((node) => node.text)).toEqual(["a", "b", "c"]);
+  expect(data.lines).toHaveLength(2);
+  expect(data.lines[0]).toMatchObject({
+    forward: new Set(["knows", "likes"]),
+    backward: new Set(["knows"]),
+    isForward: true,
+    isBackward: true,
+  });
+  expect(data.lines[1]).toMatchObject({ from: '"a', to: '"a', isBackward: false });
+  expect(read(Array.from({ length: MAX_NODES + 1 }, (_, i) => row(String(i))))).toMatchObject({
+    problem: "network-too-large",
+  });
+});
+
 test("every visualisation has a shape its page is shown through", () => {
   for (const name of [
     "seats-chart",
     "guests-chart",
     "allergen-matrix",
     "events-calendar",
+    "careers-timeline",
+    "restaurants-map",
+    "recipes-gallery",
+    "chefs-network",
     "allergens-table",
+    "cuisines-table",
   ]) {
     const view = visualisationView(queries, DataFactory.namedNode(`${base}visualisations#${name}`));
     expect(view, name).toBeDefined();
@@ -705,51 +845,242 @@ test("a table: the chosen columns in their order, the rows in that of the query"
   expect(tableColumns(result, [], [])).toEqual({ problem: "chart-not-mapped" });
 });
 
-test("a table has a row for each subject of a CONSTRUCT query, and all of a SELECT query's", () => {
-  const triples = new Parser().parse(`PREFIX ex: <http://example.org/>
-    ex:a ex:p 1, 2 ; ex:q "x", "y" . ex:b ex:p 3 .`);
-  const columns = {
-    columns: ["p", "q"].map((name) => ({ column: `http://example.org/${name}` })),
-  };
-  const rowsOf = ({ rows }: { rows: RdfStore }) =>
-    new Set(rows.getQuads().map(({ subject }) => subject.value)).size;
-  const made = tableData(constructTable(triples, []), columns, textOf, (name) => name);
-  expect(rowsOf(made)).toBe(2);
-  // Its type, and two values in each of two cells.
-  const subject = DataFactory.namedNode("urn:manager:table:row-000000000");
-  expect(made.rows.getQuads(subject)).toHaveLength(5);
-  const same = { variables: ["a"], rows: [{ a: text("A") }, { a: text("A") }] };
-  expect(rowsOf(tableData(same, { columns: [{ column: "a" }] }, textOf, String))).toBe(2);
+// A query of a table, with the columns of the table its own ones are in.
+const tablePart = (name: string, text: string | undefined, columns: Record<number, string>) => ({
+  node: DataFactory.blankNode("table"),
+  query: DataFactory.namedNode(`${base}visualisations#${name}`),
+  columns: {},
+  text,
+  shown: Object.entries(columns).map(([index, column]) => ({
+    index: Number(index),
+    column,
+    name: column,
+    labels: [],
+  })),
+});
+const textOfQuery = (name: string) => {
+  const query = DataFactory.namedNode(`${base}visualisations#${name}`);
+  return queryWithPrefixes(queries, query, savedQuery(queries, query)!.text);
+};
+
+test("a table has every row of all its queries, those of one after those of another", async () => {
+  const allergens = textOfQuery("allergens-per-recipe");
+  // With a FROM, which a subquery can't have.
+  const energy = textOfQuery("energy-per-serving");
+  const { series, problems } = combineTable([
+    tablePart("allergens-per-recipe", allergens, { 0: "recipe", 2: "allergens" }),
+    tablePart("energy-per-serving", energy, { 0: "recipe", 1: "energy" }),
+  ]);
+  expect(problems).toEqual([]);
+  const [{ text, shown }] = series as [(typeof series)[number]];
+  expect(shown.map(({ name }) => name)).toEqual(["recipe", "energy", "allergens"]);
+  const { rows, variables } = await tableRun(text!, ["en"]);
+  expect(variables).toEqual(shown.map(({ column }) => column));
+  const [one, other] = [await tableRun(allergens, ["en"]), await tableRun(energy, ["en"])];
+  const values = (found: Record<string, Term>[], columns: string[]) =>
+    found.map((row) => columns.map((column) => row[column]?.value));
+  expect(values(rows, variables)).toEqual([
+    ...values(one.rows, ["recipe", "none", "allergens"]),
+    ...values(other.rows, ["recipe", "energy", "none"]),
+  ]);
 });
 
-test("the columns of a table are written as a list, and keep their headings", () => {
-  const store = RdfStore.createDefault();
-  const series = DataFactory.blankNode("series");
-  const names = () => shownColumns(store, series).map(({ column }) => column);
-  showColumns(store, series, ["a", "http://example.org/p", "c"]);
-  expect(names()).toEqual(["a", "http://example.org/p", "c"]);
-  const [{ node }] = shownColumns(store, series) as [ReturnType<typeof shownColumns>[number]];
-  store.addQuad(
-    DataFactory.quad(
-      node as NamedNode,
-      DataFactory.namedNode("http://www.w3.org/2000/01/rdf-schema#label"),
-      DataFactory.literal("First", "en"),
-    ),
+test("queries of a table keep their own prefixes, blank nodes and several rows for one thing", async () => {
+  const dataset = storeOf(
+    new Parser().parse(`<http://a.org/x> <http://a.org/p> "1", "2", "2 ex:p _:b" .
+      <http://b.org/x> <http://b.org/p> "3" .`),
   );
-  showColumns(store, series, ["c", "a"]);
-  expect(names()).toEqual(["c", "a"]);
-  expect(shownColumns(store, series)[1]!.labels.map(({ value }) => value)).toEqual(["First"]);
+  const { series } = combineTable([
+    tablePart(
+      "a",
+      `PREFIX ex: <http://a.org/>\nSELECT * WHERE { ?s ex:p ?v . _:b ex:p ?v } # all`,
+      {
+        0: "v",
+      },
+    ),
+    tablePart(
+      "b",
+      `PREFIX ex: <http://b.org/>\nSELECT ?v ("ex:p _:b" AS ?t) { _:b ex:p ?v } LIMIT 1`,
+      { 0: "v", 1: "t" },
+    ),
+  ]);
+  const rows = await select(series[0]!.text!, dataset);
+  expect(rows.map((row) => row.table_column_0!.value).sort()).toEqual([
+    "1",
+    "2",
+    "2 ex:p _:b",
+    "3",
+  ]);
+  expect(rows.at(-1)!.table_column_1!.value).toBe("ex:p _:b");
+});
+
+test("a query that can't be in a table with others is left out, and said", () => {
+  const good = tablePart("good", "SELECT ?a { ?a ?b ?c }", { 0: "a" });
+  const problemsOf = (text: string | undefined, columns: Record<number, string> = { 0: "a" }) => {
+    const { series, problems } = combineTable([good, tablePart("bad", text, columns)]);
+    // The one that is left runs as it is.
+    if (problems.length > 0) expect(series).toEqual([good]);
+    return problems.map(({ problem }) => problem.problem);
+  };
+  expect(problemsOf(undefined)).toEqual(["chart-no-query"]);
+  expect(problemsOf("CONSTRUCT { ?a ?b ?c } WHERE { ?a ?b ?c }")).toEqual(["table-no-select"]);
+  expect(problemsOf("SELECT ?a FROM <a:a> FROM <a:b> { ?a ?b ?c }")).toEqual([
+    "table-not-combined",
+  ]);
+  expect(problemsOf("SELECT ?a FROM NAMED <a:a> { ?a ?b ?c }")).toEqual(["table-not-combined"]);
+  expect(problemsOf("SELECT ?b { ?a ?b ?c }")).toEqual(["chart-no-column"]);
+  expect(problemsOf("SELECT ?a { ?a ?b ?c }", {})).toEqual(["table-query-unused"]);
+  expect(problemsOf("SELECT ?a FROM <a:a> { ?a ?b ?c }")).toEqual([]);
+  // By itself it says which graphs it is over in its own way.
+  const alone = tablePart("alone", "SELECT ?a FROM <a:a> FROM <a:b> { ?a ?b ?c }", { 0: "a" });
+  expect(combineTable([alone])).toEqual({ series: [alone], problems: [] });
+});
+
+test("a table keeps every row of a SELECT query, also when two are the same", () => {
+  const same = { rows: [{ a: text("A") }, { a: text("A") }] };
+  const { rows } = tableData(same, { columns: [{ column: "a", name: "a" }] }, textOf, String);
+  expect(new Set(rows.getQuads().map(({ subject }) => subject.value)).size).toBe(2);
+});
+
+test("a query that is picked fills the columns of a table, and takes its own with it", () => {
+  const store = RdfStore.createDefault();
+  const table = DataFactory.blankNode("table");
+  const one = DataFactory.namedNode("http://example.org/one");
+  const other = DataFactory.namedNode("http://example.org/other");
+  const column = (name: string) => ({ name, values: [text("A")], roles: [] });
+  const bound = () =>
+    columnsOfTable(store, table).map(({ bindings }) =>
+      Object.fromEntries(
+        bindings.map(({ query, column }) => [query.value.split("/").at(-1), column]),
+      ),
+    );
+  fillColumns(store, table, one, ["name", "seats"].map(column));
+  fillColumns(store, table, other, ["city", "name"].map(column));
+  expect(bound()).toEqual([{ one: "name", other: "name" }, { one: "seats" }, { other: "city" }]);
+
+  const [name, seats, city] = columnsOfTable(store, table).map(({ node }) => node);
+  bindColumn(store, seats!, other, "city");
+  bindColumn(store, name!, other, undefined);
+  writeColumns(store, table, [seats!, name!]);
+  expect(bound()).toEqual([{ one: "seats", other: "city" }, { one: "name" }]);
+  expect(store.countQuads(city!, null, null, null)).toBe(0);
+  unbindQuery(store, table, one);
+  expect(bound()).toEqual([{ other: "city" }]);
   // Nothing of it is left behind.
-  showColumns(store, series, []);
+  unbindQuery(store, table, other);
   expect(store.size).toBe(0);
 });
 
-test("a column that is unchecked stays where it is in the form", () => {
-  expect(orderedColumns([], ["c", "a"], ["a", "b", "c"])).toEqual(["c", "a", "b"]);
-  expect(orderedColumns(["a", "b", "c"], ["a", "c"], ["a", "b", "c"])).toEqual(["a", "b", "c"]);
-  // What is shown says its own order, as after an undo.
-  expect(orderedColumns(["a", "b", "c"], ["c", "a"], ["a", "b", "c"])).toEqual(["c", "b", "a"]);
-  // One the query no longer has, only while it is in the table.
-  expect(orderedColumns(["gone", "a"], ["a"], ["a"])).toEqual(["a"]);
-  expect(orderedColumns([], ["gone"], ["a"])).toEqual(["gone", "a"]);
+test("a folder's page has its folders first, then what is drawn, then the queries", () => {
+  const named = (name: string) => DataFactory.namedNode(`${base}visualisations#${name}`);
+  const names = (folder: string) =>
+    contentsOf(queries, named(folder), ({ value }) => value.split("#")[1]!).map(
+      ({ label }) => label,
+    );
+  expect(names("recipes")).toEqual([
+    "nutrition",
+    "recipes-gallery",
+    "recipe-pictures",
+    "recipes-per-cuisine",
+  ]);
+  expect(names("nutrition")).toEqual([
+    "allergen-matrix",
+    "allergens-table",
+    "allergens-per-recipe",
+    "energy-per-serving",
+    "recipe-allergens",
+  ]);
+  expect(names("events")).toEqual([]);
+});
+
+const inMap = (name: string) => DataFactory.namedNode(`urn:manager:map:${name}`);
+
+test("a map: a place for each row, in the colour of a node of the dataset", async () => {
+  const run = runOver([
+    "food/cuisines",
+    "food/cuisine-shapes",
+    "restaurants/chefs",
+    "restaurants/chef-shapes",
+    "vocabulary-shapes",
+  ]);
+  const [series] = seriesOf(
+    queries,
+    DataFactory.namedNode(`${base}visualisations#restaurants-map`),
+  );
+  const query = series!.query!;
+  const full = queryWithPrefixes(queries, query, savedQuery(queries, query)!.text);
+  const result = await run(full, ["en"]);
+  // All but the description, which has no role by itself.
+  const { descriptionColumn: _, iconColumn: __, typeColumn: ___, ...guessed } = series!.columns;
+  expect(
+    short(guessColumns(inputsFor("mapPlaces"), await queryColumns(full, result, run))),
+  ).toEqual(guessed);
+  const columns = mapColumns(result, series!.columns);
+  if (isProblem(columns)) throw new Error(columns.problem);
+  const colors = await readColors(result, columns.colorColumn!);
+  const { places, things, unreadColors } = mapData(result, columns, textOf, colors);
+  expect(result.rows.length).toBeGreaterThan(5);
+  expect(places.getQuads(mapNode, inMap("place"))).toHaveLength(result.rows.length);
+  expect(things).toHaveLength(result.rows.length);
+  expect(unreadColors).toBe(0);
+  const types = places.getQuads(null, inMap("type")).map(({ object }) => object.value);
+  expect(types).toHaveLength(result.rows.length);
+  expect(types.filter((type) => type.endsWith("european")).length).toBeGreaterThan(3);
+  const [colour] = places.getQuads(null, inMap("color"));
+  expect(places.getQuads(colour!.object as NamedNode, st("hue"))).toHaveLength(1);
+  expect(places.getQuads(null, inMap("icon"))[0]!.object).toMatchObject({
+    datatype: { value: "https://iconify.design" },
+  });
+});
+
+test("a map says what it can't show", async () => {
+  const wkt = (value: string) =>
+    DataFactory.literal(
+      value,
+      DataFactory.namedNode("http://www.opengis.net/ont/geosparql#wktLiteral"),
+    );
+  const crs = "http://www.opengis.net/def/crs";
+  const rows = [
+    { g: wkt(`<${crs}/OGC/1.3/CRS84> POINT (5 52)`), l: text("A"), c: text("#ff0000") },
+    { g: wkt(`<${crs}/EPSG/0/28992> POINT (155000 463000)`), l: text("B") },
+    { g: wkt("POINT (6 52)"), l: text("C"), c: DataFactory.blankNode("colour") },
+    { l: text("D") },
+  ] as Record<string, Term>[];
+  const result = found(["g", "l", "c"], rows);
+  const columns = { geoColumn: "g", labelColumn: "l", colorColumn: "c" };
+  expect(mapColumns(result, columns)).toEqual(columns);
+  expect(mapColumns(result, { ...columns, geoColumn: "l" })).toEqual({ problem: "map-no-geo" });
+  const data = mapData(result, columns, textOf, await readColors(result, "c"));
+  expect(data).toMatchObject({ otherCoordinates: 1, unreadColors: 1 });
+  expect(data.places.getQuads(null, inMap("geo")).map(({ object }) => object.value)).toEqual([
+    "POINT (5 52)",
+    "POINT (6 52)",
+  ]);
+});
+
+test("a map reads a colour that a CONSTRUCT query makes", async () => {
+  const quads = new Parser()
+    .parse(`PREFIX st: <http://shapething.com/> PREFIX ex: <http://example.org/>
+    ex:a ex:color [ st:hue 10 ; st:saturation 20 ; st:lightness 30 ] .`);
+  const result = {
+    ...constructTable(quads, []),
+    describe: async () => RdfStore.createDefault(),
+  };
+  const colors = await readColors(result, "http://example.org/color");
+  expect(colors.size).toBe(3);
+});
+
+test("each triple a CONSTRUCT query makes is there once, in every language", async () => {
+  const { literal, namedNode } = DataFactory;
+  const s = namedNode("http://example.org/a");
+  const rows = [
+    { s, o: literal("x", "en") },
+    { s, o: literal("x", "nl") },
+    { s, o: literal("x", "en") },
+  ];
+  const parts = await constructParts(
+    "CONSTRUCT { ?s <http://example.org/p> ?o } WHERE { ?s ?p ?o }",
+  );
+  const { triples } = constructResult(parts!, rows, ["en"]);
+  expect(triples!.map(({ object }) => (object as Literal).language)).toEqual(["en", "nl"]);
 });

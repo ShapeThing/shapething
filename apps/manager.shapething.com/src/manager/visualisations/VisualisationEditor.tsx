@@ -2,7 +2,6 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Term } from "@rdfjs/types";
 import {
   bestByLanguage,
-  localName,
   sh,
   transact,
   useReactiveRead,
@@ -13,17 +12,12 @@ import { use, useEffect, useId, useMemo, useState } from "react";
 import { factory, type Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
 import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
-import { columnTerm, SUBJECT } from "./constructTable.ts";
+import { columnTerm } from "./constructTable.ts";
+import { ColumnSelect } from "./ColumnSelect.tsx";
 import { fits, guessColumns, inputsOf, type Input } from "./inputs.ts";
 import type { QueryColumn } from "./queryColumns.ts";
 import { columnName } from "./resultTerms.tsx";
-import {
-  SelectBox,
-  SeriesBox,
-  SeriesEditor,
-  useSeriesQuery,
-  type SeriesShape,
-} from "./SeriesEditor.tsx";
+import { SeriesBox, SeriesEditor, useSeriesQuery, type SeriesShape } from "./SeriesEditor.tsx";
 import { columnOf } from "./series.ts";
 
 // st:VisualisationEditor: the queries a visualisation is drawn from, and which column of each goes where.
@@ -142,7 +136,7 @@ function ColumnField({
       [language],
     )?.value;
   const fitting = columns?.filter((column) => column.name === value || fits(input, column)) ?? [];
-  const isGone = columns !== undefined && value && !fitting.some(({ name }) => name === value);
+  const isGone = columns !== undefined && !!value && !fitting.some(({ name }) => name === value);
   const nothing = columns !== undefined && fitting.length === 0 && !value;
   const hint = `${id}-hint`;
 
@@ -156,42 +150,18 @@ function ColumnField({
           </span>
         )}
       </label>
-      <SelectBox>
-        <select
-          id={id}
-          className="st-select"
-          aria-describedby={hint}
-          aria-invalid={isGone || (input.required && columns && !value) || undefined}
-          value={value ?? ""}
-          disabled={!columns}
-          onChange={({ target }) => onPick(target.value || undefined)}
-        >
-          {(!input.required || !value) && (
-            <Localized
-              id={
-                isRunning
-                  ? "query-running"
-                  : input.required
-                    ? "visualisation-pick-column"
-                    : "visualisation-no-column"
-              }
-            >
-              <option value="" />
-            </Localized>
-          )}
-          {value && (!columns || isGone) && (
-            <Localized
-              id={isGone ? "visualisation-column-gone" : "visualisation-column"}
-              vars={{ column: columnName(value, prefixes) }}
-            >
-              <option value={value} />
-            </Localized>
-          )}
-          {fitting.map((column) => (
-            <ColumnOption key={column.name} column={column} prefixes={prefixes} />
-          ))}
-        </select>
-      </SelectBox>
+      <ColumnSelect
+        id={id}
+        describedBy={hint}
+        columns={columns}
+        offered={fitting}
+        isRunning={isRunning}
+        prefixes={prefixes}
+        value={value}
+        required={input.required}
+        isInvalid={isGone || (input.required && columns !== undefined && !value)}
+        onPick={onPick}
+      />
       {replaced && (
         <p role="status" data-replaced>
           <Localized
@@ -208,27 +178,5 @@ function ColumnField({
         )}
       </p>
     </div>
-  );
-}
-
-// A column by its name, with a value of it: what a name such as ?x stands for shows from that.
-function ColumnOption({
-  column: { name, values },
-  prefixes,
-}: {
-  column: QueryColumn;
-  prefixes: Record<string, string>;
-}) {
-  const [value] = values;
-  const example =
-    value?.termType === "NamedNode" ? (localName(value) ?? value.value) : value?.value;
-  const short = example && example.length > 40 ? `${example.slice(0, 39)}…` : example;
-  return (
-    <Localized
-      id={name === SUBJECT ? "visualisation-column-subject" : "visualisation-column-example"}
-      vars={{ column: columnName(name, prefixes), example: short ?? "–" }}
-    >
-      <option value={name} />
-    </Localized>
   );
 }

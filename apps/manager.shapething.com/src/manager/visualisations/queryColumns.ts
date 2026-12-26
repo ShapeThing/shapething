@@ -20,6 +20,9 @@ export type QueryColumn = {
 const labelRole = shui("LabelRole").value;
 const startRole = st("StartDateRole").value;
 const endRole = st("EndDateRole").value;
+const descriptionRole = shui("DescriptionRole").value;
+const depictionRole = shui("DepictionRole").value;
+const colorRole = st("ColorRole").value;
 
 // The roles of common properties, for a dataset without a shape that says so.
 const commonRoles: Record<string, string> = {
@@ -28,6 +31,15 @@ const commonRoles: Record<string, string> = {
   "http://schema.org/startDate": startRole,
   "https://schema.org/endDate": endRole,
   "http://schema.org/endDate": endRole,
+  "http://www.w3.org/2000/01/rdf-schema#comment": descriptionRole,
+  "http://purl.org/dc/terms/description": descriptionRole,
+  "https://schema.org/description": descriptionRole,
+  "http://schema.org/description": descriptionRole,
+  "http://xmlns.com/foaf/0.1/depiction": depictionRole,
+  "https://schema.org/image": depictionRole,
+  "http://schema.org/image": depictionRole,
+  "https://schema.org/color": colorRole,
+  "http://schema.org/color": colorRole,
 };
 
 // The shui:propertyRoles the shapes of the dataset give the predicates, by the IRI of those.

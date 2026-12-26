@@ -68,6 +68,8 @@ const edgeOptions = (edge: GraphEdge) => ({
   "elk.layered.priority.straightness": isLoose(edge) ? "0" : "5",
 });
 
+type LabelPlacement = "TAIL" | "CENTER";
+
 const layouts = new Map<string, Promise<Layout>>();
 
 // The same promise for the same graph, so switching tabs or filters back doesn't lay it out again.
@@ -77,15 +79,18 @@ export function layoutGraph(
   labels: Map<string, EdgeLabel>,
   // ELK's, over the ones above.
   options: Record<string, string> = {},
+  // Where a line has its label: at its start, or halfway on the line, which takes more room.
+  labelPlacement: LabelPlacement = "TAIL",
 ): Promise<Layout> {
   const signature = JSON.stringify([
     options,
+    labelPlacement,
     nodes.map((n) => [n.key, n.width, n.height]),
     edges.map((e) => [e.key, labels.get(e.key)?.width, labels.get(e.key)?.height]),
   ]);
   let layout = layouts.get(signature);
   if (!layout) {
-    layout = runLayout(nodes, edges, labels, options);
+    layout = runLayout(nodes, edges, labels, options, labelPlacement);
     layouts.set(signature, layout);
     // A handful is enough to go back and forth between filters.
     if (layouts.size > 12) layouts.delete(layouts.keys().next().value!);
@@ -98,6 +103,7 @@ async function runLayout(
   edges: GraphEdge[],
   labels: Map<string, EdgeLabel>,
   options: Record<string, string>,
+  labelPlacement: LabelPlacement,
 ): Promise<Layout> {
   // Boxes without a line are laid out apart, as a block below the rest.
   const linked = new Set(edges.flatMap((edge) => [edge.from, edge.to]));
@@ -122,7 +128,10 @@ async function runLayout(
               text: label.text,
               width: label.width,
               height: label.height,
-              layoutOptions: { "elk.edgeLabels.placement": "TAIL" },
+              layoutOptions: {
+                "elk.edgeLabels.placement": labelPlacement,
+                "elk.edgeLabels.inline": String(labelPlacement === "CENTER"),
+              },
             },
           ],
         }),

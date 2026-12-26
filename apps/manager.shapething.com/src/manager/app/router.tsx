@@ -1,4 +1,5 @@
 import { createHashRouter } from "react-router";
+import { aboutRoute } from "../about/About.tsx";
 import { owlRoutes } from "../owl/routes.tsx";
 import { newResourceRoute, resourceRoute } from "../hierarchy/ResourcePage.tsx";
 import { shaclRoutes } from "../shacl/routes.tsx";
@@ -11,7 +12,14 @@ export function createShaclManagerRouter() {
     {
       path: "/",
       element: <Layout />,
-      children: [namedGraphRoute, resourceRoute, newResourceRoute, shaclRoutes, owlRoutes],
+      children: [
+        namedGraphRoute,
+        resourceRoute,
+        newResourceRoute,
+        shaclRoutes,
+        owlRoutes,
+        aboutRoute,
+      ],
     },
   ]);
   skipRepeatedEntries(router);

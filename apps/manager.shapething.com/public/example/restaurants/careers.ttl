@@ -1,0 +1,42 @@
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
+@prefix chef: <http://demo.manager.shapething.com/id/chef/>.
+@prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
+@prefix job: <http://demo.manager.shapething.com/id/job/>.
+
+# When each chef cooked at which restaurant, with where they trained before. Made up, as they are.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "job" ;
+    rdfs:label "Careers"@en, "Loopbanen"@nl ;
+    dct:description "When each chef cooked at which restaurant."@en,
+        "Wanneer elke chef-kok bij welk restaurant kookte."@nl ;
+    sh:shapesGraph <career-model> ;
+    owl:imports <career-model>, <chefs> .
+
+job:kenji-aramaki-1988-04 a crr:Job ; crr:chef chef:kenji-aramaki ; crr:restaurant restaurant:kaiseki-aramaki ; crr:from "1988-04"^^xsd:gYearMonth .
+job:yui-morimoto-2015-04 a crr:Job ; crr:chef chef:yui-morimoto ; crr:restaurant restaurant:kaiseki-aramaki ; crr:from "2015-04"^^xsd:gYearMonth .
+job:priya-raman-2017-10 a crr:Job ; crr:chef chef:priya-raman ; crr:restaurant restaurant:kaiseki-aramaki ; crr:from "2017-10"^^xsd:gYearMonth ; crr:until "2019-10"^^xsd:gYearMonth .
+job:margot-vellacourt-1998-04 a crr:Job ; crr:chef chef:margot-vellacourt ; crr:restaurant restaurant:maison-vellacourt ; crr:from "1998-04"^^xsd:gYearMonth .
+job:idris-okonkwo-hale-2007-09 a crr:Job ; crr:chef chef:idris-okonkwo-hale ; crr:restaurant restaurant:maison-vellacourt ; crr:from "2007-09"^^xsd:gYearMonth ; crr:until "2016-06"^^xsd:gYearMonth .
+job:saskia-van-dalen-2010-02 a crr:Job ; crr:chef chef:saskia-van-dalen ; crr:restaurant restaurant:maison-vellacourt ; crr:from "2010-02"^^xsd:gYearMonth ; crr:until "2018-11"^^xsd:gYearMonth .
+job:elsa-lindqvist-2014-01 a crr:Job ; crr:chef chef:elsa-lindqvist ; crr:restaurant restaurant:maison-vellacourt ; crr:from "2014-01"^^xsd:gYearMonth ; crr:until "2018-06"^^xsd:gYearMonth .
+job:nikos-petrakis-2003-05 a crr:Job ; crr:chef chef:nikos-petrakis ; crr:restaurant restaurant:thalassa ; crr:from "2003-05"^^xsd:gYearMonth .
+job:lucia-ferrandis-2008-06 a crr:Job ; crr:chef chef:lucia-ferrandis ; crr:restaurant restaurant:taberna-lucia ; crr:from "2008-06"^^xsd:gYearMonth .
+job:mateo-quispe-2012-03 a crr:Job ; crr:chef chef:mateo-quispe ; crr:restaurant restaurant:taberna-lucia ; crr:from "2012-03"^^xsd:gYearMonth ; crr:until "2017-02"^^xsd:gYearMonth .
+job:idris-okonkwo-hale-2016-09 a crr:Job ; crr:chef chef:idris-okonkwo-hale ; crr:restaurant restaurant:ember-and-ash ; crr:from "2016-09"^^xsd:gYearMonth .
+job:amara-diallo-2016-09 a crr:Job ; crr:chef chef:amara-diallo ; crr:restaurant restaurant:ember-and-ash ; crr:from "2016-09"^^xsd:gYearMonth ; crr:until "2021-12"^^xsd:gYearMonth .
+job:mateo-quispe-2017-07 a crr:Job ; crr:chef chef:mateo-quispe ; crr:restaurant restaurant:raiz-andina ; crr:from "2017-07"^^xsd:gYearMonth .
+job:elsa-lindqvist-2018-08 a crr:Job ; crr:chef chef:elsa-lindqvist ; crr:restaurant restaurant:kvarn ; crr:from "2018-08"^^xsd:gYearMonth .
+job:saskia-van-dalen-2019-03 a crr:Job ; crr:chef chef:saskia-van-dalen ; crr:restaurant restaurant:de-groene-lepel ; crr:from "2019-03"^^xsd:gYearMonth .
+job:jonas-de-wit-2019-03 a crr:Job ; crr:chef chef:jonas-de-wit ; crr:restaurant restaurant:de-groene-lepel ; crr:from "2019-03"^^xsd:gYearMonth .
+job:tomasz-wierzbicki-2019-03 a crr:Job ; crr:chef chef:tomasz-wierzbicki ; crr:restaurant restaurant:de-groene-lepel ; crr:from "2019-03"^^xsd:gYearMonth ; crr:until "2021-09"^^xsd:gYearMonth .
+job:priya-raman-2020-01 a crr:Job ; crr:chef chef:priya-raman ; crr:restaurant restaurant:curry-leaf-atelier ; crr:from "2020-01"^^xsd:gYearMonth .
+job:tomasz-wierzbicki-2021-11 a crr:Job ; crr:chef chef:tomasz-wierzbicki ; crr:restaurant restaurant:cukiernia-wierzba ; crr:from "2021-11"^^xsd:gYearMonth .
+job:amara-diallo-2022-02 a crr:Job ; crr:chef chef:amara-diallo ; crr:restaurant restaurant:teranga-table ; crr:from "2022-02"^^xsd:gYearMonth .

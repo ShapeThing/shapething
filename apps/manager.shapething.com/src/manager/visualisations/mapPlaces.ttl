@@ -1,0 +1,43 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix map: <urn:manager:map:>.
+
+# How the renderer's map draws the places mapData.ts makes of the rows of a query.
+
+map:shape
+    a sh:NodeShape ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [
+        sh:path map:place ;
+        # The map speaks for itself.
+        sh:name "" ;
+        sh:node map:placeShape ;
+        shui:viewer st:MapViewer ;
+        st:mapMaxZoom 15 ;
+    ] .
+
+# With a type for the places: those of one type that are close together are one marker.
+map:clusteredShape
+    a sh:NodeShape ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [
+        sh:path map:place ;
+        sh:name "" ;
+        sh:node map:placeShape ;
+        shui:viewer st:MapViewer ;
+        st:mapMaxZoom 15 ;
+        st:mapCluster true ;
+    ] .
+
+map:placeShape
+    a sh:NodeShape ;
+    sh:property
+        [ sh:path map:geo ; shui:propertyRole st:GeoRole ],
+        [ sh:path map:label ; shui:propertyRole shui:LabelRole ; st:href map:about ],
+        [ sh:path map:type ; shui:propertyRole shui:ClassificationRole ],
+        [ sh:path map:description ; shui:propertyRole shui:DescriptionRole ],
+        [ sh:path map:color ; shui:propertyRole st:ColorRole ],
+        [ sh:path map:icon ; shui:propertyRole shui:IconRole ],
+        [ sh:path map:depiction ; shui:propertyRole shui:DepictionRole ] .

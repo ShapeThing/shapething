@@ -5,6 +5,7 @@
 @prefix st: <http://shapething.com/>.
 @prefix schema: <https://schema.org/>.
 @prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
 @prefix viz: <http://demo.manager.shapething.com/visualisations#>.
 
 # Saved queries over the graphs of Kitchen Atlas, in folders. They use the prefixes declared here.
@@ -25,6 +26,7 @@
         [ sh:prefix "restaurant" ; sh:namespace "http://demo.manager.shapething.com/id/restaurant/"^^xsd:anyURI ],
         [ sh:prefix "guests" ; sh:namespace "http://demo.manager.shapething.com/id/guests/"^^xsd:anyURI ],
         [ sh:prefix "gst" ; sh:namespace "http://demo.manager.shapething.com/restaurants/guest-model#"^^xsd:anyURI ],
+        [ sh:prefix "crr" ; sh:namespace "http://demo.manager.shapething.com/restaurants/career-model#"^^xsd:anyURI ],
         [ sh:prefix "ka" ; sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ] .
 
 viz:recipes
@@ -53,6 +55,22 @@ WHERE {
 }
 GROUP BY ?cuisine
 ORDER BY DESC(?recipes) ?name""" .
+
+viz:recipe-pictures
+    a st:Query ;
+    rdfs:label "Recipes with a photo"@en, "Recepten met een foto"@nl ;
+    rdfs:comment "Each recipe with its photo, its cuisine and who wrote it."@en,
+        "Elk recept met de foto, de keuken en wie het schreef."@nl ;
+    dct:isPartOf viz:recipes ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?recipe (st:label(?recipe) AS ?name) ?photo ?cuisine ?author
+WHERE {
+  ?recipe a ka:Recipe ;
+    ka:cuisine ?cuisine ;
+    schema:author/schema:name ?author .
+  OPTIONAL { ?recipe schema:image ?photo }
+}
+ORDER BY ?name""" .
 
 viz:energy-per-serving
     a st:Query ;
@@ -154,6 +172,38 @@ WHERE {
 }
 ORDER BY ?start""" .
 
+viz:chef-links
+    a st:Query ;
+    rdfs:label "Teachers and cuisines of the chefs"@en, "Leermeesters en keukens van de chef-koks"@nl ;
+    rdfs:comment "Who trained each chef, and which cuisine they cook."@en,
+        "Wie elke chef-kok opleidde, en welke keuken die kookt."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?chef ?other ?relation
+WHERE {
+  VALUES ?relation { ka:trainedUnder ka:cuisine }
+  ?chef a ka:Chef ;
+    ?relation ?other .
+}
+ORDER BY ?chef""" .
+
+viz:careers
+    a st:Query ;
+    rdfs:label "Chefs through the years"@en, "Chef-koks door de jaren"@nl ;
+    rdfs:comment "When each chef cooked at which restaurant."@en,
+        "Wanneer elke chef-kok bij welk restaurant kookte."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?chef (st:label(?chef) AS ?name) ?restaurant ?from ?until
+WHERE {
+  ?job a crr:Job ;
+    crr:chef ?chef ;
+    crr:restaurant ?restaurant ;
+    crr:from ?from .
+  OPTIONAL { ?job crr:until ?until }
+}
+ORDER BY ?from""" .
+
 # A CONSTRUCT query: the columns of a visualisation are the predicates of what it makes.
 viz:guests-per-month
     a st:Query ;
@@ -205,6 +255,30 @@ WHERE {
 GROUP BY ?month
 ORDER BY ?month""" .
 
+# The colour is a node, as the colour editor writes it; the icon says whether it has a star.
+viz:restaurant-places
+    a st:Query ;
+    rdfs:label "Where the restaurants are"@en, "Waar de restaurants zijn"@nl ;
+    rdfs:comment "The place of each restaurant, with the cuisine it is under and the colour of that."@en,
+        "De plaats van elk restaurant, met de keuken waar het onder valt en de kleur daarvan."@nl ;
+    dct:isPartOf viz:restaurants ;
+    sh:prefixes <> ;
+    sh:select """SELECT ?restaurant ?name ?city ?cuisine ?location ?colour ?icon
+WHERE {
+  ?restaurant a ka:Restaurant ;
+    schema:name ?name ;
+    schema:address/schema:addressLocality ?city ;
+    ka:location ?location ;
+    ka:stars ?stars ;
+    ka:cuisine ?own .
+  # The widest one: Lyonnaise is under European.
+  ?own skos:broader* ?cuisine .
+  ?cuisine skos:topConceptOf ?scheme .
+  OPTIONAL { ?cuisine ka:colour ?colour }
+  BIND(IF(?stars > 0, "mdi:star", "mdi:silverware-fork-knife") AS ?icon)
+}
+ORDER BY ?name""" .
+
 ################################################################################################
 # Visualisations: which column of a query goes where
 ################################################################################################
@@ -241,6 +315,59 @@ viz:events-calendar
         st:thingColumn "event" ;
     ] .
 
+# A job without an end goes on until now.
+viz:careers-timeline
+    a st:Timeline ;
+    rdfs:label "Who cooked where"@en, "Wie waar kookte"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series [
+        st:query viz:careers ;
+        st:titleColumn "name" ;
+        st:startColumn "from" ;
+        st:endColumn "until" ;
+        st:laneColumn "restaurant" ;
+        st:thingColumn "chef" ;
+    ] .
+
+viz:restaurants-map
+    a st:Map ;
+    rdfs:label "Map of the restaurants"@en, "Kaart van de restaurants"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series [
+        st:query viz:restaurant-places ;
+        st:geoColumn "location" ;
+        st:labelColumn "name" ;
+        st:typeColumn "cuisine" ;
+        st:descriptionColumn "city" ;
+        st:colorColumn "colour" ;
+        st:iconColumn "icon" ;
+        st:thingColumn "restaurant" ;
+    ] .
+
+viz:recipes-gallery
+    a st:Gallery ;
+    rdfs:label "Recipes in pictures"@en, "Recepten in beeld"@nl ;
+    dct:isPartOf viz:recipes ;
+    st:series [
+        st:query viz:recipe-pictures ;
+        st:labelColumn "name" ;
+        st:depictionColumn "photo" ;
+        st:typeColumn "cuisine" ;
+        st:descriptionColumn "author" ;
+        st:thingColumn "recipe" ;
+    ] .
+
+viz:chefs-network
+    a st:Network ;
+    rdfs:label "Who learned what from whom"@en, "Wie wat van wie leerde"@nl ;
+    dct:isPartOf viz:restaurants ;
+    st:series [
+        st:query viz:chef-links ;
+        st:fromColumn "chef" ;
+        st:toColumn "other" ;
+        st:relationColumn "relation" ;
+    ] .
+
 viz:seats-chart
     a st:BarChart ;
     rdfs:label "Seats"@en, "Plaatsen"@nl ;
@@ -269,9 +396,42 @@ viz:allergens-table
     st:series [
         st:query viz:allergens-per-recipe ;
         st:columns (
-            [ st:column "recipe" ; rdfs:label "Recipe"@en, "Recept"@nl ]
-            [ st:column "which" ; rdfs:label "Allergens"@en, "Allergenen"@nl ]
-            [ st:column "allergens" ; rdfs:label "Number"@en, "Aantal"@nl ]
+            [
+                rdfs:label "Recipe"@en, "Recept"@nl ;
+                st:binding [ st:query viz:allergens-per-recipe ; st:column "recipe" ] ;
+            ]
+            [
+                rdfs:label "Allergens"@en, "Allergenen"@nl ;
+                st:binding [ st:query viz:allergens-per-recipe ; st:column "which" ] ;
+            ]
+            [
+                rdfs:label "Number"@en, "Aantal"@nl ;
+                st:binding [ st:query viz:allergens-per-recipe ; st:column "allergens" ] ;
+            ]
+        ) ;
+    ] .
+
+# The rows of two queries below each other. Both fill the first column.
+viz:cuisines-table
+    a st:Table ;
+    rdfs:label "What each cuisine has"@en, "Wat elke keuken heeft"@nl ;
+    st:series [
+        st:query viz:recipes-per-cuisine, viz:restaurants-per-cuisine ;
+        st:columns (
+            [
+                rdfs:label "Cuisine"@en, "Keuken"@nl ;
+                st:binding
+                    [ st:query viz:recipes-per-cuisine ; st:column "cuisine" ],
+                    [ st:query viz:restaurants-per-cuisine ; st:column "cuisine" ] ;
+            ]
+            [
+                rdfs:label "Recipes"@en, "Recepten"@nl ;
+                st:binding [ st:query viz:recipes-per-cuisine ; st:column "recipes" ] ;
+            ]
+            [
+                rdfs:label "Restaurants"@en, "Restaurants"@nl ;
+                st:binding [ st:query viz:restaurants-per-cuisine ; st:column "restaurants" ] ;
+            ]
         ) ;
     ] .
 

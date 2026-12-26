@@ -21,7 +21,7 @@ import { hierarchiesOfShapes, useShapesGraphs } from "../hierarchy/shapesGraphs.
 import { useUrlFilter } from "../hierarchy/urlFilter.ts";
 import { CreateButton } from "./edit/CreateButton.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
-import { NewItemButton } from "../visualisations/NewItemButton.tsx";
+import { NewItemButton, NewItemDialogs } from "../visualisations/NewItemButton.tsx";
 import { GraphLensTabs } from "./graphLens.tsx";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
 import { SaveButton } from "./SaveButton.tsx";
@@ -70,6 +70,7 @@ function useHierarchy():
 // Two views of the same hierarchy: the tree, and a graph built from it (HierarchyGraph), which can
 // also open over the page, as the data model's graph does. Without a parent or child role there is
 // no hierarchy: the shapes' target classes show as one flat list, and only the tree.
+// Folders of saved queries have only the tree too.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // The lens is named after the data graph itself: its label, or plain Data when it declares none.
   const { dataModelIRI } = useDataModel();
@@ -80,9 +81,9 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // between the sidebar's width and the page's (layout.css).
   const [expansion, setExpansion] = useStoredChoice("st-data-sidebar-expansion", expansionValues);
   const expanded = expansion === "expanded";
-  // Whether the sidebar shows a flat list (no parent or child role, so no graph): until the
+  // Whether the sidebar shows only the tree, and no graph (see Hierarchies): until the
   // hierarchies load, it is assumed, so a remembered expanded graph is not opened on one.
-  const [flat, setFlat] = useState(true);
+  const [treeOnly, setTreeOnly] = useState(true);
   const [moving, setMoving] = useState<"collapse" | "expand">();
   const expandGraph = (to: "expanded" | "collapsed") => {
     if (to === "collapsed") setExpansion("collapsed");
@@ -115,8 +116,8 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
       <aside
         className={[
           "st-manager__sidebar",
-          !flat && view === "graph" && expanded && "is-graph-expanded",
-          !flat && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
+          !treeOnly && view === "graph" && expanded && "is-graph-expanded",
+          !treeOnly && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
         ]
           .filter(Boolean)
           .join(" ")}
@@ -164,7 +165,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
             moving={moving}
             moved={moved}
             collapseOnOpen={collapseOnOpen}
-            onFlat={setFlat}
+            onTreeOnly={setTreeOnly}
             storedFacetsPlace={storedFacetsPlace}
           />
         </Suspense>
@@ -262,7 +263,7 @@ function Hierarchies({
   moving,
   moved,
   collapseOnOpen,
-  onFlat,
+  onTreeOnly,
   storedFacetsPlace,
 }: {
   view: View;
@@ -272,7 +273,7 @@ function Hierarchies({
   moving: "collapse" | "expand" | undefined;
   moved: (event: AnimationEvent) => void;
   collapseOnOpen: (event: MouseEvent) => void;
-  onFlat: (flat: boolean) => void;
+  onTreeOnly: (treeOnly: boolean) => void;
   // Where the filters were last moved to, if anywhere (facetsPlaceOf): above the resources, they
   // are rendered here rather than in their own column (FacetsColumn).
   storedFacetsPlace: FacetsPlace | undefined;
@@ -282,12 +283,13 @@ function Hierarchies({
   const { store: data } = useDataModel();
   // What the facets make: the tree and graph show only what it lets through.
   const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
-  // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs.
-  const flat = hierarchy?.up === undefined;
   const { isVisualisations } = useGraphTypes();
+  // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs. Nor
+  // is there one of folders: it would only say what their tree does.
+  const treeOnly = hierarchy?.up === undefined || isVisualisations;
   const id = useId();
-  // The sidebar outside needs to know: an expanded graph over a flat list would hide the page.
-  useEffect(() => onFlat(flat), [flat, onFlat]);
+  // The sidebar outside needs to know: an expanded graph over a tree alone would hide the page.
+  useEffect(() => onTreeOnly(treeOnly), [treeOnly, onTreeOnly]);
   if (!hierarchy) {
     return (
       <p className="st-manager__lens-empty">
@@ -301,8 +303,8 @@ function Hierarchies({
       {found.hierarchy && facetsPlaceOf(found, storedFacetsPlace) === "above" && (
         <HierarchyFacets facetShape={found.facetShape} />
       )}
-      {/* A flat list alone is no choice: the tabs are there whenever there is a hierarchy to show. */}
-      {!flat && (
+      {/* The tree alone is no choice: the tabs are there whenever there is a graph too. */}
+      {!treeOnly && (
         <div className="st-manager__sidebar-tabs">
           <nav className="st-section__tabs" role="tablist">
             {views.map(({ value, label }) => (
@@ -321,11 +323,13 @@ function Hierarchies({
           </nav>
         </div>
       )}
-      {flat || view === "hierarchy" ? (
+      {/* Apart from the button here: a folder's page has one too. */}
+      {isVisualisations && <NewItemDialogs shapesGraph={store!} />}
+      {treeOnly || view === "hierarchy" ? (
         <div
           id={`${id}-panel`}
-          role={flat ? undefined : "tabpanel"}
-          aria-labelledby={flat ? undefined : `${id}-${view}`}
+          role={treeOnly ? undefined : "tabpanel"}
+          aria-labelledby={treeOnly ? undefined : `${id}-${view}`}
           className="st-hierarchy-panel"
         >
           <div className="st-manager__section-header st-hierarchy__header">

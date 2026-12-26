@@ -1,4 +1,4 @@
-import type { NamedNode, Term } from "@rdfjs/types";
+import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { createContext } from "react";
 import type { RdfStore } from "rdf-stores";
@@ -14,6 +14,8 @@ export type QueryResult = {
   // Of a CONSTRUCT query: the rows for some of the columns alone, or the thing that has several values
   // for two of those, where nothing says which belong together.
   rowsOf?: (columns: string[]) => Record<string, Term>[] | Unpaired;
+  // Of a CONSTRUCT query: the triples it makes.
+  triples?: Quad[];
   // What the graphs of the dataset say about IRIs of the result, each in its own name: at least the
   // types, domains and superclasses of each and of its classes, its labels (commonLabels), and which graphs
   // are ontologies or shapes graphs. For the links to their pages (datasetPages) and their names.

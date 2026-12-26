@@ -1085,6 +1085,50 @@ a.active > .st-manager__tab-count {
   background: none;
 }
 
+/* A timeline: bars that start one after the other. */
+.st-tree__icon--timeline {
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) 0 8% / 55% 22%,
+    linear-gradient(currentColor, currentColor) 45% 50% / 55% 22%,
+    linear-gradient(currentColor, currentColor) 100% 92% / 45% 22%;
+  background-repeat: no-repeat;
+}
+
+/* A map: a pin with a hole in it. */
+.st-tree__icon--map {
+  border: 0;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle, transparent 22%, currentColor 26%);
+  rotate: -45deg;
+  scale: 0.85;
+}
+
+/* A gallery: two cards, each a picture above a line. */
+.st-tree__icon--gallery {
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) left top / 43% 62%,
+    linear-gradient(currentColor, currentColor) right top / 43% 62%,
+    linear-gradient(currentColor, currentColor) left 90% / 43% 1.5px,
+    linear-gradient(currentColor, currentColor) right 90% / 43% 1.5px;
+  background-repeat: no-repeat;
+}
+
+/* A network: a dot with lines to two others. */
+.st-tree__icon--network {
+  border: 0;
+  background:
+    radial-gradient(circle closest-side, currentColor 92%, transparent) left center / 42% 42%,
+    radial-gradient(circle closest-side, currentColor 92%, transparent) right top / 42% 42%,
+    radial-gradient(circle closest-side, currentColor 92%, transparent) right bottom / 42% 42%,
+    linear-gradient(to bottom right, transparent 44%, currentColor 45% 55%, transparent 56%) center
+      25% / 50% 36%,
+    linear-gradient(to top right, transparent 44%, currentColor 45% 55%, transparent 56%) center 75%
+      / 50% 36%;
+  background-repeat: no-repeat;
+}
+
 /* Their folders, and a query: lines of text. */
 .st-tree__icon--folder {
   border: 0;
@@ -2010,7 +2054,8 @@ a.st-button {
   }
 }
 
-.st-preview-dialog__switch {
+/* Buttons of which one is on. */
+:is(.st-preview-dialog__switch, .st-folder__layouts) {
   display: inline-flex;
   flex: none;
   border: 1px solid var(--st-color-border);

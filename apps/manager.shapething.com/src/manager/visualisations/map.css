@@ -1,0 +1,14 @@
+/* The renderer's map in a chart: as wide as the page, and nearly as high as what is left of it. */
+.st-chart__map {
+  justify-self: stretch;
+  min-width: 0;
+
+  & .st-map-viewer {
+    height: max(24rem, 100dvh - 25rem);
+  }
+}
+
+/* In the preview of its form it is in view as a whole. */
+.st-chart > [inert] .st-map-viewer {
+  height: 24rem;
+}

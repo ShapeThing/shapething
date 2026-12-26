@@ -76,6 +76,52 @@ function startsWithFrom(text: string): boolean {
   return false;
 }
 
+// A SELECT query in parts: its prologue, what it says without the graphs it is over, and those (FROM), as
+// written. `named`: it has a FROM NAMED. Undefined for any other query.
+export function splitSelect(
+  query: string,
+): { before: string; select: string; from: string[]; named: boolean } | undefined {
+  const from: string[] = [];
+  let named = false;
+  let start: number | undefined;
+  let depth = 0;
+  let clause: number | undefined;
+  let select = "";
+  let done = 0;
+  for (const { 0: token, index, groups = {} } of query.matchAll(TOKENS)) {
+    const word = groups.word?.toUpperCase();
+    if (start === undefined) {
+      if (word && ["CONSTRUCT", "ASK", "DESCRIBE"].includes(word)) return undefined;
+      if (word === "SELECT") done = start = index;
+    } else if (clause !== undefined) {
+      if (token.startsWith("#")) continue;
+      if (word === "NAMED") {
+        named = true;
+        continue;
+      }
+      from.push(token);
+      select += query.slice(done, clause);
+      done = index + token.length;
+      clause = undefined;
+    } else if (token === "(") depth++;
+    else if (token === ")") depth--;
+    else if (depth === 0 && word === "FROM") clause = index;
+    else if (depth === 0 && (token === "{" || word === "WHERE")) break;
+  }
+  if (start === undefined) return undefined;
+  return { before: query.slice(0, start), select: select + query.slice(done), from, named };
+}
+
+// A query with other names for the prefixes in its text. `rename` is given each, "_" for a blank node, and
+// says what goes before the rest of the name, the colon included.
+export const renamePrefixes = (query: string, rename: (prefix: string) => string): string =>
+  query.replace(TOKENS, (...match) => {
+    const token = match[0] as string;
+    const { word } = match.at(-1) as { word?: string };
+    const colon = word?.indexOf(":") ?? -1;
+    return colon < 0 ? token : rename(token.slice(0, colon)) + token.slice(colon + 1);
+  });
+
 // The columns of a query's result: what it selects, or for SELECT * the variables of its rows, in the
 // order the query first names them.
 export function resultVariables(query: string, rows: object[]): string[] {

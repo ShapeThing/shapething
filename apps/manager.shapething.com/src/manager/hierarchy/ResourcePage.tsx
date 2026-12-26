@@ -13,11 +13,13 @@ import { owlMeta } from "../owl/metaShapes.ts";
 import { visualisationView } from "../visualisations/shapes.ts";
 import { Visualisation } from "../visualisations/Visualisation.tsx";
 import { shownData } from "../visualisations/shownData.ts";
+import { FolderContents } from "../visualisations/FolderContents.tsx";
+import { isFolder } from "../visualisations/folders.ts";
 import { SavedQuery } from "../visualisations/SavedQuery.tsx";
 import { ResourceLabel } from "./resourceLabel.tsx";
 import { st } from "./roles.ts";
 import { useShapesGraphs } from "./shapesGraphs.ts";
-import { resourcePath } from "../app/paths.ts";
+import { NEW_RESOURCE_PATH, resourcePath } from "../app/paths.ts";
 import { Localized } from "@fluent/react";
 
 // The page of a resource in a data graph, such as a concept a row of its hierarchy links to, by
@@ -29,7 +31,7 @@ export { resourcePath };
 // forms, so the resources tree's New button can link to it and it survives a reload. The static
 // "new" ranks above the ":resource" page, the way "new" does under Knowledge and Shapes. With a kind
 // below it where there are several, such as a folder or a query, and the folder it is made in.
-export const NEW_RESOURCE_PATH = "/data/new";
+export { NEW_RESOURCE_PATH };
 export const newResourceRoute = newRoute("data/new/:kind?/:folder?");
 
 export const resourceRoute: RouteObject = {
@@ -62,6 +64,11 @@ function ResourcePage() {
         </Suspense>
       </div>
       {isQuery && <SavedQuery key={term.value} term={term} />}
+      {isVisualisations && isFolder(store, term) && (
+        <Suspense fallback={null}>
+          <FolderContents folder={term} />
+        </Suspense>
+      )}
       {isVisualisations && <Visualisation term={term} store={store} />}
     </div>
   );

@@ -1,0 +1,46 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix gallery: <urn:manager:gallery:>.
+
+# How the renderer's list shows the cards galleryData.ts makes of the rows of a query. Laid out in
+# gallery.css, by the names of st:cssClass.
+
+gallery:shape
+    a sh:NodeShape ;
+    sh:targetClass gallery:Card ;
+    sh:ignoredProperties ( rdf:type gallery:index gallery:about ) ;
+    # In the order of the query.
+    st:orderBy gallery:index ;
+    sh:property
+        [
+            sh:order 0 ;
+            sh:path gallery:depiction ;
+            sh:name "" ;
+            shui:viewer shui:ImageViewer ;
+            # Twice as wide as a card gets, for screens with a high density.
+            st:imageWidth 640 ;
+            st:href gallery:about ;
+            st:cssClass "st-gallery__picture" ;
+        ],
+        [
+            sh:order 1 ;
+            sh:path gallery:label ;
+            sh:name "" ;
+            shui:propertyRole shui:LabelRole ;
+            st:href gallery:about ;
+            st:cssClass "st-gallery__label" ;
+        ],
+        [
+            sh:order 2 ;
+            sh:path gallery:type ;
+            sh:name "" ;
+            st:cssClass "st-gallery__type" ;
+        ],
+        [
+            sh:order 3 ;
+            sh:path gallery:description ;
+            sh:name "" ;
+            st:cssClass "st-gallery__description" ;
+        ] .

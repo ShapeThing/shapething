@@ -6,7 +6,7 @@ import type { BCP47 } from "@shapething/shacl-renderer";
 import {
   commonLabels,
   constructParts,
-  constructTable,
+  constructResult,
   hasFrom,
   type QueryResult,
 } from "./manager/index.tsx";
@@ -133,7 +133,7 @@ async function queryGraphs(
   );
   return {
     ...(construct
-      ? constructTable(construct.make(rows), languages)
+      ? constructResult(construct, rows, languages)
       : { variables: head?.vars ?? [], rows }),
     describe: (iris) => describe(connection, iris),
   };

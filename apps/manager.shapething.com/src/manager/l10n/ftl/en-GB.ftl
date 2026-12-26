@@ -77,6 +77,10 @@ kind-bar-chart = Bar chart
 kind-time-series = Time series
 kind-matrix = Matrix
 kind-calendar = Calendar
+kind-timeline = Timeline
+kind-map = Map
+kind-gallery = Gallery
+kind-network = Network
 kind-table = Table
 kind-folder = Folder
 kind-rule = Rule
@@ -118,7 +122,11 @@ new-bar-chart-description = A number for each thing, from one or more queries.
 new-time-series-description = Numbers over time as lines, from one or more queries.
 new-matrix-description = A number for each pair of two things, such as recipes and allergens.
 new-calendar-description = Events on their day, by a query with dates.
-new-table-description = The rows of a query, with the columns you choose.
+new-timeline-description = Periods as bars from start to end, by a query with dates or years.
+new-map-description = Places on a map, by a query with coordinates.
+new-gallery-description = Cards with a picture and a text, by a query.
+new-network-description = Things with lines between them, by a query that links two in each row.
+new-table-description = The rows of one or more queries, in the columns you choose.
 new-class = New class
 new-shape = New shape
 new-resource = New resource
@@ -126,6 +134,17 @@ folder-move =
     .aria-label = Move { $label }
     .title = Drag to another folder
 folder-move-top = Drop here to take it out of its folder
+folder-contents = In this folder
+folder-as-table =
+    .aria-label = Show as a table
+    .title = Show as a table
+folder-as-grid =
+    .aria-label = Show as a grid
+    .title = Show as a grid
+folder-name = Name
+folder-type = Type
+folder-description = Description
+folder-empty = Nothing in this folder yet.
 new-folder = New folder
 new-group = New group
 property-tree-move =
@@ -139,6 +158,10 @@ new-bar-chart = New bar chart
 new-time-series = New time series
 new-matrix = New matrix
 new-calendar = New calendar
+new-timeline = New timeline
+new-map = New map
+new-gallery = New gallery
+new-network = New network
 new-table = New table
 new-rule = New rule
 
@@ -448,6 +471,13 @@ query-results-count = { $count ->
     [one] 1 row
    *[other] { $count } rows
 }
+query-triples-count = { $count ->
+        [one] 1 triple
+       *[other] { $count } triples
+    }
+triple-subject = Subject
+triple-predicate = Predicate
+triple-object = Object
 query-results-more = Show { $count } more
 query-text = Query
 query-run = Run
@@ -487,9 +517,32 @@ chart-no-numbers = The result has no numbers to draw.
 matrix-cell-twice = The result has more than one value for “{ $row }” and “{ $column }”.
 matrix-too-wide = The result has { $count } columns to draw; a matrix has at most { $max }.
 calendar-no-dates = The result has no dates to show.
+timeline-no-dates = The column for the start has no dates.
+timeline-ongoing = { $start } – now
+timeline-backwards = { $count ->
+    [one] 1 row is
+   *[other] { $count } rows are
+} not shown: the end is before the start.
+map-no-geo = The column for the place has no WKT or GeoJSON.
+map-other-coordinates = { $count ->
+    [one] 1 place is
+   *[other] { $count } places are
+} not shown: the map only knows coordinates in longitude and latitude (WGS 84, CRS84).
+map-unread-colors = { $count ->
+    [one] 1 colour
+   *[other] { $count } colours
+} could not be read. A SELECT query at a SPARQL endpoint only gives the node of a colour: let it make a text of it, such as #3b82f6.
+network-too-large = The result has { $nodes } things and { $lines } lines to draw; a network has at most { $maxNodes } and { $maxLines }. Let the query find fewer.
 table-columns = Columns
 table-column-move =
     .aria-label = Move { $column }
     .title = Drag to change the order of the columns
-table-column-heading =
-    .aria-label = Heading of { $column }
+table-column-heading = Heading
+table-column-new = New column
+table-column-remove =
+    .aria-label = Remove the column { $column }
+    .title = Remove the column
+table-add-column = Add a column
+table-no-select = A table can only show a SELECT query.
+table-query-unused = no column of the table is filled by this query.
+table-not-combined = a query with BASE, FROM NAMED or more than one FROM can't be combined with others in a table.

@@ -1,13 +1,19 @@
 import { select, type BCP47 } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import { RdfStore } from "rdf-stores";
-import type { Dataset } from "./dataset.ts";
+import { paramsQuery } from "./params.ts";
+import type { ReactLocalization } from "@fluent/react";
+import type { NamedNode } from "@rdfjs/types";
+import { fileLabel, type Dataset, type DatasetGraphs } from "./dataset.ts";
 import {
   constructParts,
-  constructTable,
+  constructResult,
   queryFunctions,
   resultVariables,
+  usesLabelFunction,
+  type GraphLink,
   type QueryResult,
+  type RunQuery,
 } from "./manager/index.tsx";
 
 // Runs a SELECT or CONSTRUCT query over a dataset, all its graphs as they are saved: at the endpoint that has them,
@@ -39,6 +45,36 @@ export async function queryDataset(
     },
   );
   const describe = async () => store;
-  if (construct) return { ...constructTable(construct.make(rows), languages), describe };
+  if (construct) return { ...constructResult(construct, rows, languages), describe };
   return { variables: resultVariables(query, rows), rows, describe };
 }
+
+// queryDataset for the manager, with what goes wrong in the interface's language.
+export const runQueryOf =
+  (dataset: Dataset, l10n: ReactLocalization): RunQuery =>
+  async (query, languages) => {
+    if (dataset.query && usesLabelFunction(query)) {
+      throw new Error(l10n.getString("query-label-at-endpoint"));
+    }
+    return queryDataset(dataset, query, languages);
+  };
+
+// A link to a graph of the dataset, by its name or the IRI it declares, opens it here, on the manager's page
+// given. `open`: the graph that is open already, which needs no link.
+export const graphLinkOf =
+  (
+    dataset: Dataset,
+    { models, dataGraphs, plain }: Pick<DatasetGraphs, "models" | "dataGraphs" | "plain">,
+    onOpen: (file: NamedNode, page?: string) => void,
+    open?: NamedNode,
+  ): GraphLink =>
+  (iri, page) => {
+    const graph = [...models, ...dataGraphs, ...plain].find(
+      ({ file, iri: declared }) => file.value === iri || declared.value === iri,
+    );
+    if (!graph || (open && graph.file.equals(open))) return undefined;
+    return {
+      href: `${paramsQuery({ dataset, file: fileLabel(graph.file, dataset) })}${page ? `#${page}` : ""}`,
+      open: () => onOpen(graph.file, page),
+    };
+  };

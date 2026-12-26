@@ -1,0 +1,21 @@
+/* The graph view in a chart: as wide as the page, and nearly as high as what is left of it. */
+.st-network {
+  position: relative;
+  justify-self: stretch;
+  min-width: 0;
+  height: max(24rem, 100dvh - 25rem);
+  overflow: hidden;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: var(--st-manager-surface);
+
+  /* All of it is in view: nothing goes on below. */
+  & .st-graph::before {
+    content: none;
+  }
+}
+
+/* In the preview of its form it is in view as a whole. */
+.st-chart > [inert] .st-network {
+  height: 24rem;
+}

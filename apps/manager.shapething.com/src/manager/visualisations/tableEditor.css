@@ -1,8 +1,10 @@
-/* The columns of a table in its form: each a row, with its handle, whether it is in the table, and its
-   heading. */
+/* The queries of a table in its form, and its columns: each a row, with its handle, its heading and what
+   fills it. */
 .st-table-editor {
   display: grid;
-  gap: var(--size-1);
+  gap: var(--size-3);
+  justify-items: start;
+  justify-self: stretch;
 
   & > p {
     margin: 0;
@@ -12,6 +14,7 @@
 
   & ul {
     display: grid;
+    justify-self: stretch;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -23,11 +26,10 @@
 
   & li {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
     gap: var(--size-2);
-    min-height: 2.75rem;
-    padding: var(--size-1) var(--size-2);
+    padding: var(--size-2);
     background-color: var(--st-manager-surface);
 
     &:first-child {
@@ -51,36 +53,33 @@
     }
   }
 
-  & label {
-    display: flex;
-    align-items: center;
-    gap: var(--size-2);
+  /* In the middle of the fields beside it. */
+  & li > .st-icon-button {
+    margin-block-end: 5px;
+  }
+
+  & select[aria-invalid="true"] {
+    border-color: var(--red-8);
+  }
+}
+
+/* The heading, and beside it a column of each query, as far as those fit. */
+.st-table-editor__column {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--size-2);
+
+  & > div {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--size-1);
     min-width: 0;
-    cursor: pointer;
+  }
 
-    & > input {
-      flex: none;
-      margin: 0;
-      accent-color: var(--st-primary-color);
-    }
-
-    & > span {
-      display: grid;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    & > [data-gone] {
-      color: var(--red-8);
-    }
-
-    & small {
-      overflow: hidden;
-      font-weight: 400;
-      color: var(--st-manager-text-muted);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  & label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -88,7 +87,7 @@
   display: grid;
   place-items: center;
   width: 1.25rem;
-  height: 1.75rem;
+  height: 2.625rem;
   padding: 0;
   border: 0;
   background: none;

@@ -212,18 +212,28 @@ export function useDatasetLink(
   store: RdfStore | undefined,
 ): NonNullable<ShaclRendererProps["resolveLink"]> {
   const resolveLink = useClassLink();
+  const hostLink = useHostLink(store);
+  return useCallback(
+    (href: string) => resolveLink(href) ?? hostLink(href),
+    [resolveLink, hostLink],
+  );
+}
+
+// The same without a graph that is open: each link opens a graph of the host's.
+export function useHostLink(
+  store: RdfStore | undefined,
+): NonNullable<ShaclRendererProps["resolveLink"]> {
   const graphLink = use(GraphLinkContext);
   return useCallback(
     (href: string) => {
-      const link = resolveLink(href);
-      if (link || !store || !graphLink) return link;
+      if (!store || !graphLink) return undefined;
       for (const { graph, page } of datasetPages(store, href)) {
         const found = hostGraphLink(graph, graphLink, href, page);
         if (found) return found;
       }
       return undefined;
     },
-    [resolveLink, store, graphLink],
+    [store, graphLink],
   );
 }
 

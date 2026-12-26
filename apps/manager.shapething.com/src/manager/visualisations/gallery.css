@@ -1,0 +1,101 @@
+/* A gallery: the renderer's list as cards beside each other, as many as fit. The parts of a card are named
+   in galleryCards.ttl. */
+.st-gallery {
+  justify-self: stretch;
+  min-width: 0;
+
+  & .st-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+    gap: var(--size-3);
+  }
+
+  & .st-list__item {
+    display: grid;
+    overflow: hidden;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    background-color: white;
+
+    &:hover {
+      border-color: var(--gray-6);
+    }
+  }
+
+  & .st-list__row {
+    display: block;
+    min-height: 0;
+  }
+
+  & .st-list__view {
+    gap: var(--size-1);
+    padding: var(--size-3);
+  }
+
+  & .st-list__view .st-form-element {
+    margin-block: 0;
+    padding-block: 0;
+  }
+}
+
+/* As wide as the card. A card without a picture has the room for one, where others have one. */
+.st-gallery .st-list__view .st-gallery__picture,
+.st-gallery[data-pictured] .st-list__view:not(:has(.st-gallery__picture img))::before {
+  margin: calc(-1 * var(--size-3)) calc(-1 * var(--size-3)) var(--size-2);
+}
+
+.st-gallery .st-gallery__picture img,
+.st-gallery[data-pictured] .st-list__view:not(:has(.st-gallery__picture img))::before {
+  aspect-ratio: 4 / 3;
+  background-color: var(--gray-2);
+}
+
+.st-gallery .st-gallery__picture {
+  & .image-viewer__link {
+    display: block;
+    flex: 1;
+  }
+
+  & img {
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+    object-fit: cover;
+  }
+}
+
+.st-gallery[data-pictured] .st-list__view:not(:has(.st-gallery__picture img)) {
+  &::before {
+    content: "";
+  }
+
+  /* It did not load. */
+  & .st-gallery__picture {
+    display: none;
+  }
+}
+
+.st-gallery__label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  & a {
+    color: var(--st-primary-color);
+  }
+}
+
+.st-gallery__type,
+.st-gallery__description {
+  font-size: var(--st-font-size-small);
+}
+
+.st-gallery__type {
+  color: var(--st-manager-text-muted);
+}
+
+.st-gallery__description .st-property-object__widget {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}

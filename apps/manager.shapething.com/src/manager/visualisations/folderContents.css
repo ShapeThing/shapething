@@ -1,0 +1,182 @@
+/* What is in a folder, on its page: a row or a card for each, with its mark, its name and what it is
+   about. */
+.st-folder {
+  container-type: inline-size;
+
+  display: grid;
+  gap: var(--size-2);
+  margin-block-start: var(--size-3);
+  padding-block-end: var(--size-5);
+
+  & h3 {
+    margin: 0;
+    font-size: inherit;
+  }
+
+  & > p {
+    margin: 0;
+    color: var(--st-manager-text-muted);
+  }
+
+  /* Beside each other at the end. */
+  & .st-folder__layouts {
+    margin-inline-start: auto;
+  }
+
+  & .st-tree__icon {
+    flex: none;
+    color: var(--st-color-visualisations);
+  }
+
+  & :is(td, li) > a {
+    color: var(--st-color-text);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    /* The whole row or card is the link. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--st-primary-color);
+        outline-offset: -2px;
+      }
+    }
+  }
+}
+
+.st-folder__layouts > button {
+  padding: var(--size-1) var(--size-2);
+
+  & > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.st-folder__table {
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+
+  & table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+  }
+
+  & :is(th, td) {
+    padding: var(--size-2) var(--size-3);
+    border: 0;
+    text-align: start;
+    vertical-align: baseline;
+  }
+
+  & th {
+    font-size: var(--st-font-size-small);
+    font-weight: 600;
+    color: var(--st-manager-text-muted);
+    background-color: var(--gray-1);
+  }
+
+  & tbody tr {
+    position: relative;
+    border-block-start: 1px solid var(--st-color-border);
+
+    &:hover {
+      background-color: var(--st-manager-row-hover);
+    }
+  }
+
+  /* The mark hangs before the name, so a name on two lines stays right of it. */
+  & td:first-child {
+    padding-inline-start: calc(var(--size-3) + 0.6rem + var(--size-2));
+  }
+
+  & td:first-child > .st-tree__icon {
+    display: inline-block;
+    width: 0.6rem;
+    margin-inline: calc(-0.6rem - var(--size-2)) var(--size-2);
+  }
+
+  /* A column is as wide as its longest word. */
+  & td > a {
+    overflow-wrap: break-word;
+  }
+
+  & td:not(:first-child) {
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+  }
+
+  /* The name and the type on one line, the rest is for the description. */
+  & :is(th, td):nth-child(2) {
+    white-space: nowrap;
+  }
+
+  & :is(th, td):last-child {
+    width: 55%;
+  }
+}
+
+.st-folder__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--size-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--size-1);
+    padding: var(--size-3);
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    background-color: white;
+
+    &:hover {
+      border-color: var(--gray-6);
+      background-color: var(--st-manager-row-hover);
+    }
+  }
+
+  & > li > span {
+    font-size: var(--st-font-size-small);
+    color: var(--st-manager-text-muted);
+  }
+}
+
+.st-folder__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2);
+}
+
+/* Where it is narrow the mark says enough of the type. */
+@container (width < 36rem) {
+  .st-folder__table :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+
+/* The forms to make something new are in the sidebar, and show over the page while it is hidden. */
+.st-manager__sidebar dialog[open] {
+  visibility: visible;
+}

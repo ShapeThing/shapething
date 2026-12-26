@@ -1,4 +1,3 @@
-import { useLocalization } from "@fluent/react";
 import { ShaclRenderer } from "@shapething/shacl-renderer";
 import { use, useMemo } from "react";
 import { useRendererSettings } from "../app/rendererProps.ts";
@@ -14,31 +13,29 @@ import {
   type TableColumns,
   type TableData,
 } from "./tableData.ts";
+import { combineTable } from "./tableQuery.ts";
 import { useSeries } from "./useSeries.tsx";
 import "./table.css";
 
 const nodeShapes = [rowShape];
 
-// A table on its page: the columns that are chosen of what its query finds.
+// A table on its page: the rows of all its queries, in the columns that are chosen of those.
 export function Table({ term }: { term: Resource }) {
-  const { l10n } = useLocalization();
   const languages = use(LanguagesContext);
   const { enabled, running, again, drawn, problems, textOf } = useSeries(
     term,
     (result, _columns, _textOf, shown) => tableColumns(result, shown, languages),
+    combineTable,
   );
   const [found] = drawn;
   const result = found?.result;
   const key = JSON.stringify(found?.data);
-  const subject = l10n.getString("column-subject");
   // The same graphs for the same result: the renderer starts over for other ones.
   const data = useMemo(
     () =>
       result &&
-      tableData(result, JSON.parse(key) as TableColumns, textOf, (column) =>
-        headingOf(column, subject),
-      ),
-    [result, key, textOf, subject],
+      tableData(result, JSON.parse(key) as TableColumns, textOf, (name) => headingOf(name, "")),
+    [result, key, textOf],
   );
   if (!enabled) return null;
   return (

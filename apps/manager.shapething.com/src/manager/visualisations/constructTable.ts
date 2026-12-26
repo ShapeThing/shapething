@@ -15,11 +15,14 @@ export const isPredicate = (column: string): boolean => column.includes(":");
 export const hasFrom = (query: string): boolean =>
   (splitConstruct(query) ?? selectClause(query)).from;
 
+type ConstructParts = {
+  select: string;
+  make: (rows: Record<string, Term>[]) => Quad[];
+};
+
 // A CONSTRUCT query as the SELECT one that finds its rows, to run where only those are, and the triples
 // it makes of each. Undefined for another query.
-export async function constructParts(
-  query: string,
-): Promise<{ select: string; make: (rows: Record<string, Term>[]) => Quad[] } | undefined> {
+export async function constructParts(query: string): Promise<ConstructParts | undefined> {
   const parts = splitConstruct(query);
   if (!parts) return undefined;
   const template = templateOf(await parseQuery(query));
@@ -53,6 +56,27 @@ function triplesOf(template: Template, row: Record<string, Term>, index: number)
   });
 }
 
+// What a CONSTRUCT query finds, by the rows of its SELECT one.
+export function constructResult(
+  { make }: ConstructParts,
+  rows: Record<string, Term>[],
+  languages: BCP47[],
+): Omit<QueryResult, "describe"> {
+  const made = make(rows);
+  // Each triple once: what it makes is a graph.
+  const triples = new Map<string, Quad>();
+  for (const triple of made) {
+    const { subject, predicate, object } = triple;
+    const key = `${termKey(subject)} ${predicate.value} ${valueKey(object)}`;
+    if (!triples.has(key)) triples.set(key, triple);
+  }
+  return { ...constructTable(made, languages), triples: [...triples.values()] };
+}
+
+// Two texts are only the same in the same language.
+const valueKey = (term: Term) =>
+  termKey(term) + (term.termType === "Literal" ? ` ${term.language || term.datatype.value}` : "");
+
 // The triples a CONSTRUCT query makes as rows: one for each subject, with a column for each predicate. A
 // subject with several values for one has a row for each. With several for two of them, nothing says which
 // belong together: then each value has a row without the others. Of a text in several languages, the one
@@ -70,9 +94,7 @@ export function constructTable(
     if (!about) found.set(key, (about = { subject, values: new Map() }));
     let values = about.values.get(predicate.value);
     if (!values) about.values.set(predicate.value, (values = new Map()));
-    const type =
-      object.termType === "Literal" ? ` ${object.language || object.datatype.value}` : "";
-    values.set(termKey(object) + type, object);
+    values.set(valueKey(object), object);
   }
   const subjects = [...found.values()].map(({ subject, values }) => ({
     subject,

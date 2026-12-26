@@ -1,6 +1,8 @@
 import { DEFAULT_LOCALE, type BCP47, type LocaleLoader } from "@shapething/shacl-renderer";
 import type { LocaleLoaderOverrides } from "@shapething/shacl-renderer";
 // Inlined as strings, as in the renderer (see its l10n/locales.ts): a host serves no .ftl files.
+import aboutEnGB from "./ftl/about.en-GB.ftl?raw";
+import aboutNlNL from "./ftl/about.nl-NL.ftl?raw";
 import enGB from "./ftl/en-GB.ftl?raw";
 import nlNL from "./ftl/nl-NL.ftl?raw";
 
@@ -8,8 +10,8 @@ export { DEFAULT_LOCALE };
 
 // The manager's own interface strings; the renderers it shows bring their own.
 export const builtInLocaleLoaders: Record<string, LocaleLoader> = {
-  "en-GB": () => Promise.resolve(enGB),
-  "nl-NL": () => Promise.resolve(nlNL),
+  "en-GB": () => Promise.resolve(`${enGB}\n${aboutEnGB}`),
+  "nl-NL": () => Promise.resolve(`${nlNL}\n${aboutNlNL}`),
 };
 
 // `customLocales` (the `interfaceLocales` prop) over the built-ins: a loader adds or overrides a

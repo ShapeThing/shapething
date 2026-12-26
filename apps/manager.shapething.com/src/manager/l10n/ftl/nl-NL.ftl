@@ -77,6 +77,10 @@ kind-bar-chart = Staafdiagram
 kind-time-series = Tijdreeks
 kind-matrix = Matrix
 kind-calendar = Kalender
+kind-timeline = Tijdlijn
+kind-map = Kaart
+kind-gallery = Galerij
+kind-network = Netwerk
 kind-table = Tabel
 kind-folder = Map
 kind-rule = Regel
@@ -118,7 +122,11 @@ new-bar-chart-description = Een getal per ding, uit een of meer queries.
 new-time-series-description = Getallen door de tijd als lijnen, uit een of meer queries.
 new-matrix-description = Een getal voor elk paar van twee dingen, zoals recepten en allergenen.
 new-calendar-description = Gebeurtenissen op hun dag, uit een query met datums.
-new-table-description = De rijen van een query, met de kolommen die je kiest.
+new-timeline-description = Periodes als balken van begin tot einde, uit een query met datums of jaartallen.
+new-map-description = Plaatsen op een kaart, uit een query met coördinaten.
+new-gallery-description = Kaarten met een foto en een tekst, uit een query.
+new-network-description = Dingen met lijnen ertussen, uit een query die er in elke rij twee verbindt.
+new-table-description = De rijen van een of meer queries, in de kolommen die je kiest.
 new-class = Nieuwe klasse
 new-shape = Nieuwe shape
 new-resource = Nieuwe resource
@@ -126,6 +134,17 @@ folder-move =
     .aria-label = { $label } verplaatsen
     .title = Sleep naar een andere map
 folder-move-top = Zet hier neer om het uit de map te halen
+folder-contents = In deze map
+folder-as-table =
+    .aria-label = Als tabel tonen
+    .title = Als tabel tonen
+folder-as-grid =
+    .aria-label = Als raster tonen
+    .title = Als raster tonen
+folder-name = Naam
+folder-type = Type
+folder-description = Beschrijving
+folder-empty = Er staat nog niets in deze map.
 new-folder = Nieuwe map
 new-group = Nieuwe groep
 property-tree-move =
@@ -139,6 +158,10 @@ new-bar-chart = Nieuw staafdiagram
 new-time-series = Nieuwe tijdreeks
 new-matrix = Nieuwe matrix
 new-calendar = Nieuwe kalender
+new-timeline = Nieuwe tijdlijn
+new-map = Nieuwe kaart
+new-gallery = Nieuwe galerij
+new-network = Nieuw netwerk
 new-table = Nieuwe tabel
 new-rule = Nieuwe regel
 
@@ -448,6 +471,13 @@ query-results-count = { $count ->
     [one] 1 rij
    *[other] { $count } rijen
 }
+query-triples-count = { $count ->
+        [one] 1 triple
+       *[other] { $count } triples
+    }
+triple-subject = Subject
+triple-predicate = Predicaat
+triple-object = Object
 query-results-more = Toon er nog { $count }
 query-text = Query
 query-run = Uitvoeren
@@ -487,9 +517,32 @@ chart-no-numbers = Het resultaat heeft geen getallen om te tekenen.
 matrix-cell-twice = Het resultaat heeft meer dan één waarde voor “{ $row }” en “{ $column }”.
 matrix-too-wide = Het resultaat heeft { $count } kolommen om te tekenen; een matrix heeft er hooguit { $max }.
 calendar-no-dates = Het resultaat heeft geen datums om te tonen.
+timeline-no-dates = De kolom voor het begin heeft geen datums.
+timeline-ongoing = { $start } – nu
+timeline-backwards = { $count ->
+    [one] 1 rij staat
+   *[other] { $count } rijen staan
+} er niet op: het einde ligt voor het begin.
+map-no-geo = De kolom voor de plaats heeft geen WKT of GeoJSON.
+map-other-coordinates = { $count ->
+    [one] 1 plaats staat
+   *[other] { $count } plaatsen staan
+} er niet op: de kaart kent alleen coördinaten in lengte- en breedtegraad (WGS 84, CRS84).
+map-unread-colors = { $count ->
+    [one] 1 kleur kon
+   *[other] { $count } kleuren konden
+} niet gelezen worden. Een SELECT-query op een SPARQL-endpoint geeft alleen de node van een kleur: laat die er een tekst van maken, zoals #3b82f6.
+network-too-large = Het resultaat heeft { $nodes } dingen en { $lines } lijnen om te tekenen; een netwerk heeft er hooguit { $maxNodes } en { $maxLines }. Laat de query er minder vinden.
 table-columns = Kolommen
 table-column-move =
     .aria-label = { $column } verplaatsen
     .title = Sleep om de volgorde van de kolommen te veranderen
-table-column-heading =
-    .aria-label = Kop van { $column }
+table-column-heading = Kop
+table-column-new = Nieuwe kolom
+table-column-remove =
+    .aria-label = De kolom { $column } weghalen
+    .title = De kolom weghalen
+table-add-column = Kolom toevoegen
+table-no-select = Een tabel kan alleen een SELECT-query tonen.
+table-query-unused = geen kolom van de tabel wordt met deze query gevuld.
+table-not-combined = een query met BASE, FROM NAMED of meer dan één FROM kan in een tabel niet met andere gecombineerd worden.

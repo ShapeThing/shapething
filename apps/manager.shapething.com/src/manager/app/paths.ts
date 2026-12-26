@@ -26,6 +26,11 @@ export const formPath = (segment: string) => `/shapes/form/${segment}`;
 // A resource of a data graph, such as a concept, by its IRI (or blank node) as termToSegment
 // writes it. Here rather than in ResourcePage so the search can build its paths without the page.
 export const resourcePath = (resource: string) => `/data/${resource}`;
+export const NEW_RESOURCE_PATH = "/data/new";
+
+// The page that explains a class the manager knows, by its topic (about/topics.ts), and the list of them.
+export const ABOUT_PATH = "/about";
+export const aboutPath = (topic: string) => `${ABOUT_PATH}/${topic}`;
 
 const isPerspective = (path?: string): path is Perspective =>
   perspectives.some((tab) => tab.path === path);

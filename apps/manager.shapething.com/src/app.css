@@ -309,6 +309,18 @@ button.app-path__segment:focus-visible {
     inset-inline-start: var(--size-3);
     position-try-fallbacks: none;
   }
+
+  /* The page behind the list, dimmed from the end of the bar on: the field above it stays clear. */
+  .app-switcher__popover::backdrop {
+    position-anchor: --app-switcher;
+    inset-block-start: calc(anchor(bottom) + var(--size-2));
+    background-color: color-mix(in srgb, var(--gray-12) 50%, transparent);
+  }
+
+  /* A popover's backdrop lets taps through: they only close the list, and open nothing behind it. */
+  .app:has(.app-switcher__popover) > :not(.app-bar) {
+    pointer-events: none;
+  }
 }
 
 /* On a touch screen the keyboard takes the lower half: the list stays above it. A field with smaller
@@ -1251,6 +1263,16 @@ button.app-path__segment:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--size-2);
+}
+
+/* The page of a query over the dataset. The tokens are the manager's, which it is shown outside of. */
+.app-query {
+  --st-manager-surface: white;
+  --st-manager-text-muted: var(--gray-7);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--size-3) var(--size-5) var(--size-5);
 }
 
 /* The page of the dependencies between the graphs: all of it below the bar is the graph, with what its

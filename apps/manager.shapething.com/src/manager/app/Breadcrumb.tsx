@@ -15,7 +15,16 @@ import { resourcePath } from "../hierarchy/ResourcePage.tsx";
 import { ancestorsOf } from "../hierarchy/queries.ts";
 import { ResourceLabel, useHierarchy } from "../hierarchy/resourceLabel.tsx";
 import { NEW } from "./edit/routes.ts";
-import { classPath, formPath, subjectPath, type Origin, type SubjectKind } from "./paths.ts";
+import { topicById, topicTitle } from "../about/topics.ts";
+import {
+  ABOUT_PATH,
+  aboutPath,
+  classPath,
+  formPath,
+  subjectPath,
+  type Origin,
+  type SubjectKind,
+} from "./paths.ts";
 import { termTitle, useTermLabel } from "./termLabel.ts";
 
 type Selection = {
@@ -129,12 +138,15 @@ export function Breadcrumb() {
   const selection = useSelection();
   // A resource of a data graph, a concept say.
   const resource = notNew(useMatch("/data/:resource/*")?.params.resource);
+  const about = useMatch("/about/:topic?");
   return (
     <Localized id="breadcrumb" attrs={{ "aria-label": true }}>
       <nav className="st-breadcrumb">
         <ol>
           <GraphCrumb />
-          {resource ? (
+          {about ? (
+            <AboutCrumbs topic={about.params.topic} />
+          ) : resource ? (
             <ResourceCrumbs resource={resource} />
           ) : selection ? (
             /* Keyed by page, not only by subject: a class that is a shape too has the same segment
@@ -150,6 +162,27 @@ export function Breadcrumb() {
         </ol>
       </nav>
     </Localized>
+  );
+}
+
+// The page that explains a class the manager knows, below the list of them.
+function AboutCrumbs({ topic: id }: { topic?: string }) {
+  const topic = topicById(id);
+  return (
+    <>
+      <li>
+        <CrumbLink to={ABOUT_PATH}>
+          <Localized id="about-title" />
+        </CrumbLink>
+      </li>
+      {topic && (
+        <li>
+          <CrumbLink to={aboutPath(topic.id)}>
+            <Localized id={topicTitle(topic)} />
+          </CrumbLink>
+        </li>
+      )}
+    </>
   );
 }
 

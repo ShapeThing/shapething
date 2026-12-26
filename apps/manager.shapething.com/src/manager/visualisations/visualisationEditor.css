@@ -18,7 +18,8 @@
     border-color: var(--st-color-border);
   }
 
-  & svg {
+  /* The icons of its own buttons, not what is drawn in the preview. */
+  & :where(.st-icon-button, .st-table-editor__handle) > svg {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;

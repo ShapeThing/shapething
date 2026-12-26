@@ -1,5 +1,12 @@
 import { Localized } from "@fluent/react";
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type PointerEvent,
+} from "react";
 import { Link } from "react-router";
 import type { Resource } from "../../data-model/rdf.ts";
 import { download, graphSvg } from "./exportSvg.ts";
@@ -119,6 +126,10 @@ export type GraphViewProps = {
   alsoActiveAt?: (node: ViewNode) => string | undefined;
   // Opens a box's page, for a graph outside the manager's own pages: instead of `href`.
   onOpen?: (node: ViewNode) => void;
+  // The link to a box's page, for one that can be in another graph: instead of `href`.
+  linkOf?: (node: ViewNode) => ComponentProps<"a">;
+  // It is a part of a page that scrolls: the wheel only zooms it, with Ctrl, and does not pan it.
+  scrollsPage?: boolean;
   // The name of the file the graph exports as, without the "-graph.svg".
   exportName: string;
 };
@@ -172,6 +183,8 @@ export function GraphView({
   pathname,
   alsoActiveAt,
   onOpen,
+  linkOf,
+  scrollsPage = false,
   exportName,
 }: GraphViewProps) {
   // The box being dragged by its handle, and where to.
@@ -363,6 +376,7 @@ export function GraphView({
     const element = wrapper.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
+      if (scrollsPage && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const rect = element.getBoundingClientRect();
       // A pinch on a touchpad comes as a wheel with ctrlKey. Small steps: a mouse wheel's notch
@@ -384,7 +398,7 @@ export function GraphView({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [scrollsPage]);
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
@@ -575,6 +589,7 @@ export function GraphView({
                 onToggleOpened={() => toggleOpened(box.key)}
                 page={href?.(box.node)}
                 onOpen={() => onOpen?.(box.node)}
+                link={box.node.inert ? undefined : linkOf?.(box.node)}
               />
             );
           })}
@@ -683,6 +698,7 @@ function GraphBox({
   onToggleOpened,
   page,
   onOpen,
+  link,
 }: {
   box: Box;
   x: number;
@@ -700,6 +716,7 @@ function GraphBox({
   // Where its page is; without one, onOpen opens it.
   page?: string;
   onOpen: () => void;
+  link?: ComponentProps<"a">;
 }) {
   const { node } = box;
   const kind = node.alsoShape ? "class-shape" : node.kind;
@@ -814,7 +831,11 @@ function GraphBox({
           )}
           {!node.inert && (
             <Localized id="graph-open" attrs={{ title: true, "aria-label": true }}>
-              {page === undefined ? (
+              {link ? (
+                <a {...link} className="st-manager__icon-button">
+                  <OpenIcon />
+                </a>
+              ) : page === undefined ? (
                 <button type="button" className="st-manager__icon-button" onClick={onOpen}>
                   <OpenIcon />
                 </button>

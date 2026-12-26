@@ -13,6 +13,21 @@ export const isPartOf: NamedNode = factory.namedNode("http://purl.org/dc/terms/i
 export const isFolder = (store: RdfStore, term: Resource): boolean =>
   store.countQuads(term, rdf("type"), st("Folder"), null) > 0;
 
+// What is directly in a folder: the folders first, then what is drawn, then the queries for it,
+// each by what it is called.
+export function contentsOf(
+  store: RdfStore,
+  folder: Resource,
+  labelOf: (term: Resource) => string,
+): { term: Resource; label: string }[] {
+  const rank = (term: Resource) =>
+    isFolder(store, term) ? 0 : store.countQuads(term, rdf("type"), st("Query"), null) > 0 ? 2 : 1;
+  return store
+    .getQuads(null, isPartOf, folder)
+    .map(({ subject }) => ({ term: subject as Resource, label: labelOf(subject as Resource) }))
+    .sort((a, b) => rank(a.term) - rank(b.term) || a.label.localeCompare(b.label));
+}
+
 // The data model with `term` in `folder`, or in none.
 export const moveToFolder = (
   dataModel: DataModel,

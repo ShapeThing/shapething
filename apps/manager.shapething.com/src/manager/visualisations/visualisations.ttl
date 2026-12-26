@@ -13,7 +13,8 @@
 # What folders, queries and charts share. One shape for both, so they are in one tree (st:ParentRole).
 viz:item
     a sh:NodeShape ;
-    sh:targetClass st:Folder, st:Query, st:BarChart, st:TimeSeries, st:Matrix, st:Calendar, st:Table ;
+    sh:targetClass st:Folder, st:Query, st:BarChart, st:TimeSeries, st:Matrix, st:Calendar, st:Timeline, st:Map, st:Gallery, st:Network,
+        st:Table ;
     # Changed by dragging in the tree: not in the form, nor under its other properties.
     sh:ignoredProperties ( dcterms:isPartOf ) ;
 
@@ -69,7 +70,9 @@ viz:query
 # st:queryForm    on st:query: the kinds of query it takes, by the property their text is in
 # st:columnKind   the kinds of values it takes, the best one first: st:Text, st:Number, st:Date (also
 #                 only a month or a year), st:Day (a date with a day), st:Geo (a place, as WKT or
-#                 GeoJSON) or st:Thing (an IRI)
+#                 GeoJSON), st:Color (a node with a st:hue, st:saturation and st:lightness, or a CSS
+#                 colour), st:Icon (the name of an Iconify icon), st:Image (its address) or st:Thing
+#                 (an IRI)
 # st:columnRole   the shui:propertyRole of the property its values are likely of. An input that is not
 #                 required is only filled in by its role
 # st:namesColumn  the input whose things it has the names of
@@ -344,8 +347,369 @@ viz:calendarEvents
         st:columnKind ( st:Thing ) ;
     ] .
 
-# A row for every one its query finds, with the columns that are chosen of it: any number of them, so they
-# are a list rather than a property each. Its own editor offers those the query has.
+# A bar from start to end for every row its query finds.
+viz:timeline
+    a sh:NodeShape ;
+    sh:targetClass st:Timeline ;
+    sh:property [
+        sh:order 4 ;
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:timelinePeriods ;
+        shui:editor st:VisualisationEditor ;
+        sh:message "Choose a query, and a column for everything with a *."@en,
+            "Kies een query, en een kolom voor alles met een *."@nl ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:timelinePeriods
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Title"@en, "Titel"@nl ;
+        sh:description "What each bar is called."@en,
+            "Hoe elke balk heet."@nl ;
+        sh:path st:titleColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text st:Thing ) ;
+        st:columnRole shui:LabelRole ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Start"@en, "Begin"@nl ;
+        sh:description "When it starts: a year, a month, a date, or a date and time."@en,
+            "Wanneer het begint: een jaar, een maand, een datum, of een datum en tijd."@nl ;
+        sh:path st:startColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Date ) ;
+        st:columnRole st:StartDateRole ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "End"@en, "Einde"@nl ;
+        sh:description "When it ends. What has no end in this column goes on until today."@en,
+            "Wanneer het eindigt. Wat in deze kolom geen einde heeft, loopt door tot vandaag."@nl ;
+        sh:path st:endColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Date ) ;
+        st:columnRole st:EndDateRole ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Groups"@en, "Groepen"@nl ;
+        sh:description "Puts the bars with the same value together, such as those of one restaurant."@en,
+            "Zet de balken met dezelfde waarde bij elkaar, zoals die van één restaurant."@nl ;
+        sh:path st:laneColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+        st:columnRole shui:ClassificationRole ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Links to"@en, "Linkt naar"@nl ;
+        sh:description "The thing whose page the title opens."@en,
+            "Het ding waarvan de titel de pagina opent."@nl ;
+        sh:path st:thingColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing ) ;
+    ] .
+
+# A place for every row its query finds.
+viz:map
+    a sh:NodeShape ;
+    sh:targetClass st:Map ;
+    sh:property [
+        sh:order 4 ;
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:mapPlaces ;
+        shui:editor st:VisualisationEditor ;
+        sh:message "Choose a query, and a column for everything with a *."@en,
+            "Kies een query, en een kolom voor alles met een *."@nl ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:mapPlaces
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Place"@en, "Plaats"@nl ;
+        sh:description "Where it is: a point, a line or an area, as WKT or GeoJSON."@en,
+            "Waar het is: een punt, een lijn of een gebied, als WKT of GeoJSON."@nl ;
+        sh:path st:geoColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Geo ) ;
+        st:columnRole st:GeoRole ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Label"@en, "Label"@nl ;
+        sh:description "What each place is called."@en,
+            "Hoe elke plaats heet."@nl ;
+        sh:path st:labelColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text st:Thing ) ;
+        st:columnRole shui:LabelRole ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Type"@en, "Type"@nl ;
+        sh:description "What kind of place it is. Those of one type that are close together are one marker, with their number."@en,
+            "Wat voor plaats het is. Die van één type die dicht bij elkaar liggen zijn één markering, met hun aantal."@nl ;
+        sh:path st:typeColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+        st:columnRole shui:ClassificationRole ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "What a place says below its label."@en,
+            "Wat er bij een plaats onder het label staat."@nl ;
+        sh:path st:descriptionColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text ) ;
+        st:columnRole shui:DescriptionRole ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Colour"@en, "Kleur"@nl ;
+        sh:description "The colour of the property a colour is picked for, or a text such as #3b82f6."@en,
+            "De kleur van de eigenschap waar een kleur voor is gekozen, of een tekst zoals #3b82f6."@nl ;
+        sh:path st:colorColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Color ) ;
+        st:columnRole st:ColorRole ;
+    ] ;
+
+    sh:property [
+        sh:order 6 ;
+        sh:name "Icon"@en, "Icoon"@nl ;
+        sh:description "The name of an icon, such as mdi:home, or an image. For points."@en,
+            "De naam van een icoon, zoals mdi:home, of een afbeelding. Voor punten."@nl ;
+        sh:path st:iconColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Icon st:Image ) ;
+        st:columnRole shui:IconRole ;
+    ] ;
+
+    sh:property [
+        sh:order 7 ;
+        sh:name "Picture"@en, "Foto"@nl ;
+        sh:description "The address of an image. A point without an icon has it on the map."@en,
+            "Het adres van een afbeelding. Een punt zonder icoon heeft die op de kaart."@nl ;
+        sh:path st:depictionColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Image ) ;
+        st:columnRole shui:DepictionRole ;
+    ] ;
+
+    sh:property [
+        sh:order 8 ;
+        sh:name "Links to"@en, "Linkt naar"@nl ;
+        sh:description "The thing whose page the place opens."@en,
+            "Het ding waarvan de plaats de pagina opent."@nl ;
+        sh:path st:thingColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing ) ;
+    ] .
+
+# A card for every row its query finds.
+viz:gallery
+    a sh:NodeShape ;
+    sh:targetClass st:Gallery ;
+    sh:property [
+        sh:order 4 ;
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:galleryCards ;
+        shui:editor st:VisualisationEditor ;
+        sh:message "Choose a query, and a column for everything with a *."@en,
+            "Kies een query, en een kolom voor alles met een *."@nl ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:galleryCards
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Label"@en, "Label"@nl ;
+        sh:description "What each card is called."@en,
+            "Hoe elke kaart heet."@nl ;
+        sh:path st:labelColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text st:Thing ) ;
+        st:columnRole shui:LabelRole ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Picture"@en, "Foto"@nl ;
+        sh:description "The address of an image."@en,
+            "Het adres van een afbeelding."@nl ;
+        sh:path st:depictionColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Image ) ;
+        st:columnRole shui:DepictionRole ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "Type"@en, "Type"@nl ;
+        sh:description "What kind of thing it is, below its label."@en,
+            "Wat voor ding het is, onder het label."@nl ;
+        sh:path st:typeColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+        st:columnRole shui:ClassificationRole ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "A few lines at the bottom of the card."@en,
+            "Een paar regels onderaan de kaart."@nl ;
+        sh:path st:descriptionColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text ) ;
+        st:columnRole shui:DescriptionRole ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Links to"@en, "Linkt naar"@nl ;
+        sh:description "The thing whose page the card opens."@en,
+            "Het ding waarvan de kaart de pagina opent."@nl ;
+        sh:path st:thingColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing ) ;
+    ] .
+
+# A line between two things for every row its query finds.
+viz:network
+    a sh:NodeShape ;
+    sh:targetClass st:Network ;
+    sh:property [
+        sh:order 4 ;
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:networkLines ;
+        shui:editor st:VisualisationEditor ;
+        sh:message "Choose a query, and a column for everything with a *."@en,
+            "Kies een query, en een kolom voor alles met een *."@nl ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:networkLines
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "From"@en, "Van"@nl ;
+        sh:description "The thing each line starts at."@en,
+            "Het ding waar elke lijn begint."@nl ;
+        sh:path st:fromColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+    ] ;
+
+    sh:property [
+        sh:order 2 ;
+        sh:name "Names of these"@en, "Namen hiervan"@nl ;
+        sh:description "What the things under From are called."@en,
+            "Hoe de dingen bij Van heten."@nl ;
+        sh:path st:fromNameColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text ) ;
+        st:namesColumn st:fromColumn ;
+    ] ;
+
+    sh:property [
+        sh:order 3 ;
+        sh:name "To"@en, "Naar"@nl ;
+        sh:description "The thing each line goes to. A row without one is a thing by itself."@en,
+            "Het ding waar elke lijn heen gaat. Een rij zonder is een ding op zichzelf."@nl ;
+        sh:path st:toColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+    ] ;
+
+    sh:property [
+        sh:order 4 ;
+        sh:name "Names of these"@en, "Namen hiervan"@nl ;
+        sh:description "What the things under To are called."@en,
+            "Hoe de dingen bij Naar heten."@nl ;
+        sh:path st:toNameColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Text ) ;
+        st:namesColumn st:toColumn ;
+    ] ;
+
+    sh:property [
+        sh:order 5 ;
+        sh:name "Relation"@en, "Relatie"@nl ;
+        sh:description "What each line says."@en,
+            "Wat er bij elke lijn staat."@nl ;
+        sh:path st:relationColumn ;
+        sh:nodeKind sh:IRIOrLiteral ;
+        sh:maxCount 1 ;
+        st:columnKind ( st:Thing st:Text ) ;
+    ] .
+
+# A row for every one its queries find, those of one below those of another. It has any number of columns, so
+# they are a list rather than a property each, and each says which column of a query fills it (st:binding).
 viz:table
     a sh:NodeShape ;
     sh:targetClass st:Table ;
@@ -356,15 +720,24 @@ viz:table
         sh:nodeKind sh:BlankNode ;
         sh:node viz:tableRows ;
         shui:editor st:TableEditor ;
-        sh:message "Choose a query, and at least one column."@en,
-            "Kies een query, en minstens één kolom."@nl ;
+        sh:message "Choose a query, at least one column, and what fills each column."@en,
+            "Kies een query, minstens één kolom, en waarmee elke kolom gevuld wordt."@nl ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
     ] .
 
 viz:tableRows
     a sh:NodeShape ;
-    sh:property viz:queryInput ;
+    # Not a CONSTRUCT query: with others it is a part of one SELECT query (tableQuery).
+    sh:property [
+        sh:order 0 ;
+        sh:name "Queries"@en, "Queries"@nl ;
+        sh:path st:query ;
+        sh:class st:Query ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        st:queryForm sh:select ;
+    ] ;
 
     sh:property [
         sh:order 1 ;
@@ -377,21 +750,34 @@ viz:tableRows
 
 viz:tableColumn
     a sh:NodeShape ;
-    sh:property [
-        sh:order 0 ;
-        sh:name "Column"@en, "Kolom"@nl ;
-        sh:path st:column ;
-        sh:nodeKind sh:IRIOrLiteral ;
-        sh:minCount 1 ;
-        sh:maxCount 1 ;
-    ] ;
-
     # Without one it is what the query calls it.
     sh:property [
-        sh:order 1 ;
+        sh:order 0 ;
         sh:name "Heading"@en, "Kop"@nl ;
         sh:path rdfs:label ;
         sh:datatype ( xsd:string rdf:langString ) ;
+    ] ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Filled by"@en, "Gevuld door"@nl ;
+        sh:path st:binding ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:tableBinding ;
+        sh:minCount 1 ;
+    ] .
+
+viz:tableBinding
+    a sh:NodeShape ;
+    sh:property viz:queryInput ;
+
+    sh:property [
+        sh:order 1 ;
+        sh:name "Column"@en, "Kolom"@nl ;
+        sh:path st:column ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
     ] .
 
 ################################################################################################
@@ -400,6 +786,13 @@ viz:tableColumn
 
 # How a visualisation is shown above its chart: the description, and what it is drawn from in a group that
 # opens. The heading is the name. They target nothing: the page finds one by its st:viewOf.
+
+# A folder has what is in it below its description.
+viz:folderView
+    a sh:NodeShape ;
+    st:viewOf st:Folder ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription .
 
 viz:barChartView
     a sh:NodeShape ;
@@ -442,6 +835,50 @@ viz:calendarView
         sh:name "Data"@en, "Data"@nl ;
         sh:path st:series ;
         sh:node viz:calendarEvents ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:timelineView
+    a sh:NodeShape ;
+    st:viewOf st:Timeline ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:timelinePeriods ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:mapView
+    a sh:NodeShape ;
+    st:viewOf st:Map ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:mapPlaces ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:galleryView
+    a sh:NodeShape ;
+    st:viewOf st:Gallery ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:galleryCards ;
+        sh:group viz:drawnFrom ;
+    ] .
+
+viz:networkView
+    a sh:NodeShape ;
+    st:viewOf st:Network ;
+    sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
+    sh:property viz:shownDescription, [
+        sh:name "Data"@en, "Data"@nl ;
+        sh:path st:series ;
+        sh:node viz:networkLines ;
         sh:group viz:drawnFrom ;
     ] .
 

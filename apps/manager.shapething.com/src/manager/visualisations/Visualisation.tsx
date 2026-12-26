@@ -7,10 +7,18 @@ import { BarChart } from "./BarChart.tsx";
 import { Calendar } from "./Calendar.tsx";
 import { calendar } from "./calendarData.ts";
 import { barChart } from "./chartData.ts";
+import { Gallery } from "./Gallery.tsx";
+import { gallery } from "./galleryData.ts";
+import { PlacesMap } from "./Map.tsx";
+import { map } from "./mapData.ts";
 import { Matrix } from "./Matrix.tsx";
 import { matrix } from "./matrixData.ts";
+import { Network } from "./Network.tsx";
+import { network } from "./networkData.ts";
 import { Table } from "./Table.tsx";
 import { table } from "./tableData.ts";
+import { Timeline } from "./Timeline.tsx";
+import { timeline } from "./timelineData.ts";
 import { TimeSeries } from "./TimeSeries.tsx";
 import { timeSeries } from "./timeSeriesData.ts";
 
@@ -19,6 +27,10 @@ const kinds: [NamedNode, ComponentType<{ term: Resource }>][] = [
   [timeSeries, TimeSeries],
   [matrix, Matrix],
   [calendar, Calendar],
+  [timeline, Timeline],
+  [map, PlacesMap],
+  [gallery, Gallery],
+  [network, Network],
   [table, Table],
 ];
 

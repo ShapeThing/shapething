@@ -116,6 +116,12 @@
     background-color: var(--st-manager-surface);
   }
 
+  /* A name stays whole: the table scrolls when there are many. */
+  & th {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
   & td[data-numeric] {
     text-align: end;
   }
@@ -131,6 +137,28 @@
   overflow: auto;
   border: 1px solid var(--st-color-border);
   border-radius: var(--radius-2);
+}
+
+/* Triples: numbers are among the other values, so in line with those. */
+.st-query-results .st-query-results__triples {
+  /* An IRI on one line; the texts take what is left. */
+  & td:not(:nth-child(3)) {
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  & td:nth-child(3) {
+    min-width: 16rem;
+  }
+
+  & td[data-numeric] {
+    text-align: start;
+  }
+
+  & small {
+    margin-inline-start: var(--size-2);
+    color: var(--st-manager-text-muted);
+  }
 }
 
 .st-query-results__error {

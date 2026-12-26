@@ -3,16 +3,16 @@ import { bestByLanguage, rdf, rdfs, sh, type BCP47 } from "@shapething/shacl-ren
 import { RdfStore } from "rdf-stores";
 import { factory, termKey, type Resource } from "../data-model/rdf.ts";
 import { st } from "../hierarchy/roles.ts";
-import { columnTerm, SUBJECT } from "./constructTable.ts";
+import { columnTerm } from "./constructTable.ts";
 import type { QueryColumn } from "./queryColumns.ts";
 import type { QueryResult } from "./runQuery.ts";
-import { shownColumns, type Problem, type ShownColumn } from "./series.ts";
+import { columnsOfTable, removeNode, type Problem, type ShownColumn } from "./series.ts";
 import type { TextOf } from "./termText.ts";
 
 export const table = st("Table");
 
-// A column of the result, and its heading when it has one of its own.
-export type TableColumns = { columns: { column: string; label?: string }[] };
+// A column of the result, what the query calls it, and its heading when it has one of its own.
+export type TableColumns = { columns: { column: string; name: string; label?: string }[] };
 
 // The columns of the result a table shows, or what is wrong with them.
 export function tableColumns(
@@ -24,8 +24,9 @@ export function tableColumns(
   const gone = shown.find(({ column }) => !variables.includes(column));
   if (gone) return { problem: "chart-no-column", vars: { column: gone.column } };
   return {
-    columns: shown.map(({ column, labels }) => ({
+    columns: shown.map(({ column, name, labels }) => ({
       column,
+      name,
       label: (bestByLanguage(labels, languages) ?? labels[0])?.value,
     })),
   };
@@ -40,7 +41,7 @@ export type TableData = { shapes: RdfStore; rows: RdfStore; things: Term[] };
 // The rows as things the renderer's table can show, and the shape it does that by: a property for each
 // column, whose viewer follows from its values. `headingOf`: what a column without a heading is called.
 export function tableData(
-  { variables, rows: found }: Pick<QueryResult, "variables" | "rows">,
+  { rows: found }: Pick<QueryResult, "rows">,
   { columns }: TableColumns,
   textOf: TextOf,
   headingOf: (column: string) => string,
@@ -49,9 +50,9 @@ export function tableData(
   const paths = columns.map((_, index) => node(`column-${index}`));
   shapes.addQuad(factory.quad(rowShape, rdf("type"), sh("NodeShape")));
   shapes.addQuad(factory.quad(rowShape, sh("targetClass"), Row));
-  columns.forEach(({ column, label }, index) => {
+  columns.forEach(({ name, label }, index) => {
     const property = node(`property-${index}`);
-    const heading = factory.literal(label ?? headingOf(column));
+    const heading = factory.literal(label ?? headingOf(name));
     shapes.addQuad(factory.quad(rowShape, sh("property"), property));
     shapes.addQuad(factory.quad(property, sh("path"), paths[index]!));
     shapes.addQuad(factory.quad(property, sh("name"), heading));
@@ -60,18 +61,10 @@ export function tableData(
 
   const rows = RdfStore.createDefault();
   const things = new Map<string, Term>();
-  // A CONSTRUCT query has a row for each thing, however many values that has; a SELECT query says itself
-  // what its rows are, also when two are the same.
-  const bySubject = variables.includes(SUBJECT);
-  const known = new Map<string, Resource>();
   found.forEach((row, index) => {
-    const key = bySubject && row[SUBJECT] ? termKey(row[SUBJECT]) : String(index);
-    let subject = known.get(key);
-    if (!subject) {
-      // The renderer has rows in the order of their IRIs: this is that of the query.
-      known.set(key, (subject = node(`row-${String(index).padStart(9, "0")}`)));
-      rows.addQuad(factory.quad(subject, rdf("type"), Row));
-    }
+    // The renderer has rows in the order of their IRIs: this is that of the query.
+    const subject = node(`row-${String(index).padStart(9, "0")}`);
+    rows.addQuad(factory.quad(subject, rdf("type"), Row));
     columns.forEach(({ column }, index) => {
       const value = row[column];
       if (!value) return;
@@ -89,30 +82,22 @@ export function tableData(
 }
 
 // The columns a table of a query starts with: all, but for the names of things that are in it themselves,
-// as a thing is shown by its name; and for the subjects of a CONSTRUCT query without an IRI.
+// as a thing is shown by its name.
 export function firstColumns(columns: QueryColumn[]): string[] {
-  const isThing = ({ values }: QueryColumn) =>
-    values.length > 0 && values.every(({ termType }) => termType === "NamedNode");
-  const things = new Set(columns.filter(isThing).map(({ name }) => name));
-  const first = columns.filter(
-    ({ name, names }) => !(names && things.has(names)) && (name !== SUBJECT || things.has(name)),
+  const things = new Set(
+    columns
+      .filter(
+        ({ values }) =>
+          values.length > 0 && values.every(({ termType }) => termType === "NamedNode"),
+      )
+      .map(({ name }) => name),
   );
-  return (first.length > 0 ? first : columns).map(({ name }) => name);
+  return columns.filter(({ names }) => !(names && things.has(names))).map(({ name }) => name);
 }
 
-// All columns there are to choose from, in the order of the form. That is `order`, how they were there
-// before, so one that is unchecked stays where it is; with those that are shown in their own order.
-export function orderedColumns(order: string[], shown: string[], all: string[]): string[] {
-  const known = [...new Set([...order, ...shown, ...all])].filter(
-    (name) => shown.includes(name) || all.includes(name),
-  );
-  let next = 0;
-  return known.map((name) => (shown.includes(name) ? shown[next++]! : name));
-}
-
-// Has a table show `names`, in that order: st:columns, a list. Those it had keep their headings.
-export function showColumns(store: RdfStore, series: Resource, names: string[]) {
-  const had = new Map(shownColumns(store, series).map(({ node, column }) => [column, node]));
+// Has a table show `columns`, in that order: st:columns, a list. What is said of one it no longer has goes.
+export function writeColumns(store: RdfStore, series: Resource, columns: Resource[]) {
+  const had = columnsOfTable(store, series);
   for (const quad of store.getQuads(series, st("columns"))) {
     store.removeQuad(quad);
     for (let cell = quad.object as Resource; !cell.equals(rdf("nil"));) {
@@ -122,22 +107,68 @@ export function showColumns(store: RdfStore, series: Resource, names: string[]) 
       cell = rest.object as Resource;
     }
   }
-  for (const [name, item] of had) {
-    if (names.includes(name)) continue;
-    for (const quad of store.getQuads(item)) store.removeQuad(quad);
+  for (const { node } of had) {
+    if (!columns.some((column) => column.equals(node))) removeNode(store, node);
   }
-  if (names.length === 0) return;
+  if (columns.length === 0) return;
   let list: Resource = rdf("nil");
-  for (const name of [...names].reverse()) {
-    let item = had.get(name);
-    if (!item) {
-      item = factory.blankNode();
-      store.addQuad(factory.quad(item, st("column"), columnTerm(name) as Resource));
-    }
+  for (const column of [...columns].reverse()) {
     const cell = factory.blankNode();
-    store.addQuad(factory.quad(cell, rdf("first"), item));
+    store.addQuad(factory.quad(cell, rdf("first"), column));
     store.addQuad(factory.quad(cell, rdf("rest"), list));
     list = cell;
   }
   store.addQuad(factory.quad(series, st("columns"), list));
+}
+
+// Has a query fill a column of a table with one of its own, or with none.
+export function bindColumn(
+  store: RdfStore,
+  column: Resource,
+  query: Resource,
+  name: string | undefined,
+) {
+  for (const quad of store.getQuads(column, st("binding"))) {
+    const binding = quad.object as Resource;
+    if (store.countQuads(binding, st("query"), query, null) === 0) continue;
+    store.removeQuad(quad);
+    removeNode(store, binding);
+  }
+  if (!name) return;
+  const binding = factory.blankNode();
+  store.addQuad(factory.quad(column, st("binding"), binding));
+  store.addQuad(factory.quad(binding, st("query"), query));
+  store.addQuad(factory.quad(binding, st("column"), columnTerm(name) as Resource));
+}
+
+// Gives a query that was just picked its columns: those another query fills with one of the same name, and
+// for what is left new ones.
+export function fillColumns(
+  store: RdfStore,
+  series: Resource,
+  query: Resource,
+  columns: QueryColumn[],
+) {
+  const had = columnsOfTable(store, series);
+  const nodes = had.map(({ node }) => node);
+  for (const name of firstColumns(columns)) {
+    let node = had.find(({ bindings }) => bindings.some(({ column }) => column === name))?.node;
+    if (!node) nodes.push((node = factory.blankNode()));
+    bindColumn(store, node, query, name);
+  }
+  writeColumns(store, series, nodes);
+}
+
+// Takes a query out of the columns of a table, and those only it filled with it.
+export function unbindQuery(store: RdfStore, series: Resource, query: Resource) {
+  const kept = columnsOfTable(store, series).filter(
+    ({ bindings }) =>
+      bindings.length === 0 || bindings.some((binding) => !binding.query.equals(query)),
+  );
+  writeColumns(
+    store,
+    series,
+    kept.map(({ node }) => node),
+  );
+  for (const { node } of kept) bindColumn(store, node, query, undefined);
 }

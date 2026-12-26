@@ -1,5 +1,4 @@
 import { Localized, LocalizationProvider } from "@fluent/react";
-import type { Quad_Subject } from "@rdfjs/types";
 import {
   localName,
   rdf,
@@ -22,6 +21,7 @@ import {
   useState,
   type ComponentType,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { factory, type Resource } from "../data-model/rdf.ts";
@@ -34,7 +34,7 @@ import { readColumns, type QueryColumn } from "./queryColumns.ts";
 import { savedQuery } from "./queryText.ts";
 import { prefixesOf, queryWithPrefixes } from "./queryWithPrefixes.ts";
 import { RunQueryContext, type RunQuery } from "./runQuery.ts";
-import { seriesOf } from "./series.ts";
+import { removeNode, seriesOf } from "./series.ts";
 import "./visualisationEditor.css";
 
 // What the editors of visualisations share: the queries one is drawn from, and a preview of it. What there
@@ -86,14 +86,7 @@ function SeriesList({ shape, term, Fields }: WidgetProps & { Fields: SeriesField
     [shapesGraph, seriesShape],
   );
   const most = shape.get(sh("maxCount")) ?? Infinity;
-  // What had the focus goes with a query that is added or removed: what takes its place gets it.
-  const root = useRef<HTMLDivElement>(null);
-  const focusOn = useRef<string>(undefined);
-  useEffect(() => {
-    if (!focusOn.current) return;
-    root.current?.querySelector<HTMLElement>(focusOn.current)?.focus();
-    focusOn.current = undefined;
-  });
+  const [root, focusOn] = useFocusOn();
   if (!seriesShape) return null;
 
   const add = (query: Resource) => {
@@ -104,14 +97,14 @@ function SeriesList({ shape, term, Fields }: WidgetProps & { Fields: SeriesField
       shape.addObject(node);
     });
     setAdding(false);
-    focusOn.current = "section:last-of-type select";
+    focusOn("section:last-of-type select");
   };
   const stopAdding = () => {
     setAdding(false);
-    focusOn.current = ADD;
+    focusOn(ADD);
   };
   const remove = (node: Resource) => {
-    focusOn.current = ADD;
+    focusOn(ADD);
     transact(dataGraph, () => {
       shape.removeObject(node);
       removeNode(dataGraph, node);
@@ -147,7 +140,7 @@ function SeriesList({ shape, term, Fields }: WidgetProps & { Fields: SeriesField
           className="st-button st-button-small"
           onClick={() => {
             setAdding(true);
-            focusOn.current = ADD;
+            focusOn(ADD);
           }}
         >
           <Localized id="visualisation-add-query" />
@@ -158,12 +151,22 @@ function SeriesList({ shape, term, Fields }: WidgetProps & { Fields: SeriesField
   );
 }
 
-// All that is said about a node, and about the blank nodes below it, such as a list.
-export function removeNode(store: RdfStore, node: Quad_Subject) {
-  for (const quad of store.getQuads(node)) {
-    store.removeQuad(quad);
-    if (quad.object.termType === "BlankNode") removeNode(store, quad.object);
-  }
+// What had the focus goes with what is added or removed: gives it to what takes its place in `root`, by a
+// selector, once that is there.
+export function useFocusOn(): [RefObject<HTMLDivElement | null>, (selector: string) => void] {
+  const root = useRef<HTMLDivElement>(null);
+  const next = useRef<string>(undefined);
+  useEffect(() => {
+    if (!next.current) return;
+    root.current?.querySelector<HTMLElement>(next.current)?.focus();
+    next.current = undefined;
+  });
+  return [
+    root,
+    (selector) => {
+      next.current = selector;
+    },
+  ];
 }
 
 // What the visualisation will look like, once there is something to draw: the series that have all they need.
@@ -217,23 +220,29 @@ function useRunOnce(): RunQuery | undefined {
 
 export type SeriesShape = { dataGraph: RdfStore; shapesGraph: RdfStore; seriesShape: Resource };
 
-// Which query, by its name, in the folder it is in.
-function QueryField({
+// What a query, or a folder, is called in the form.
+export function useNameOf(dataGraph: RdfStore): (node: Resource) => string {
+  const languages = use(LanguagesContext);
+  return (node) => termLabel({ term: node, shapesGraph: dataGraph, languages }) ?? node.value;
+}
+
+// Which query, by its name, in the folder it is in. `without`: those that are not to be chosen again.
+export function QueryField({
   dataGraph,
   shapesGraph,
   seriesShape,
   query,
+  without = [],
   onPick,
   onRemove,
 }: SeriesShape & {
   query?: Resource;
+  without?: Resource[];
   onPick: (query: Resource) => void;
   onRemove?: () => void;
 }) {
   const id = useId();
-  const languages = use(LanguagesContext);
-  const nameOf = (node: Resource) =>
-    termLabel({ term: node, shapesGraph: dataGraph, languages }) ?? node.value;
+  const nameOf = useNameOf(dataGraph);
 
   const forms = shapesGraph
     .getQuads(seriesShape, sh("property"))
@@ -243,7 +252,10 @@ function QueryField({
   for (const { subject } of dataGraph.getQuads(null, rdf("type"), st("Query"))) {
     const node = subject as Resource;
     const form = savedQuery(dataGraph, node)?.form;
-    if (!node.equals(query) && !forms.some((each) => form?.equals(each))) continue;
+    if (!node.equals(query)) {
+      if (!forms.some((each) => form?.equals(each))) continue;
+      if (without.some((each) => each.equals(node))) continue;
+    }
     const folder = dataGraph.getQuads(node, isPartOf)[0]?.object as Resource | undefined;
     const name = folder ? nameOf(folder) : "";
     byFolder.set(name, [...(byFolder.get(name) ?? []), { node, name: nameOf(node) }]);
@@ -301,17 +313,30 @@ function QueryField({
           })}
         </select>
       </SelectBox>
-      {onRemove && (
-        <Localized id="visualisation-remove-query" attrs={{ "aria-label": true, title: true }}>
-          <button type="button" className="st-icon-button" onClick={onRemove}>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M18 6l-12 12" />
-              <path d="M6 6l12 12" />
-            </svg>
-          </button>
-        </Localized>
-      )}
+      {onRemove && <RemoveButton id="visualisation-remove-query" onClick={onRemove} />}
     </div>
+  );
+}
+
+// `id`: the message with what it removes.
+export function RemoveButton({
+  id,
+  vars,
+  onClick,
+}: {
+  id: string;
+  vars?: Record<string, string>;
+  onClick: () => void;
+}) {
+  return (
+    <Localized id={id} attrs={{ "aria-label": true, title: true }} vars={vars}>
+      <button type="button" className="st-icon-button" onClick={onClick}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M18 6l-12 12" />
+          <path d="M6 6l12 12" />
+        </svg>
+      </button>
+    </Localized>
   );
 }
 
@@ -333,35 +358,47 @@ export function useSeriesQuery(dataGraph: RdfStore, node: Resource): SeriesQuery
     `visualisation-query@${node.value}`,
     () => dataGraph.getQuads(node, st("query"))[0]?.object as Resource | undefined,
   );
-  const saved = query && savedQuery(dataGraph, query)?.text;
-  const text = query && saved && queryWithPrefixes(dataGraph, query, saved);
-  const { columns, error } = useColumns(text || undefined);
-  return {
-    query,
-    columns,
-    isRunning: !!text && !columns && error === undefined,
-    prefixes: text ? prefixesOf(text) : {},
-    isEmpty: !!query && !text,
-    error,
-  };
+  return useQueries(dataGraph, [query])[0]!;
+}
+
+// The same for several queries, in their order.
+export function useQueries(dataGraph: RdfStore, queries: (Resource | undefined)[]): SeriesQuery[] {
+  const asked = queries.map((query) => {
+    const saved = query && savedQuery(dataGraph, query)?.text;
+    return { query, text: query && saved ? queryWithPrefixes(dataGraph, query, saved) : undefined };
+  });
+  const read = useColumns(asked.flatMap(({ text }) => text ?? []));
+  return asked.map(({ query, text }) => {
+    const { columns, error }: ReadColumns = (text !== undefined && read.get(text)) || {};
+    return {
+      query,
+      columns,
+      isRunning: !!text && !columns && error === undefined,
+      prefixes: text ? prefixesOf(text) : {},
+      isEmpty: !!query && !text,
+      error,
+    };
+  });
 }
 
 // The box of a series: its query, what is wrong with that, and what to choose of it (`children`).
 export function SeriesBox({
   series: { query, isRunning, isEmpty, error },
+  without,
   onPick,
   onRemove,
   children,
   ...shapes
 }: SeriesShape & {
   series: SeriesQuery;
+  without?: Resource[];
   onPick: (query: Resource) => void;
   onRemove: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <section className="st-visualisation-editor__series" aria-busy={isRunning}>
-      <QueryField {...shapes} query={query} onPick={onPick} onRemove={onRemove} />
+      <QueryField {...shapes} query={query} without={without} onPick={onPick} onRemove={onRemove} />
       {error !== undefined && (
         <p role="alert" className="st-visualisation-editor__error">
           <Localized id="query-failed" vars={{ error }} />
@@ -387,24 +424,37 @@ export function SelectBox({ children }: { children: ReactNode }) {
   );
 }
 
-// The columns of a query, read by running it: again when it changes.
-function useColumns(text: string | undefined): { columns?: QueryColumn[]; error?: string } {
+type ReadColumns = { columns?: QueryColumn[]; error?: string };
+
+// The columns of queries by their text, read by running them: one that changes again, the others not.
+function useColumns(texts: string[]): Map<string, ReadColumns> {
   const runQuery = use(RunQueryContext);
   const languages = use(LanguagesContext);
-  const [read, setRead] = useState<{ text: string; columns?: QueryColumn[]; error?: string }>();
+  const [read, setRead] = useState({ languages, byText: new Map<string, ReadColumns>() });
+  const byText = read.languages === languages ? read.byText : new Map<string, ReadColumns>();
   useEffect(() => {
-    if (!text || !runQuery) return;
+    if (!runQuery) return;
     let current = true;
-    readColumns(text, runQuery, languages).then(
-      (columns) => current && setRead({ text, columns }),
-      (error: unknown) =>
-        current && setRead({ text, error: error instanceof Error ? error.message : String(error) }),
-    );
+    const add = (text: string, columns: ReadColumns) => {
+      if (!current) return;
+      setRead((before) => ({
+        languages,
+        byText: new Map(before.languages === languages ? before.byText : []).set(text, columns),
+      }));
+    };
+    for (const text of new Set(texts)) {
+      if (byText.has(text)) continue;
+      readColumns(text, runQuery, languages).then(
+        (columns) => add(text, { columns }),
+        (error: unknown) =>
+          add(text, { error: error instanceof Error ? error.message : String(error) }),
+      );
+    }
     return () => {
       current = false;
     };
     // The host's function is another one at each of its renders, and does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, languages, runQuery === undefined]);
-  return read && read.text === text ? read : {};
+  }, [JSON.stringify(texts), languages, runQuery === undefined]);
+  return byText;
 }

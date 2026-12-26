@@ -63,7 +63,8 @@ no-models = { $kind ->
 }
 data-models = Graphs
 new-model = Create graph
-dependencies = Dependency graph
+view-dependencies = Dependency graph
+view-query = Query
 dependencies-show =
     .aria-label = What the graph shows
 dependencies-imports = Imports
