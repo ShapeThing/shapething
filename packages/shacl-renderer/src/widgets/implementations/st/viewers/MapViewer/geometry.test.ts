@@ -68,7 +68,7 @@ test("valueToFeature() walks one hop into an IRI value's own st:GeoRole property
   expect(valueToFeature(shape, ex("geometry1"), ["en-GB"])).toEqual({
     type: "Feature",
     geometry: { type: "Point", coordinates: [5, 52] },
-    properties: { title: "geometry 1" },
+    properties: { title: "geometry 1", href: ex("geometry1").value },
   });
 });
 
@@ -92,8 +92,72 @@ test("valueToFeature() resolves tooltip title/classification via shui:LabelRole/
   expect(valueToFeature(shape, ex("place1"), ["en-GB"])).toEqual({
     type: "Feature",
     geometry: { type: "Point", coordinates: [5, 52] },
-    properties: { title: "Amsterdam", classification: "City" },
+    properties: { title: "Amsterdam", classification: "City", href: ex("place1").value },
   });
+});
+
+test("valueToFeature() resolves the color, icon, picture, description and st:href of a value by its roles", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:path ex:location ; sh:node ex:PlaceShape .
+      ex:PlaceShape a sh:NodeShape ;
+        sh:property [ sh:path geosparql:asWKT ; shui:propertyRole st:GeoRole ] ;
+        sh:property [ sh:path ex:name ; shui:propertyRole shui:LabelRole ; st:href ex:page ] ;
+        sh:property [ sh:path ex:about ; shui:propertyRole shui:DescriptionRole ] ;
+        sh:property [ sh:path ex:color ; shui:propertyRole st:ColorRole ] ;
+        sh:property [ sh:path ex:icon ; shui:propertyRole shui:IconRole ] ;
+        sh:property [ sh:path ex:photo ; shui:propertyRole shui:DepictionRole ] .
+    `,
+    `
+      ex:Subject ex:location ex:place1, ex:place2 .
+      ex:place1 geosparql:asWKT "POINT (5 52)"^^geosparql:wktLiteral ;
+        ex:name "Amsterdam" ;
+        ex:page ex:amsterdam ;
+        ex:about "A city" ;
+        ex:color [ st:hue 0 ; st:saturation 100 ; st:lightness 50 ] ;
+        ex:icon "mdi:home"^^<https://iconify.design> ;
+        ex:photo ex:photo1 .
+      ex:place2 geosparql:asWKT "POINT (6 52)"^^geosparql:wktLiteral ;
+        ex:name "Zwolle" ;
+        ex:color "teal" ;
+        ex:icon ex:icon2 .
+    `,
+  );
+
+  expect(valueToFeature(shape, ex("place1"), ["en-GB"])?.properties).toEqual({
+    title: "Amsterdam",
+    description: "A city",
+    color: "#ff0000",
+    iconName: "mdi:home",
+    depiction: ex("photo1").value,
+    href: ex("amsterdam").value,
+  });
+  expect(valueToFeature(shape, ex("place2"), ["en-GB"])?.properties).toEqual({
+    title: "Zwolle",
+    color: "teal",
+    icon: ex("icon2").value,
+    href: ex("place2").value,
+  });
+});
+
+test("valueToFeature() gives a value without a color that of its classification", async () => {
+  const shape = await createShape(
+    `
+      ex:property1 a sh:PropertyShape ; sh:path ex:location ; sh:node ex:PlaceShape .
+      ex:PlaceShape a sh:NodeShape ;
+        sh:property [ sh:path geosparql:asWKT ; shui:propertyRole st:GeoRole ] ;
+        sh:property [ sh:path ex:kind ; shui:propertyRole shui:ClassificationRole ] .
+      ex:KindShape a sh:NodeShape ; sh:targetClass ex:Kind ;
+        sh:property [ sh:path ex:color ; shui:propertyRole st:ColorRole ] .
+    `,
+    `
+      ex:Subject ex:location ex:place1 .
+      ex:place1 geosparql:asWKT "POINT (5 52)"^^geosparql:wktLiteral ; ex:kind ex:museum .
+      ex:museum a ex:Kind ; ex:color "purple" .
+    `,
+  );
+
+  expect(valueToFeature(shape, ex("place1"), ["en-GB"])?.properties?.color).toBe("purple");
 });
 
 test("valueToFeature() returns undefined for an IRI value with no matching st:GeoRole property", async () => {

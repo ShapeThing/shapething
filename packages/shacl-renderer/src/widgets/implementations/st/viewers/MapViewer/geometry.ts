@@ -1,11 +1,19 @@
 import type { Literal, Term } from "@rdfjs/types";
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry } from "geojson";
 import { literalToGeometry } from "@/helpers/geometryLiteral.ts";
-import { st } from "@/helpers/namespaces.ts";
+import { resourceRoles } from "@/collection/resourceDescription.ts";
+import { iconifyDatatype, st } from "@/helpers/namespaces.ts";
 import {
+  firstColor,
+  iconRolePropertyPaths,
   propertyPathsByRole,
   valueNodeClassifications,
+  valueNodeColor,
+  valueNodeDepiction,
+  valueNodeDescription,
+  valueNodeIcon,
   valueNodeLabel,
+  valueNodeShapes,
 } from "@/resolution/label.ts";
 import { walkPropertyPath } from "@/structure/paths/walkPropertyPath.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -25,21 +33,89 @@ function geoRoleGeometry(shape: PropertyUIElement, row: Term): Feature | Geometr
   return value && literalToGeometry(value);
 }
 
-// Tooltip content for `row`, via the same shui:LabelRole/ClassificationRole roles ValueTableViewer's
-// cells and LabelViewer already resolve through (see resolution/label.ts) - undefined for a literal
-// row, since the property's value IS the geometry then, with no separate node to hang a title/
-// classification off of.
-function tooltipProperties(
+/** How a value shows on the map, as the properties of its feature (see valueToFeature). */
+export type PlaceProperties = {
+  title?: string;
+  classification?: string;
+  description?: string;
+  // Any CSS color.
+  color?: string;
+  // The name of an Iconify icon, or else the URL of an image of one.
+  iconName?: string;
+  icon?: string;
+  // The URL of a picture.
+  depiction?: string;
+  // Where its title links to.
+  href?: string;
+};
+
+// The icon of `row`: a shui:IconRole value typed as an Iconify icon name (as st:IconifyEditor writes),
+// or the image valueNodeIcon finds for every other viewer.
+function placeIcon(
+  shape: PropertyUIElement,
+  row: Term,
+): Pick<PlaceProperties, "iconName" | "icon"> {
+  const iconName = iconRolePropertyPaths(shape)
+    .flatMap((path) => walkPropertyPath(path, row, shape.dataGraph))
+    .find((value) => value.termType === "Literal" && value.datatype.equals(iconifyDatatype))?.value;
+  return iconName
+    ? { iconName }
+    : { icon: valueNodeIcon({ term: row, propertyShape: shape })?.value };
+}
+
+// The color of `row`: by the st:ColorRole of the property's own value shapes, as its other roles, or of
+// the shapes of its class; else that of its first classification with one, as in the calendar.
+function placeColor(
+  shape: PropertyUIElement,
+  row: Term,
+  classifications: Term[],
+): string | undefined {
+  const { dataGraph } = shape;
+  const own = propertyPathsByRole(shape, st("ColorRole")).flatMap((path) =>
+    walkPropertyPath(path, row, dataGraph),
+  );
+  return (
+    firstColor(own, dataGraph) ??
+    [row, ...classifications]
+      .map((term) => valueNodeColor({ term, propertyShape: shape }))
+      .find((color) => color !== undefined)
+  );
+}
+
+// Where `row` links to: the st:href of its label property, or else itself, as in the calendar.
+function placeHref(shape: PropertyUIElement, row: Term): string | undefined {
+  const { hrefs } = resourceRoles(valueNodeShapes(shape), shape.shapesGraph);
+  const href = hrefs
+    .flatMap((path) => walkPropertyPath(path, row, shape.dataGraph))
+    .find((value) => value.termType !== "BlankNode");
+  return href?.value ?? (row.termType === "NamedNode" ? row.value : undefined);
+}
+
+// How `row` shows, via the same roles ValueTableViewer's cells and LabelViewer already resolve through
+// (see resolution/label.ts) - null for a literal row, since the property's value IS the geometry then,
+// with no separate node to hang a title or a color off of.
+function placeProperties(
   shape: PropertyUIElement,
   row: Term,
   languages: BCP47[],
 ): GeoJsonProperties {
   if (row.termType !== "NamedNode" && row.termType !== "BlankNode") return null;
-  const title = valueNodeLabel({ term: row, propertyShape: shape, languages }).value;
-  const classification = valueNodeClassifications({ term: row, propertyShape: shape, languages })
-    .map(({ label }) => label)
-    .join(", ");
-  return classification ? { title, classification } : { title };
+  const options = { term: row, propertyShape: shape, languages };
+  const classifications = valueNodeClassifications(options);
+  const properties: PlaceProperties = {
+    title: valueNodeLabel(options).value,
+    classification: classifications.map(({ label }) => label).join(", ") || undefined,
+    description: valueNodeDescription(options),
+    color: placeColor(
+      shape,
+      row,
+      classifications.map(({ term }) => term),
+    ),
+    ...placeIcon(shape, row),
+    depiction: valueNodeDepiction(options)?.value,
+    href: placeHref(shape, row),
+  };
+  return properties;
 }
 
 function toFeature(geometry: Feature | Geometry, properties: GeoJsonProperties): Feature {
@@ -52,8 +128,8 @@ function toFeature(geometry: Feature | Geometry, properties: GeoJsonProperties):
  * Resolves one of this property's values into a GeoJSON Feature, trying every representation this
  * viewer understands in turn: a WKT or GeoJSON literal directly on the value, or - when the value
  * is an IRI/blank node instead - one hop into its own properties via st:GeoRole (see
- * geoRoleGeometry). Returns undefined when neither applies. The feature's own properties carry
- * this value's tooltip content (see tooltipProperties) for the popup widget.tsx shows on hover.
+ * geoRoleGeometry). Returns undefined when neither applies. The feature's own properties say how
+ * widget.tsx shows it (PlaceProperties).
  */
 export function valueToFeature(
   shape: PropertyUIElement,
@@ -61,7 +137,7 @@ export function valueToFeature(
   languages: BCP47[],
 ): Feature | undefined {
   const geometry = literalToGeometry(row) ?? geoRoleGeometry(shape, row);
-  return geometry && toFeature(geometry, tooltipProperties(shape, row, languages));
+  return geometry && toFeature(geometry, placeProperties(shape, row, languages));
 }
 
 function extendBounds(bounds: [number, number, number, number], position: number[]): void {

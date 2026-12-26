@@ -1179,9 +1179,17 @@ export function resourceColor(
 ): string | undefined {
   if (term.termType === "Literal") return undefined;
 
-  for (const value of colorRolePropertyPaths(term, dataGraph, shapesGraph).flatMap((path) =>
-    walkPropertyPath(path, term, dataGraph),
-  )) {
+  return firstColor(
+    colorRolePropertyPaths(term, dataGraph, shapesGraph).flatMap((path) =>
+      walkPropertyPath(path, term, dataGraph),
+    ),
+    dataGraph,
+  );
+}
+
+/** The first of `values`, those of an st:ColorRole property, that is a color: CSS text or an HSL node. */
+export function firstColor(values: Term[], dataGraph: RdfStore): string | undefined {
+  for (const value of values) {
     if (value.termType === "Literal") return value.value;
     const hex = hslNodeToHex(value, dataGraph);
     if (hex) return hex;

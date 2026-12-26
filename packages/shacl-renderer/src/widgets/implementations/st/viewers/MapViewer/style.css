@@ -6,6 +6,15 @@
   overflow: hidden;
 }
 
+/* MapLibre has a font of its own on everything in the map. */
+.st-map-viewer__popup .maplibregl-popup-content {
+  padding: var(--size-2) var(--size-3);
+  border-radius: var(--radius-2);
+  font-family: var(--st-font-family, inherit);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
 .st-map-viewer__popup-title {
   font-weight: 600;
   color: var(--st-color-text);
@@ -15,4 +24,97 @@
   margin-top: var(--size-1);
   font-size: var(--st-font-size-small);
   color: var(--st-color-text-muted);
+}
+
+.st-map-viewer__popup-description {
+  margin-top: var(--size-1);
+  color: var(--st-color-text);
+  white-space: pre-line;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+/* It is there while its place is pointed at, so it is not in the way of the pointer. */
+.st-map-viewer__popup {
+  pointer-events: none;
+}
+
+.st-map-viewer__popup-picture {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  aspect-ratio: 2;
+  margin-block-end: var(--size-2);
+  border-radius: var(--radius-2);
+  object-fit: cover;
+}
+
+/* A point with an icon or a picture; the plain ones are circles of the map itself (widget.tsx), which
+   this looks like until its image is there, and when that does not load. */
+.st-map-viewer__marker {
+  --marker-color: var(--st-map-marker-color, #0062a3);
+
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background-color: var(--marker-color);
+  color: #fff;
+  color: contrast-color(var(--marker-color));
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+
+  &[data-content] {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  &[data-content="cluster"] {
+    width: 2.5rem;
+    height: 2.5rem;
+    outline: 4px solid rgb(from var(--marker-color) r g b / 35%);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &[data-content="picture"] {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-color: var(--marker-color);
+  }
+
+  &[data-content="icon-image"] {
+    border-color: var(--marker-color);
+    background-color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--marker-color);
+    outline-offset: 2px;
+  }
+
+  & > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &[data-content="icon-image"] > img {
+    width: 75%;
+    height: 75%;
+    object-fit: contain;
+  }
 }

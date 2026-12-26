@@ -298,6 +298,7 @@ export const resolutions = new Map<string, ResolutionFunction<any>>([
   [st("imageWidth").value, keepHighestInteger],
   // How far st:MapViewer zooms in to fit its values: the closest one asked for.
   [st("mapMaxZoom").value, keepHighestInteger],
+  [st("mapCluster").value, resolveBooleans],
   // A property path (like sh:path), read by structure/href.ts - one per property.
   [st("href").value, keepFirst],
   // Class names for the property's element - every grouped shape's.

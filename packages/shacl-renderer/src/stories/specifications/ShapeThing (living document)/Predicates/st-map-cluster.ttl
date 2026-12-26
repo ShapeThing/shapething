@@ -1,0 +1,46 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix schema: <https://schema.org/>.
+@prefix geosparql: <http://www.opengis.net/ont/geosparql#>.
+@prefix ex: <http://example.org/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:TouristTrip ;
+    sh:ignoredProperties (rdf:type) ;
+    sh:property [
+        sh:path schema:itinerary ;
+        sh:name "Stops"@en, "Haltes"@nl ;
+        shui:viewer st:MapViewer ;
+        st:mapCluster true ;
+        sh:node ex:StopShape ;
+    ] ;
+    .
+
+ex:StopShape
+    a sh:NodeShape ;
+    sh:property [ sh:path geosparql:asWKT ; shui:propertyRole st:GeoRole ] ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ;
+    sh:property [ sh:path schema:additionalType ; shui:propertyRole shui:ClassificationRole ] ;
+    sh:property [ sh:path schema:color ; shui:propertyRole st:ColorRole ] ;
+    .
+
+<#data>
+    a schema:TouristTrip ;
+    schema:itinerary ex:clocks, ex:maps, ex:tiles, ex:northPark, ex:southPark, ex:farMuseum ;
+    .
+
+ex:clocks schema:name "Clock museum" ; schema:additionalType "Museum" ; schema:color "#7a3db8" ;
+    geosparql:asWKT "POINT (5.1200 52.0900)"^^geosparql:wktLiteral .
+ex:maps schema:name "Map museum" ; schema:additionalType "Museum" ; schema:color "#7a3db8" ;
+    geosparql:asWKT "POINT (5.1230 52.0915)"^^geosparql:wktLiteral .
+ex:tiles schema:name "Tile museum" ; schema:additionalType "Museum" ; schema:color "#7a3db8" ;
+    geosparql:asWKT "POINT (5.1180 52.0880)"^^geosparql:wktLiteral .
+ex:northPark schema:name "North park" ; schema:additionalType "Park" ; schema:color "#2b8a3e" ;
+    geosparql:asWKT "POINT (5.1500 52.1300)"^^geosparql:wktLiteral .
+ex:southPark schema:name "South park" ; schema:additionalType "Park" ; schema:color "#2b8a3e" ;
+    geosparql:asWKT "POINT (5.1520 52.1310)"^^geosparql:wktLiteral .
+ex:farMuseum schema:name "Lighthouse museum" ; schema:additionalType "Museum" ; schema:color "#7a3db8" ;
+    geosparql:asWKT "POINT (4.7000 52.3500)"^^geosparql:wktLiteral .

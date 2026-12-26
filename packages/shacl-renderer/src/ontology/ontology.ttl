@@ -131,6 +131,13 @@ st:mapMaxZoom
     rdfs:domain sh:PropertyShape ;
     rdfs:range xsd:nonNegativeInteger .
 
+st:mapCluster
+    a rdf:Property ;
+    rdfs:label "map cluster"@en ;
+    rdfs:comment "On a st:MapViewer property shape: true shows points with the same shui:ClassificationRole value that are close together as one marker, with how many there are. Clicking it zooms in on them. Points with another classification are never in the same one."@en ;
+    rdfs:domain sh:PropertyShape ;
+    rdfs:range xsd:boolean .
+
 st:href
     a rdf:Property ;
     rdfs:label "href"@en ;
@@ -236,12 +243,12 @@ st:DescriptionRole
 st:ColorRole
     a shui:PropertyRole ;
     rdfs:label "color role"@en ;
-    rdfs:comment "Marks the property that gives a resource its color, as a CSS color string or an HSL node. Used to color classification chips and st:CategoryFacet options. It is read from the node shapes that target the resource's own rdf:type."@en .
+    rdfs:comment "Marks the property that gives a resource its color, as a CSS color string or an HSL node. Used to color classification chips, st:CategoryFacet options and the places of an st:MapViewer. It is read from the node shapes that target the resource's own rdf:type."@en .
 
 st:GeoRole
     a shui:PropertyRole ;
     rdfs:label "geo role"@en ;
-    rdfs:comment "Marks the property that holds a resource's geometry, as a WKT or GeoJSON literal, so st:MapViewer can place the resource on the map."@en .
+    rdfs:comment "Marks the property that holds a resource's geometry, as a WKT or GeoJSON literal, so st:MapViewer can place the resource on the map. Its st:ColorRole, shui:IconRole, shui:DepictionRole, shui:LabelRole and shui:DescriptionRole say how it looks there and what its popup says."@en .
 
 st:FacetRole
     a shui:PropertyRole ;

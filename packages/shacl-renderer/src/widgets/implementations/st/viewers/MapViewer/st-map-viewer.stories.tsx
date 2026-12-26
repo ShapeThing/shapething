@@ -32,3 +32,11 @@ export const stMapViewerEvents: Story = {
   name: "Several event resources, each with its own st:GeoRole location",
   args: { ...argsByTestFile("st-map-viewer-events.ttl", import.meta.url), mode: "view" },
 };
+
+// How a place looks, by its roles: st:ColorRole colors a point, a line or an area, shui:IconRole (an
+// Iconify name or an image) or shui:DepictionRole is shown in the marker of a point. Hovering one
+// shows its shui:DescriptionRole and picture too, clicking it follows its link (see st-map-viewer-roles.ttl).
+export const stMapViewerRoles: Story = {
+  name: "Colors, icons, pictures and descriptions by their roles",
+  args: { ...argsByTestFile("st-map-viewer-roles.ttl", import.meta.url), mode: "view" },
+};

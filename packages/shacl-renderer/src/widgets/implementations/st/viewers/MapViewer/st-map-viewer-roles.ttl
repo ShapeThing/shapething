@@ -1,0 +1,68 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
+@prefix schema: <https://schema.org/>.
+@prefix geosparql: <http://www.opengis.net/ont/geosparql#>.
+@prefix ex: <http://example.org/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass schema:Park ;
+    sh:ignoredProperties (rdf:type) ;
+    sh:property [
+        sh:path schema:containsPlace ;
+        sh:name "In the park"@en, "In het park"@nl ;
+        shui:viewer st:MapViewer ;
+        sh:node ex:PlaceShape ;
+    ] ;
+    .
+
+ex:PlaceShape
+    a sh:NodeShape ;
+    sh:property [ sh:path geosparql:asWKT ; shui:propertyRole st:GeoRole ] ;
+    sh:property [ sh:path schema:name ; shui:propertyRole shui:LabelRole ] ;
+    sh:property [ sh:path schema:description ; shui:propertyRole shui:DescriptionRole ] ;
+    sh:property [ sh:path schema:color ; shui:propertyRole st:ColorRole ] ;
+    sh:property [ sh:path ex:icon ; shui:propertyRole shui:IconRole ] ;
+    sh:property [ sh:path schema:image ; shui:propertyRole shui:DepictionRole ] ;
+    .
+
+<#data>
+    a schema:Park ;
+    schema:containsPlace ex:lawn, ex:path, ex:kiosk, ex:tower, ex:bench ;
+    .
+
+# The color as st:ColorEditor writes it.
+ex:lawn
+    schema:name "Great lawn"@en, "Grote weide"@nl ;
+    schema:color [ st:hue 130 ; st:saturation 60 ; st:lightness 40 ] ;
+    geosparql:asWKT "POLYGON ((4.8600 52.3565, 4.8640 52.3565, 4.8640 52.3585, 4.8600 52.3585, 4.8600 52.3565))"^^geosparql:wktLiteral ;
+    .
+
+ex:path
+    schema:name "Lime walk"@en, "Lindelaan"@nl ;
+    schema:color "#8a5a2b" ;
+    geosparql:asWKT "LINESTRING (4.8590 52.3560, 4.8650 52.3575, 4.8700 52.3590)"^^geosparql:wktLiteral ;
+    .
+
+ex:kiosk
+    schema:name "Tea kiosk"@en, "Theekiosk"@nl ;
+    schema:description "Tea and pancakes, from April to October."@en, "Thee en pannenkoeken, van april tot oktober."@nl ;
+    schema:color [ st:hue 340 ; st:saturation 70 ; st:lightness 45 ] ;
+    ex:icon "mdi:tea"^^<https://iconify.design> ;
+    geosparql:asWKT "POINT (4.8660 52.3560)"^^geosparql:wktLiteral ;
+    .
+
+ex:tower
+    schema:name "Lookout tower"@en, "Uitkijktoren"@nl ;
+    schema:color "orange" ;
+    schema:image <https://picsum.photos/id/1015/576/288> ;
+    geosparql:asWKT "POINT (4.8690 52.3580)"^^geosparql:wktLiteral ;
+    .
+
+# Without a color, an icon or a picture.
+ex:bench
+    schema:name "Reading bench"@en, "Leesbankje"@nl ;
+    geosparql:asWKT "POINT (4.8615 52.3550)"^^geosparql:wktLiteral ;
+    .
