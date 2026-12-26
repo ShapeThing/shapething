@@ -6,7 +6,7 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#>.
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients/ingredients#>.
 @prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
 
 # The fourteen allergens EU Regulation 1169/2011 requires on menus and labels, numbered as in its
@@ -21,7 +21,7 @@
     rdfs:label "Allergens"@en, "Allergenen"@nl ;
     dct:description "The fourteen allergens of EU Regulation 1169/2011, Annex II."@en,
         "De veertien allergenen van EU-verordening 1169/2011, bijlage II."@nl ;
-    owl:imports <ingredients> .
+    owl:imports <../ingredients/ingredients> .
 
 allergen:scheme
     a skos:ConceptScheme ;

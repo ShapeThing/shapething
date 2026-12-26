@@ -4,7 +4,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/chefs/career-model#>.
 @prefix chef: <http://demo.manager.shapething.com/id/chef/>.
 @prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
 @prefix job: <http://demo.manager.shapething.com/id/job/>.

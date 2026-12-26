@@ -69,14 +69,17 @@ const storeOf = (quads: Quad[]) => {
   return store;
 };
 
-const saved = parse("public/example/visualisations.ttl", "visualisations");
+const saved = parse(
+  "public/example/visualisations/kitchen-figures.ttl",
+  "visualisations/kitchen-figures",
+);
 const queries = storeOf(saved);
 const [hierarchy] = hierarchiesOf(
   storeOf(parse("src/manager/visualisations/visualisations.ttl", "shapes")),
 );
 
 test("folders and queries are one tree, the folders first", async () => {
-  expect(declaredVisualisations(saved)?.value).toBe(`${base}visualisations`);
+  expect(declaredVisualisations(saved)?.value).toBe(`${base}visualisations/kitchen-figures`);
   const names = async (parent?: string) =>
     (
       await levelOf(
@@ -84,7 +87,9 @@ test("folders and queries are one tree, the folders first", async () => {
         hierarchy!,
         "en",
         "",
-        parent ? DataFactory.namedNode(`${base}visualisations#${parent}`) : undefined,
+        parent
+          ? DataFactory.namedNode(`${base}visualisations/kitchen-figures#${parent}`)
+          : undefined,
       )
     ).map(({ sortLabel }) => sortLabel);
   expect(await names()).toEqual([
@@ -103,12 +108,12 @@ test("folders and queries are one tree, the folders first", async () => {
 
 test("the example's queries find something, over all graphs or those of FROM", async () => {
   const dataset = storeOf(
-    ["food/recipes", "food/cuisines", "restaurants/chefs"].flatMap((name) =>
+    ["food/recipes/recipes", "food/cuisines/cuisines", "restaurants/chefs/chefs"].flatMap((name) =>
       parse(`public/example/${name}.ttl`, name),
     ),
   );
   const run = (name: string, change = (query: string) => query) => {
-    const node = DataFactory.namedNode(`${base}visualisations#${name}`);
+    const node = DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
     const text = queries.getQuads(node as NamedNode, sh("select"))[0]!.object.value;
     return select(
       change(queryWithPrefixes(queries, node, text)),
@@ -126,7 +131,7 @@ test("the example's queries find something, over all graphs or those of FROM", a
   expect((await run("energy-per-serving")).length).toBeGreaterThan(2);
   // Another graph has no recipes.
   const elsewhere = await run("energy-per-serving", (query) =>
-    query.replace("food/recipes>", "food/cuisines>"),
+    query.replace("food/recipes/recipes>", "food/cuisines/cuisines>"),
   );
   expect(elsewhere).toEqual([]);
   expect(resultVariables("SELECT * { ?s ?p ?o }", perCuisine)).toEqual([]);
@@ -134,17 +139,20 @@ test("the example's queries find something, over all graphs or those of FROM", a
 
 test("a found IRI has its page in the graph that describes it", () => {
   const dataset = storeOf(
-    ["food/recipes", "food/cuisines", "restaurants/chefs", "kitchen"].flatMap((name) =>
-      parse(`public/example/${name}.ttl`, name),
-    ),
+    [
+      "food/recipes/recipes",
+      "food/cuisines/cuisines",
+      "restaurants/chefs/chefs",
+      "model/kitchen",
+    ].flatMap((name) => parse(`public/example/${name}.ttl`, name)),
   );
   const first = (iri: string) => datasetPages(dataset, iri)[0];
   expect(first(`${base}id/cuisine/dutch`)).toEqual({
-    graph: `${base}food/cuisines`,
+    graph: `${base}food/cuisines/cuisines`,
     page: `/data/${iriToSegment(`${base}id/cuisine/dutch`, {})}`,
   });
-  expect(first(`${base}kitchen#Recipe`)?.page).toBe(
-    `/knowledge/managed/${iriToSegment(`${base}kitchen#Recipe`, {})}`,
+  expect(first(`${base}model/kitchen#Recipe`)?.page).toBe(
+    `/knowledge/managed/${iriToSegment(`${base}model/kitchen#Recipe`, {})}`,
   );
   expect(first("http://example.org/nowhere")).toBeUndefined();
 });
@@ -152,11 +160,11 @@ test("a found IRI has its page in the graph that describes it", () => {
 test("an edit of a query's text leaves the data and the facets around it as they are", () => {
   const dataModel = {
     store: queries,
-    dataModelIRI: DataFactory.namedNode(`${base}visualisations`),
+    dataModelIRI: DataFactory.namedNode(`${base}visualisations/kitchen-figures`),
     importedGraphIRIs: [],
     prefixes: {},
   } as unknown as DataModel;
-  const query = DataFactory.namedNode(`${base}visualisations#energy-per-serving`);
+  const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#energy-per-serving`);
   const before = shownData(dataModel);
   const edited = withLiteral(dataModel, query, sh("select"), "SELECT * { ?s ?p ?o }");
   expect(edited.store).not.toBe(dataModel.store);
@@ -182,7 +190,7 @@ const found = (variables: string[], rows: Record<string, Term>[]) => ({
 const textOf = textsIn(RdfStore.createDefault(), ["en"], "en");
 
 test("a chart's series are its queries, with the columns they name", () => {
-  const chart = DataFactory.namedNode(`${base}visualisations#cuisines-chart`);
+  const chart = DataFactory.namedNode(`${base}visualisations/kitchen-figures#cuisines-chart`);
   expect(
     seriesOf(queries, chart).map(({ query, columns }) => [
       query?.value.split("#")[1],
@@ -237,11 +245,12 @@ test("bars: the same label together, one a series has twice apart", () => {
 test("a move puts a thing in one folder or none, and never a folder in itself", () => {
   const dataModel = {
     store: queries,
-    dataModelIRI: DataFactory.namedNode(`${base}visualisations`),
+    dataModelIRI: DataFactory.namedNode(`${base}visualisations/kitchen-figures`),
     importedGraphIRIs: [],
     prefixes: {},
   } as unknown as DataModel;
-  const node = (name: string) => DataFactory.namedNode(`${base}visualisations#${name}`);
+  const node = (name: string) =>
+    DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
   const query = node("energy-per-serving");
   const moved = moveToFolder(dataModel, query, node("restaurants"));
   const folders = (model: DataModel) =>
@@ -264,15 +273,15 @@ test("a move puts a thing in one folder or none, and never a folder in itself", 
 test("a matrix: rows and columns by what they are, named by their Label column", async () => {
   const dataset = storeOf(
     [
-      "food/recipes",
-      "food/recipe-shapes",
-      "food/ingredient-catalogue",
-      "food/allergens",
-      "food/allergen-shapes",
-      "vocabulary-shapes",
+      "food/recipes/recipes",
+      "food/recipes/recipe-shapes",
+      "food/ingredients/ingredient-catalogue",
+      "food/allergens/allergens",
+      "food/allergens/allergen-shapes",
+      "model/vocabulary-shapes",
     ].flatMap((name) => parse(`public/example/${name}.ttl`, name)),
   );
-  const node = DataFactory.namedNode(`${base}visualisations#allergen-matrix`);
+  const node = DataFactory.namedNode(`${base}visualisations/kitchen-figures#allergen-matrix`);
   const [{ query, columns }] = seriesOf(queries, node) as [ReturnType<typeof seriesOf>[number]];
   const text = queries.getQuads(query, sh("select"))[0]!.object.value;
   const rows = await select(
@@ -310,8 +319,8 @@ test("a matrix draws no value the query did not find", () => {
 
 test("st:label: by the label role of the shapes for a thing, in the language asked for", async () => {
   const dataset = storeOf([
-    ...parse("public/example/food/recipes.ttl", "food/recipes"),
-    ...parse("public/example/food/recipe-shapes.ttl", "food/recipe-shapes"),
+    ...parse("public/example/food/recipes/recipes.ttl", "food/recipes/recipes"),
+    ...parse("public/example/food/recipes/recipe-shapes.ttl", "food/recipes/recipe-shapes"),
   ]);
   const labels = async (languages: BCP47[]) =>
     (
@@ -340,13 +349,13 @@ test("a query that uses st:label is recognised, by whatever prefix", () => {
 
 test("a calendar: an event for each row with a date", async () => {
   const dataset = storeOf(
-    ["restaurants/events", "restaurants/event-model"].flatMap((name) =>
+    ["restaurants/events/events", "restaurants/events/event-model"].flatMap((name) =>
       parse(`public/example/${name}.ttl`, name),
     ),
   );
   const [{ query, columns: chosen }] = seriesOf(
     queries,
-    DataFactory.namedNode(`${base}visualisations#events-calendar`),
+    DataFactory.namedNode(`${base}visualisations/kitchen-figures#events-calendar`),
   ) as [ReturnType<typeof seriesOf>[number]];
   const saved = queries.getQuads(query, sh("select"))[0]!.object.value;
   const rows = await select(
@@ -411,22 +420,22 @@ const short = (columns: Iterable<[string, string]>) =>
 
 test("every visualisation of the example has the columns the editor would fill in", async () => {
   const run = runOver([
-    "food/recipes",
-    "food/recipe-shapes",
-    "food/cuisines",
-    "food/cuisine-shapes",
-    "food/ingredient-catalogue",
-    "food/allergens",
-    "food/allergen-shapes",
-    "restaurants/chefs",
-    "restaurants/chef-shapes",
-    "restaurants/events",
-    "restaurants/event-model",
-    "restaurants/guests",
-    "restaurants/guest-model",
-    "restaurants/careers",
-    "restaurants/career-model",
-    "vocabulary-shapes",
+    "food/recipes/recipes",
+    "food/recipes/recipe-shapes",
+    "food/cuisines/cuisines",
+    "food/cuisines/cuisine-shapes",
+    "food/ingredients/ingredient-catalogue",
+    "food/allergens/allergens",
+    "food/allergens/allergen-shapes",
+    "restaurants/chefs/chefs",
+    "restaurants/chefs/chef-shapes",
+    "restaurants/events/events",
+    "restaurants/events/event-model",
+    "restaurants/guests/guests",
+    "restaurants/guests/guest-model",
+    "restaurants/chefs/careers",
+    "restaurants/chefs/career-model",
+    "model/vocabulary-shapes",
   ]);
   for (const [name, shape] of [
     ["seats-chart", "barSeries"],
@@ -438,7 +447,7 @@ test("every visualisation of the example has the columns the editor would fill i
     ["careers-timeline", "timelinePeriods"],
     ["chefs-network", "networkLines"],
   ] as const) {
-    const chart = DataFactory.namedNode(`${base}visualisations#${name}`);
+    const chart = DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
     for (const { query, columns } of seriesOf(queries, chart)) {
       const full = queryWithPrefixes(queries, query!, savedQuery(queries, query!)!.text);
       const read = await queryColumns(full, await run(full, ["en"]), run);
@@ -549,10 +558,10 @@ test("a calendar is offered days, not months", () => {
 });
 
 test("a query's text is in the property for its kind", () => {
-  const query = DataFactory.namedNode(`${base}visualisations#events`);
+  const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#events`);
   const dataModel = {
     store: queries,
-    dataModelIRI: DataFactory.namedNode(`${base}visualisations`),
+    dataModelIRI: DataFactory.namedNode(`${base}visualisations/kitchen-figures`),
     importedGraphIRIs: [],
     prefixes: {},
   } as unknown as DataModel;
@@ -729,18 +738,21 @@ test("every visualisation has a shape its page is shown through", () => {
     "allergens-table",
     "cuisines-table",
   ]) {
-    const view = visualisationView(queries, DataFactory.namedNode(`${base}visualisations#${name}`));
+    const view = visualisationView(
+      queries,
+      DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`),
+    );
     expect(view, name).toBeDefined();
     expect(shapesStore.getQuads(view!, sh("property")), name).toHaveLength(2);
   }
-  const query = DataFactory.namedNode(`${base}visualisations#events`);
+  const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#events`);
   expect(visualisationView(queries, query)).toBeUndefined();
 });
 
 test("values read as what they are called, and dates as the language writes them", () => {
   const dataset = storeOf([
-    ...parse("public/example/food/recipes.ttl", "food/recipes"),
-    ...parse("public/example/food/recipe-shapes.ttl", "food/recipe-shapes"),
+    ...parse("public/example/food/recipes/recipes.ttl", "food/recipes/recipes"),
+    ...parse("public/example/food/recipes/recipe-shapes.ttl", "food/recipes/recipe-shapes"),
     ...new Parser().parse(
       `<http://example.org/a> <http://www.w3.org/2004/02/skos/core#prefLabel> "Een"@nl, "One"@en .`,
     ),
@@ -806,15 +818,15 @@ test("a guess for a changed query leaves the columns it still has", () => {
 });
 
 const tableRun = runOver([
-  "food/recipes",
-  "food/recipe-shapes",
-  "food/ingredient-catalogue",
-  "food/allergens",
-  "food/allergen-shapes",
+  "food/recipes/recipes",
+  "food/recipes/recipe-shapes",
+  "food/ingredients/ingredient-catalogue",
+  "food/allergens/allergens",
+  "food/allergens/allergen-shapes",
 ]);
 
 test("a table: the chosen columns in their order, the rows in that of the query", async () => {
-  const term = DataFactory.namedNode(`${base}visualisations#allergens-table`);
+  const term = DataFactory.namedNode(`${base}visualisations/kitchen-figures#allergens-table`);
   const [{ query, shown }] = seriesOf(queries, term) as [ReturnType<typeof seriesOf>[number]];
   const full = queryWithPrefixes(queries, query!, savedQuery(queries, query!)!.text);
   const result = await tableRun(full, ["en"]);
@@ -848,7 +860,7 @@ test("a table: the chosen columns in their order, the rows in that of the query"
 // A query of a table, with the columns of the table its own ones are in.
 const tablePart = (name: string, text: string | undefined, columns: Record<number, string>) => ({
   node: DataFactory.blankNode("table"),
-  query: DataFactory.namedNode(`${base}visualisations#${name}`),
+  query: DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`),
   columns: {},
   text,
   shown: Object.entries(columns).map(([index, column]) => ({
@@ -859,7 +871,7 @@ const tablePart = (name: string, text: string | undefined, columns: Record<numbe
   })),
 });
 const textOfQuery = (name: string) => {
-  const query = DataFactory.namedNode(`${base}visualisations#${name}`);
+  const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
   return queryWithPrefixes(queries, query, savedQuery(queries, query)!.text);
 };
 
@@ -972,7 +984,8 @@ test("a query that is picked fills the columns of a table, and takes its own wit
 });
 
 test("a folder's page has its folders first, then what is drawn, then the queries", () => {
-  const named = (name: string) => DataFactory.namedNode(`${base}visualisations#${name}`);
+  const named = (name: string) =>
+    DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
   const names = (folder: string) =>
     contentsOf(queries, named(folder), ({ value }) => value.split("#")[1]!).map(
       ({ label }) => label,
@@ -997,15 +1010,15 @@ const inMap = (name: string) => DataFactory.namedNode(`urn:manager:map:${name}`)
 
 test("a map: a place for each row, in the colour of a node of the dataset", async () => {
   const run = runOver([
-    "food/cuisines",
-    "food/cuisine-shapes",
-    "restaurants/chefs",
-    "restaurants/chef-shapes",
-    "vocabulary-shapes",
+    "food/cuisines/cuisines",
+    "food/cuisines/cuisine-shapes",
+    "restaurants/chefs/chefs",
+    "restaurants/chefs/chef-shapes",
+    "model/vocabulary-shapes",
   ]);
   const [series] = seriesOf(
     queries,
-    DataFactory.namedNode(`${base}visualisations#restaurants-map`),
+    DataFactory.namedNode(`${base}visualisations/kitchen-figures#restaurants-map`),
   );
   const query = series!.query!;
   const full = queryWithPrefixes(queries, query, savedQuery(queries, query)!.text);

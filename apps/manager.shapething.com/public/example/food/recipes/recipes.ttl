@@ -8,7 +8,7 @@
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix schema: <https://schema.org/>.
 @prefix unit: <http://qudt.org/vocab/unit/>.
-@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
 @prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
 @prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
 @prefix chef: <http://demo.manager.shapething.com/id/chef/>.
@@ -31,7 +31,7 @@
     dct:description "Recipes from the chefs of Kitchen Atlas, with their ingredients, steps and the dishes they were adapted from."@en,
         "Recepten van de chef-koks van Kitchen Atlas, met hun ingrediënten, stappen en de gerechten waarvan ze zijn afgeleid."@nl ;
     sh:shapesGraph <recipe-shapes> ;
-    owl:imports <../kitchen>, <ingredient-catalogue>, <../restaurants/chefs>, <cuisines> .
+    owl:imports <../../model/kitchen>, <../ingredients/ingredient-catalogue>, <../../restaurants/chefs/chefs>, <../cuisines/cuisines> .
 
 recipe:coq-au-vin
     a ka:Recipe ;

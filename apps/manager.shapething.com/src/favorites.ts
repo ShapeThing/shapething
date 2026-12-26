@@ -5,7 +5,11 @@ import { datasetParam, type Dataset } from "./dataset.ts";
 const FAVORITES_KEY = "manager:favorites";
 
 // The example's are only in memory, as its edits are, and start with a few.
-let exampleFavorites = ["food/recipes.ttl", "food/ingredients.ttl", "restaurants/chef-shapes.ttl"];
+let exampleFavorites = [
+  "food/recipes/recipes.ttl",
+  "food/ingredients/ingredients.ttl",
+  "restaurants/chefs/chef-shapes.ttl",
+];
 
 const stored = (): Record<string, string[]> => {
   try {

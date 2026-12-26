@@ -12,7 +12,7 @@ import { suggestFrom } from "./suggestTerms.ts";
 
 const folder = new URL("../../../public/example/", import.meta.url);
 const base = "http://demo.manager.shapething.com/";
-const ka = `${base}kitchen#`;
+const ka = `${base}model/kitchen#`;
 const type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
 const store = RdfStore.createDefault();
@@ -95,7 +95,7 @@ describe.each([
   });
 
   test("only within the graphs of the pattern", async () => {
-    const graphs = [`${base}restaurants/chefs`];
+    const graphs = [`${base}restaurants/chefs/chefs`];
     expect(await values({ position: "value", predicate: type, graphs, text: "chef" })).toContain(
       `${ka}Chef`,
     );

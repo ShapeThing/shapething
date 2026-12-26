@@ -4,7 +4,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guests/guest-model#>.
 @prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
 @prefix guests: <http://demo.manager.shapething.com/id/guests/>.
 
@@ -18,7 +18,7 @@
     dct:description "The number of guests and takeaway meals of the restaurants, by month."@en,
         "Het aantal gasten en afhaalmaaltijden van de restaurants, per maand."@nl ;
     sh:shapesGraph <guest-model> ;
-    owl:imports <guest-model>, <chefs> .
+    owl:imports <guest-model>, <../chefs/chefs> .
 
 guests:maison-vellacourt-2026-01 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-01"^^xsd:gYearMonth ; gst:guests 614 ; gst:takeawayMeals 111 .
 guests:maison-vellacourt-2026-02 a gst:MonthlyGuests ; gst:restaurant restaurant:maison-vellacourt ; gst:month "2026-02"^^xsd:gYearMonth ; gst:guests 642 ; gst:takeawayMeals 104 .

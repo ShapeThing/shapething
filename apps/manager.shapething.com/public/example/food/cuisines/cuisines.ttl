@@ -7,7 +7,7 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix st: <http://shapething.com/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
-@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
 @prefix food: <http://demo.manager.shapething.com/id/ingredient/>.
 @prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
 
@@ -22,7 +22,7 @@
     rdfs:label "World cuisines"@en, "Wereldkeukens"@nl ;
     dct:description "The cuisines of Kitchen Atlas, from continent down to city."@en,
         "De keukens van Kitchen Atlas, van werelddeel tot stad."@nl ;
-    owl:imports <ingredient-catalogue> .
+    owl:imports <../ingredients/ingredient-catalogue> .
 
 cuisine:scheme
     a skos:ConceptScheme ;

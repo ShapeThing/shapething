@@ -9,8 +9,8 @@
 @prefix schema: <https://schema.org/>.
 @prefix geo: <http://www.opengis.net/ont/geosparql#>.
 @prefix unit: <http://qudt.org/vocab/unit/>.
-@prefix ing: <http://demo.manager.shapething.com/food/ingredients#>.
-@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
+@prefix ing: <http://demo.manager.shapething.com/food/ingredients/ingredients#>.
+@prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
 
 # The Kitchen Atlas ontology: chefs, the restaurants they cook in, their recipes and the cuisines
 # those belong to. It builds on schema.org wherever schema.org already has the word (a ka:Recipe is
@@ -32,12 +32,12 @@
     dct:modified "2026-12-18"^^xsd:date ;
     dct:license <https://creativecommons.org/licenses/by/4.0/> ;
     owl:versionInfo "2.1.0" ;
-    owl:versionIRI <http://demo.manager.shapething.com/kitchen/2.1.0> ;
+    owl:versionIRI <http://demo.manager.shapething.com/model/kitchen/2.1.0> ;
     vann:preferredNamespacePrefix "ka" ;
-    vann:preferredNamespaceUri "http://demo.manager.shapething.com/kitchen#" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/model/kitchen#" ;
     owl:imports
-        <food/ingredients>,
-        <imported/schema-org>,
+        <../food/ingredients/ingredients>,
+        <../imported/schema-org>,
         <http://www.w3.org/ns/prov-o>,
         <http://purl.org/dc/terms/> .
 

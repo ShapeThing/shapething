@@ -7,8 +7,8 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix schema: <https://schema.org/>.
-@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
-@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
+@prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/chefs/career-model#>.
 
 # From when until when a chef cooked at a restaurant, modelled and shaped in one graph as the event model
 # is. The careers graph points here with sh:shapesGraph.
@@ -19,9 +19,9 @@
     dct:description "When a chef cooked at which restaurant."@en,
         "Wanneer een chef-kok bij welk restaurant kookte."@nl ;
     vann:preferredNamespacePrefix "crr" ;
-    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/career-model#" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/chefs/career-model#" ;
     owl:versionInfo "1.0.0" ;
-    owl:imports <../kitchen> .
+    owl:imports <../../model/kitchen> .
 
 crr:Job
     a owl:Class ;

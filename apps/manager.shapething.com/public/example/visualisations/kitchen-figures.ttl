@@ -4,9 +4,9 @@
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix schema: <https://schema.org/>.
-@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
-@prefix crr: <http://demo.manager.shapething.com/restaurants/career-model#>.
-@prefix viz: <http://demo.manager.shapething.com/visualisations#>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guests/guest-model#>.
+@prefix crr: <http://demo.manager.shapething.com/restaurants/chefs/career-model#>.
+@prefix viz: <http://demo.manager.shapething.com/visualisations/kitchen-figures#>.
 
 # Saved queries over the graphs of Kitchen Atlas, in folders. They use the prefixes declared here.
 
@@ -19,15 +19,15 @@
         [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ],
         [ sh:prefix "st" ; sh:namespace "http://shapething.com/"^^xsd:anyURI ],
         [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ],
-        [ sh:prefix "ing" ; sh:namespace "http://demo.manager.shapething.com/food/ingredients#"^^xsd:anyURI ],
+        [ sh:prefix "ing" ; sh:namespace "http://demo.manager.shapething.com/food/ingredients/ingredients#"^^xsd:anyURI ],
         [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ],
         [ sh:prefix "cuisine" ; sh:namespace "http://demo.manager.shapething.com/id/cuisine/"^^xsd:anyURI ],
         [ sh:prefix "recipe" ; sh:namespace "http://demo.manager.shapething.com/id/recipe/"^^xsd:anyURI ],
         [ sh:prefix "restaurant" ; sh:namespace "http://demo.manager.shapething.com/id/restaurant/"^^xsd:anyURI ],
         [ sh:prefix "guests" ; sh:namespace "http://demo.manager.shapething.com/id/guests/"^^xsd:anyURI ],
-        [ sh:prefix "gst" ; sh:namespace "http://demo.manager.shapething.com/restaurants/guest-model#"^^xsd:anyURI ],
-        [ sh:prefix "crr" ; sh:namespace "http://demo.manager.shapething.com/restaurants/career-model#"^^xsd:anyURI ],
-        [ sh:prefix "ka" ; sh:namespace "http://demo.manager.shapething.com/kitchen#"^^xsd:anyURI ] .
+        [ sh:prefix "gst" ; sh:namespace "http://demo.manager.shapething.com/restaurants/guests/guest-model#"^^xsd:anyURI ],
+        [ sh:prefix "crr" ; sh:namespace "http://demo.manager.shapething.com/restaurants/chefs/career-model#"^^xsd:anyURI ],
+        [ sh:prefix "ka" ; sh:namespace "http://demo.manager.shapething.com/model/kitchen#"^^xsd:anyURI ] .
 
 viz:recipes
     a st:Folder ;
@@ -80,7 +80,7 @@ viz:energy-per-serving
     dct:isPartOf viz:nutrition ;
     sh:prefixes <> ;
     sh:select """SELECT ?recipe ?energy
-FROM <http://demo.manager.shapething.com/food/recipes>
+FROM <http://demo.manager.shapething.com/food/recipes/recipes>
 WHERE {
   ?recipe a ka:Recipe ;
     ka:energyPerServing ?energy .

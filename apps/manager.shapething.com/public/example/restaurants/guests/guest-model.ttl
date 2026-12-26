@@ -7,8 +7,8 @@
 @prefix dct: <http://purl.org/dc/terms/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix schema: <https://schema.org/>.
-@prefix ka: <http://demo.manager.shapething.com/kitchen#>.
-@prefix gst: <http://demo.manager.shapething.com/restaurants/guest-model#>.
+@prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
+@prefix gst: <http://demo.manager.shapething.com/restaurants/guests/guest-model#>.
 
 # The number of guests of a restaurant in a month, modelled and shaped in one graph as the event model
 # is. The guests graph points here with sh:shapesGraph.
@@ -19,9 +19,9 @@
     dct:description "The number of guests of a restaurant, by month."@en,
         "Het aantal gasten van een restaurant, per maand."@nl ;
     vann:preferredNamespacePrefix "gst" ;
-    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/guest-model#" ;
+    vann:preferredNamespaceUri "http://demo.manager.shapething.com/restaurants/guests/guest-model#" ;
     owl:versionInfo "1.0.0" ;
-    owl:imports <../kitchen> .
+    owl:imports <../../model/kitchen> .
 
 gst:MonthlyGuests
     a owl:Class ;

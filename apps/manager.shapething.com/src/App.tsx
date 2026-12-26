@@ -1047,6 +1047,21 @@ function GraphPicker({
   const [editingMetadata, setEditingMetadata] = useState(false);
   const newModel = useRef<HTMLDialogElement>(null);
   const { l10n } = useLocalization();
+  // The metadata graph has no page of its own: it is at the top of this one, opened, and with a glow
+  // around it for a moment, as it can be in view already.
+  const metadataBox = useRef<HTMLDivElement>(null);
+  const showMetadata = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    for (const group of metadataBox.current?.querySelectorAll("details") ?? []) group.open = true;
+    const lit = {
+      borderColor: "color-mix(in srgb, var(--st-color-metadata) 50%, transparent)",
+      boxShadow: "0 0 16px 2px color-mix(in srgb, var(--st-color-metadata) 45%, transparent)",
+    };
+    metadataBox.current?.animate(
+      [{}, { ...lit, offset: 0.15 }, { ...lit, offset: 0.55 }, {}],
+      1500,
+    );
+  };
 
   return (
     <div className="app-start app-start--wide app-folder">
@@ -1068,7 +1083,7 @@ function GraphPicker({
           </button>
         </header>
         {metadata && (
-          <div className="app-settings">
+          <div className="app-settings" ref={metadataBox}>
             <DatasetMetadata metadata={metadata} />
           </div>
         )}
@@ -1151,7 +1166,7 @@ function GraphPicker({
             graphs={graphs}
             onOpen={(file) =>
               graphs.metadata.some((about) => about.file.equals(file))
-                ? window.scrollTo({ top: 0, behavior: "smooth" })
+                ? showMetadata()
                 : onSelect({ file })
             }
           />
