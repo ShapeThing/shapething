@@ -534,6 +534,8 @@ map-unread-colors = { $count ->
    *[other] { $count } kleuren konden
 } niet gelezen worden. Een SELECT-query op een SPARQL-endpoint geeft alleen de node van een kleur: laat die er een tekst van maken, zoals #3b82f6.
 network-too-large = Het resultaat heeft { $nodes } dingen en { $lines } lijnen om te tekenen; een netwerk heeft er hooguit { $maxNodes } en { $maxLines }. Laat de query er minder vinden.
+table-merge = Rijen samenvoegen
+table-merge-help = Rijen van verschillende queries met dezelfde waarde in deze kolommen worden één rij.
 table-columns = Kolommen
 table-column-move =
     .aria-label = { $column } verplaatsen

@@ -416,5 +416,6 @@ about-table-intro =
 about-table-uses =
     Choose which columns to show, drag them in order, and give them a heading of your own.
     Put several queries in one table: their rows come below each other, in the same columns.
+    Merge the rows of different queries about the same thing into one, by choosing the column of each query that says which thing it is.
     Sort by clicking a heading.
     Only SELECT queries fit in a table, not CONSTRUCT queries.

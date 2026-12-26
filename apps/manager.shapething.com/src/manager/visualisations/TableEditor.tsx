@@ -43,13 +43,13 @@ import {
   type SeriesQuery,
   type SeriesShape,
 } from "./SeriesEditor.tsx";
-import { columnsOfTable, queriesOf, type TableColumn } from "./series.ts";
-import { bindColumn, fillColumns, unbindQuery, writeColumns } from "./tableData.ts";
+import { columnsOfTable, mergeOf, queriesOf, type TableColumn } from "./series.ts";
+import { bindColumn, bindMerge, fillColumns, unbindQuery, writeColumns } from "./tableData.ts";
 import "./tableEditor.css";
 
-// st:TableEditor: the queries of a table, whose rows are below each other, and its columns: any number of
-// them, in the order they are dragged in, each with a heading and the column of each query that fills it. A
-// query that is picked fills in those it likely needs.
+// st:TableEditor: the queries of a table, whose rows are below each other or merged, and its columns:
+// any number of them, in the order they are dragged in, each with a heading and the column of each query
+// that fills it. A query that is picked fills in those it likely needs.
 export default function TableEditor(props: WidgetProps) {
   return <SeriesEditor {...props} Fields={TableFields} />;
 }
@@ -137,6 +137,7 @@ function TableFields({
           <Localized id="visualisation-add-query" />
         </button>
       )}
+      {series.length > 1 && <MergeOn node={node} series={series} dataGraph={dataGraph} />}
       <p id={id}>
         <Localized id="table-columns" />
       </p>
@@ -214,6 +215,66 @@ function TableQuery({
 
   return (
     <SeriesBox {...shapes} series={series} without={without} onPick={pick} onRemove={onRemove} />
+  );
+}
+
+// What the rows of the queries are merged on: a column of each, also one the table does not show.
+function MergeOn({
+  node,
+  series,
+  dataGraph,
+}: {
+  node: Resource;
+  series: SeriesQuery[];
+  dataGraph: SeriesShape["dataGraph"];
+}) {
+  const id = useId();
+  const nameOf = useNameOf(dataGraph);
+  const bindings = useReactiveRead(
+    dataGraph,
+    `table-merge@${node.value}`,
+    () => mergeOf(dataGraph, node)?.bindings ?? [],
+  );
+  return (
+    <>
+      <p id={id}>
+        <Localized id="table-merge" />
+      </p>
+      <div
+        role="group"
+        aria-labelledby={id}
+        aria-describedby={`${id}-help`}
+        className="st-table-editor__merge"
+      >
+        <p id={`${id}-help`}>
+          <Localized id="table-merge-help" />
+        </p>
+        <div className="st-table-editor__column">
+          {series.map(({ query, columns, isRunning, prefixes }, index) => {
+            const value = bindings.find((each) => each.query.equals(query!))?.column;
+            const isGone = !!value && !!columns && !columns.some((each) => each.name === value);
+            return (
+              <div key={query!.value}>
+                <label htmlFor={`${id}-${index}`}>{nameOf(query!)}</label>
+                <ColumnSelect
+                  id={`${id}-${index}`}
+                  columns={columns}
+                  isRunning={isRunning}
+                  prefixes={prefixes}
+                  value={value}
+                  required={false}
+                  // One by itself has nothing to be merged with.
+                  isInvalid={isGone || (!value && bindings.length === 1)}
+                  onPick={(next) =>
+                    transact(dataGraph, () => bindMerge(dataGraph, node, query!, next))
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }
 

@@ -417,6 +417,11 @@ viz:cuisines-table
     rdfs:label "What each cuisine has"@en, "Wat elke keuken heeft"@nl ;
     st:series [
         st:query viz:recipes-per-cuisine, viz:restaurants-per-cuisine ;
+        st:mergeOn [
+            st:binding
+                [ st:query viz:recipes-per-cuisine ; st:column "cuisine" ],
+                [ st:query viz:restaurants-per-cuisine ; st:column "cuisine" ] ;
+        ] ;
         st:columns (
             [
                 rdfs:label "Cuisine"@en, "Keuken"@nl ;

@@ -6,10 +6,15 @@ import { st } from "../hierarchy/roles.ts";
 import { columnTerm } from "./constructTable.ts";
 import type { QueryColumn } from "./queryColumns.ts";
 import type { QueryResult } from "./runQuery.ts";
-import { columnsOfTable, removeNode, type Problem, type ShownColumn } from "./series.ts";
+import { columnsOfTable, mergeOf, removeNode, type Problem, type ShownColumn } from "./series.ts";
 import type { TextOf } from "./termText.ts";
 
 export const table = st("Table");
+
+// When the rows of a table are merged (tableQuery), the variable that says which query a row is of, and the
+// one for the value it is merged on.
+export const QUERY = "table_query";
+export const MERGE = "table_merge";
 
 // A column of the result, what the query calls it, and its heading when it has one of its own.
 export type TableColumns = { columns: { column: string; name: string; label?: string }[] };
@@ -36,6 +41,37 @@ const node = (name: string) => factory.namedNode(`urn:manager:table:${name}`);
 const Row = node("Row");
 export const rowShape = node("shape");
 
+// The rows with those of different queries that are merged on the same value (MERGE) as one, at the place of
+// the first. Two of the same query stay apart, each with what the other queries have a single row for:
+// nothing says which rows belong together when several queries have more. A cell has the values of all
+// queries that fill it.
+export function mergeRows(rows: QueryResult["rows"]): Record<string, Term[]>[] {
+  const groups = new Map<string | number, Map<string, QueryResult["rows"]>>();
+  rows.forEach((row, index) => {
+    // One without a value is not known to be about the same as another.
+    const id = row[MERGE] ? termKey(row[MERGE]) : index;
+    const queries = groups.get(id) ?? new Map<string, QueryResult["rows"]>();
+    groups.set(id, queries);
+    const query = row[QUERY]?.value ?? "";
+    queries.set(query, [...(queries.get(query) ?? []), row]);
+  });
+  return [...groups.values()].flatMap((queries) => {
+    const parts = [...queries.values()];
+    const single = parts.filter(({ length }) => length === 1).flat();
+    const several = parts.filter(({ length }) => length > 1).flat();
+    return several.length > 0 ? several.map((row) => cellsOf([row, ...single])) : [cellsOf(single)];
+  });
+}
+
+function cellsOf(rows: QueryResult["rows"]): Record<string, Term[]> {
+  const cells: Record<string, Term[]> = {};
+  for (const [column, value] of rows.flatMap((row) => Object.entries(row))) {
+    const values = (cells[column] ??= []);
+    if (!values.some((other) => other.equals(value))) values.push(value);
+  }
+  return cells;
+}
+
 export type TableData = { shapes: RdfStore; rows: RdfStore; things: Term[] };
 
 // The rows as things the renderer's table can show, and the shape it does that by: a property for each
@@ -61,20 +97,20 @@ export function tableData(
 
   const rows = RdfStore.createDefault();
   const things = new Map<string, Term>();
-  found.forEach((row, index) => {
+  mergeRows(found).forEach((row, index) => {
     // The renderer has rows in the order of their IRIs: this is that of the query.
     const subject = node(`row-${String(index).padStart(9, "0")}`);
     rows.addQuad(factory.quad(subject, rdf("type"), Row));
     columns.forEach(({ column }, index) => {
-      const value = row[column];
-      if (!value) return;
-      rows.addQuad(factory.quad(subject, paths[index]!, value as Resource));
-      if (value.termType !== "NamedNode" && value.termType !== "BlankNode") return;
-      if (things.has(termKey(value))) return;
-      things.set(termKey(value), value);
-      const text = textOf(value);
-      if (text !== value.value) {
-        rows.addQuad(factory.quad(value, rdfs("label"), factory.literal(text)));
+      for (const value of row[column] ?? []) {
+        rows.addQuad(factory.quad(subject, paths[index]!, value as Resource));
+        if (value.termType !== "NamedNode" && value.termType !== "BlankNode") continue;
+        if (things.has(termKey(value))) continue;
+        things.set(termKey(value), value);
+        const text = textOf(value);
+        if (text !== value.value) {
+          rows.addQuad(factory.quad(value, rdfs("label"), factory.literal(text)));
+        }
       }
     });
   });
@@ -141,6 +177,20 @@ export function bindColumn(
   store.addQuad(factory.quad(binding, st("column"), columnTerm(name) as Resource));
 }
 
+// Has the rows of a query be merged with those of others on one of its columns, or on none.
+export function bindMerge(
+  store: RdfStore,
+  series: Resource,
+  query: Resource,
+  name: string | undefined,
+) {
+  const node = mergeOf(store, series)?.node ?? factory.blankNode();
+  bindColumn(store, node, query, name);
+  const merge = factory.quad(series, st("mergeOn"), node);
+  if (store.countQuads(node, st("binding")) > 0) store.addQuad(merge);
+  else store.removeQuad(merge);
+}
+
 // Gives a query that was just picked its columns: those another query fills with one of the same name, and
 // for what is left new ones.
 export function fillColumns(
@@ -159,7 +209,8 @@ export function fillColumns(
   writeColumns(store, series, nodes);
 }
 
-// Takes a query out of the columns of a table, and those only it filled with it.
+// Takes a query out of the columns of a table, and those only it filled with it, and out of what its rows
+// are merged on.
 export function unbindQuery(store: RdfStore, series: Resource, query: Resource) {
   const kept = columnsOfTable(store, series).filter(
     ({ bindings }) =>
@@ -171,4 +222,5 @@ export function unbindQuery(store: RdfStore, series: Resource, query: Resource) 
     kept.map(({ node }) => node),
   );
   for (const { node } of kept) bindColumn(store, node, query, undefined);
+  bindMerge(store, series, query, undefined);
 }

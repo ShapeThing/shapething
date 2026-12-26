@@ -1,6 +1,7 @@
 import { renamePrefixes, selectClause, splitSelect } from "../data-model/selectClause.ts";
 import { prefixesOf } from "./queryWithPrefixes.ts";
 import type { Problem } from "./series.ts";
+import { MERGE, QUERY } from "./tableData.ts";
 import type { Combine, SavedSeries } from "./useSeries.tsx";
 
 // The rows of all queries of a table, below each other: one query with each of them as a subquery of a
@@ -34,7 +35,10 @@ export const combineTable: Combine = (all) => {
 const columnAt = (index: number) => `table_column_${index}`;
 
 // Why a query can't be in a table, or not with others.
-function problemOf({ text, shown }: SavedSeries, isCombined: boolean): Problem | undefined {
+function problemOf(
+  { text, shown, mergeColumn }: SavedSeries,
+  isCombined: boolean,
+): Problem | undefined {
   if (!text) return { problem: "chart-no-query" };
   const parts = splitSelect(text);
   if (!parts) return { problem: "table-no-select" };
@@ -46,16 +50,19 @@ function problemOf({ text, shown }: SavedSeries, isCombined: boolean): Problem |
   }
   // None are known of SELECT *.
   const { variables } = selectClause(text);
-  const gone = shown.find(
-    ({ column }) =>
+  const used = [...shown.map(({ column }) => column), ...(mergeColumn ? [mergeColumn] : [])];
+  const gone = used.find(
+    (column) =>
       !/^[\p{L}\d_]+$/u.test(column) || (variables.length > 0 && !variables.includes(column)),
   );
-  return gone && { problem: "chart-no-column", vars: { column: gone.column } };
+  return gone === undefined ? undefined : { problem: "chart-no-column", vars: { column: gone } };
 }
 
 function unionOf(series: SavedSeries[]): string {
   const prefixes = new Map<string, string>();
-  const parts = series.map(({ text, shown }, index) => {
+  // There is something to merge when two of them say on what.
+  const isMerged = series.filter(({ mergeColumn }) => mergeColumn).length > 1;
+  const parts = series.map(({ text, shown, mergeColumn }, index) => {
     const { before, select, from } = splitSelect(text!)!;
     // The prologue is shared: a prefix two queries have for different namespaces gets another name.
     const renamed = new Map<string, string>();
@@ -71,9 +78,10 @@ function unionOf(series: SavedSeries[]): string {
         prefix === "_" ? `_:q${index}_` : `${renamed.get(prefix) ?? prefix}:`,
       );
     const columns = shown.map(({ column, index }) => `(?${column} AS ?${columnAt(index)})`);
+    if (isMerged && mergeColumn) columns.push(`(?${mergeColumn} AS ?${MERGE})`);
     // The line break is for a comment it ends with.
     return `{
-SELECT (${index} AS ?table_query) ${columns.join(" ")} WHERE {
+SELECT (${index} AS ?${QUERY}) ${columns.join(" ")} WHERE {
 ${from[0] ? `GRAPH ${rename(from[0])} ` : ""}{
 ${rename(select)}
 }
@@ -82,8 +90,9 @@ ${rename(select)}
   });
   const indexes = new Set(series.flatMap(({ shown }) => shown.map(({ index }) => index)));
   const columns = [...indexes].sort((a, b) => a - b).map((index) => `?${columnAt(index)}`);
+  if (isMerged) columns.push(`?${QUERY}`, `?${MERGE}`);
   return `${[...prefixes].map(([name, namespace]) => `PREFIX ${name}: <${namespace}>\n`).join("")}SELECT ${columns.join(" ")} WHERE {
 ${parts.join("\nUNION\n")}
 }
-ORDER BY ?table_query`;
+ORDER BY ?${QUERY}`;
 }

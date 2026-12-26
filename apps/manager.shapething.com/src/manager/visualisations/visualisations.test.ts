@@ -29,13 +29,17 @@ import { guessColumns, inputsOf } from "./inputs.ts";
 import { queryColumns } from "./queryColumns.ts";
 import { queryFormOf, savedQuery, withQueryText } from "./queryText.ts";
 import type { RunQuery } from "./runQuery.ts";
-import { columnsOfTable, isProblem, seriesOf } from "./series.ts";
+import { columnsOfTable, isProblem, mergeOf, seriesOf } from "./series.ts";
 import { visualisationView } from "./shapes.ts";
 import { shownData } from "./shownData.ts";
 import {
   bindColumn,
+  bindMerge,
   fillColumns,
   firstColumns,
+  mergeRows,
+  QUERY,
+  MERGE,
   tableColumns,
   tableData,
   unbindQuery,
@@ -858,7 +862,12 @@ test("a table: the chosen columns in their order, the rows in that of the query"
 });
 
 // A query of a table, with the columns of the table its own ones are in.
-const tablePart = (name: string, text: string | undefined, columns: Record<number, string>) => ({
+const tablePart = (
+  name: string,
+  text: string | undefined,
+  columns: Record<number, string>,
+  mergeColumn?: string,
+) => ({
   node: DataFactory.blankNode("table"),
   query: DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`),
   columns: {},
@@ -869,6 +878,7 @@ const tablePart = (name: string, text: string | undefined, columns: Record<numbe
     name: column,
     labels: [],
   })),
+  mergeColumn,
 });
 const textOfQuery = (name: string) => {
   const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#${name}`);
@@ -952,6 +962,97 @@ test("a table keeps every row of a SELECT query, also when two are the same", ()
   const same = { rows: [{ a: text("A") }, { a: text("A") }] };
   const { rows } = tableData(same, { columns: [{ column: "a", name: "a" }] }, textOf, String);
   expect(new Set(rows.getQuads().map(({ subject }) => subject.value)).size).toBe(2);
+});
+
+test("a table merges rows of different queries with the same value in the columns it merges on", async () => {
+  const recipes = textOfQuery("recipes-per-cuisine");
+  const restaurants = textOfQuery("restaurants-per-cuisine");
+  const run = runOver([
+    "food/recipes/recipes",
+    "food/recipes/recipe-shapes",
+    "restaurants/chefs/chefs",
+  ]);
+  const { series } = combineTable([
+    tablePart("recipes-per-cuisine", recipes, { 0: "cuisine", 1: "recipes" }, "cuisine"),
+    tablePart(
+      "restaurants-per-cuisine",
+      restaurants,
+      { 0: "cuisine", 2: "restaurants" },
+      "cuisine",
+    ),
+  ]);
+  const { rows } = await run(series[0]!.text!, ["en"]);
+  const merged = mergeRows(rows);
+  const cuisines = rows.map((row) => row.table_column_0!.value);
+  expect(new Set(cuisines).size).toBeLessThan(cuisines.length);
+  expect(merged.map((row) => row.table_column_0![0]!.value)).toEqual([...new Set(cuisines)]);
+  expect(merged.some((row) => row.table_column_1 && row.table_column_2)).toBe(true);
+});
+
+test("rows of a table are only merged when it is known what belongs together", () => {
+  const row = (query: number, on: string | undefined, cells: Record<string, string>) => ({
+    [QUERY]: number(query),
+    ...(on && { [MERGE]: text(on) }),
+    ...Object.fromEntries(Object.entries(cells).map(([name, value]) => [name, text(value)])),
+  });
+  const merge = (rows: Record<string, Term>[]) =>
+    mergeRows(rows).map(({ [QUERY]: _query, [MERGE]: _merge, ...cells }) =>
+      Object.fromEntries(
+        Object.entries(cells).map(([name, all]) => [name, all.map(({ value }) => value).join()]),
+      ),
+    );
+  const [a, a2] = [row(0, "x", { a: "1" }), row(0, "x", { a: "2" })];
+  const [b, b2] = [row(1, "x", { b: "3" }), row(1, "x", { b: "4" })];
+  expect(merge([a, b])).toEqual([{ a: "1", b: "3" }]);
+  // Those of one query stay apart, each with the one row of the other.
+  expect(merge([a, a2, b])).toEqual([
+    { a: "1", b: "3" },
+    { a: "2", b: "3" },
+  ]);
+  // No made-up pairs.
+  expect(merge([a, a2, b, b2])).toHaveLength(4);
+  expect(merge([row(0, undefined, { a: "1" }), row(1, undefined, { b: "3" })])).toHaveLength(2);
+  // Nothing is lost when both fill a column.
+  expect(merge([a, row(1, "x", { a: "2" })])).toEqual([{ a: "1,2" }]);
+});
+
+test("rows are merged on columns the table does not show, which can be called differently", async () => {
+  const dataset = storeOf(
+    new Parser().parse(`<http://a.org/x> <http://a.org/p> "1" ; <http://a.org/q> "2" .`),
+  );
+  const parts = (merge?: string) => [
+    tablePart("a", "SELECT ?s ?p { ?s <http://a.org/p> ?p }", { 0: "p" }, "s"),
+    tablePart("b", "SELECT ?t ?q { ?t <http://a.org/q> ?q }", { 1: "q" }, merge),
+  ];
+  const rowsOf = async (merge?: string) =>
+    mergeRows(await select(combineTable(parts(merge)).series[0]!.text!, dataset));
+  const [row, ...others] = await rowsOf("t");
+  expect(others).toEqual([]);
+  expect([row!.table_column_0, row!.table_column_1].map((cell) => cell![0]!.value)).toEqual([
+    "1",
+    "2",
+  ]);
+  // One by itself has nothing to be merged with.
+  expect(await rowsOf()).toHaveLength(2);
+  expect(combineTable(parts("gone")).problems.map(({ problem }) => problem)).toEqual([
+    { problem: "chart-no-column", vars: { column: "gone" } },
+  ]);
+});
+
+test("what a table merges on is saved, and a query that is taken out goes from it", () => {
+  const store = RdfStore.createDefault();
+  const table = DataFactory.blankNode("table");
+  const one = DataFactory.namedNode("http://example.org/one");
+  const other = DataFactory.namedNode("http://example.org/other");
+  const bound = () => mergeOf(store, table)?.bindings.map(({ column }) => column);
+  bindMerge(store, table, one, "a");
+  bindMerge(store, table, other, "b");
+  bindMerge(store, table, one, "c");
+  expect(bound()?.sort()).toEqual(["b", "c"]);
+  unbindQuery(store, table, one);
+  expect(bound()).toEqual(["b"]);
+  bindMerge(store, table, other, undefined);
+  expect(store.size).toBe(0);
 });
 
 test("a query that is picked fills the columns of a table, and takes its own with it", () => {

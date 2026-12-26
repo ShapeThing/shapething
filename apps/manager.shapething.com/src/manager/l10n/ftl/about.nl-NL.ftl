@@ -416,5 +416,6 @@ about-table-intro =
 about-table-uses =
     Kies welke kolommen je toont, sleep ze op volgorde, en geef ze een eigen kop.
     Zet meer queries in één tabel: hun rijen komen onder elkaar, in dezelfde kolommen.
+    Voeg de rijen van verschillende queries over hetzelfde ding samen tot één, door van elke query de kolom te kiezen die zegt welk ding het is.
     Sorteer door op een kop te klikken.
     Alleen SELECT-queries passen in een tabel, CONSTRUCT-queries niet.

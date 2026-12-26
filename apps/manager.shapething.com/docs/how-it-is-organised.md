@@ -61,7 +61,9 @@ if it needs another one than the query gives it, and a `st:binding` for each que
 a table can have several `st:query`s, each a SELECT query. They run as one query (`tableQuery.ts`): each is a
 subquery of a `UNION`, with its columns renamed to those of the table, so every row of every query is a row
 of the table. A `FROM` can't be in a subquery and becomes a `GRAPH` around it, so a query with several of
-those is not combined with others. A table has a widget of its own, `st:TableEditor`. A query that is picked
+those is not combined with others. The series can have a `st:mergeOn` with a
+`st:binding` for a column of each query, also one the table does not show: rows of different queries with the
+same value in those are one row (`mergeRows` in `tableData.ts`). Rows of one query are never merged with each other. A table has a widget of its own, `st:TableEditor`. A query that is picked
 there fills the columns another query fills with a column of the same name, and adds one for each that is
 left, except the names of things that are a column themselves.
 
@@ -100,7 +102,7 @@ a SPARQL endpoint, where the shapes are not read, that is by common properties s
 - A network has a line for each row, from its `st:fromColumn` to its `st:toColumn`, with the `st:relationColumn`
   on it. All rows about the same two things share a line. The graph view of the sidebars draws it
   (`GraphView`). One of more than 150 things or 300 lines is not drawn.
-- A table has a row for each row of its queries, those of one below those of another. The renderer's table draws it, so the viewer of a value follows from
+- A table has a row for each row of its queries, those of one below those of another, or merged. The renderer's table draws it, so the viewer of a value follows from
   what it is, and a heading sorts.
 
 The page of a folder lists what is in it, as a table or as a grid of cards (`FolderContents`). Which of the

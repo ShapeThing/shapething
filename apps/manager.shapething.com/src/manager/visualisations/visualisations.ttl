@@ -746,6 +746,26 @@ viz:tableRows
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:memberShape [ sh:node viz:tableColumn ] ;
+    ] ;
+
+    # A column of each query: rows of different queries with the same value in those are one row.
+    sh:property [
+        sh:order 2 ;
+        sh:name "Merge rows on"@en, "Rijen samenvoegen op"@nl ;
+        sh:path st:mergeOn ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:tableMerge ;
+        sh:maxCount 1 ;
+    ] .
+
+viz:tableMerge
+    a sh:NodeShape ;
+    sh:property [
+        sh:name "Columns"@en, "Kolommen"@nl ;
+        sh:path st:binding ;
+        sh:nodeKind sh:BlankNode ;
+        sh:node viz:tableBinding ;
+        sh:minCount 1 ;
     ] .
 
 viz:tableColumn

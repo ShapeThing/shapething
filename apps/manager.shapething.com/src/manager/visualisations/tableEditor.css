@@ -83,6 +83,22 @@
   }
 }
 
+/* What the rows are merged on: a column of each query. */
+.st-table-editor__merge {
+  display: grid;
+  gap: var(--size-2);
+  justify-self: stretch;
+  padding: var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: var(--st-manager-surface);
+
+  & > p {
+    margin: 0;
+    font-size: var(--st-font-size-small);
+  }
+}
+
 .st-table-editor__handle {
   display: grid;
   place-items: center;
