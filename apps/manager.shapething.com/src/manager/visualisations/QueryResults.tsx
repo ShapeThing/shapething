@@ -208,7 +208,7 @@ function Cell({
       <td
         data-numeric={isNumber(term) || undefined}
         lang={term.language || undefined}
-        title={term.language || prefixedIri(term.datatype) || term.datatype.value}
+        title={term.language || prefixedIri(term.datatype, prefixes) || term.datatype.value}
       >
         {term.value}
         {showLanguage && term.language && <small>{term.language}</small>}
