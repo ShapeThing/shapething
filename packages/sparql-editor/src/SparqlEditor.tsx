@@ -11,6 +11,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { spfmt } from "sparql-formatter";
 import { completionSources, type CompletionOptions } from "./complete.ts";
 import { keywordHover } from "./hover.ts";
+import { indentation } from "./indent.ts";
 import { lintQuery } from "./lint.ts";
 import type { Prefixes } from "./prefixes.ts";
 import type { Suggest } from "./suggest.ts";
@@ -103,6 +104,7 @@ export function SparqlEditor(props: SparqlEditorProps) {
           compartment.current.of(extensions()),
           basicSetup,
           sparql(),
+          indentation,
           syntaxHighlighting(classHighlighter),
           keymap.of([indentWithTab, { key: "Mod-Shift-f", run: formatQuery }]),
           lintGutter(),
