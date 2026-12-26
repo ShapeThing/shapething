@@ -1,4 +1,4 @@
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { notifyManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Loading } from "@/helpers/icons.tsx";
 import { useRequestGuard } from "@/helpers/requestGuard.ts";
@@ -51,7 +51,10 @@ function fetchingStore(queryClient: QueryClient, active: boolean) {
         if (type !== "removed" && query.state.fetchStatus === "fetching") {
           current().add(query.queryHash);
         } else current().delete(query.queryHash);
-        onChange();
+        // Not at once: a component making its query while it renders is an event too, and React
+        // allows no state update of the gate during that render. react-query's own hooks wait the
+        // same way.
+        notifyManager.schedule(onChange);
       });
       return () => {
         unsubscribe();
