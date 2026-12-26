@@ -466,6 +466,7 @@ problem-shape-unused = Deze shape heeft geen target, en geen andere shape verwij
 
 ## Saved queries
 
+query-not-run = Voer de query uit om te zien wat hij vindt.
 query-results = Resultaten
 query-results-count = { $count ->
     [one] 1 rij

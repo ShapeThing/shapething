@@ -466,6 +466,7 @@ problem-shape-unused = This shape has no target, and no other shape refers to it
 
 ## Saved queries
 
+query-not-run = Run the query to see what it finds.
 query-results = Results
 query-results-count = { $count ->
     [one] 1 row

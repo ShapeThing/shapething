@@ -113,7 +113,7 @@ and `#/about` lists them all. They are in `about/topics.ts`, their texts in `l10
 visualisation needs from a query is read from the shape of its form.
 
 A dataset has two pages besides the list of its graphs: how they depend on each other (`view=dependencies`), and
-a query over all of them that is not saved (`view=query`), with its results below it. The query is in the URL
+a query over all of them that is not saved (`view=query`), with its results beside it. The query is in the URL
 once it is run, and only runs when asked, as the link can be someone else's.
 
 The view is kept in the URL hash, so a page can be linked to and survives a reload, for example

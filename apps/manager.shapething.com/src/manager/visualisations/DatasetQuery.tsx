@@ -1,6 +1,8 @@
+import { Localized } from "@fluent/react";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, useState } from "react";
 import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
+import { QueryResizer } from "../app/SidebarResizer.tsx";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { L10nProvider } from "../l10n/L10nProvider.tsx";
 import { QueryField, useDatasetPrefixes } from "./QueryEditor.tsx";
@@ -24,7 +26,7 @@ export type DatasetQueryProps = {
   languages: BCP47[];
 };
 
-// A query over the host's dataset that is not saved: the editor, and below it what the query finds. For a
+// A query over the host's dataset that is not saved: the editor, and beside it what the query finds. For a
 // host that lists a dataset's graphs, outside the manager itself.
 export function DatasetQuery({
   languages,
@@ -64,8 +66,15 @@ function Query({ initialQuery, onRun }: Pick<DatasetQueryProps, "initialQuery" |
   };
   return (
     <div className="st-dataset-query">
-      <QueryField value={text} onChange={setText} onRun={run} />
-      {asked !== undefined && (
+      <div className="st-dataset-query__text">
+        <QueryField value={text} onChange={setText} onRun={run} />
+        <QueryResizer />
+      </div>
+      {asked === undefined ? (
+        <Localized id="query-not-run">
+          <p className="st-dataset-query__hint" />
+        </Localized>
+      ) : (
         <QueryResults
           outcome={outcomes?.[0]}
           running={running}

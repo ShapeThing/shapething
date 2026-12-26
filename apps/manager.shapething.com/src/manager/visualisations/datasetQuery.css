@@ -1,9 +1,9 @@
-/* A query over the dataset, with what it finds below it, in the height that is left: the table scrolls, and
-   the page only when the query leaves too little room for it. */
+/* A query over the dataset, with what it finds beside it, as wide as the strip between them was dragged
+   (QueryResizer). Each fills the height and scrolls by itself; below each other where there is no room for
+   both. */
 .st-dataset-query {
   display: grid;
   grid-template: auto minmax(20rem, 1fr) / minmax(0, 1fr);
-  gap: var(--size-3);
   height: 100%;
 
   & > .st-query-results {
@@ -11,14 +11,14 @@
     flex-direction: column;
     align-items: start;
     min-height: 0;
-    padding-block-end: 0;
+    padding-block: var(--size-3);
   }
 
   & .st-query-results__scroller {
     flex: 0 1 auto;
     min-height: 0;
     max-height: none;
-    /* As wide as the editor above it. */
+    /* As wide as its column. */
     width: 100%;
   }
 
@@ -28,5 +28,65 @@
 
   & .st-query-results :is(th, td) {
     max-width: none;
+  }
+}
+
+.st-dataset-query__text {
+  position: relative;
+  min-width: 0;
+  padding-block: var(--size-3);
+}
+
+.st-dataset-query__hint {
+  margin: 0;
+  /* In line with the heading of the editor. */
+  padding-block: var(--size-3);
+  line-height: 1.75rem;
+  color: var(--st-manager-text-muted);
+}
+
+@media (width > 64rem) {
+  .st-dataset-query {
+    grid-template:
+      minmax(0, 1fr) / minmax(0, max(20rem, min(var(--st-query-width, 50%), 100% - 20rem)))
+      minmax(0, 1fr);
+
+    & > :not(.st-dataset-query__text) {
+      padding-inline-start: var(--size-4);
+    }
+  }
+
+  .st-dataset-query__text {
+    min-height: 0;
+    padding-inline-end: var(--size-4);
+    border-inline-end: 1px solid var(--st-color-border);
+
+    /* A long query scrolls in the editor, with Run in sight. */
+    & > .st-query-editor {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+
+      & > .st-sparql-editor {
+        display: flex;
+        flex-direction: column;
+        flex: 0 1 auto;
+        min-height: 0;
+
+        & > .cm-editor {
+          min-height: 0;
+        }
+      }
+
+      & > button {
+        align-self: end;
+      }
+    }
+  }
+}
+
+@media (width <= 64rem) {
+  .st-dataset-query__text > .st-manager__resizer {
+    display: none;
   }
 }

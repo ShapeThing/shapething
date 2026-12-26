@@ -1272,7 +1272,7 @@ button.app-path__segment:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--size-3) var(--size-5) var(--size-5);
+  padding-inline: var(--size-5);
 }
 
 /* The page of the dependencies between the graphs: all of it below the bar is the graph, with what its

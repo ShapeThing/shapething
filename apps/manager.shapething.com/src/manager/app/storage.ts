@@ -1,10 +1,11 @@
-import { useEffect, useState, type SetStateAction } from "react";
-import { useDataModel } from "../data-model/dataModelContext.ts";
+import { use, useEffect, useState, type SetStateAction } from "react";
+import { DataModelContext } from "../data-model/dataModelContext.ts";
 
 // What the manager remembers per browser is remembered per data model: the key is `name` followed
-// by the data model's IRI.
+// by the data model's IRI. The name alone on a page of the host's without one, such as DatasetQuery.
 export function useStorageKey(name: string): string {
-  return `${name} ${useDataModel().dataModelIRI.value}`;
+  const dataModel = use(DataModelContext);
+  return dataModel ? `${name} ${dataModel.dataModelIRI.value}` : name;
 }
 
 export function readStored(key: string): string | null {
