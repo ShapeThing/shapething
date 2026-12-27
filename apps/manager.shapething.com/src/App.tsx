@@ -11,7 +11,7 @@ import {
   type GraphSuggestion,
   type ShaclManagerHandle,
 } from "./manager/index.tsx";
-import { rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
+import { ModalPresence, rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import {
   startTransition,
@@ -278,27 +278,29 @@ function Shell() {
         onClose={close}
         onEdit={() => setEditing(true)}
       />
-      {editing &&
-        (dataset.kind === "sparql" ? (
-          <SparqlDialog
-            current={findConnection(dataset.id)}
-            onSaved={(saved) => {
-              writeParams({ dataset }, { replace: true });
-              setDataset(sparqlDataset(saved));
-              setBaseIri(saved.baseIri);
-              setRevision((revision) => revision + 1);
-              setEditing(false);
-            }}
-            onClose={() => setEditing(false)}
-          />
-        ) : (
-          <FolderDialog
-            dataset={dataset}
-            current={baseIri}
-            onSaved={onSaved}
-            onClose={() => setEditing(false)}
-          />
-        ))}
+      <ModalPresence>
+        {editing &&
+          (dataset.kind === "sparql" ? (
+            <SparqlDialog
+              current={findConnection(dataset.id)}
+              onSaved={(saved) => {
+                writeParams({ dataset }, { replace: true });
+                setDataset(sparqlDataset(saved));
+                setBaseIri(saved.baseIri);
+                setRevision((revision) => revision + 1);
+                setEditing(false);
+              }}
+              onClose={() => setEditing(false)}
+            />
+          ) : (
+            <FolderDialog
+              dataset={dataset}
+              current={baseIri}
+              onSaved={onSaved}
+              onClose={() => setEditing(false)}
+            />
+          ))}
+      </ModalPresence>
     </>
   );
 }
@@ -508,7 +510,11 @@ function DatasetPicker({
       )}
       {error && <p className="app-error">{error}</p>}
       {removeError && <p className="app-error">{removeError}</p>}
-      {connecting && <SparqlDialog onSaved={onOpenEndpoint} onClose={() => setConnecting(false)} />}
+      <ModalPresence>
+        {connecting && (
+          <SparqlDialog onSaved={onOpenEndpoint} onClose={() => setConnecting(false)} />
+        )}
+      </ModalPresence>
     </div>
   );
 }
@@ -1117,6 +1123,13 @@ function GraphPicker({
     );
   };
 
+  // Next to the menu, and in it on a narrow screen (layout.css).
+  const editMetadataButton = (
+    <button type="button" className="st-button" onClick={() => setEditingMetadata(true)}>
+      <Localized id="metadata-edit" />
+    </button>
+  );
+
   const createButton = (
     <button
       type="button"
@@ -1141,40 +1154,41 @@ function GraphPicker({
       <section className="app-metadata">
         <header className="app-folder__header">
           <h1>{metadata?.title ?? dataset.name}</h1>
-          <ActionsMenu>
-            {count > 0 && (
-              <button type="button" className="st-button" onClick={() => onView("query")}>
-                <Localized id="view-query" />
-              </button>
-            )}
-            {count > 1 && (
-              <button type="button" className="st-button" onClick={() => onView("dependencies")}>
-                <Localized id="view-dependencies" />
-              </button>
-            )}
-            {count > 0 && (
-              <button
-                type="button"
-                className="st-button"
-                title={l10n.getString("download-hint")}
-                disabled={downloading}
-                onClick={(event) => {
-                  event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-                  void download();
-                }}
-              >
-                <Localized id="download" />
-              </button>
-            )}
-            <button type="button" className="st-button" onClick={() => setEditingMetadata(true)}>
-              <Localized id="metadata-edit" />
-            </button>
-            {dataset.kind !== "example" && (
-              <button type="button" className="st-button" onClick={onEdit}>
-                <Localized id="storage-settings-edit" />
-              </button>
-            )}
-          </ActionsMenu>
+          <div className="st-heading__actions">
+            {editMetadataButton}
+            <ActionsMenu>
+              {count > 0 && (
+                <button type="button" className="st-button" onClick={() => onView("query")}>
+                  <Localized id="view-query" />
+                </button>
+              )}
+              {count > 1 && (
+                <button type="button" className="st-button" onClick={() => onView("dependencies")}>
+                  <Localized id="view-dependencies" />
+                </button>
+              )}
+              {count > 0 && (
+                <button
+                  type="button"
+                  className="st-button"
+                  title={l10n.getString("download-hint")}
+                  disabled={downloading}
+                  onClick={(event) => {
+                    event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+                    void download();
+                  }}
+                >
+                  <Localized id="download" />
+                </button>
+              )}
+              <span className="st-actions-menu__narrow">{editMetadataButton}</span>
+              {dataset.kind !== "example" && (
+                <button type="button" className="st-button" onClick={onEdit}>
+                  <Localized id="storage-settings-edit" />
+                </button>
+              )}
+            </ActionsMenu>
+          </div>
         </header>
         {downloadError && (
           <p className="app-error" role="alert">
@@ -1187,17 +1201,19 @@ function GraphPicker({
           </div>
         )}
       </section>
-      {editingMetadata && (
-        <DatasetMetadataDialog
-          dataset={dataset}
-          metadata={metadata}
-          onSaved={() => {
-            setEditingMetadata(false);
-            onChanged();
-          }}
-          onClose={() => setEditingMetadata(false)}
-        />
-      )}
+      <ModalPresence>
+        {editingMetadata && (
+          <DatasetMetadataDialog
+            dataset={dataset}
+            metadata={metadata}
+            onSaved={() => {
+              setEditingMetadata(false);
+              onChanged();
+            }}
+            onClose={() => setEditingMetadata(false)}
+          />
+        )}
+      </ModalPresence>
       {/* Where the dataset is, as long as no metadata tells what it is. */}
       {!metadata && (
         <section>
@@ -1238,31 +1254,33 @@ function GraphPicker({
           />
         )}
       </section>
-      {creating && (
-        <Dialog
-          title={<Localized id="new-model" />}
-          className="app-dialog app-new-graph"
-          onClose={() => setCreating(false)}
-        >
-          <Localized
-            id="new-model-hint"
-            vars={{ iri: fileGraph(dataset, "model").value, kind: dataset.kind }}
-            elems={{ code: <code /> }}
+      <ModalPresence>
+        {creating && (
+          <Dialog
+            title={<Localized id="new-model" />}
+            className="app-dialog app-new-graph"
+            onClose={() => setCreating(false)}
           >
-            <p className="app-hint" />
-          </Localized>
-          <NewGraphForm
-            kind={dataset.kind === "sparql" ? "sparql" : "folder"}
-            onSubmit={async ({ file, types }) => {
-              const graph = fileGraph(dataset, file);
-              await createGraph(dataset, graph, types);
-              setCreating(false);
-              onSelect({ file: graph });
-            }}
-            actions={<DialogFormActions submit={l10n.getString("create")} />}
-          />
-        </Dialog>
-      )}
+            <Localized
+              id="new-model-hint"
+              vars={{ iri: fileGraph(dataset, "model").value, kind: dataset.kind }}
+              elems={{ code: <code /> }}
+            >
+              <p className="app-hint" />
+            </Localized>
+            <NewGraphForm
+              kind={dataset.kind === "sparql" ? "sparql" : "folder"}
+              onSubmit={async ({ file, types }) => {
+                const graph = fileGraph(dataset, file);
+                await createGraph(dataset, graph, types);
+                setCreating(false);
+                onSelect({ file: graph });
+              }}
+              actions={<DialogFormActions submit={l10n.getString("create")} />}
+            />
+          </Dialog>
+        )}
+      </ModalPresence>
     </div>
   );
 }

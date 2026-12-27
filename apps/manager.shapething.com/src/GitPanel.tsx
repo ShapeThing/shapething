@@ -1,3 +1,4 @@
+import { ModalPresence } from "@shapething/shacl-renderer";
 import { Localized, useLocalization } from "@fluent/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogActions, useDialog } from "./manager/index.tsx";
@@ -147,120 +148,131 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
         </button>
       </Localized>
 
-      {open && (
-        <Dialog
-          title={
-            hasChanges ? (
-              <Localized id={`${action}-files`} vars={{ count: changes.length }} />
-            ) : (
-              <Localized id={action} />
-            )
-          }
-          className="git-dialog"
-          onClose={() => setOpen(false)}
-        >
-          {/* Keyed by what there is to publish, so the defaults follow it. */}
-          <PublishForm key={`${changes.length} ${waiting}`} onPublish={publish}>
-            {hasChanges ? (
-              <>
-                <ul className="git-dialog__files">
-                  {changes.map(({ filepath, change }) => (
-                    <li key={filepath} data-change={change}>
-                      <span>
-                        <Localized id={changeLabels[change]} />
-                      </span>{" "}
-                      {filepath}
-                    </li>
-                  ))}
-                </ul>
-                <label>
-                  <Localized id="git-description" />
-                  <textarea
-                    name="description"
-                    className="st-input"
-                    required
-                    rows={2}
-                    defaultValue={l10n.getString(
-                      "git-default-description",
-                      defaultDescription(changes),
-                    )}
-                  />
-                </label>
-                <details className="git-dialog__more" open={!author.name || !author.email}>
-                  <summary>
-                    <Localized id="git-by" />{" "}
-                    {author.name && (
-                      <span className="app-hint">
-                        {author.name} &lt;{author.email}&gt;
-                      </span>
-                    )}
-                  </summary>
-                  <div className="git-dialog__row">
-                    <label>
-                      <Localized id="git-name" />
-                      <input name="name" className="st-input" required defaultValue={author.name} />
-                    </label>
-                    <label>
-                      <Localized id="git-email" />
-                      <input
-                        name="email"
-                        type="email"
-                        className="st-input"
-                        required
-                        defaultValue={author.email}
-                      />
-                    </label>
-                  </div>
-                </details>
-              </>
-            ) : (
-              <p>
-                <Localized id="git-waiting" vars={{ count: waiting }} />
-              </p>
-            )}
-
-            {online && (
-              <details className="git-dialog__more" open={!token}>
-                <summary>
-                  <Localized id="git-to" /> <span className="app-hint">{online}</span>
-                </summary>
-                <p className="app-hint">
-                  <Localized id="git-token-hint" vars={{ online }} />
+      <ModalPresence>
+        {open && (
+          <Dialog
+            title={
+              hasChanges ? (
+                <Localized id={`${action}-files`} vars={{ count: changes.length }} />
+              ) : (
+                <Localized id={action} />
+              )
+            }
+            className="git-dialog"
+            onClose={() => setOpen(false)}
+          >
+            {/* Keyed by what there is to publish, so the defaults follow it. */}
+            <PublishForm key={`${changes.length} ${waiting}`} onPublish={publish}>
+              {hasChanges ? (
+                <>
+                  <ul className="git-dialog__files">
+                    {changes.map(({ filepath, change }) => (
+                      <li key={filepath} data-change={change}>
+                        <span>
+                          <Localized id={changeLabels[change]} />
+                        </span>{" "}
+                        {filepath}
+                      </li>
+                    ))}
+                  </ul>
+                  <label>
+                    <Localized id="git-description" />
+                    <textarea
+                      name="description"
+                      className="st-input"
+                      required
+                      rows={2}
+                      defaultValue={l10n.getString(
+                        "git-default-description",
+                        defaultDescription(changes),
+                      )}
+                    />
+                  </label>
+                  <details className="git-dialog__more" open={!author.name || !author.email}>
+                    <summary>
+                      <Localized id="git-by" />{" "}
+                      {author.name && (
+                        <span className="app-hint">
+                          {author.name} &lt;{author.email}&gt;
+                        </span>
+                      )}
+                    </summary>
+                    <div className="git-dialog__row">
+                      <label>
+                        <Localized id="git-name" />
+                        <input
+                          name="name"
+                          className="st-input"
+                          required
+                          defaultValue={author.name}
+                        />
+                      </label>
+                      <label>
+                        <Localized id="git-email" />
+                        <input
+                          name="email"
+                          type="email"
+                          className="st-input"
+                          required
+                          defaultValue={author.email}
+                        />
+                      </label>
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <p>
+                  <Localized id="git-waiting" vars={{ count: waiting }} />
                 </p>
-                <label>
-                  <Localized id="git-token" />
-                  <input
-                    name="token"
-                    type="password"
-                    className="st-input"
-                    required
-                    autoComplete="off"
-                    defaultValue={token}
-                  />
-                </label>
-                <label>
-                  <Localized id="git-username" elems={{ hint: <span className="app-hint" /> }}>
-                    <span />
-                  </Localized>
-                  <input name="username" className="st-input" autoComplete="username" />
-                </label>
-              </details>
-            )}
+              )}
 
-            {error && (
-              <p className="app-error" role="alert">
-                {error}
-              </p>
-            )}
+              {online && (
+                <details className="git-dialog__more" open={!token}>
+                  <summary>
+                    <Localized id="git-to" /> <span className="app-hint">{online}</span>
+                  </summary>
+                  <p className="app-hint">
+                    <Localized id="git-token-hint" vars={{ online }} />
+                  </p>
+                  <label>
+                    <Localized id="git-token" />
+                    <input
+                      name="token"
+                      type="password"
+                      className="st-input"
+                      required
+                      autoComplete="off"
+                      defaultValue={token}
+                    />
+                  </label>
+                  <label>
+                    <Localized id="git-username" elems={{ hint: <span className="app-hint" /> }}>
+                      <span />
+                    </Localized>
+                    <input name="username" className="st-input" autoComplete="username" />
+                  </label>
+                </details>
+              )}
 
-            <DialogActions>
-              <button type="submit" className="st-button st-button--primary" disabled={publishing}>
-                <Localized id={publishing ? "git-publishing" : action} />
-              </button>
-            </DialogActions>
-          </PublishForm>
-        </Dialog>
-      )}
+              {error && (
+                <p className="app-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <DialogActions>
+                <button
+                  type="submit"
+                  className="st-button st-button--primary"
+                  disabled={publishing}
+                >
+                  <Localized id={publishing ? "git-publishing" : action} />
+                </button>
+              </DialogActions>
+            </PublishForm>
+          </Dialog>
+        )}
+      </ModalPresence>
     </div>
   );
 }

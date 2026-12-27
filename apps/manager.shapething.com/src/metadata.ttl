@@ -35,8 +35,7 @@ meta:agent
         sh:nodeKind sh:IRI ;
         sh:minCount 1 ;
         sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
-        sh:message "An email address after mailto:, such as mailto:info@example.org."@en,
-            "Een e-mailadres na mailto:, zoals mailto:info@example.org."@nl ;
+        sh:message "Fill in a valid email address."@en, "Vul een geldig e-mailadres in."@nl ;
         sh:maxCount 1 ;
     ] .
 
@@ -61,8 +60,7 @@ meta:contact
         sh:nodeKind sh:IRI ;
         sh:minCount 1 ;
         sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
-        sh:message "An email address after mailto:, such as mailto:info@example.org."@en,
-            "Een e-mailadres na mailto:, zoals mailto:info@example.org."@nl ;
+        sh:message "Fill in a valid email address."@en, "Vul een geldig e-mailadres in."@nl ;
         sh:maxCount 1 ;
     ] .
 

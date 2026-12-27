@@ -1,5 +1,5 @@
 import { Localized, useLocalization } from "@fluent/react";
-import { bestByLanguage, sh, type BCP47 } from "@shapething/shacl-renderer";
+import { bestByLanguage, closeDialog, isLeaving, sh, type BCP47 } from "@shapething/shacl-renderer";
 import { use, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ABOUT_PARAM, aboutLink } from "../app/paths.ts";
@@ -20,6 +20,7 @@ import {
   type Layer,
   type Topic,
 } from "./topics.ts";
+import "../app/overlay.css";
 import "./about.css";
 
 // What the classes are that the manager knows by itself, such as a node shape or a bar chart (topics.ts): over
@@ -52,14 +53,24 @@ function FlyOut({ topic }: { topic: Topic | undefined }) {
       aria-labelledby="st-about-title"
       // A click beside it closes it, as Escape does.
       closedby="any"
-      onClose={() => navigate({ search: "" }, { replace: true })}
+      onCancel={(event) => {
+        event.preventDefault();
+        void closeDialog(dialog.current);
+      }}
+      onClose={(event) => {
+        if (!isLeaving(event.currentTarget)) navigate({ search: "" }, { replace: true });
+      }}
     >
       <header className="st-about__header">
         <h2 id="st-about-title">
           <Localized id="about-title" />
         </h2>
         <Localized id="close" attrs={{ "aria-label": true }}>
-          <button type="button" className="st-icon-button" onClick={() => dialog.current?.close()}>
+          <button
+            type="button"
+            className="st-icon-button"
+            onClick={() => void closeDialog(dialog.current)}
+          >
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <path d="M18 6l-12 12" />
               <path d="M6 6l12 12" />

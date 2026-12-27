@@ -1,0 +1,48 @@
+/* What comes over the page: every modal dialog, of the manager, of the app around it and of the renderer. The
+   page darkens and lightens as they fade in and out, which is the renderer's (its .st-modal and closeDialog):
+   data-closing is while one goes. */
+:root {
+  --overlay-color: rgb(0 0 0 / 0.4);
+  --overlay-transition: 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    --overlay-transition: 0s;
+  }
+}
+
+/* The dark is the page's own, not the dialog's backdrop: that is gone at once with the dialog, however it goes. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background-color: var(--overlay-color);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--overlay-transition);
+}
+
+html:has(dialog:modal:not([data-closing]))::after {
+  opacity: 1;
+}
+
+dialog:is(.st-modal, .st-about)::backdrop {
+  background-color: transparent;
+  opacity: 1;
+  transition: opacity var(--overlay-transition);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+dialog:is(.st-modal, .st-about)[data-closing]::backdrop {
+  opacity: 0;
+}
+
+/* Over another dialog, such as a question: its backdrop darkens that one. */
+dialog:modal:not([data-closing]) dialog:is(.st-modal, .st-about)::backdrop,
+:is(dialog:modal:not([data-closing]), :has(dialog:modal:not([data-closing])))
+  ~ :is(dialog:is(.st-modal, .st-about), * dialog:is(.st-modal, .st-about))::backdrop {
+  background-color: var(--overlay-color);
+}

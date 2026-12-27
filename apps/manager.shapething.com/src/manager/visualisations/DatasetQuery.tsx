@@ -1,3 +1,4 @@
+import { ModalPresence } from "@shapething/shacl-renderer";
 import { Localized } from "@fluent/react";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { Suspense, useState } from "react";
@@ -92,9 +93,11 @@ function Query({
             )
           }
         />
-        {saveQuery && saving && (
-          <SaveQueryDialog {...saveQuery} text={text} onClose={() => setSaving(false)} />
-        )}
+        <ModalPresence>
+          {saveQuery && saving && (
+            <SaveQueryDialog {...saveQuery} text={text} onClose={() => setSaving(false)} />
+          )}
+        </ModalPresence>
         <QueryResizer />
       </div>
       {asked === undefined ? (

@@ -1,6 +1,6 @@
 import { useLocalization } from "@fluent/react";
 import type { Quad } from "@rdfjs/types";
-import { ShaclRenderer } from "@shapething/shacl-renderer";
+import { ModalPresence, ShaclRenderer } from "@shapething/shacl-renderer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
@@ -31,18 +31,20 @@ export function EditDialog({ title, open, onClose, onSubmit, ...form }: EditDial
   // Hidden as soon as the form is submitted, without waiting for the edited data model to load.
   const [submitted, setSubmitted] = useState(false);
   if (!open && submitted) setSubmitted(false);
-  if (!open || submitted) return null;
-
   return (
-    <Dialog title={title} size="large" className="st-edit-dialog" onClose={onClose}>
-      <EditForm
-        {...form}
-        onSubmit={(next, term) => {
-          setSubmitted(true);
-          onSubmit(next, term);
-        }}
-      />
-    </Dialog>
+    <ModalPresence>
+      {open && !submitted && (
+        <Dialog title={title} size="large" className="st-edit-dialog" onClose={onClose}>
+          <EditForm
+            {...form}
+            onSubmit={(next, term) => {
+              setSubmitted(true);
+              onSubmit(next, term);
+            }}
+          />
+        </Dialog>
+      )}
+    </ModalPresence>
   );
 }
 

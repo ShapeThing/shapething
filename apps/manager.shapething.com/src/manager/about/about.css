@@ -14,7 +14,8 @@
   border: 0;
   border-inline-start: 3px solid var(--st-perspective-color);
   box-shadow: 0 0 2rem rgb(0 0 0 / 0.2);
-  transition: translate 0.2s ease-out;
+  /* In from the right, and out again the same way (overlay.css). */
+  transition: translate var(--overlay-transition);
 
   &[open] {
     display: grid;
@@ -25,12 +26,8 @@
     translate: 100% 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-
-  &::backdrop {
-    background-color: rgb(0 0 0 / 0.25);
+  &[data-closing] {
+    translate: 100% 0;
   }
 
   & h2 {

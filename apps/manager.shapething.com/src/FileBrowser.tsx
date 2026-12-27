@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { GraphFilter, searchedText } from "./GraphFilter.tsx";
 import { GraphMenu } from "./GraphMenu.tsx";
 import { HelpButton } from "./HelpButton.tsx";
 import {
@@ -109,7 +110,7 @@ type FileBrowserProps = {
   onOpen: (file: NamedNode) => void;
   // A graph was renamed or deleted: they are to be listed again.
   onChanged: () => void;
-  // Right above the graphs, at the end.
+  // After the search field.
   action: ReactNode;
 };
 
@@ -125,7 +126,7 @@ export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: File
   const shown = entries.filter(
     (entry) =>
       (active.length === 0 || filterTypes(entry).some((type) => active.includes(typeKey(type)))) &&
-      matchesText(entry, text, dataset),
+      matchesText(entry, searchedText(text), dataset),
   );
   const [favorites, setFavorites] = useState(() => favoritesOf(dataset));
   const toggleFavorite = (path: string) => {
@@ -169,41 +170,16 @@ export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: File
   return (
     <MenuContext value={menuOf}>
       <div className="file-browser-tools">
-        <Localized id="file-browser-search" attrs={{ placeholder: true, "aria-label": true }}>
-          <input
-            type="search"
-            className="st-input"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </Localized>
-        {types.size > 1 && (
-          <Localized id="file-browser-types" attrs={{ "aria-label": true }}>
-            <div role="group" className="file-browser-tools__types">
-              {[...types].map(([key, type]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active.includes(key)}
-                  onClick={() =>
-                    setChosen(
-                      active.includes(key)
-                        ? active.filter((other) => other !== key)
-                        : [...active, key],
-                    )
-                  }
-                >
-                  <GraphTypeChips types={type ? [type] : []} fallback="named-graph" />
-                </button>
-              ))}
-            </div>
-          </Localized>
-        )}
-      </div>
-      <div className="file-browser-above">
-        <TypeHelp types={[...types.values()]} />
+        <GraphFilter
+          text={text}
+          onText={setText}
+          types={types}
+          chosen={active}
+          onChosen={setChosen}
+        />
         {action}
       </div>
+      <TypeHelp types={[...types.values()]} />
       {failure && (
         <p className="app-error" role="alert">
           <Localized

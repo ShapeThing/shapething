@@ -1,6 +1,6 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad } from "@rdfjs/types";
-import { rdf } from "@shapething/shacl-renderer";
+import { ModalPresence, rdf } from "@shapething/shacl-renderer";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
@@ -79,23 +79,25 @@ function TypePicker({ types }: { types: Creatable[] }) {
       >
         <Localized id="new" />
       </button>
-      {open && (
-        <Dialog
-          title={<Localized id="new-title" />}
-          size="small"
-          className="st-new-type"
-          onClose={() => setOpen(false)}
-        >
-          <ul>
-            {types.map((type) => (
-              <li key={type.path ?? NEW}>
-                <TypeOption {...type} onPick={() => setOpen(false)} />
-              </li>
-            ))}
-          </ul>
-          <DialogActions />
-        </Dialog>
-      )}
+      <ModalPresence>
+        {open && (
+          <Dialog
+            title={<Localized id="new-title" />}
+            size="small"
+            className="st-new-type"
+            onClose={() => setOpen(false)}
+          >
+            <ul>
+              {types.map((type) => (
+                <li key={type.path ?? NEW}>
+                  <TypeOption {...type} onPick={() => setOpen(false)} />
+                </li>
+              ))}
+            </ul>
+            <DialogActions />
+          </Dialog>
+        )}
+      </ModalPresence>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { Localized, useLocalization } from "@fluent/react";
+import { closeDialog, isLeaving, usePresentDialog } from "@shapething/shacl-renderer";
 import {
   createContext,
   use,
@@ -9,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import "./overlay.css";
 import "./dialog.css";
 
 // What is in a dialog can close it, as its buttons do.
@@ -68,6 +70,8 @@ export function Dialog({ title, size = "medium", className, onClose, children }:
     };
   }, []);
 
+  usePresentDialog(dialog);
+
   const mayDiscard = async () => {
     if (!dirty.current) return true;
     const yes = await new Promise<boolean>((answer) => setAsking({ answer }));
@@ -77,9 +81,10 @@ export function Dialog({ title, size = "medium", className, onClose, children }:
   };
   const close = () => {
     dirty.current = false;
-    dialog.current?.close();
+    void closeDialog(dialog.current);
   };
   const cancel = async () => {
+    if (dialog.current && isLeaving(dialog.current)) return;
     await writeTypedValue();
     if (await mayDiscard()) close();
   };
@@ -97,6 +102,7 @@ export function Dialog({ title, size = "medium", className, onClose, children }:
       }}
       onClose={(event) => {
         if (event.target !== dialog.current) return;
+        if (isLeaving(dialog.current)) return;
         if (closingItself.current) {
           closingItself.current = false;
         } else if (dirty.current) {
@@ -213,22 +219,39 @@ function QuestionDialog({
   question: Question;
   onAnswer: (yes: boolean) => void;
 }) {
+  // Answered once it is closed.
+  const answer = useRef(false);
   return (
-    <Dialog title={question.title} size="small" onClose={() => onAnswer(false)}>
+    <Dialog title={question.title} size="small" onClose={() => onAnswer(answer.current)}>
       {question.text && <p>{question.text}</p>}
-      <footer className="st-dialog__actions">
-        <button type="button" className="st-button" data-autofocus onClick={() => onAnswer(false)}>
-          {question.cancel ?? <Localized id="cancel" />}
-        </button>
-        <button
-          type="button"
-          className={`st-button ${question.isDestructive ? "st-button--delete" : "st-button--primary"}`}
-          onClick={() => onAnswer(true)}
-        >
-          {question.action}
-        </button>
-      </footer>
+      <QuestionActions
+        question={question}
+        onYes={() => {
+          answer.current = true;
+        }}
+      />
     </Dialog>
+  );
+}
+
+function QuestionActions({ question, onYes }: { question: Question; onYes: () => void }) {
+  const dialog = useDialog();
+  return (
+    <footer className="st-dialog__actions">
+      <button type="button" className="st-button" data-autofocus onClick={dialog?.close}>
+        {question.cancel ?? <Localized id="cancel" />}
+      </button>
+      <button
+        type="button"
+        className={`st-button ${question.isDestructive ? "st-button--delete" : "st-button--primary"}`}
+        onClick={() => {
+          onYes();
+          dialog?.close();
+        }}
+      >
+        {question.action}
+      </button>
+    </footer>
   );
 }
 

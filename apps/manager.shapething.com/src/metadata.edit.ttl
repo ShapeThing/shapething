@@ -75,8 +75,7 @@ meta:datasetForm
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:agent ;
-        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
-            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
+        sh:message "Fill in a name and a valid email address."@en, "Vul een naam en een geldig e-mailadres in."@nl ;
     ] ;
 
     sh:property [
@@ -88,8 +87,7 @@ meta:datasetForm
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:agent ;
-        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
-            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
+        sh:message "Fill in a name and a valid email address."@en, "Vul een naam en een geldig e-mailadres in."@nl ;
     ] ;
 
     sh:property [
@@ -102,8 +100,7 @@ meta:datasetForm
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:contact ;
-        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
-            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
+        sh:message "Fill in a name and a valid email address."@en, "Vul een naam en een geldig e-mailadres in."@nl ;
     ] ;
 
     sh:property [

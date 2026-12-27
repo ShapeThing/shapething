@@ -1,3 +1,4 @@
+import { closeDialog, isLeaving } from "@shapething/shacl-renderer";
 import { Localized, useLocalization } from "@fluent/react";
 import {
   type KeyboardEvent,
@@ -14,6 +15,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { searchTopics, type TopicMatch } from "../../about/searchTopics.ts";
 import { CloseIcon } from "../Dialog.tsx";
+import "../overlay.css";
 import { aboutLink } from "../paths.ts";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
@@ -172,8 +174,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const current = Math.min(active, results.length - 1);
 
   const open = (result: Result | undefined) => {
-    if (!result) return;
-    dialog.current?.close();
+    if (!result || !dialog.current || isLeaving(dialog.current)) return;
+    void closeDialog(dialog.current);
     navigate("topic" in result ? aboutLink(result.topic.id) : result.path);
   };
 
@@ -197,9 +199,15 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     <dialog
       ref={dialog}
       className="st-modal st-search"
-      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        void closeDialog(dialog.current);
+      }}
+      onClose={(event) => {
+        if (!isLeaving(event.currentTarget)) onClose();
+      }}
       // A click on the backdrop lands on the dialog itself.
-      onClick={(event) => event.target === dialog.current && dialog.current.close()}
+      onClick={(event) => event.target === dialog.current && void closeDialog(dialog.current)}
     >
       <div className="st-search__content">
         <div className="st-search__field">
@@ -233,7 +241,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               className="st-icon-button"
-              onClick={() => dialog.current?.close()}
+              onClick={() => void closeDialog(dialog.current)}
             >
               <CloseIcon />
             </button>

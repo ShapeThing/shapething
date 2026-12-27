@@ -39,10 +39,12 @@ test("a Turtle file for each graph, that says its base IRI and reads the same an
   expect(strFromU8(files["other.ttl"]!)).toMatch(/^@base <http:\/\/example.org\/other> \./);
 });
 
-test("one graph is the same file as in the zip", async () => {
-  const files = unzipSync(await zipDataset(dataset));
-  const soup = DataFactory.namedNode(`${base}food/soup`);
-  expect(await graphTurtle(dataset, soup)).toBe(strFromU8(files["food/soup.ttl"]!));
+test("one graph on its own has only absolute IRIs", async () => {
+  const soup = await graphTurtle(dataset, DataFactory.namedNode(`${base}food/soup`));
+  expect(soup).not.toContain("@base");
+  expect(soup).not.toMatch(/<(?!https?:)/);
+  expect(soup).toContain("<http://example.org/food/soup#leek>");
+  expect(new Parser().parse(soup)).toHaveLength(5);
 });
 
 test("a graph that can't be read stops it", async () => {

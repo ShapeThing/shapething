@@ -251,9 +251,6 @@ button.app-path__segment:focus-visible {
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-3);
 
-  /* No folders, so no gutter for their chevrons. */
-  --chevron-gutter: 0px;
-
   & ul {
     margin: 0;
     padding: 0;
@@ -616,6 +613,12 @@ button.app-path__segment:focus-visible {
 /* What the types of the graphs are, a line for each. */
 .file-browser-help {
   font-size: var(--st-font-size-small);
+  /* It belongs to the graphs right below it, not to the search field above. */
+  margin-block: var(--size-8) var(--size-2);
+
+  &[open] {
+    margin-block-end: var(--size-7);
+  }
 
   & > summary {
     width: fit-content;
@@ -819,60 +822,75 @@ button.app-path__segment:focus-visible {
   max-width: 64rem;
 }
 
-/* Above the graphs: a search field, and the types to show. */
+/* Above the graphs: the field to search them in, and the button to create one. */
 .file-browser-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--size-3) var(--size-5);
-  /* What the types mean, below, belongs to them. */
-  margin-block: var(--size-4) var(--size-2);
+  gap: var(--size-3);
+  margin-block-start: var(--size-4);
+}
 
-  & > .st-input {
-    flex: 1 1 14rem;
-    min-inline-size: 0;
+/* The chosen types are chips in the field, the others are listed below it. */
+.graph-filter {
+  position: relative;
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+
+  & .st-combo-results {
+    margin: 0;
+    padding: var(--size-1) 0;
+    list-style: none;
+  }
+
+  & .st-combo-result {
+    display: flex;
+    align-items: center;
+    padding: var(--size-1) var(--size-2);
   }
 }
 
-.file-browser-tools__types {
+.graph-filter__field {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--size-2);
+  align-items: center;
+  gap: var(--size-1);
+  min-block-size: 2.75rem;
+  padding: var(--size-1) var(--size-3);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background: white;
+  font-size: var(--font-size-2);
 
-  & > button {
-    appearance: none;
-    padding: 2px;
-    border: 1px solid var(--st-color-border);
-    border-radius: var(--radius-round);
-    background: none;
-    font: inherit;
-    cursor: pointer;
-
-    &:hover {
-      border-color: var(--gray-6);
-    }
-
-    &[aria-pressed="true"] {
-      border-color: var(--st-primary-color);
-      box-shadow: 0 0 0 1px var(--st-primary-color);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--st-primary-color);
-      outline-offset: 3px;
-    }
+  &:focus-within {
+    outline: 2px solid var(--st-primary-color);
   }
 }
 
-/* What the types mean, and under it, right above the graphs however much of that is open, the button to
-   create one. */
-.file-browser-above {
-  display: grid;
-  gap: var(--size-5);
-  margin-block-end: var(--size-2);
+.graph-filter__input {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+}
 
-  & > .st-button {
-    justify-self: end;
+/* A chosen type: the chip itself takes it away. */
+.graph-filter__type {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--st-primary-color);
   }
 }
 
@@ -992,7 +1010,7 @@ button.app-path__segment:focus-visible {
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
+  padding-inline-start: calc(var(--depth, 0) * 1.25rem);
 }
 
 .file-browser__title {
@@ -1019,14 +1037,9 @@ button.app-path__segment:focus-visible {
   white-space: nowrap;
 }
 
-/* The chevron hangs in the gutter before a folder's icon, so graphs (which have none) and
-   folders line up. */
-.file-browser {
-  --chevron-gutter: calc(16px + var(--size-2));
-}
-
+/* A folder starts with its chevron: its name is where the graphs in it start, one depth further. */
 .file-browser__name {
-  padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
+  padding-inline-start: calc(var(--depth, 0) * 1.25rem);
   display: flex;
   align-items: center;
   gap: var(--size-2);
@@ -1048,12 +1061,11 @@ button.app-path__segment:focus-visible {
 }
 
 .file-browser__name > .st-expand-hint {
-  margin-inline-start: calc(-1 * var(--chevron-gutter));
+  /* The empty side of the icon. */
+  margin-inline-start: -4px;
 }
 
 .file-browser__chevron {
-  /* Halfway between the border and the name. */
-  translate: -4px 0;
   transition: rotate 0.15s;
 }
 
@@ -1086,7 +1098,7 @@ button.app-path__segment:focus-visible {
   }
 
   .file-browser__graph + * {
-    padding-inline-start: calc(var(--chevron-gutter) + var(--depth, 0) * 1.25rem);
+    padding-inline-start: calc(var(--depth, 0) * 1.25rem);
   }
 }
 
