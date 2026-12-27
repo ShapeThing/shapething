@@ -5,6 +5,7 @@
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix shui: <http://www.w3.org/ns/shacl-ui/>.
+@prefix st: <http://shapething.com/>.
 @prefix lang: <http://publications.europa.eu/resource/authority/language/>.
 @prefix theme: <http://publications.europa.eu/resource/authority/data-theme/>.
 @prefix meta: <http://shapething.com/manager/metadata-meta#>.
@@ -12,7 +13,7 @@
 # What the two shapes of the dataset's metadata share: metadata.view.ttl shows it on the dataset's
 # page, metadata.edit.ttl is its form.
 
-# A person or organisation, by name. A new one gets the class its shape targets.
+# A person or organisation, by name and email. A new one gets the class its shape targets.
 meta:agent
     a sh:NodeShape ;
     sh:targetClass foaf:Agent ;
@@ -20,9 +21,23 @@ meta:agent
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
         sh:path foaf:name ;
+        sh:group meta:nameAndEmail ;
         sh:datatype ( xsd:string rdf:langString ) ;
         sh:minCount 1 ;
+        sh:maxCount 1 ;
         shui:propertyRole shui:LabelRole ;
+    ] ;
+    sh:property [
+        sh:order 1 ;
+        sh:name "Email"@en, "E-mail"@nl ;
+        sh:path foaf:mbox ;
+        sh:group meta:nameAndEmail ;
+        sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
+        sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
+        sh:message "An email address after mailto:, such as mailto:info@example.org."@en,
+            "Een e-mailadres na mailto:, zoals mailto:info@example.org."@nl ;
+        sh:maxCount 1 ;
     ] .
 
 meta:contact
@@ -32,20 +47,29 @@ meta:contact
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
         sh:path vcard:fn ;
+        sh:group meta:nameAndEmail ;
         sh:datatype ( xsd:string rdf:langString ) ;
         sh:minCount 1 ;
+        sh:maxCount 1 ;
         shui:propertyRole shui:LabelRole ;
     ] ;
     sh:property [
         sh:order 1 ;
         sh:name "Email"@en, "E-mail"@nl ;
         sh:path vcard:hasEmail ;
+        sh:group meta:nameAndEmail ;
         sh:nodeKind sh:IRI ;
+        sh:minCount 1 ;
         sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
         sh:message "An email address after mailto:, such as mailto:info@example.org."@en,
             "Een e-mailadres na mailto:, zoals mailto:info@example.org."@nl ;
         sh:maxCount 1 ;
     ] .
+
+# A name and its email side by side.
+meta:nameAndEmail
+    a sh:PropertyGroup, st:HorizontalPropertyGroup ;
+    sh:order 0 .
 
 # Names for the values the form suggests.
 theme:AGRI rdfs:label "Agriculture, fisheries, forestry and food"@en, "Landbouw, visserij, bosbouw en voeding"@nl .

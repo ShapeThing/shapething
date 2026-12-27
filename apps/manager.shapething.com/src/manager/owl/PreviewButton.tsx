@@ -276,6 +276,8 @@ function useGenerated(nodeShapes: Quad_Subject[], type?: Resource) {
         dataGraph: store,
         focusNode,
         nodeShapes,
+        // The store already holds every import (as in useRendererSettings).
+        enableOwlImports: false,
         ...(language && { contentLanguage: language }),
       });
       // generate types the instance with its shapes' target classes, which may be superclasses.

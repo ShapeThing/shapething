@@ -30,6 +30,7 @@ meta:datasetForm
         sh:datatype ( xsd:string rdf:langString ) ;
         sh:singleLine false ;
         sh:minCount 1 ;
+        sh:uniqueLang true ;
     ] ;
 
     sh:property [
@@ -74,6 +75,8 @@ meta:datasetForm
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:agent ;
+        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
+            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
     ] ;
 
     sh:property [
@@ -85,17 +88,22 @@ meta:datasetForm
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:agent ;
+        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
+            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
     ] ;
 
     sh:property [
         sh:order 2 ;
-        sh:name "Contact points"@en, "Contactpunten"@nl ;
+        sh:name "Contact point"@en, "Contactpunt"@nl ;
         sh:path dcat:contactPoint ;
         sh:group meta:publishing ;
         sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:maxCount 1 ;
         shui:editor shui:DetailsEditor ;
         shui:viewer shui:DetailsViewer ;
         sh:node meta:contact ;
+        sh:message "Fill in a name and an email address. The address starts with mailto:, such as mailto:info@example.org."@en,
+            "Vul een naam en een e-mailadres in. Het adres begint met mailto:, zoals mailto:info@example.org."@nl ;
     ] ;
 
     sh:property [
@@ -120,6 +128,7 @@ meta:datasetForm
         sh:path dcat:landingPage ;
         sh:group meta:publishing ;
         sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
     ] ;
 
     # Versions
@@ -159,7 +168,8 @@ meta:title
     sh:path dcterms:title ;
     sh:group meta:general ;
     sh:datatype ( xsd:string rdf:langString ) ;
-    sh:minCount 1 .
+    sh:minCount 1 ;
+    sh:uniqueLang true .
 
 meta:general
     a sh:PropertyGroup, st:VerticalTabbedPropertyGroup ;

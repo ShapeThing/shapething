@@ -114,7 +114,7 @@ type FileBrowserProps = {
 };
 
 export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: FileBrowserProps) {
-  const [error, setError] = useState<unknown>();
+  const [failure, setFailure] = useState<{ id: string; error: unknown }>();
   const [text, setText] = useState("");
   // The types whose graphs show, by IRI; none chosen shows all.
   const [chosen, setChosen] = useState<string[]>([]);
@@ -162,7 +162,7 @@ export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: File
         setFavorites(favoritesOf(dataset));
         onChanged();
       }}
-      onError={setError}
+      onError={(id, error) => setFailure({ id, error })}
     />
   );
 
@@ -204,11 +204,13 @@ export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: File
         <TypeHelp types={[...types.values()]} />
         {action}
       </div>
-      {error !== undefined && (
+      {failure && (
         <p className="app-error" role="alert">
           <Localized
-            id="graph-delete-failed"
-            vars={{ error: error instanceof Error ? error.message : String(error) }}
+            id={failure.id}
+            vars={{
+              error: failure.error instanceof Error ? failure.error.message : String(failure.error),
+            }}
           />
         </p>
       )}

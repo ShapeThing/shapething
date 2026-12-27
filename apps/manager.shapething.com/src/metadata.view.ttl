@@ -63,7 +63,7 @@ meta:datasetView
 
     sh:property [
         sh:order 5 ;
-        sh:name "Contact points"@en, "Contactpunten"@nl ;
+        sh:name "Contact point"@en, "Contactpunt"@nl ;
         sh:path dcat:contactPoint ;
         sh:group meta:details ;
         shui:viewer shui:DetailsViewer ;

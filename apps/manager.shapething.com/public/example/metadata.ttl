@@ -19,11 +19,12 @@
     dct:language lang:ENG, lang:NLD ;
     dct:publisher [
         a foaf:Agent ;
-        foaf:name "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+        foaf:name "Kitchen Atlas" ;
+        foaf:mbox <mailto:editors@kitchen-atlas.example> ;
     ] ;
     dcat:contactPoint [
         a vcard:Kind ;
-        vcard:fn "Kitchen Atlas editorial team"@en, "Redactie Kitchen Atlas"@nl ;
+        vcard:fn "Kitchen Atlas" ;
         vcard:hasEmail <mailto:editors@kitchen-atlas.example> ;
     ] ;
     dct:license <https://creativecommons.org/licenses/by/4.0/> ;

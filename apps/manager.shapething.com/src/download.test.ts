@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { DataFactory, Parser } from "n3";
 import { expect, test } from "vitest";
 import type { Dataset } from "./dataset.ts";
-import { zipDataset, zipPath } from "./download.ts";
+import { graphTurtle, zipDataset, zipPath } from "./download.ts";
 
 const base = "http://example.org/";
 const turtle: Record<string, string> = {
@@ -37,6 +37,12 @@ test("a Turtle file for each graph, that says its base IRI and reads the same an
       .sort();
   expect(named(new Parser().parse(soup))).toEqual(named(read("food/soup")));
   expect(strFromU8(files["other.ttl"]!)).toMatch(/^@base <http:\/\/example.org\/other> \./);
+});
+
+test("one graph is the same file as in the zip", async () => {
+  const files = unzipSync(await zipDataset(dataset));
+  const soup = DataFactory.namedNode(`${base}food/soup`);
+  expect(await graphTurtle(dataset, soup)).toBe(strFromU8(files["food/soup.ttl"]!));
 });
 
 test("a graph that can't be read stops it", async () => {

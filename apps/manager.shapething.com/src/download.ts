@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from "fflate";
+import type { NamedNode } from "@rdfjs/types";
 import { fileLabel, type Dataset } from "./dataset.ts";
 import { toTurtle } from "./manager/index.tsx";
 
@@ -19,34 +20,46 @@ export function zipPath(label: string, taken: ReadonlySet<string>): string {
   }
 }
 
-// Every graph of the dataset as it is saved, each a Turtle file with the graph's own name as its base IRI:
-// the name is not in the path once the files are somewhere else.
+// A graph as it is saved, a Turtle file with the graph's own name as its base IRI: the name is not in the
+// path once the file is somewhere else.
+export async function graphTurtle(dataset: Dataset, graph: NamedNode): Promise<string> {
+  const [quads, prefixes] = await Promise.all([dataset.readGraph(graph), dataset.prefixes(graph)]);
+  return toTurtle(quads, prefixes, graph.value);
+}
+
+// Every graph of the dataset, see graphTurtle.
 export async function zipDataset(dataset: Dataset): Promise<Uint8Array<ArrayBuffer>> {
   const files: Record<string, Uint8Array> = {};
   const taken = new Set<string>();
   for (const graph of await dataset.listGraphs()) {
     const label = fileLabel(graph, dataset);
-    const [quads, prefixes] = await Promise.all([
-      dataset.readGraph(graph),
-      dataset.prefixes(graph),
-    ]).catch((error: unknown) => {
+    const turtle = await graphTurtle(dataset, graph).catch((error: unknown) => {
       // Rather no zip than one that lacks a graph without a word.
       throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`);
     });
     const path = zipPath(label, taken);
     taken.add(path);
-    files[path] = strToU8(toTurtle(quads, prefixes, graph.value));
+    files[path] = strToU8(turtle);
   }
   return zipSync(files);
 }
 
 export async function downloadDataset(dataset: Dataset, name: string) {
-  const url = URL.createObjectURL(
-    new Blob([await zipDataset(dataset)], { type: "application/zip" }),
-  );
+  const file = `${name.replace(/[\\/<>:"|?*]+/g, "-").trim() || "dataset"}.zip`;
+  save(await zipDataset(dataset), "application/zip", file);
+}
+
+// By the last part of its path.
+export async function downloadGraph(dataset: Dataset, graph: NamedNode) {
+  const file = zipPath(fileLabel(graph, dataset), new Set()).split("/").at(-1)!;
+  save(await graphTurtle(dataset, graph), "text/turtle", file);
+}
+
+function save(content: BlobPart, type: string, file: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${name.replace(/[\\/<>:"|?*]+/g, "-").trim() || "dataset"}.zip`;
+  link.download = file;
   link.click();
   URL.revokeObjectURL(url);
 }

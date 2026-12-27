@@ -2,6 +2,7 @@ import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { useId, useState } from "react";
 import { fileGraph, fileLabel, type Dataset } from "./dataset.ts";
+import { downloadGraph } from "./download.ts";
 import { favoritesOf, saveFavorites } from "./favorites.ts";
 import { GraphExistsError, renameGraph } from "./graphActions.ts";
 import { ActionsMenu, ask, Dialog, DialogActions, useDialog } from "./manager/index.tsx";
@@ -15,11 +16,12 @@ type GraphMenuProps = {
   references: number;
   // Its graphs are to be listed again.
   onChanged: () => void;
-  onError: (error: unknown) => void;
+  // By the message id that says what failed, with the error as { $error }.
+  onError: (id: string, error: unknown) => void;
 };
 
-// What can be done with a graph of the dataset without opening it. Both are written right away, as a new
-// graph is.
+// What can be done with a graph of the dataset without opening it. A new name and a deletion are written
+// right away, as a new graph is.
 export function GraphMenu({ dataset, file, name, references, onChanged, onError }: GraphMenuProps) {
   const { l10n } = useLocalization();
   const [renaming, setRenaming] = useState(false);
@@ -45,7 +47,7 @@ export function GraphMenu({ dataset, file, name, references, onChanged, onError 
         favoritesOf(dataset).filter((other) => other !== path),
       );
     } catch (error) {
-      onError(error);
+      onError("graph-delete-failed", error);
     }
     onChanged();
   };
@@ -60,6 +62,15 @@ export function GraphMenu({ dataset, file, name, references, onChanged, onError 
 
   return (
     <ActionsMenu>
+      <button
+        type="button"
+        className="st-button"
+        onClick={() =>
+          downloadGraph(dataset, file).catch((error: unknown) => onError("download-failed", error))
+        }
+      >
+        <Localized id="download" />
+      </button>
       <button type="button" className="st-button" onClick={() => setRenaming(true)}>
         <Localized id="graph-rename" />
       </button>

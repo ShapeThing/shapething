@@ -1190,7 +1190,8 @@ button.app-path__segment:focus-visible {
     gap: var(--size-2);
   }
 
-  & .st-property-group--horizontal .st-form-element:first-child {
+  /* The name of a header, unlike that of a publisher in the metadata. */
+  &:not(.app-metadata *) .st-property-group--horizontal .st-form-element:first-child {
     font-family: var(--font-mono);
     font-size: var(--st-font-size-small);
   }
