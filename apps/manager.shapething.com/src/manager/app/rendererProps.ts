@@ -6,7 +6,7 @@ import { useContentLanguage } from "./contentLanguage.tsx";
 import { LanguagesContext } from "./termLabel.ts";
 import { managerWidgets } from "./widgets.ts";
 import { CorsProxyContext } from "./corsProxy.ts";
-import { useClassLink } from "../owl/classLink.ts";
+import { useTermLink } from "../owl/classLink.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { contextScheme } from "../hierarchy/contextScheme.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
@@ -38,7 +38,7 @@ export function useRendererSettings() {
   const { language } = useContentLanguage();
   const [preferred] = use(LanguagesContext);
   const interfaceLanguage = use(InterfaceLanguageContext);
-  const resolveLink = useClassLink();
+  const resolveLink = useTermLink();
   const sourcePrefixes = useSourcePrefixes();
   const corsProxyUrl = use(CorsProxyContext);
   // A data graph that holds exactly one concept scheme: its skos:inScheme chip only repeats the
@@ -62,8 +62,8 @@ export function useRendererSettings() {
     enableLogicalBranchSwitching: false,
     // The manager's own interface language, so a form reads in the same language as around it.
     interfaceLanguage,
-    // A class's or property's IRI links to its page in the Knowledge perspective, see
-    // owl/classLink.ts.
+    // A class's or property's IRI links to its page in the Knowledge perspective, or to what
+    // explains it, see owl/classLink.ts.
     resolveLink,
     // The renderer reads prefixes from Turtle text, and gets parsed stores: these are the ones a
     // typed "abc:Thing" expands with and an IRI is shown prefixed by.

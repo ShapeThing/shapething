@@ -16,8 +16,10 @@ import { HierarchyFacets } from "../hierarchy/HierarchyFacets.tsx";
 import { HierarchyGraph } from "../hierarchy/HierarchyGraph.tsx";
 import { HierarchyTree } from "../hierarchy/HierarchyTree.tsx";
 import { NEW_RESOURCE_PATH, resourcePath } from "../hierarchy/ResourcePage.tsx";
+import { countOf } from "../hierarchy/queries.ts";
 import type { Hierarchy } from "../hierarchy/roles.ts";
 import { hierarchiesOfShapes, useShapesGraphs } from "../hierarchy/shapesGraphs.ts";
+import { filterParams, selectionCount } from "../hierarchy/filterParams.ts";
 import { useUrlFilter } from "../hierarchy/urlFilter.ts";
 import { CreateButton } from "./edit/CreateButton.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
@@ -172,6 +174,61 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
         <SidebarResizer />
       </aside>
     </>
+  );
+}
+
+// How many selections the filters have, on the button that shows them on a narrow screen
+// (PanelButtons): a button of its own, which clears them. Nothing without any.
+export function ClearFiltersButton() {
+  const found = useHierarchy();
+  const { prefixes } = useDataModel();
+  const { filterShape, clearFilter } = useUrlFilter(found.hierarchy && found.facetShape);
+  if (!found.hierarchy || !filterShape) return null;
+  const count = selectionCount(filterParams(filterShape, found.facetShape, prefixes));
+  if (count === 0) return null;
+  return (
+    <Localized id="facets-clear" vars={{ count }} attrs={{ "aria-label": true, title: true }}>
+      <button type="button" className="st-manager__clear-filters" onClick={clearFilter}>
+        <span className="st-manager__panel-count">
+          {count}
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M18 6l-12 12M6 6l12 12" />
+          </svg>
+        </span>
+      </button>
+    </Localized>
+  );
+}
+
+// How many resources the filters let through, for the button that shows them on a narrow screen
+// (PanelButtons). The last count stays until the next one is there. A new element for each count,
+// so its glow starts again (layout.css).
+export function ResourceCount() {
+  const found = useHierarchy();
+  const { shapesGraph, hierarchy } = found;
+  const { store } = useDataModel();
+  const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
+  const filter = hierarchy && filterPattern(filterShape, shapesGraph!, store);
+  const [count, setCount] = useState<number>();
+  useEffect(() => {
+    if (!hierarchy || filter === undefined) return;
+    let current = true;
+    countOf(store, hierarchy, filter).then(
+      (count) => current && setCount(count),
+      (error) => {
+        console.warn("[manager] Could not count the resources:", error);
+        if (current) setCount(undefined);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [store, hierarchy, filter]);
+  if (!hierarchy || count === undefined) return null;
+  return (
+    <span key={count} className="st-manager__panel-count">
+      {count}
+    </span>
   );
 }
 

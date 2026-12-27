@@ -1286,6 +1286,12 @@ a.active > .st-manager__tab-count {
   overflow: auto;
 }
 
+/* Text without a place to break, such as an IRI that is a literal, wraps rather than widen the page. */
+.st-manager__main .st-literal-viewer {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .st-manager__toolbar {
   display: flex;
   align-items: center;
@@ -2499,8 +2505,14 @@ a.st-button {
 /* A narrow screen: the page has it all, and what is beside it otherwise, such as a data graph's
    filters and resources, shows over the page with a button of its own (PanelButtons). They are laid
    out all the while, so the resources keep their place and the filters what was chosen. */
-.st-manager__panel-buttons {
+:is(.st-manager__panel-buttons, .st-manager__start-browsing) {
   display: none;
+}
+
+@keyframes st-panel-glow {
+  30% {
+    box-shadow: 0 0 10px 3px var(--st-panel-glow, transparent);
+  }
 }
 
 @media (width <= 48rem) {
@@ -2510,7 +2522,7 @@ a.st-button {
 
   .st-manager[data-panel] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
 
     & > :is(.st-manager__main, .st-manager__facets, .st-manager__sidebar) {
       grid-area: 2 / 1;
@@ -2608,6 +2620,101 @@ a.st-button {
     }
   }
 
+  .st-manager__panel-count {
+    min-width: 1ch;
+    padding: 0 0.6em;
+    border-radius: 1em;
+    font-size: var(--st-font-size-smallest);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--st-color-text);
+    background-color: var(--gray-3);
+  }
+
+  .st-manager__panel-item {
+    position: relative;
+    display: grid;
+  }
+
+  /* Over the end of the filters' button, as high as it: how many there are, and an x to clear them.
+     What the filters' own button says keeps clear of it. */
+  .st-manager__clear-filters {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    background: none;
+    cursor: pointer;
+
+    & > .st-manager__panel-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+
+      & > svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+    }
+
+    &:is(:hover, :focus-visible) > .st-manager__panel-count {
+      color: white;
+      background-color: var(--gray-8);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      & > .st-manager__panel-count {
+        outline: 2px solid var(--st-primary-color);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .st-manager__panel-item:has(> .st-manager__clear-filters) > .st-manager__panel-button {
+    padding-inline-end: 4rem;
+  }
+
+  /* A short glow around the button for each new count (ResourceCount). It runs whatever is open, but
+     only has a colour while the filters are: opening them does not start it. */
+  .st-manager__panel-button[data-panel="sidebar"] {
+    position: relative;
+
+    & > .st-manager__panel-count::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: var(--radius-2);
+      pointer-events: none;
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: st-panel-glow 0.9s ease-out;
+      }
+    }
+  }
+
+  /* While the filters are open, the way to what they let through: marked. */
+  .st-manager[data-panel="filters"] .st-manager__panel-button[data-panel="sidebar"] {
+    --st-panel-glow: color-mix(in srgb, var(--st-primary-color) 55%, transparent);
+    color: var(--st-primary-color);
+    border-color: var(--st-primary-color);
+
+    & > .st-manager__panel-count {
+      color: white;
+      background-color: var(--st-primary-color);
+    }
+  }
+
   .st-manager:not(:has(.st-hierarchy__facets)) [data-panel="filters"] {
     display: none;
   }
@@ -2630,6 +2737,48 @@ a.st-button {
     &:not(:has(> .st-manager__cancel)) {
       display: none;
     }
+  }
+
+  /* A bar below the graph's own page, as wide as the screen. Its button opens the resources, or the
+     hierarchy, as their button at the top does. */
+  .st-manager[data-panel="none"] > .st-manager__start-browsing {
+    display: grid;
+    grid-area: 3 / 1;
+    padding: var(--size-3);
+    background-color: var(--st-manager-surface);
+    border-block-start: 1px solid var(--st-color-border);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+
+    & > .st-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--size-2);
+      min-height: 3rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: white;
+      background-color: var(--st-primary-color);
+
+      & > svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    }
+  }
+
+  /* The language says enough here: its label is only for screen readers, which leaves the room to the
+     path beside it. */
+  .st-manager__content-language > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .st-manager__toolbar > .st-breadcrumb {

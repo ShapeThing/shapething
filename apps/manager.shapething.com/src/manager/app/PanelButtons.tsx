@@ -1,4 +1,5 @@
 import { Localized } from "@fluent/react";
+import type { ReactNode } from "react";
 
 import type { GraphLens } from "./graphTypes.ts";
 
@@ -23,6 +24,10 @@ const panels: Record<GraphLens, PanelEntry[]> = {
 
 type PanelButtonsProps = {
   lens: GraphLens;
+  // How many resources there are, on their button.
+  resourceCount?: ReactNode;
+  // A button of its own at the end of the filters' button, while there are any (ClearFiltersButton).
+  clearFilters?: ReactNode;
   open: Panel | undefined;
   onOpen: (panel: Panel | undefined) => void;
 };
@@ -30,18 +35,27 @@ type PanelButtonsProps = {
 // On a narrow screen, where a data graph's filters and resources, or a data model's hierarchy, have
 // no room beside the page: a button for each, which shows it over the page or puts it away. Not
 // shown on a wider screen, nor is the filters' without filters (layout.css).
-export function PanelButtons({ lens, open, onOpen }: PanelButtonsProps) {
+export function PanelButtons({
+  lens,
+  resourceCount,
+  clearFilters,
+  open,
+  onOpen,
+}: PanelButtonsProps) {
   return (
     <div className="st-manager__panel-buttons">
       {panels[lens].map(({ panel, label, icon }) => (
-        <PanelButton
-          key={panel}
-          panel={panel}
-          label={label}
-          icon={icon}
-          open={open === panel}
-          onClick={() => onOpen(open === panel ? undefined : panel)}
-        />
+        <div key={panel} className="st-manager__panel-item" data-panel={panel}>
+          <PanelButton
+            panel={panel}
+            label={label}
+            icon={icon}
+            count={panel === "sidebar" && resourceCount}
+            open={open === panel}
+            onClick={() => onOpen(open === panel ? undefined : panel)}
+          />
+          {panel === "filters" && clearFilters}
+        </div>
       ))}
     </div>
   );
@@ -52,11 +66,12 @@ type PanelButtonProps = {
   // A message id.
   label: string;
   icon: string;
+  count?: ReactNode;
   open: boolean;
   onClick: () => void;
 };
 
-export function PanelButton({ panel, label, icon, open, onClick }: PanelButtonProps) {
+export function PanelButton({ panel, label, icon, count, open, onClick }: PanelButtonProps) {
   return (
     <button
       type="button"
@@ -69,6 +84,7 @@ export function PanelButton({ panel, label, icon, open, onClick }: PanelButtonPr
         <path d={icon} />
       </svg>
       <Localized id={label} />
+      {count}
     </button>
   );
 }

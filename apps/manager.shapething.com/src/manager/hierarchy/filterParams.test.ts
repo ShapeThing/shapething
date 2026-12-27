@@ -3,7 +3,12 @@ import { Parser } from "n3";
 import { RdfStore } from "rdf-stores";
 import { expect, test } from "vitest";
 import { factory } from "../data-model/rdf.ts";
-import { filterFromParams, filterParams, searchWithFilter } from "./filterParams.ts";
+import {
+  filterFromParams,
+  filterParams,
+  searchWithFilter,
+  selectionCount,
+} from "./filterParams.ts";
 
 const prefixes = { ex: "http://example.org/" };
 const parse = (turtle: string) => {
@@ -69,6 +74,12 @@ test.each(constraints)("a filter survives the URL: %s", (constraint) => {
   expect(filterParams(restored, facetShape, prefixes)).toEqual(params);
   expect(compiled(restored)).not.toBe("");
   expect(compiled(restored)).toBe(compiled(written(constraint)));
+});
+
+test("each value picked is a selection, a range or a text search one together", () => {
+  // Three seasons, the energy from and to, a kind, the text with its flags, and an ingredient left out.
+  expect(selectionCount(filterParams(written(...constraints), facetShape, prefixes))).toBe(7);
+  expect(selectionCount([])).toBe(0);
 });
 
 test("an empty list still lets nothing through", () => {

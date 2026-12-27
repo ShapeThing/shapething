@@ -148,6 +148,17 @@ export function filterParams(
   return params;
 }
 
+// How many choices the parameters are, as who chose them counts: each value picked from a list, and
+// one for a range, a text search or another constraint of a facet, however many parameters it takes.
+export function selectionCount(params: [string, string][]): number {
+  const lists = LISTS.map(constraintName);
+  const choices = params.map(([name, value]) => {
+    const [key, constraint] = name.split(".");
+    return constraint === undefined || lists.includes(constraint) ? `${name}=${value}` : key;
+  });
+  return new Set(choices).size;
+}
+
 // The filter shape the parameters of a URL stand for, for the facets to open on and the tree to
 // filter by. Undefined without a filter; a parameter that says nothing here is left out.
 export function filterFromParams(

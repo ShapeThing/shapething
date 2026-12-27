@@ -3,9 +3,10 @@ import type { NamedNode } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { use, useCallback, type MouseEvent } from "react";
 import { useHref, useNavigate } from "react-router";
+import { topicOf } from "../about/topics.ts";
 import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
-import { classPath, resourcePath, subjectPath, type Origin } from "../app/paths.ts";
+import { aboutLink, classPath, resourcePath, subjectPath, type Origin } from "../app/paths.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { factory } from "../data-model/rdf.ts";
@@ -271,6 +272,35 @@ export function useClassLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
       };
     },
     [dataModel, navigate, root, graphLink],
+  );
+}
+
+// useClassLink, and for a class without a page that the manager knows by itself, such as the
+// sh:DataGraph a graph is: what explains it (AboutFlyOut), as its chip in the heading opens (TypeChip).
+export function useTermLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
+  const resolveLink = useClassLink();
+  const navigate = useNavigate();
+  // Over the page that is open, so the topic's id only has to go after it.
+  const about = useHref(aboutLink());
+
+  return useCallback(
+    (href: string) => {
+      const link = resolveLink(href);
+      const topic = link ? undefined : topicOf({ value: href });
+      if (!topic) return link;
+      return {
+        href: `${about}${topic.id}`,
+        target: undefined,
+        rel: undefined,
+        title: href,
+        onClick: (event) => {
+          if (opensElsewhere(event)) return;
+          event.preventDefault();
+          navigate(aboutLink(topic.id));
+        },
+      };
+    },
+    [resolveLink, navigate, about],
   );
 }
 

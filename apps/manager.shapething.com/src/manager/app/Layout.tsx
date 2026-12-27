@@ -3,14 +3,14 @@ import { ContentLanguageProvider, ContentLanguageSelect } from "./contentLanguag
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import { usePerspective } from "./paths.ts";
 import { SaveButton } from "./SaveButton.tsx";
-import { DataSidebar } from "./DataSidebar.tsx";
+import { ClearFiltersButton, DataSidebar, ResourceCount } from "./DataSidebar.tsx";
 import { GraphLensProvider, useGraphLens } from "./graphLens.tsx";
 import { useGraphTypes } from "./graphTypes.ts";
-import { PanelButtons, type Panel } from "./PanelButtons.tsx";
+import { listIcon, PanelButtons, type Panel } from "./PanelButtons.tsx";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
 import { Localized } from "@fluent/react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Navigate, useLocation, useMatch } from "react-router";
 import { AboutFlyOut } from "../about/About.tsx";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -78,7 +78,25 @@ function Frame() {
       data-sidebar={collapsed ? "collapsed" : undefined}
       data-panel={panel ?? "none"}
     >
-      <PanelButtons lens={lens} open={panel} onOpen={(panel) => setOpened({ panel, page })} />
+      <PanelButtons
+        lens={lens}
+        resourceCount={
+          lens === "data" && (
+            <Suspense fallback={null}>
+              <ResourceCount />
+            </Suspense>
+          )
+        }
+        clearFilters={
+          lens === "data" && (
+            <Suspense fallback={null}>
+              <ClearFiltersButton />
+            </Suspense>
+          )
+        }
+        open={panel}
+        onOpen={(panel) => setOpened({ panel, page })}
+      />
       {lens === "data" ? (
         <DataSidebar onCollapse={() => setCollapsed(true)} />
       ) : (
@@ -104,6 +122,21 @@ function Frame() {
         </div>
         <KeepAliveOutlet />
       </main>
+      {/* On a narrow screen, where the graph's own page is all there is to see: what is in the graph. */}
+      {atStart && (
+        <div className="st-manager__start-browsing">
+          <button
+            type="button"
+            className="st-button st-button--primary"
+            onClick={() => setOpened({ panel: "sidebar", page })}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d={listIcon} />
+            </svg>
+            <Localized id="start-browsing" />
+          </button>
+        </div>
+      )}
       <AboutFlyOut />
     </div>
   );

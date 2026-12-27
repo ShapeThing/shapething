@@ -283,6 +283,10 @@ export function ancestorsOf(
   );
 }
 
+// How many resources the filter lets through: the tree's own index, so the two share a query.
+export const countOf = async (store: RdfStore, hierarchy: Hierarchy, filter: string) =>
+  (await indexOf(store, hierarchy, filter)).nodes.size;
+
 // Every resource of the hierarchy's classes, in the data graph: what its Resources tree shows, each
 // with a page of its own (the search lists them all, see searchIndex's resourceEntries). Loaded once
 // per store and hierarchy.

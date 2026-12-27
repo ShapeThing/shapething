@@ -43,6 +43,8 @@ export function useUrlFilter(facetShape: FacetShape | undefined): {
   // own state, then start again from the URL.
   revision: number;
   setFilter: (filterShape: RdfStore) => void;
+  // Without any filters, the facets' own fields too.
+  clearFilter: () => void;
 } {
   const { search, revision } = useSyncExternalStore(subscribe, snapshot);
   const { prefixes } = useDataModel();
@@ -62,5 +64,11 @@ export function useUrlFilter(facetShape: FacetShape | undefined): {
     history.replaceState(history.state, "", `${location.pathname}${changed}${location.hash}`);
     see({ ...seen, search: location.search });
   };
-  return { filterShape, revision, setFilter };
+  const clearFilter = () => {
+    if (!facetShape) return;
+    const cleared = searchWithFilter(location.search, [], facetShape);
+    history.replaceState(history.state, "", `${location.pathname}${cleared}${location.hash}`);
+    see({ search: location.search, revision: seen.revision + 1 });
+  };
+  return { filterShape, revision, setFilter, clearFilter };
 }
