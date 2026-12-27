@@ -96,15 +96,10 @@ export function ContentLanguageSelect() {
     (labels[a] ?? a).localeCompare(labels[b] ?? b, interfaceLanguage),
   );
 
-  // A globe before the select, the label read out but not shown: the box reads as the language
-  // control on its own. The list is styled in CSS where the browser allows (appearance: base-select).
+  // With its name, as the app has a language of its own. The list is styled in CSS where the browser allows (appearance: base-select).
   return (
     <div className="st-manager__content-language">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-      </svg>
-      <label htmlFor={id} className="st-visually-hidden">
+      <label htmlFor={id}>
         <Localized id="content-language" />
       </label>
       <select

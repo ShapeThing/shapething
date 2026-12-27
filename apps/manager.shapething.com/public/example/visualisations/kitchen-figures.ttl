@@ -14,7 +14,7 @@
     a st:VisualisationGraph ;
     rdfs:label "Kitchen figures"@en, "Keukencijfers"@nl ;
     dct:description "Saved queries about the recipes and restaurants of Kitchen Atlas."@en,
-        "Opgeslagen queries over de recepten en restaurants van Kitchen Atlas."@nl ;
+        "Opgeslagen query's over de recepten en restaurants van Kitchen Atlas."@nl ;
     sh:declare
         [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ],
         [ sh:prefix "st" ; sh:namespace "http://shapething.com/"^^xsd:anyURI ],

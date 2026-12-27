@@ -1,11 +1,12 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import type { Resource } from "../data-model/rdf.ts";
 import { describe, toTurtle } from "../data-model/turtle.ts";
 import { ownLabel, sourceLabel } from "./navigation/navigation.ts";
+import { Dialog, DialogActions } from "./Dialog.tsx";
 import { useTermLabel } from "./termLabel.ts";
 import { TurtleCode } from "./TurtleCode.tsx";
 
@@ -28,28 +29,40 @@ function sections(dataModel: DataModel, term: Resource, scope: TurtleScope) {
 }
 
 // Opens the node, or the data model's own graph, as Turtle: read only, to copy or download.
-export function TurtleButton({ term, scope = "node" }: { term: Resource; scope?: TurtleScope }) {
+// `label`: its name, for a node the manager's own labels don't know (see ResourceLabel).
+export function TurtleButton({
+  term,
+  label,
+  scope = "node",
+}: {
+  term: Resource;
+  label?: string;
+  scope?: TurtleScope;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="st-button" onClick={() => setOpen(true)}>
         <Localized id="turtle" />
       </button>
-      {open && <TurtleDialog term={term} scope={scope} onClose={() => setOpen(false)} />}
+      {open && (
+        <TurtleDialog term={term} label={label} scope={scope} onClose={() => setOpen(false)} />
+      )}
     </>
   );
 }
 
 function TurtleDialog({
   term,
+  label,
   scope,
   onClose,
 }: {
   term: Resource;
+  label?: string;
   scope: TurtleScope;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const [copied, setCopied] = useState(false);
@@ -60,10 +73,6 @@ function TurtleDialog({
       return { error };
     }
   }, [dataModel, term, scope]);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   const all = Array.isArray(result) ? result.map((section) => section.turtle).join("\n") : "";
   const copy = async () => {
@@ -80,60 +89,46 @@ function TurtleDialog({
   };
 
   return (
-    <dialog ref={dialog} className="st-modal st-modal--large st-turtle" onClose={onClose}>
-      <div className="st-modal__content">
-        <header className="st-modal__header">
-          <h2 className="st-modal__title">
-            <Localized id="turtle-title" vars={{ label: termLabel(term) }} />
-          </h2>
-          <Localized id="close" attrs={{ "aria-label": true }}>
-            <button
-              type="button"
-              className="st-icon-button"
-              onClick={() => dialog.current?.close()}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M18 6l-12 12" />
-                <path d="M6 6l12 12" />
-              </svg>
-            </button>
-          </Localized>
-        </header>
-        {"error" in result ? (
-          <p>
-            <Localized id="turtle-error" vars={{ error: String(result.error) }} />
-          </p>
-        ) : (
-          <div className="st-turtle__sections">
-            {result.map(({ graph, turtle }) => (
-              <section key={graph.value}>
-                {scope === "node" && (
-                  <h3 className="st-turtle__graph" title={graph.value}>
-                    {graph.equals(dataModel.dataModelIRI) ? (
-                      <Localized id="origin-managed" />
-                    ) : (
-                      sourceLabel(graph, dataModel.prefixes)
-                    )}
-                  </h3>
-                )}
-                <pre className="st-turtle__code">
-                  <TurtleCode text={turtle} />
-                </pre>
-              </section>
-            ))}
-          </div>
-        )}
-        <footer className="st-confirm__actions">
-          {scope === "graph" && (
-            <button type="button" className="st-button" disabled={!all} onClick={download}>
-              <Localized id="turtle-download" />
-            </button>
-          )}
-          <button type="button" className="st-button" disabled={!all} onClick={copy}>
-            <Localized id={copied ? "turtle-copied" : "turtle-copy"} />
+    <Dialog
+      title={<Localized id="turtle-title" vars={{ label: label ?? termLabel(term) }} />}
+      size="large"
+      className="st-turtle"
+      onClose={onClose}
+    >
+      {"error" in result ? (
+        <p>
+          <Localized id="turtle-error" vars={{ error: String(result.error) }} />
+        </p>
+      ) : (
+        <div className="st-turtle__sections">
+          {result.map(({ graph, turtle }) => (
+            <section key={graph.value}>
+              {scope === "node" && (
+                <h3 className="st-turtle__graph" title={graph.value}>
+                  {graph.equals(dataModel.dataModelIRI) ? (
+                    <Localized id="origin-managed" />
+                  ) : (
+                    sourceLabel(graph, dataModel.prefixes)
+                  )}
+                </h3>
+              )}
+              <pre className="st-turtle__code">
+                <TurtleCode text={turtle} />
+              </pre>
+            </section>
+          ))}
+        </div>
+      )}
+      <DialogActions cancel={<Localized id="close-button" />}>
+        {scope === "graph" && (
+          <button type="button" className="st-button" disabled={!all} onClick={download}>
+            <Localized id="turtle-download" />
           </button>
-        </footer>
-      </div>
-    </dialog>
+        )}
+        <button type="button" className="st-button" disabled={!all} onClick={copy}>
+          <Localized id={copied ? "turtle-copied" : "turtle-copy"} />
+        </button>
+      </DialogActions>
+    </Dialog>
   );
 }

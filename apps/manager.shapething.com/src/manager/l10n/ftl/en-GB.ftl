@@ -4,6 +4,13 @@ loading = Loading…
 close =
     .aria-label = Close
 cancel = Cancel
+save = Save
+create = Create
+close-button = Close
+dialog-discard-title = Discard your changes?
+dialog-discard-text = What you filled in here has not been saved.
+dialog-discard = Discard
+dialog-keep-editing = Keep editing
 edit = Edit
 delete = Delete
 more-actions =
@@ -96,11 +103,12 @@ search-open-data =
     .aria-label = Search the data graph (Ctrl+K)
     .title = Search the data graph (Ctrl+K)
 search-input =
-    .placeholder = Search classes, shapes, properties, queries and rules
+    .placeholder = Search classes, shapes, properties, queries, rules and explanations
     .aria-label = Search the data model
 search-input-data =
-    .placeholder = Search resources and their properties
+    .placeholder = Search resources, their properties and explanations
     .aria-label = Search the data graph
+kind-explanation = Explanation
 search-in = in { $shape }
 search-hint-move = to move
 search-hint-open = to open
@@ -111,7 +119,7 @@ search-no-match = Nothing matches “{ $query }”.
 
 new = New
 new-title = What do you want to make?
-new-of-class = New: { $name }
+new-of-class = New { $name }
 new-class-description = A kind of thing, such as a person or a recipe.
 new-shape-description = What the data about a thing has to look like, and its form.
 new-property-description = A field of the shape, with its constraints.
@@ -129,7 +137,6 @@ new-network-description = Things with lines between them, by a query that links 
 new-table-description = The rows of one or more queries, in the columns you choose.
 new-class = New class
 new-shape = New shape
-new-resource = New resource
 folder-move =
     .aria-label = Move { $label }
     .title = Drag to another folder
@@ -191,7 +198,7 @@ sidebar-chip-shaped = With shape
     .title = Classes a shape targets, and properties a property shape on one of those constrains
 sidebar-chip-unshaped = Without shape
     .title = Classes no shape targets yet, and properties no property shape constrains yet
-content-language = Language
+content-language = Data language
 content-language-all = All languages
 sidebar-import = Import
 sidebar-chips-expand =
@@ -286,7 +293,7 @@ tree-collapse-all =
 
 ## Resizers
 
--resize-hint = Drag to resize, double click to reset
+-resize-hint = Drag to resize, double-click to reset
 resize-sidebar =
     .aria-label = Resize the sidebar
     .title = { -resize-hint }
@@ -350,17 +357,23 @@ class-individuals-empty = No individuals of this class.
 
 updating = Updating…
 saving = Saving…
-save-changes = Save changes
-discard-confirm = { $count ->
-    [one] Discard 1 change? This cannot be undone.
-   *[other] Discard { $count } changes? This cannot be undone.
+save-changes = Save graph
+changes-pending = { $count ->
+    [one] 1 changed item, not saved yet
+   *[other] { $count } changed items, not saved yet
 }
+discard = Discard changes
+discard-title = { $count ->
+    [one] Discard the changes to 1 item?
+   *[other] Discard the changes to { $count } items?
+}
+discard-description = The graph goes back to how it was last saved. This cannot be undone.
 
 ## Editing
 
 edit-title = Edit { $label }
 delete-title = Delete { $label }?
-delete-description = This removes it from the data model, together with the references to it.
+delete-description = This removes it from this graph, together with the references to it here. Other graphs that refer to it are not changed.
 -blank-node-unreferable = A blank node from an import can't be referred to from the data model.
 enable = Enable
     .title = { -blank-node-unreferable }
@@ -378,7 +391,7 @@ targeted-class-named = Targeted class: { $label }
 
 ## Preview
 
-preview-all = Preview with all matching Shapes
+preview-all = Preview with all matching shapes
 preview-shape = Preview
 preview-scope-shape = This shape only
 preview-scope-form = The whole form
@@ -483,6 +496,16 @@ query-results-more = Show { $count } more
 query-text = Query
 query-run = Run
     .title = Run the query (Ctrl+Enter)
+query-save = Save…
+query-save-title = Save the query
+query-save-name = Name
+query-save-as = Save as
+query-save-as-query = Query
+query-save-chart-hint = The query is saved, and then you choose what to draw of it.
+query-save-in = Save in
+query-save-new-graph = A new graph…
+query-save-path = Path of the new graph
+query-save-path-hint = The graph is created right away, for queries and charts.
 query-running = Running…
 query-failed = The query failed: { $error }
 chart-refresh = Refresh

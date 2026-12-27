@@ -1,21 +1,23 @@
-import { Localized } from "@fluent/react";
-import { useEffect, useRef, useState } from "react";
+import { Localized, useLocalization } from "@fluent/react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { deleteNode, isOwn } from "../../data-model/editGraphs.ts";
 import type { Resource } from "../../data-model/rdf.ts";
+import { ask } from "../Dialog.tsx";
 import { useTermLabel } from "../termLabel.ts";
 
 // Deletes a node of the data model's own graph, after asking. Its page is gone then: this goes up
 // to the route above it, e.g. the list it was in - once the edited data model is in place. The
 // commit lands in a transition, so going up straight away would show the list as it was, and a list
 // that opens its first item (SelectFirst) could open the deleted one again.
-export function DeleteButton({ term }: { term: Resource }) {
+// `label`: its name, for a node the manager's own labels don't know (see ResourceLabel).
+export function DeleteButton({ term, label }: { term: Resource; label?: string }) {
   const dataModel = useDataModel();
   const commit = useCommit();
   const navigate = useNavigate();
   const termLabel = useTermLabel();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { l10n } = useLocalization();
   const [deleting, setDeleting] = useState(false);
   const own = isOwn(dataModel, term);
 
@@ -25,46 +27,21 @@ export function DeleteButton({ term }: { term: Resource }) {
 
   if (!own) return null;
 
-  const remove = () => {
-    dialog.current?.close();
+  const remove = async () => {
+    const yes = await ask({
+      title: l10n.getString("delete-title", { label: label ?? termLabel(term) }),
+      text: l10n.getString("delete-description"),
+      action: l10n.getString("delete"),
+      isDestructive: true,
+    });
+    if (!yes) return;
     setDeleting(true);
     commit(deleteNode(dataModel, term));
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className="st-button st-button--delete"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <Localized id="delete" />
-      </button>
-      <dialog ref={dialog} className="st-modal st-confirm">
-        <div className="st-modal__content">
-          <header className="st-modal__header">
-            <h2 className="st-modal__title">
-              <Localized id="delete-title" vars={{ label: termLabel(term) }} />
-            </h2>
-          </header>
-          <p>
-            <Localized id="delete-description" />
-          </p>
-          <footer className="st-confirm__actions">
-            <button
-              type="button"
-              className="st-button"
-              autoFocus
-              onClick={() => dialog.current?.close()}
-            >
-              <Localized id="cancel" />
-            </button>
-            <button type="button" className="st-button st-button--delete" onClick={remove}>
-              <Localized id="delete" />
-            </button>
-          </footer>
-        </div>
-      </dialog>
-    </>
+    <button type="button" className="st-button st-button--delete" onClick={remove}>
+      <Localized id="delete" />
+    </button>
   );
 }

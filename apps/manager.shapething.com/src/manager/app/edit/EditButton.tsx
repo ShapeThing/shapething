@@ -13,6 +13,8 @@ import { safeDecode, useRouteDialog } from "./useRouteDialog.ts";
 
 type EditButtonProps = ShapeSource & {
   term: Resource;
+  // Its name, for a node the manager's own labels don't know (see ResourceLabel).
+  label?: string;
   // The node's page, relative to the calling component's route: its edit route is below it.
   at?: string;
   small?: boolean;
@@ -20,7 +22,14 @@ type EditButtonProps = ShapeSource & {
   startingQuads?: Quad[];
 };
 
-export function EditButton({ term, at = ".", small, startingQuads, ...shape }: EditButtonProps) {
+export function EditButton({
+  term,
+  label,
+  at = ".",
+  small,
+  startingQuads,
+  ...shape
+}: EditButtonProps) {
   // Opened from a list, the page before may be another item's: closing goes to the edited one.
   const dialog = useRouteDialog(`${at}/${EDIT}`, at, true);
   const dataModel = useDataModel();
@@ -46,7 +55,7 @@ export function EditButton({ term, at = ".", small, startingQuads, ...shape }: E
       </Link>
       <EditDialog
         {...shape}
-        title={<Localized id="edit-title" vars={{ label: termLabel(term) }} />}
+        title={<Localized id="edit-title" vars={{ label: label ?? termLabel(term) }} />}
         open={dialog.open}
         onClose={dialog.close}
         term={term}

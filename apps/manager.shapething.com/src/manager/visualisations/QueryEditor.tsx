@@ -3,7 +3,7 @@ import { wellKnownPrefixes } from "@shapething/shacl-renderer";
 import type { Suggest } from "@shapething/sparql-editor";
 import "@shapething/sparql-editor/style.css";
 import { lazy, Suspense, use, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { FocusEvent } from "react";
+import type { FocusEvent, ReactNode } from "react";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { useCommit, useDataModel } from "../data-model/dataModelContext.ts";
 import type { Resource } from "../data-model/rdf.ts";
@@ -68,6 +68,7 @@ export function QueryField({
   onRun,
   prefixes,
   ownPrefixes = noPrefixes,
+  actions,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -76,6 +77,8 @@ export function QueryField({
   prefixes?: Record<string, string>;
   // More to write terms with, before those of the dataset.
   ownPrefixes?: Record<string, string>;
+  // Buttons before Run.
+  actions?: ReactNode;
 }) {
   const label = useId();
   const { suggest, knownPrefixes } = useSuggestions(ownPrefixes);
@@ -95,11 +98,14 @@ export function QueryField({
           labelledBy={label}
         />
       </Suspense>
-      <Localized id="query-run" attrs={{ title: true }}>
-        <button type="button" className="st-button st-button--primary" onClick={onRun}>
-          Run
-        </button>
-      </Localized>
+      <div className="st-query-editor__actions">
+        {actions}
+        <Localized id="query-run" attrs={{ title: true }}>
+          <button type="button" className="st-button st-button--primary" onClick={onRun}>
+            Run
+          </button>
+        </Localized>
+      </div>
     </div>
   );
 }

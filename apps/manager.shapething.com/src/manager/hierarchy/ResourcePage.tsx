@@ -78,9 +78,10 @@ function ResourcePage() {
 function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
   const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
-  const { isVisualisations } = useGraphTypes();
+  const { dataModelIRI } = useDataModel();
   const actions: HeadingActions = {
-    delete: isVisualisations,
+    // Not what describes the graph itself.
+    delete: !term.equals(dataModelIRI),
     edit: { shapes: shapesGraph ? { shapesGraph } : owlMeta.individual.edit },
   };
   return (

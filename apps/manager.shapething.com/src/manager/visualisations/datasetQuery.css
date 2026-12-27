@@ -78,8 +78,8 @@
         }
       }
 
-      & > button {
-        align-self: end;
+      & > .st-query-editor__actions {
+        flex: none;
       }
     }
   }
@@ -89,4 +89,27 @@
   .st-dataset-query__text > .st-manager__resizer {
     display: none;
   }
+}
+
+.st-save-query {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-2);
+
+  & > label {
+    font-weight: 600;
+  }
+
+  & > label:not(:first-of-type) {
+    margin-block-start: var(--size-2);
+  }
+}
+
+.st-save-query__hint {
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+}
+
+.st-save-query__error {
+  color: var(--st-severity-error);
 }

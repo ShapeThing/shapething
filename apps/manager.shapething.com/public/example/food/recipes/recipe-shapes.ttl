@@ -198,6 +198,8 @@ ka:RecipeShape
 ka:Recipe-name
     sh:path schema:name ;
     sh:name "Name"@en, "Naam"@nl ;
+    sh:description "What the dish is called on the menu."@en,
+        "Hoe het gerecht op de kaart heet."@nl ;
     sh:datatype rdf:langString ;
     sh:languageIn ( "en" "nl" ) ;
     sh:uniqueLang true ;
@@ -209,6 +211,8 @@ ka:Recipe-name
 ka:Recipe-image
     sh:path schema:image ;
     sh:name "Photo"@en, "Foto"@nl ;
+    sh:description "A photo of the finished dish."@en,
+        "Een foto van het gerecht als het klaar is."@nl ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 ;
     shui:viewer shui:ImageViewer ;
@@ -220,6 +224,8 @@ ka:Recipe-image
 ka:Recipe-description
     sh:path schema:description ;
     sh:name "Introduction"@en, "Inleiding"@nl ;
+    sh:description "One or two sentences that make you want to cook it."@en,
+        "Een of twee zinnen die zin geven om het te maken."@nl ;
     sh:datatype rdf:langString ;
     sh:languageIn ( "en" "nl" ) ;
     sh:uniqueLang true ;
@@ -231,6 +237,8 @@ ka:Recipe-description
 ka:Recipe-author
     sh:path schema:author ;
     sh:name "Chef"@en, "Chef-kok"@nl ;
+    sh:description "Who came up with the recipe."@en,
+        "Wie het recept heeft bedacht."@nl ;
     sh:class ka:Chef ;
     sh:node ka:ChefName ;
     sh:nodeKind sh:IRI ;
@@ -245,6 +253,8 @@ ka:Recipe-author
 ka:Recipe-cuisine
     sh:path ka:cuisine ;
     sh:name "Cuisine"@en, "Keuken"@nl ;
+    sh:description "Which cuisine the dish comes from."@en,
+        "Uit welke keuken het gerecht komt."@nl ;
     sh:class ka:Cuisine ;
     sh:node ka:CuisineName ;
     sh:nodeKind sh:IRI ;
@@ -272,6 +282,8 @@ ka:Recipe-course
 ka:Recipe-keywords
     sh:path schema:keywords ;
     sh:name "Tags"@en, "Labels"@nl ;
+    sh:description "Short words to find it by, such as “one-pot”."@en,
+        "Korte woorden om het op te vinden, zoals “one-pot”."@nl ;
     sh:datatype xsd:string ;
     st:suggestedValues ( "weeknight" "make-ahead" "one-pot" "festive" "comfort food" "street food" "for a crowd" ) ;
     sh:group ka:overviewGroup ;
@@ -280,6 +292,8 @@ ka:Recipe-keywords
 ka:Recipe-prepTime
     sh:path schema:prepTime ;
     sh:name "Preparation"@en, "Voorbereiding"@nl ;
+    sh:description "Before anything goes on the heat."@en,
+        "Voordat er iets op het vuur gaat."@nl ;
     sh:datatype xsd:duration ;
     sh:maxCount 1 ;
     shui:editor st:DurationEditor ;
@@ -291,6 +305,8 @@ ka:Recipe-prepTime
 ka:Recipe-cookTime
     sh:path schema:cookTime ;
     sh:name "Cooking"@en, "Kooktijd"@nl ;
+    sh:description "The time on the heat or in the oven."@en,
+        "De tijd op het vuur of in de oven."@nl ;
     sh:datatype xsd:duration ;
     sh:maxCount 1 ;
     shui:editor st:DurationEditor ;
@@ -303,6 +319,8 @@ ka:Recipe-cookTime
 ka:Recipe-yield
     sh:path schema:recipeYield ;
     sh:name "Makes"@en, "Voor"@nl ;
+    sh:description "The number of people, or what it makes in words: “one 24 cm tart”."@en,
+        "Het aantal personen, of in woorden wat het oplevert: “een taart van 24 cm”."@nl ;
     sh:or ( [ sh:datatype xsd:integer ; sh:minInclusive 1 ] [ sh:datatype rdf:langString ] ) ;
     st:logicalBranchSwitching true ;
     sh:minCount 1 ;
@@ -349,6 +367,8 @@ ka:Recipe-ingredients
 ka:Recipe-steps
     sh:path schema:step ;
     sh:name "Steps"@en, "Stappen"@nl ;
+    sh:description "What to do, in order."@en,
+        "Wat je doet, op volgorde."@nl ;
     sh:node ka:StepShape ;
     sh:minCount 1 ;
     shui:editor shui:DetailsEditor ;
@@ -370,6 +390,8 @@ ka:Recipe-chefsNote
 ka:Recipe-diet
     sh:path schema:suitableForDiet ;
     sh:name "Suitable for"@en, "Geschikt voor"@nl ;
+    sh:description "Checked against the ingredients."@en,
+        "Wordt vergeleken met de ingrediënten."@nl ;
     sh:class schema:RestrictedDiet ;
     sh:in ( schema:VegetarianDiet schema:VeganDiet schema:GlutenFreeDiet schema:LowLactoseDiet schema:HalalDiet ) ;
     shui:editor st:RadiosCheckboxesEditor ;
@@ -421,7 +443,7 @@ ka:Recipe-variations
 
 ka:Recipe-created
     sh:path dct:created ;
-    sh:name "First published"@en, "Eerst gepubliceerd"@nl ;
+    sh:name "First published"@en, "Voor het eerst gepubliceerd"@nl ;
     sh:datatype xsd:date ;
     sh:maxCount 1 ;
     shui:propertyRole st:FacetRole ;
@@ -592,6 +614,8 @@ ka:StepShape
     sh:property [
         sh:path schema:position ;
         sh:name "Step"@en, "Stap"@nl ;
+        sh:description "The place of the step in the order."@en,
+            "De plaats van de stap in de volgorde."@nl ;
         sh:datatype xsd:integer ;
         sh:minInclusive 1 ;
         sh:minCount 1 ;
@@ -600,6 +624,8 @@ ka:StepShape
     ], [
         sh:path schema:text ;
         sh:name "What to do"@en, "Wat te doen"@nl ;
+        sh:description "One thing to do, in a sentence or two."@en,
+            "Eén ding om te doen, in een of twee zinnen."@nl ;
         sh:datatype rdf:langString ;
         sh:languageIn ( "en" "nl" ) ;
         sh:uniqueLang true ;

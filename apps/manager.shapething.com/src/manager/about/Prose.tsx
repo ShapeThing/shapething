@@ -2,9 +2,7 @@ import { useLocalization } from "@fluent/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { aboutLink } from "../app/paths.ts";
-
-// `code`, or a [link](to) another topic by its id.
-const MARKUP = /`([^`]+)`|\[([^\]]+)\]\(([\w-]+)\)/g;
+import { MARKUP } from "./markup.ts";
 
 // The topics a text links to.
 export const linksIn = (text: string): string[] =>

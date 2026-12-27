@@ -4,14 +4,15 @@ import {
   rdf,
   ShaclRenderer,
   wellKnownPrefixes,
+  type ShaclRendererProps,
   type SubmitResult,
 } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useMemo, useState } from "react";
 import { RdfStore } from "rdf-stores";
 import { fileGraph, SaveConflictError, type Dataset, type MetadataFile } from "./dataset.ts";
 import { InterfaceLanguageContext } from "./l10n/L10nProvider.tsx";
-import { dcatDataset } from "./manager/index.tsx";
+import { dcatDataset, Dialog, DialogFormActions, useDialog } from "./manager/index.tsx";
 import metadataForm from "./metadata.edit.ttl?raw";
 import metadataShared from "./metadata.ttl?raw";
 import metadataView from "./metadata.view.ttl?raw";
@@ -88,7 +89,6 @@ export function DatasetMetadataDialog({
 }: DatasetMetadataDialogProps) {
   const { l10n } = useLocalization();
   const settings = useRendererSettings();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [focusNode] = useState(() => namedNode(dataset.baseIri()));
   const [dataGraph] = useState(() =>
     graphOf(metadata?.quads ?? [quad(focusNode, rdf("type"), dcatDataset)]),
@@ -102,10 +102,6 @@ export function DatasetMetadataDialog({
   );
   const [error, setError] = useState<unknown>();
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   const submit = async ({ dataGraph }: SubmitResult) => {
     setError(undefined);
@@ -130,17 +126,14 @@ export function DatasetMetadataDialog({
   };
 
   return (
-    <dialog
-      ref={dialog}
-      className="app-dialog app-dialog--metadata"
-      // The renderer's own modals are <dialog>s too, and their close events bubble up to here.
-      onClose={(event) => event.target === dialog.current && onClose()}
+    <Dialog
+      title={<Localized id="metadata-edit" />}
+      size="large"
+      className="app-dialog"
+      onClose={onClose}
     >
-      <h2>
-        <Localized id="metadata-edit" />
-      </h2>
       <div className="app-dataset-form" aria-busy={submitting}>
-        <ShaclRenderer
+        <MetadataForm
           {...settings}
           mode="edit"
           nodeShapes={editNodeShapes}
@@ -151,12 +144,7 @@ export function DatasetMetadataDialog({
           enableWidgetSwitching={false}
           enableLogicalBranchSwitching={false}
           settleTimeout={0}
-          // In the renderer's form, whose own strings don't have the app's.
-          formActions={
-            <button type="button" className="st-button" onClick={() => dialog.current?.close()}>
-              {l10n.getString("cancel")}
-            </button>
-          }
+          formActions={<DialogFormActions submit={l10n.getString("save")} />}
           onSubmit={submit}
         />
         {error !== undefined && (
@@ -172,6 +160,12 @@ export function DatasetMetadataDialog({
           </p>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
+}
+
+// Tells the dialog around it what closing would lose.
+function MetadataForm(props: Omit<ShaclRendererProps, "onDirtyChange">) {
+  const dialog = useDialog();
+  return <ShaclRenderer {...props} onDirtyChange={dialog?.setDirty} />;
 }

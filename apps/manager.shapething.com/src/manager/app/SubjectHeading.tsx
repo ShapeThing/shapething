@@ -4,11 +4,11 @@ import { useLocalization } from "@fluent/react";
 import type { Quad, Term } from "@rdfjs/types";
 import { owl, prefixedIri, rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import type { ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import { Link } from "react-router";
 import { topicOf } from "../about/topics.ts";
 import { isDeprecated } from "../data-model/deprecated.ts";
-import { useDataModel } from "../data-model/dataModelContext.ts";
+import { DataModelContext, useDataModel } from "../data-model/dataModelContext.ts";
 import { dcatDataset, visualisationGraph } from "../data-model/graphRoles.ts";
 import { st } from "../hierarchy/roles.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
@@ -316,6 +316,7 @@ export function SubjectHeading({
         {origin === "managed" && actions.edit && (
           <EditButton
             term={term}
+            label={label}
             at={actions.edit.at}
             startingQuads={actions.edit.startingQuads}
             {...actions.edit.shapes}
@@ -338,8 +339,8 @@ export function SubjectHeading({
           {origin === "imported" && actions.specialise && <SpecialiseButton term={term} />}
           {actions.preview === "class" && <PreviewButton term={term} />}
           {actions.preview === "shape" && <ShapePreviewButton term={term} />}
-          <TurtleButton term={term} scope={actions.turtle} />
-          {origin === "managed" && actions.delete && <DeleteButton term={term} />}
+          <TurtleButton term={term} label={label} scope={actions.turtle} />
+          {origin === "managed" && actions.delete && <DeleteButton term={term} label={label} />}
         </ActionsMenu>
       </div>
       {term.termType === "NamedNode" && <HeadingIri iri={term.value} />}
@@ -386,7 +387,9 @@ export function GraphTypeChips({
 // The subject's IRI below its heading: as a prefixed name when one of the data model's prefixes
 // fits, the full IRI on hover. The button after it copies the full IRI.
 export function HeadingIri({ iri }: { iri: string }) {
-  const compact = prefixedName(iri, useDataModel());
+  // No data model in a host's help (HelpDialog).
+  const dataModel = use(DataModelContext);
+  const compact = dataModel ? prefixedName(iri, dataModel) : undefined;
   return (
     <p className="st-heading__iri">
       <span title={compact ? iri : undefined}>{compact ?? iri}</span>

@@ -7,6 +7,7 @@ import { LanguagesContext } from "../app/termLabel.ts";
 import { L10nProvider } from "../l10n/L10nProvider.tsx";
 import { QueryField, useDatasetPrefixes } from "./QueryEditor.tsx";
 import { QueryResults } from "./QueryResults.tsx";
+import { SaveQueryDialog, type SaveQuery } from "./SaveQueryDialog.tsx";
 import { useHostTermLinks } from "./resultTerms.tsx";
 import { RunQueryContext, type RunQuery } from "./runQuery.ts";
 import { TermSuggestionsContext, type TermSuggestions } from "./suggestTerms.ts";
@@ -22,6 +23,8 @@ export type DatasetQueryProps = {
   termSuggestions?: TermSuggestions;
   // Where the results lead: the graphs of the host's.
   graphLink?: GraphLink;
+  // Has a button to save the query.
+  saveQuery?: SaveQuery;
   // Most preferred first.
   languages: BCP47[];
 };
@@ -53,7 +56,12 @@ export function DatasetQuery({
 }
 
 // Only run when asked: the query it starts with can come from a link someone else made.
-function Query({ initialQuery, onRun }: Pick<DatasetQueryProps, "initialQuery" | "onRun">) {
+function Query({
+  initialQuery,
+  onRun,
+  saveQuery,
+}: Pick<DatasetQueryProps, "initialQuery" | "onRun" | "saveQuery">) {
+  const [saving, setSaving] = useState(false);
   const [text, setText] = useState(initialQuery);
   const [asked, setAsked] = useState<string>();
   const { outcomes, running, again } = useQueryRuns(asked === undefined ? [] : [asked]);
@@ -67,7 +75,26 @@ function Query({ initialQuery, onRun }: Pick<DatasetQueryProps, "initialQuery" |
   return (
     <div className="st-dataset-query">
       <div className="st-dataset-query__text">
-        <QueryField value={text} onChange={setText} onRun={run} />
+        <QueryField
+          value={text}
+          onChange={setText}
+          onRun={run}
+          actions={
+            saveQuery && (
+              <button
+                type="button"
+                className="st-button"
+                disabled={!text.trim()}
+                onClick={() => setSaving(true)}
+              >
+                <Localized id="query-save" />
+              </button>
+            )
+          }
+        />
+        {saveQuery && saving && (
+          <SaveQueryDialog {...saveQuery} text={text} onClose={() => setSaving(false)} />
+        )}
         <QueryResizer />
       </div>
       {asked === undefined ? (

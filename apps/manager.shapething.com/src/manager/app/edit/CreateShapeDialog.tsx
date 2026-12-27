@@ -1,12 +1,13 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useState } from "react";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { isDeprecated } from "../../data-model/deprecated.ts";
 import { constrainingShapes } from "../../data-model/fromOntology.ts";
 import { termKey, type Resource } from "../../data-model/rdf.ts";
 import type { TreeNode } from "../../data-model/tree.ts";
 import { useClassPropertyTree, useInheritedPropertyTrees } from "../../owl/propertyIndex.ts";
+import { Dialog, DialogActions, useDialog } from "../Dialog.tsx";
 import { termTitle, useTermLabel } from "../termLabel.ts";
 import "./createShape.css";
 
@@ -18,32 +19,24 @@ type CreateShapeProps = {
 
 // Asks which of the class's properties its new shape gets.
 export function CreateShapeDialog(props: CreateShapeProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const termLabel = useTermLabel();
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog ref={dialog} className="st-modal st-confirm st-create-shape" onClose={props.onClose}>
-      <div className="st-modal__content">
-        <header className="st-modal__header">
-          <h2 className="st-modal__title">
-            <Localized id="create-shape-title" vars={{ label: termLabel(props.term) }} />
-          </h2>
-        </header>
-        <Suspense
-          fallback={
-            <p>
-              <Localized id="class-properties-loading" />
-            </p>
-          }
-        >
-          <PropertyChoice {...props} onClose={() => dialog.current?.close()} />
-        </Suspense>
-      </div>
-    </dialog>
+    <Dialog
+      title={<Localized id="create-shape-title" vars={{ label: termLabel(props.term) }} />}
+      size="small"
+      className="st-create-shape"
+      onClose={props.onClose}
+    >
+      <Suspense
+        fallback={
+          <p>
+            <Localized id="class-properties-loading" />
+          </p>
+        }
+      >
+        <PropertyChoice {...props} />
+      </Suspense>
+    </Dialog>
   );
 }
 
@@ -52,7 +45,8 @@ type Group = { from?: Resource; properties: NamedNode[] };
 
 // The class's own properties, checked to start with, then the inherited ones per superclass, as its
 // Properties tab lists them. Not those a shape has already (constrainingShapes): only their number.
-function PropertyChoice({ term, onCreate, onClose }: CreateShapeProps) {
+function PropertyChoice({ term, onCreate }: Omit<CreateShapeProps, "onClose">) {
+  const dialog = useDialog()!;
   const dataModel = useDataModel();
   const termLabel = useTermLabel();
   const own = useClassPropertyTree(term);
@@ -85,7 +79,8 @@ function PropertyChoice({ term, onCreate, onClose }: CreateShapeProps) {
           .map(termKey),
       ),
   );
-  const check = (properties: NamedNode[], on: boolean) =>
+  const check = (properties: NamedNode[], on: boolean) => {
+    dialog.setDirty(true);
     setChecked((current) => {
       const next = new Set(current);
       for (const property of properties) {
@@ -94,6 +89,7 @@ function PropertyChoice({ term, onCreate, onClose }: CreateShapeProps) {
       }
       return next;
     });
+  };
   const chosen = all.filter((property) => checked.has(termKey(property)));
 
   return (
@@ -101,7 +97,7 @@ function PropertyChoice({ term, onCreate, onClose }: CreateShapeProps) {
       className="st-create-shape__form"
       onSubmit={(event) => {
         event.preventDefault();
-        onClose();
+        dialog.close();
         onCreate(chosen);
       }}
     >
@@ -171,16 +167,13 @@ function PropertyChoice({ term, onCreate, onClose }: CreateShapeProps) {
           <Localized id="create-shape-covered" vars={{ count: covered }} />
         </p>
       )}
-      <footer className="st-confirm__actions">
-        <button type="button" className="st-button" onClick={onClose}>
-          <Localized id="cancel" />
-        </button>
+      <DialogActions>
         <button type="submit" className="st-button st-button--primary">
           <Localized id="create-shape">
             <span />
           </Localized>
         </button>
-      </footer>
+      </DialogActions>
     </form>
   );
 }

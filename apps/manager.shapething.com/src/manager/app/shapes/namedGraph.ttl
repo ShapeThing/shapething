@@ -47,8 +47,8 @@ meta:namedGraph
     sh:property [
         sh:order 3 ;
         sh:name "Prefix"@en, "Prefix"@nl ;
-        sh:description "A short name for this data model, such as \"dcat\": the prefix of its own terms. The sidebar marks the data model's own classes and shapes with it, and saving declares it in the file."@en,
-            "Een korte naam voor dit datamodel, zoals \"dcat\": de prefix van zijn eigen termen. De zijbalk markeert de eigen klassen en shapes van het datamodel ermee, en opslaan declareert hem in het bestand."@nl ;
+        sh:description "A short name for this graph, such as \"dcat\": the prefix of its own terms. The sidebar marks the graph's own classes and shapes with it, and saving declares it in the file."@en,
+            "Een korte naam voor deze graaf, zoals \"dcat\": de prefix van zijn eigen termen. De zijbalk markeert de eigen klassen en shapes van de graaf ermee, en opslaan declareert hem in het bestand."@nl ;
         sh:path vann:preferredNamespacePrefix ;
         sh:group meta:general ;
         sh:datatype xsd:string ;
@@ -110,9 +110,9 @@ meta:namedGraph
 
     sh:property [
         sh:order 0 ;
-        sh:name "Imports"@en, "Importen"@nl ;
-        sh:description "Ontologies and shapes graphs this data model builds on, by their IRI. Their shapes and classes appear under Imported."@en,
-            "Ontologieën en shapes graphs waar dit datamodel op voortbouwt, op hun IRI. Hun shapes en klassen staan onder Geïmporteerd."@nl ;
+        sh:name "Imports"@en, "Imports"@nl ;
+        sh:description "Ontologies and shapes graphs this graph builds on, by their IRI. Their shapes and classes appear under Imported."@en,
+            "Ontologieën en shapesgrafen waar deze graaf op voortbouwt, op hun IRI. Hun shapes en klassen staan onder Geïmporteerd."@nl ;
         sh:path owl:imports ;
         sh:group meta:imports ;
         sh:nodeKind sh:IRI ;
@@ -156,9 +156,9 @@ meta:namedGraph
 
     sh:property [
         sh:order 0 ;
-        sh:name "Data graphs"@en, "Datagraphs"@nl ;
-        sh:description "Data graphs this shapes graph validates, by their IRI. Linked here, a data graph needs to say nothing about itself."@en,
-            "Datagraphs die deze shapes graph valideert, op hun IRI. Hier gekoppeld hoeft een datagraph niets over zichzelf te zeggen."@nl ;
+        sh:name "Data graphs"@en, "Datagrafen"@nl ;
+        sh:description "Data graphs this shapes graph validates, by their IRI. A data graph that is linked here does not have to link back."@en,
+            "Datagrafen die deze shapesgraaf valideert, op hun IRI. Een datagraaf die hier is gekoppeld, hoeft niet terug te verwijzen."@nl ;
         sh:path sh:dataGraph ;
         sh:group meta:graphs ;
         sh:nodeKind sh:IRI ;
@@ -166,9 +166,9 @@ meta:namedGraph
 
     sh:property [
         sh:order 1 ;
-        sh:name "Shapes graphs"@en, "Shapes graphs"@nl ;
+        sh:name "Shapes graphs"@en, "Shapesgrafen"@nl ;
         sh:description "Shapes graphs that validate this data graph, by their IRI."@en,
-            "Shapes graphs die deze datagraph valideren, op hun IRI."@nl ;
+            "Shapesgrafen die deze datagraaf valideren, op hun IRI."@nl ;
         sh:path sh:shapesGraph ;
         sh:group meta:graphs ;
         sh:nodeKind sh:IRI ;
@@ -179,8 +179,8 @@ meta:namedGraph
     sh:property [
         sh:order 0 ;
         sh:name "Prefix declarations"@en, "Prefixdeclaraties"@nl ;
-        sh:description "Prefixes the SPARQL constraints and rules in this data model may use, each a prefix and its namespace."@en,
-            "Prefixen die de SPARQL-constraints en -regels in dit datamodel mogen gebruiken, elk een prefix en zijn namespace."@nl ;
+        sh:description "Prefixes the SPARQL constraints and rules in this graph may use, each a prefix and its namespace."@en,
+            "Prefixen die de SPARQL-beperkingen en -regels in deze graaf mogen gebruiken, telkens een prefix met zijn namespace."@nl ;
         sh:path sh:declare ;
         sh:group meta:prefixes ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -221,18 +221,17 @@ meta:versions
 
 meta:imports
     a sh:PropertyGroup ;
-    sh:name "Imports"@en, "Importen"@nl ;
+    sh:name "Imports"@en, "Imports"@nl ;
     sh:order 1 .
 
 meta:graphs
     a sh:PropertyGroup ;
-    sh:name "Linked graphs"@en, "Gekoppelde graphs"@nl ;
+    sh:name "Linked graphs"@en, "Gekoppelde grafen"@nl ;
     sh:order 1.5 .
 
 meta:prefixes
-    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    a sh:PropertyGroup ;
     sh:name "Prefixes"@en, "Prefixen"@nl ;
-    st:collapsed true ;
     sh:order 2 .
 
 meta:other

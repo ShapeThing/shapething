@@ -32,6 +32,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
+        sh:description "What the form is called, such as “Recipe”."@en,
+            "Hoe het formulier heet, zoals “Recept”."@nl ;
         sh:path [ sh:alternativePath ( sh:name rdfs:label ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -40,24 +42,21 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "What the shape is for."@en,
+            "Waar de shape voor is."@nl ;
         sh:path [ sh:alternativePath ( sh:description rdfs:comment ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
         sh:singleLine false ;
     ] ;
 
-    sh:property [
-        sh:order 2 ;
-        sh:name "Type"@en, "Type"@nl ;
-        sh:path rdf:type ;
-        sh:group meta:general ;
-        sh:nodeKind sh:IRI ;
-        sh:maxCount 1 ;
-    ] ;
+    sh:property meta:type ;
 
     sh:property [
         sh:order 3 ;
         sh:name "Subclass of"@en, "Subklasse van"@nl ;
+        sh:description "The more general kind this one belongs to."@en,
+            "Het algemenere soort waar dit bij hoort."@nl ;
         sh:path rdfs:subClassOf ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
@@ -66,6 +65,8 @@ meta:shape
     sh:property [
         sh:order 4 ;
         sh:name "Deactivated"@en, "Gedeactiveerd"@nl ;
+        sh:description "Switches the shape off, without removing it."@en,
+            "Zet de shape uit, zonder hem te verwijderen."@nl ;
         sh:path sh:deactivated ;
         sh:group meta:general ;
         sh:datatype xsd:boolean ;
@@ -75,6 +76,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Severity"@en, "Ernst"@nl ;
+        sh:description "How serious it is when something does not fit."@en,
+            "Hoe ernstig het is als iets niet voldoet."@nl ;
         sh:path sh:severity ;
         sh:group meta:report ;
         sh:nodeKind sh:IRI ;
@@ -85,6 +88,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Message"@en, "Melding"@nl ;
+        sh:description "What to say when something does not fit."@en,
+            "Wat er wordt gezegd als iets niet voldoet."@nl ;
         sh:path sh:message ;
         sh:group meta:report ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -95,6 +100,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Target class"@en, "Doelklasse"@nl ;
+        sh:description "The kind of things this shape is for, such as recipes."@en,
+            "Het soort dingen waar deze shape voor is, zoals recepten."@nl ;
         sh:path sh:targetClass ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -104,7 +111,9 @@ meta:shape
 
     sh:property [
         sh:order 1 ;
-        sh:name "Target node"@en, "Doelknoop"@nl ;
+        sh:name "Target node"@en, "Doelnode"@nl ;
+        sh:description "Single things this shape is for."@en,
+            "Losse dingen waar deze shape voor is."@nl ;
         sh:path sh:targetNode ;
         sh:group meta:targets ;
         # SHACL allows a literal too, but a target node is a resource nearly always.
@@ -114,6 +123,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Target subjects of"@en, "Doel: subjecten van"@nl ;
+        sh:description "For everything that has this property."@en,
+            "Voor alles wat deze eigenschap heeft."@nl ;
         sh:path sh:targetSubjectsOf ;
         sh:group meta:targets ;
         sh:nodeKind sh:IRI ;
@@ -122,6 +133,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Target objects of"@en, "Doel: objecten van"@nl ;
+        sh:description "For everything that is a value of this property."@en,
+            "Voor alles wat een waarde van deze eigenschap is."@nl ;
         sh:path sh:targetObjectsOf ;
         sh:group meta:targets ;
         sh:nodeKind sh:IRI ;
@@ -130,6 +143,8 @@ meta:shape
     sh:property [
         sh:order 4 ;
         sh:name "Target where"@en, "Doel waar"@nl ;
+        sh:description "For everything that fits another shape."@en,
+            "Voor alles wat aan een andere shape voldoet."@nl ;
         sh:path sh:targetWhere ;
         sh:group meta:targets ;
         # A node shape: picked by its IRI in the IRI field, or written in place as a blank node.
@@ -143,6 +158,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Closed"@en, "Gesloten"@nl ;
+        sh:description "Allows only the properties the shape has a field for."@en,
+            "Staat alleen de eigenschappen toe waar de shape een veld voor heeft."@nl ;
         sh:path sh:closed ;
         sh:group meta:constraints ;
         sh:datatype xsd:boolean ;
@@ -152,6 +169,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Ignored properties"@en, "Genegeerde eigenschappen"@nl ;
+        sh:description "Allowed as well in a closed shape."@en,
+            "Mogen ook in een gesloten shape."@nl ;
         sh:path sh:ignoredProperties ;
         sh:group meta:constraints ;
         sh:maxCount 1 ;
@@ -160,7 +179,9 @@ meta:shape
 
     sh:property [
         sh:order 3 ;
-        sh:name "Node"@en, "Knoop"@nl ;
+        sh:name "Node"@en, "Node"@nl ;
+        sh:description "Another shape that has to fit as well."@en,
+            "Een andere shape waar ook aan voldaan moet worden."@nl ;
         sh:path sh:node ;
         sh:group meta:constraints ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -172,6 +193,8 @@ meta:shape
     sh:property [
         sh:order 4 ;
         sh:name "And"@en, "En"@nl ;
+        sh:description "Fits all of these."@en,
+            "Voldoet aan al deze."@nl ;
         sh:path sh:and ;
         sh:group meta:constraints ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -180,6 +203,8 @@ meta:shape
     sh:property [
         sh:order 5 ;
         sh:name "Or"@en, "Of"@nl ;
+        sh:description "Fits at least one of these."@en,
+            "Voldoet aan minstens één van deze."@nl ;
         sh:path sh:or ;
         sh:group meta:constraints ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -188,6 +213,8 @@ meta:shape
     sh:property [
         sh:order 6 ;
         sh:name "Exactly one of"@en, "Precies één van"@nl ;
+        sh:description "Fits one of these, and no more than one."@en,
+            "Voldoet aan één van deze, en niet aan meer."@nl ;
         sh:path sh:xone ;
         sh:group meta:constraints ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node pmeta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -196,6 +223,8 @@ meta:shape
     sh:property [
         sh:order 7 ;
         sh:name "Not"@en, "Niet"@nl ;
+        sh:description "Does not fit this."@en,
+            "Voldoet hier niet aan."@nl ;
         sh:path sh:not ;
         sh:group meta:constraints ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -205,7 +234,9 @@ meta:shape
 
     sh:property [
         sh:order 9 ;
-        sh:name "Node kind"@en, "Knoopsoort"@nl ;
+        sh:name "Node kind"@en, "Soort node"@nl ;
+        sh:description "Whether the things have an address of their own (IRI) or not (blank node)."@en,
+            "Of de dingen een eigen adres hebben (IRI) of niet (blank node)."@nl ;
         sh:path sh:nodeKind ;
         sh:group meta:constraints ;
         sh:maxCount 1 ;
@@ -214,6 +245,14 @@ meta:shape
     ] ;
 
     .
+
+meta:type
+    sh:order 2 ;
+    sh:name "Type"@en, "Type"@nl ;
+    sh:path rdf:type ;
+    sh:group meta:general ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
 
 meta:general
     a sh:PropertyGroup ;
@@ -242,14 +281,14 @@ meta:other
     sh:order 4 .
 
 sh:IRI rdfs:label "IRI"@en, "IRI"@nl ;
-    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde bron, geïdentificeerd door een IRI."@nl .
-sh:BlankNode rdfs:label "Blank node"@en, "Blanco knoop"@nl ;
-    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme bron zonder IRI."@nl .
+    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde resource, geïdentificeerd door een IRI."@nl .
+sh:BlankNode rdfs:label "Blank node"@en, "Blank node"@nl ;
+    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme resource zonder IRI."@nl .
 sh:Literal rdfs:label "Literal"@en, "Literal"@nl ;
     rdfs:comment "A value such as text, a number or a date."@en, "Een waarde zoals tekst, een getal of een datum."@nl .
-sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blanco knoop of IRI"@nl ;
-    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke bron, benoemd of anoniem, maar geen literal."@nl .
-sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blanco knoop of literal"@nl ;
-    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde bron."@nl .
+sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blank node of IRI"@nl ;
+    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke resource, benoemd of anoniem, maar geen literal."@nl .
+sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blank node of literal"@nl ;
+    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde resource."@nl .
 sh:IRIOrLiteral rdfs:label "IRI or literal"@en, "IRI of literal"@nl ;
-    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde bron of een waarde, maar geen blanco knoop."@nl .
+    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde resource of een waarde, maar geen blank node."@nl .

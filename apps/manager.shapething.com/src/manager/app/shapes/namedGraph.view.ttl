@@ -1,0 +1,6 @@
+@prefix st: <http://shapething.com/>.
+@prefix meta: <http://shapething.com/manager/named-graph-meta#>.
+
+# The page shows the prefixes closed. Not in namedGraph.ttl: the edit dialog has them in a tab, and a
+# group that is both is rendered twice.
+meta:prefixes a st:CollapsiblePropertyGroup ; st:collapsed true .

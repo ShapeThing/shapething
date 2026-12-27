@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import {
   changesSince,
   commitEdit,
+  countChangedThings,
   deleteNode,
   editDataGraph,
   graphPosition,
@@ -230,4 +231,26 @@ test("renameNode: every use in the own graph, the imports left alone", () => {
   expect(renamed.store.countQuads(iri("person"), sh("node"), iri("other"), imported)).toBe(1);
   expect(isUsed(renamed, iri("renamed"))).toBe(true);
   expect(isUsed(renamed, iri("unused"))).toBe(false);
+});
+
+test("changed things are counted, not triples: a blank node is part of what holds it", () => {
+  const model = dataModel();
+  const saved = ownGraph(model);
+  const count = (next: DataModel) => countChangedThings(saved, next, changesSince(saved, next));
+  expect(count(model)).toBe(0);
+
+  const edited = RdfStore.createDefault();
+  for (const quad of ownQuads(model)) edited.addQuad(quad);
+  const line = factory.blankNode();
+  const amount = factory.blankNode();
+  edited.addQuad(factory.quad(iri("shape"), iri("line"), line));
+  edited.addQuad(factory.quad(line, iri("amount"), amount));
+  edited.addQuad(factory.quad(amount, label, factory.literal("2 g")));
+  const next = commitEdit(model, edited);
+  expect(count(next)).toBe(1);
+  // What is gone counts as well, once with what is new.
+  expect(count(deleteNode(next, iri("other")))).toBe(2);
+  // A blank node that nothing holds counts by itself.
+  edited.addQuad(factory.quad(factory.blankNode(), label, factory.literal("loose")));
+  expect(count(commitEdit(model, edited))).toBe(2);
 });

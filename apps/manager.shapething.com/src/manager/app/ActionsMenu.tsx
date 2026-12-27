@@ -9,11 +9,14 @@ export function ActionsMenu({ children }: { children: ReactNode }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
 
-  // A dialog's close event doesn't bubble: it is caught on the way down.
+  // A dialog's close event doesn't bubble: it is caught on the way down. Not for a question asked over
+  // another dialog, which goes with the menu.
   useEffect(() => {
     const element = menu.current;
     if (!element) return;
-    const hide = () => element.hidePopover();
+    const hide = () => {
+      if (!element.querySelector("dialog[open]")) element.hidePopover();
+    };
     element.addEventListener("close", hide, true);
     return () => element.removeEventListener("close", hide, true);
   }, []);

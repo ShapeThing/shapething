@@ -1,6 +1,6 @@
 import { sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { useMatch } from "react-router";
+import { useMatch, useSearchParams } from "react-router";
 import { CreateDialogs, NewButton, type Creatable } from "../app/edit/CreateButton.tsx";
 import { useTermParam } from "../app/useTermParam.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -14,6 +14,7 @@ import { gallery } from "./galleryData.ts";
 import { map } from "./mapData.ts";
 import { matrix } from "./matrixData.ts";
 import { network } from "./networkData.ts";
+import { QUERY_PARAM } from "./saveQuery.ts";
 import { table } from "./tableData.ts";
 import { timeline } from "./timelineData.ts";
 import { timeSeries } from "./timeSeriesData.ts";
@@ -31,6 +32,8 @@ function itemTypes(
   dataModel: DataModel,
   shapesGraph: RdfStore,
   folder: Resource | undefined,
+  // What is drawn of it, when it is made of a query (saveQuery.ts).
+  query?: Resource,
 ): Creatable[] {
   const { dataModelIRI } = dataModel;
   const pathOf = (kind: string) =>
@@ -38,6 +41,15 @@ function itemTypes(
 
   const inFolder = (node: Resource) =>
     folder ? [factory.quad(node, isPartOf, folder, dataModelIRI)] : [];
+  const drawn = (node: Resource) => {
+    if (!query) return inFolder(node);
+    const series = factory.blankNode();
+    return [
+      ...inFolder(node),
+      factory.quad(node, st("series"), series, dataModelIRI),
+      factory.quad(series, st("query"), query, dataModelIRI),
+    ];
+  };
   const shared = { shapesGraph, back: "/", to: resourcePath };
   return [
     {
@@ -72,7 +84,7 @@ function itemTypes(
       kind: "chart",
       type: barChart,
       path: pathOf("chart"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -82,7 +94,7 @@ function itemTypes(
       kind: "time-series",
       type: timeSeries,
       path: pathOf("time-series"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -92,7 +104,7 @@ function itemTypes(
       kind: "matrix",
       type: matrix,
       path: pathOf("matrix"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -102,7 +114,7 @@ function itemTypes(
       kind: "calendar",
       type: calendar,
       path: pathOf("calendar"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -112,7 +124,7 @@ function itemTypes(
       kind: "timeline",
       type: timeline,
       path: pathOf("timeline"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -122,7 +134,7 @@ function itemTypes(
       kind: "map",
       type: map,
       path: pathOf("map"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -132,7 +144,7 @@ function itemTypes(
       kind: "gallery",
       type: gallery,
       path: pathOf("gallery"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -142,7 +154,7 @@ function itemTypes(
       kind: "network",
       type: network,
       path: pathOf("network"),
-      links: inFolder,
+      links: drawn,
     },
     {
       ...shared,
@@ -152,7 +164,7 @@ function itemTypes(
       kind: "table",
       type: table,
       path: pathOf("table"),
-      links: inFolder,
+      links: drawn,
     },
   ];
 }
@@ -174,5 +186,16 @@ export function NewItemButton({ shapesGraph }: { shapesGraph: RdfStore }) {
 
 // The forms of every NewItemButton, once: in the sidebar, which stays while pages come and go.
 export function NewItemDialogs({ shapesGraph }: { shapesGraph: RdfStore }) {
-  return <CreateDialogs types={itemTypes(useDataModel(), shapesGraph, useOpenFolder())} />;
+  const [params] = useSearchParams();
+  const query = params.get(QUERY_PARAM);
+  return (
+    <CreateDialogs
+      types={itemTypes(
+        useDataModel(),
+        shapesGraph,
+        useOpenFolder(),
+        query ? factory.namedNode(query) : undefined,
+      )}
+    />
+  );
 }

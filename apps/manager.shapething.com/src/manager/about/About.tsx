@@ -1,7 +1,7 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { bestByLanguage, sh, type BCP47 } from "@shapething/shacl-renderer";
 import { use, useEffect, useRef } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ABOUT_PARAM, aboutLink } from "../app/paths.ts";
 import { HeadingIri, TypeMark } from "../app/SubjectHeading.tsx";
 import { TurtleCode } from "../app/TurtleCode.tsx";
@@ -39,12 +39,12 @@ function FlyOut({ topic }: { topic: Topic | undefined }) {
     dialog.current?.showModal();
   }, []);
   // The one that is open in view, however far down the list it is. Once the dialog shows: before that there is
-  // nothing to scroll.
+  // nothing to scroll. On a small screen the list closes when something in it is chosen.
+  const { key } = useLocation();
   useEffect(() => {
-    dialog.current
-      ?.querySelector(".st-about__nav [aria-current]")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [topic]);
+    dialog.current?.querySelector<HTMLElement>(".st-about__nav")?.hidePopover();
+    showCurrent(dialog.current?.querySelector(".st-about__nav") ?? null);
+  }, [key]);
   return (
     <dialog
       ref={dialog}
@@ -68,6 +68,12 @@ function FlyOut({ topic }: { topic: Topic | undefined }) {
         </Localized>
       </header>
       <div className="st-about__body">
+        <button type="button" className="st-button st-about__open-nav" popoverTarget="st-about-nav">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <Localized id="about-all-open" />
+        </button>
         <TopicNav current={topic} />
         {/* Another text is read from its start. */}
         <article key={topic?.id} className="st-about__text">
@@ -78,10 +84,21 @@ function FlyOut({ topic }: { topic: Topic | undefined }) {
   );
 }
 
+const showCurrent = (within: Element | null) =>
+  within?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+
+// Beside the text, or where there is no room for that a popover that a button opens (about.css).
 function TopicNav({ current }: { current: Topic | undefined }) {
   return (
     <Localized id="about-all" attrs={{ "aria-label": true }}>
-      <nav className="st-about__nav">
+      <nav
+        id="st-about-nav"
+        className="st-about__nav"
+        popover="auto"
+        onToggle={(event) => {
+          if (event.newState === "open") showCurrent(event.currentTarget);
+        }}
+      >
         <Link to={aboutLink()} replace aria-current={current ? undefined : "page"}>
           <Localized id="about-overview" />
         </Link>

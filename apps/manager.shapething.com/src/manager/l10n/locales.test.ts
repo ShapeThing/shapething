@@ -17,8 +17,8 @@ const messageIds = async (locale: string) =>
 
 test("builtInLocaleLoaders - ships en-GB and nl-NL, inlined (no fetch needed)", async () => {
   expect(Object.keys(builtInLocaleLoaders).sort()).toEqual(["en-GB", "nl-NL"]);
-  expect(await builtInLocaleLoaders["en-GB"]!()).toContain("save-changes = Save changes");
-  expect(await builtInLocaleLoaders["nl-NL"]!()).toContain("save-changes = Wijzigingen opslaan");
+  expect(await builtInLocaleLoaders["en-GB"]!()).toContain("save-changes = Save graph");
+  expect(await builtInLocaleLoaders["nl-NL"]!()).toContain("save-changes = Graaf opslaan");
 });
 
 test("builtInLocaleLoaders - every locale has the same messages", async () => {

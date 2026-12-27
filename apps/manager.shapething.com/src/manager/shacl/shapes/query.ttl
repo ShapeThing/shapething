@@ -97,7 +97,7 @@ meta:shape
         sh:order 2 ;
         sh:name "Prefixes"@en, "Prefixen"@nl ;
         sh:description "The prefixes the query may use, each a prefix and its namespace. Usually the data model's own, which its Prefixes tab shows too."@en,
-            "De prefixen die de query mag gebruiken, elk een prefix en zijn namespace. Meestal die van het datamodel zelf, die ook op zijn tab Prefixen staan."@nl ;
+            "De prefixen die de query mag gebruiken, telkens een prefix met zijn namespace. Meestal die van het datamodel zelf, die ook op zijn tab Prefixen staan."@nl ;
         sh:path sh:prefixes ;
         sh:group meta:query ;
         sh:nodeKind sh:BlankNodeOrIRI ;

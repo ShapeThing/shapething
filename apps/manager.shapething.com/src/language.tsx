@@ -1,15 +1,7 @@
 import { Localized } from "@fluent/react";
 import { languageLabels, type BCP47 } from "@shapething/shacl-renderer";
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, use, useCallback, useId, useState, type ReactNode } from "react";
+import { Dialog, DialogActions, useDialog } from "./manager/index.tsx";
 import { builtInLocaleLoaders, negotiateLocale } from "./l10n/locales.ts";
 
 // The locales the interface can be shown in: the app's shipped Fluent bundles (a host adding its
@@ -98,22 +90,36 @@ export function AppSettingsButton() {
 
 // The app's settings, over the app bar. A language picker now; other settings can join it here.
 function AppSettingsDialog({ onClose }: { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <Dialog
+      title={<Localized id="app-settings" />}
+      size="small"
+      className="app-dialog app-settings-dialog"
+      onClose={onClose}
+    >
+      <AppSettingsForm />
+    </Dialog>
+  );
+}
+
+function AppSettingsForm() {
+  const dialog = useDialog();
   const { language, setLanguage } = useAppLanguage();
+  const [chosen, setChosen] = useState(language);
   const id = useId();
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   // Each language's own name (autonym), so the list stays legible whichever one is chosen.
   const labels = languageLabels(locales);
   const sorted = [...locales].sort((a, b) => (labels[a] ?? a).localeCompare(labels[b] ?? b));
 
   return (
-    <dialog ref={dialog} className="app-dialog app-settings-dialog" onClose={onClose}>
-      <h2>
-        <Localized id="app-settings" />
-      </h2>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setLanguage(chosen);
+        dialog?.close();
+      }}
+    >
       <div className="app-settings-dialog__field">
         <label htmlFor={id}>
           <Localized id="app-settings-language" />
@@ -125,8 +131,11 @@ function AppSettingsDialog({ onClose }: { onClose: () => void }) {
           <select
             id={id}
             className="st-select"
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as BCP47)}
+            value={chosen}
+            onChange={(event) => {
+              setChosen(event.target.value as BCP47);
+              dialog?.setDirty(event.target.value !== language);
+            }}
           >
             {sorted.map((code) => (
               <option key={code} value={code}>
@@ -140,11 +149,11 @@ function AppSettingsDialog({ onClose }: { onClose: () => void }) {
       <p className="app-hint">
         <Localized id="app-settings-language-hint" />
       </p>
-      <div className="app-dialog__actions">
-        <button type="button" className="st-button" onClick={() => dialog.current?.close()}>
-          <Localized id="app-settings-close" />
+      <DialogActions>
+        <button type="submit" className="st-button st-button--primary">
+          <Localized id="save" />
         </button>
-      </div>
-    </dialog>
+      </DialogActions>
+    </form>
   );
 }

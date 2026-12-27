@@ -30,6 +30,8 @@ meta:class
     sh:property [
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
+        sh:description "What this kind of thing is called, in the singular: “Recipe”."@en,
+            "Hoe dit soort ding heet, in het enkelvoud: “Recept”."@nl ;
         sh:path [ sh:alternativePath ( rdfs:label skos:prefLabel ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -38,6 +40,8 @@ meta:class
     sh:property [
         sh:order 1 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "What belongs to it, and what does not."@en,
+            "Wat erbij hoort, en wat niet."@nl ;
         sh:path [ sh:alternativePath ( rdfs:comment skos:definition ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -58,6 +62,8 @@ meta:class
     sh:property [
         sh:order 0 ;
         sh:name "Subclass of"@en, "Subklasse van"@nl ;
+        sh:description "The more general kind this one belongs to: a soup is a dish."@en,
+            "Het algemenere soort waar dit bij hoort: een soep is een gerecht."@nl ;
         sh:path rdfs:subClassOf ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -69,6 +75,8 @@ meta:class
     sh:property [
         sh:order 1 ;
         sh:name "Superclass of"@en, "Superklasse van"@nl ;
+        sh:description "The more specific kinds that belong to this one."@en,
+            "De specifiekere soorten die hierbij horen."@nl ;
         sh:path [ sh:inversePath rdfs:subClassOf ] ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -88,6 +96,8 @@ meta:class
     sh:property [
         sh:order 0 ;
         sh:name "Equivalent class"@en, "Equivalente klasse"@nl ;
+        sh:description "Another name for exactly the same things."@en,
+            "Een andere naam voor precies dezelfde dingen."@nl ;
         sh:path owl:equivalentClass ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -99,6 +109,8 @@ meta:class
     sh:property [
         sh:order 1 ;
         sh:name "Disjoint with"@en, "Disjunct met"@nl ;
+        sh:description "Nothing can be both this and that."@en,
+            "Niets kan zowel dit als dat zijn."@nl ;
         sh:path owl:disjointWith ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -110,6 +122,8 @@ meta:class
     sh:property [
         sh:order 2 ;
         sh:name "Disjoint union of"@en, "Disjuncte vereniging van"@nl ;
+        sh:description "Everything of this kind is exactly one of these."@en,
+            "Alles van dit soort is precies één van deze."@nl ;
         sh:path owl:disjointUnionOf ;
         sh:group meta:axioms ;
         sh:maxCount 1 ;
@@ -119,6 +133,8 @@ meta:class
     sh:property [
         sh:order 3 ;
         sh:name "Has key"@en, "Heeft sleutel"@nl ;
+        sh:description "The properties that together tell which one it is, such as a number."@en,
+            "De eigenschappen die samen zeggen welke het is, zoals een nummer."@nl ;
         sh:path owl:hasKey ;
         sh:group meta:axioms ;
         sh:maxCount 1 ;
@@ -134,6 +150,8 @@ meta:class
     sh:property [
         sh:order 0 ;
         sh:name "Deprecated"@en, "Verouderd"@nl ;
+        sh:description "No longer to be used. It stays for the data that has it."@en,
+            "Niet meer gebruiken. Het blijft voor de data die het heeft."@nl ;
         sh:path owl:deprecated ;
         sh:group meta:annotations ;
         sh:datatype xsd:boolean ;
@@ -143,6 +161,8 @@ meta:class
     sh:property [
         sh:order 1 ;
         sh:name "Defined by"@en, "Gedefinieerd door"@nl ;
+        sh:description "The model it comes from."@en,
+            "Het model waar het uit komt."@nl ;
         sh:path rdfs:isDefinedBy ;
         sh:group meta:annotations ;
         sh:nodeKind sh:IRI ;
@@ -151,6 +171,8 @@ meta:class
     sh:property [
         sh:order 2 ;
         sh:name "See also"@en, "Zie ook"@nl ;
+        sh:description "A page with more about it."@en,
+            "Een pagina met meer erover."@nl ;
         sh:path rdfs:seeAlso ;
         sh:group meta:annotations ;
         sh:nodeKind sh:IRI ;

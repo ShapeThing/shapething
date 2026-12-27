@@ -1,6 +1,6 @@
 /* The Create shape dialog: only the properties scroll, so "All properties" and the buttons stay in
    view. */
-.st-create-shape .st-modal__content {
+.st-create-shape > .st-modal__content {
   overflow: hidden;
 }
 
@@ -27,10 +27,6 @@
     flex: none;
     margin: 0;
     accent-color: var(--st-primary-color);
-  }
-
-  & > .st-confirm__actions {
-    margin-block-start: 0;
   }
 }
 

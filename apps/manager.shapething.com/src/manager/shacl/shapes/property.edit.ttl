@@ -1,15 +1,23 @@
+@prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/manager/property-meta#>.
 
-# The edit dialog shows the meta shape's groups as vertical tabs.
-meta:general a st:VerticalTabbedPropertyGroup .
-meta:valueType a st:VerticalTabbedPropertyGroup .
-meta:cardinality a st:VerticalTabbedPropertyGroup .
-meta:values a st:VerticalTabbedPropertyGroup .
-meta:range a st:VerticalTabbedPropertyGroup .
-meta:text a st:VerticalTabbedPropertyGroup .
-meta:pairs a st:VerticalTabbedPropertyGroup .
-meta:logical a st:VerticalTabbedPropertyGroup .
-meta:presentation a st:VerticalTabbedPropertyGroup .
-meta:report a st:VerticalTabbedPropertyGroup .
-meta:other a st:VerticalTabbedPropertyGroup .
+# The edit dialog starts with what nearly every field needs: its name, the kind of value, and whether it
+# is required. The other groups are tabs under Advanced.
+meta:cardinality a st:CardinalityPropertyGroup .
+meta:advanced
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Advanced"@en, "Geavanceerd"@nl ;
+    st:collapsed true ;
+    sh:order 3 .
+meta:values a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:range a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:text a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:pairs a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:logical a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:presentation a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:report a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:other a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+
+# It is the kind of thing it is.
+meta:type sh:deactivated true .

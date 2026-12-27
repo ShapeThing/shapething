@@ -598,6 +598,45 @@ button.app-path__segment:focus-visible {
 
 .app-hint {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A button that reads as a link in a text. */
+.app-link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--st-primary-color);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* What the types of the graphs are, a line for each. */
+.file-browser-help {
+  font-size: var(--st-font-size-small);
+
+  & > summary {
+    width: fit-content;
+    cursor: pointer;
+    color: var(--st-color-text-muted);
+  }
+
+  & > ul {
+    display: grid;
+    gap: var(--size-2);
+    margin: var(--size-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & > ul > li {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--size-2);
+  }
 }
 
 .app-new-model label:not(.app-dataset-form *) {
@@ -652,22 +691,11 @@ button.app-path__segment:focus-visible {
   font-size: var(--st-font-size-small);
 }
 
-/* The app's own dialogs: the git one and Create graph. */
-:is(.git-dialog, .app-dialog) {
-  width: min(36rem, 100% - 2 * var(--app-gutter));
-  border: 1px solid var(--st-color-border);
-  border-radius: var(--radius-3);
-  padding: var(--size-4);
-}
-
 /* The app's own forms; the renderer's form inside a dialog lays itself out. */
 :is(.git-dialog, .app-dialog) :is(form, label):not(.app-dataset-form *) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--size-2);
-}
-
-:is(.git-dialog, .app-dialog) h2 {
-  margin: 0;
 }
 
 .git-dialog__files {
@@ -700,14 +728,6 @@ button.app-path__segment:focus-visible {
 /* The base IRI form in a dialog: no gap above it. */
 .app-dialog .app-new-model {
   margin: 0;
-}
-
-/* The settings dialog's own layout. It holds its settings directly rather than in a form, so it
-   asks for the same grid the app's other dialogs get from their form (see the form/label rule
-   above) and its children space out the same way. */
-.app-settings-dialog {
-  display: grid;
-  gap: var(--size-2);
 }
 
 /* The settings dialog's language picker. The box and arrow are the renderer's own (its .st-select
@@ -770,12 +790,6 @@ button.app-path__segment:focus-visible {
   }
 }
 
-:is(.git-dialog__actions, .app-dialog__actions) {
-  display: flex;
-  justify-content: end;
-  gap: var(--size-2);
-}
-
 /* Author and push settings, folded away once they are known. */
 .git-dialog__more {
   display: grid;
@@ -810,8 +824,9 @@ button.app-path__segment:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--size-2) var(--size-3);
-  margin-block-end: var(--size-3);
+  gap: var(--size-3) var(--size-5);
+  /* What the types mean, below, belongs to them. */
+  margin-block: var(--size-4) var(--size-2);
 
   & > .st-input {
     flex: 1 1 14rem;
@@ -846,6 +861,18 @@ button.app-path__segment:focus-visible {
       outline: 2px solid var(--st-primary-color);
       outline-offset: 3px;
     }
+  }
+}
+
+/* What the types mean, and under it, right above the graphs however much of that is open, the button to
+   create one. */
+.file-browser-above {
+  display: grid;
+  gap: var(--size-5);
+  margin-block-end: var(--size-2);
+
+  & > .st-button {
+    justify-self: end;
   }
 }
 
@@ -901,7 +928,7 @@ button.app-path__segment:focus-visible {
 
 .file-browser__dir > .file-browser__row {
   grid-template-columns: minmax(0, 1fr) auto;
-  padding-inline-end: calc(var(--size-4) + 2.75rem);
+  padding-inline-end: calc(var(--size-4) + 2.75rem + 2.5rem);
 }
 
 .file-browser__star {
@@ -1070,7 +1097,7 @@ button.app-path__segment:focus-visible {
   gap: var(--size-7);
 }
 
-.app-folder > section h2 {
+.app-folder > section h2:not(.st-modal__title) {
   margin: 0 0 var(--size-2);
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-6);
@@ -1127,83 +1154,6 @@ button.app-path__segment:focus-visible {
   border: 0;
 }
 
-/* From a fixed height down: centred, its tabs would move at every switch to a longer or shorter one. */
-.app-dialog--metadata {
-  width: min(64rem, 100% - 2 * var(--app-gutter));
-  margin-block-start: 8vh;
-  max-height: 84vh;
-}
-
-/* Its tabs: a plain menu beside the fields, with a line between them, rather than the renderer's
-   buttons joined to a frame. */
-.app-dialog--metadata .st-vertical-tabbed-group {
-  gap: var(--size-4);
-  margin-block: var(--size-3) var(--size-4);
-}
-
-.app-dialog--metadata .st-vertical-tabbed-group-nav {
-  width: 11rem;
-  gap: 2px;
-  padding: 0 var(--size-3) 0 0;
-  border-inline-end: 1px solid var(--st-color-border);
-}
-
-.app-dialog--metadata .st-vertical-tabbed-group-nav .st-vertical-tabbed-group-nav__tab {
-  max-width: none;
-  padding: var(--size-2) var(--size-3);
-  border: 0;
-  border-radius: var(--radius-2);
-  background-color: transparent;
-  font-size: var(--st-font-size);
-  font-weight: var(--font-weight-4);
-  color: var(--st-color-text);
-
-  &:hover {
-    background-color: var(--gray-1);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--st-primary-color);
-    outline-offset: -2px;
-  }
-
-  &[aria-selected="true"] {
-    background-color: var(--st-primary-color-lighter);
-    font-weight: var(--font-weight-6);
-    color: var(--st-primary-color);
-  }
-}
-
-.app-dialog--metadata .st-property-group.st-vertical-tabbed-group__panel {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-
-  & > .st-property-group__body > .st-form-element:first-child {
-    padding-block-start: 0;
-  }
-}
-
-/* No room beside the fields: in a row above them. */
-@media (width <= 48rem) {
-  .app-dialog--metadata .st-vertical-tabbed-group {
-    flex-direction: column;
-  }
-
-  .app-dialog--metadata .st-vertical-tabbed-group-nav {
-    flex-flow: row wrap;
-    width: auto;
-    padding: 0 0 var(--size-2);
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--st-color-border);
-
-    & .st-vertical-tabbed-group-nav__tab {
-      width: auto;
-    }
-  }
-}
-
 /* The dataset's settings, framed as the data models' list below them is. The labels are quiet,
    the values carry the weight. */
 .app-settings {
@@ -1249,6 +1199,7 @@ button.app-path__segment:focus-visible {
 /* A label with its section's action at the other end, e.g. Create graph. */
 .app-folder__header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--size-2);
@@ -1259,10 +1210,35 @@ button.app-path__segment:focus-visible {
   margin: 0;
 }
 
-.app-folder__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--size-2);
+/* What the rest of the page is about: filled, as Save graph is. */
+.app-folder__create {
+  flex: none;
+
+  p + & {
+    margin-block-start: var(--size-3);
+  }
+
+  gap: var(--size-1);
+  padding: var(--size-1) var(--size-2);
+  font-size: var(--st-font-size-small);
+  font-weight: var(--font-weight-6);
+  line-height: 1.25;
+  color: white;
+  background-color: var(--st-primary-color);
+  border-color: var(--st-primary-color);
+
+  &:is(:hover, :focus) {
+    color: white;
+    background-color: color-mix(in srgb, var(--st-primary-color) 85%, black);
+  }
+
+  & > svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+  }
 }
 
 /* The page of a query over the dataset. The tokens are the manager's, which it is shown outside of. */

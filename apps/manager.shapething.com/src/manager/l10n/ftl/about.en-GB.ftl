@@ -5,6 +5,7 @@
 about-title = The building blocks
 about-all =
     .aria-label = All building blocks
+about-all-open = All building blocks
 about-overview = Overview
 about-intro =
     Everything in the manager is made of a small number of building blocks. An ontology says which kinds of things there are, shapes say what the data about them has to look like, the data describes the things themselves, and queries and visualisations show what is in it.

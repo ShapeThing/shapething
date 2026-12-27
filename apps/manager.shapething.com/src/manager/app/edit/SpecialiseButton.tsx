@@ -1,12 +1,13 @@
-import { Localized } from "@fluent/react";
+import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { importedReferences, isOwn } from "../../data-model/editGraphs.ts";
 import type { Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
 import { specialiseShape } from "../../data-model/specialise.ts";
+import { ask } from "../Dialog.tsx";
 import { subjectPath } from "../paths.ts";
 import { useTermLabel } from "../termLabel.ts";
 
@@ -18,7 +19,7 @@ export function SpecialiseButton({ term }: { term: Resource }) {
   const commit = useCommit();
   const navigate = useNavigate();
   const termLabel = useTermLabel();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { l10n } = useLocalization();
   const [copy, setCopy] = useState<NamedNode>();
   const blank = term.termType === "BlankNode";
 
@@ -28,58 +29,29 @@ export function SpecialiseButton({ term }: { term: Resource }) {
     navigate(subjectPath("managed", "shape", termToSegment(copy, dataModel)));
   }, [copy, dataModel, navigate]);
 
-  const specialise = () => {
+  const specialise = async () => {
     if (term.termType !== "NamedNode") return;
-    dialog.current?.close();
+    const references = importedReferences(dataModel, term);
+    const yes = await ask({
+      title: l10n.getString("specialise-title", { label: termLabel(term) }),
+      text: [
+        l10n.getString("specialise-description"),
+        ...(references > 0 ? [l10n.getString("specialise-references", { count: references })] : []),
+      ].join(" "),
+      action: l10n.getString("specialise"),
+    });
+    if (!yes) return;
     const result = specialiseShape(dataModel, term);
     setCopy(result.copy);
     commit(result.dataModel);
   };
-  const references = importedReferences(dataModel, term);
 
   // The .title explains why a blank node's button is disabled.
   return (
-    <>
-      <Localized id="specialise" attrs={{ title: blank }}>
-        <button
-          type="button"
-          className="st-button"
-          disabled={blank}
-          onClick={() => dialog.current?.showModal()}
-        >
-          Specialise
-        </button>
-      </Localized>
-      <dialog ref={dialog} className="st-modal st-confirm">
-        <div className="st-modal__content">
-          <header className="st-modal__header">
-            <h2 className="st-modal__title">
-              <Localized id="specialise-title" vars={{ label: termLabel(term) }} />
-            </h2>
-          </header>
-          <p>
-            <Localized id="specialise-description" />
-          </p>
-          {references > 0 && (
-            <p>
-              <Localized id="specialise-references" vars={{ count: references }} />
-            </p>
-          )}
-          <footer className="st-confirm__actions">
-            <button
-              type="button"
-              className="st-button"
-              autoFocus
-              onClick={() => dialog.current?.close()}
-            >
-              <Localized id="cancel" />
-            </button>
-            <button type="button" className="st-button st-button--primary" onClick={specialise}>
-              <Localized id="specialise" />
-            </button>
-          </footer>
-        </div>
-      </dialog>
-    </>
+    <Localized id="specialise" attrs={{ title: blank }}>
+      <button type="button" className="st-button" disabled={blank} onClick={specialise}>
+        Specialise
+      </button>
+    </Localized>
   );
 }

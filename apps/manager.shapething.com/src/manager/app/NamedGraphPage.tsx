@@ -8,6 +8,7 @@ import { metaShapes, MetaView } from "./MetaView.tsx";
 import { useGraphSuggestions, withGraphSearchValues } from "./graphSuggestions.ts";
 import namedGraphLayout from "./shapes/namedGraph.edit.ttl?raw";
 import namedGraph from "./shapes/namedGraph.ttl?raw";
+import namedGraphViewLayout from "./shapes/namedGraph.view.ttl?raw";
 import prefixes from "./shapes/prefixes.ttl?raw";
 
 // The start page.
@@ -30,6 +31,7 @@ function NamedGraphPage() {
         withGraphSearchValues(namedGraphTurtle, graphs, heading),
         namedGraphLayout,
         namedGraphRoot,
+        { viewLayout: namedGraphViewLayout },
       ),
     [graphs, heading],
   );

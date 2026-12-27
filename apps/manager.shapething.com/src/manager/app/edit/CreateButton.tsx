@@ -1,7 +1,7 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode, Quad } from "@rdfjs/types";
 import { rdf } from "@shapething/shacl-renderer";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { mintIri } from "../../data-model/editGraphs.ts";
@@ -10,6 +10,7 @@ import { factory, type Resource } from "../../data-model/rdf.ts";
 import { termToSegment } from "../../data-model/segments.ts";
 import type { ShapeSource } from "../rendererProps.ts";
 import { TypeMark } from "../SubjectHeading.tsx";
+import { Dialog, DialogActions } from "../Dialog.tsx";
 import { EditDialog } from "./EditDialog.tsx";
 import { NEW } from "./routes.ts";
 import { useRouteDialog } from "./useRouteDialog.ts";
@@ -67,42 +68,34 @@ function CreateLink({ label, vars, path = NEW, back }: Creatable) {
 }
 
 function TypePicker({ types }: { types: Creatable[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const close = () => dialog.current?.close();
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         className="st-button st-button-small"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => setOpen(true)}
       >
         <Localized id="new" />
       </button>
-      <dialog ref={dialog} className="st-modal st-confirm st-new-type">
-        <div className="st-modal__content">
-          <header className="st-modal__header">
-            <h2 className="st-modal__title">
-              <Localized id="new-title" />
-            </h2>
-            <Localized id="close" attrs={{ "aria-label": true }}>
-              <button type="button" className="st-icon-button" onClick={close}>
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                  <path d="M18 6l-12 12" />
-                  <path d="M6 6l12 12" />
-                </svg>
-              </button>
-            </Localized>
-          </header>
+      {open && (
+        <Dialog
+          title={<Localized id="new-title" />}
+          size="small"
+          className="st-new-type"
+          onClose={() => setOpen(false)}
+        >
           <ul>
             {types.map((type) => (
               <li key={type.path ?? NEW}>
-                <TypeOption {...type} onPick={close} />
+                <TypeOption {...type} onPick={() => setOpen(false)} />
               </li>
             ))}
           </ul>
-        </div>
-      </dialog>
+          <DialogActions />
+        </Dialog>
+      )}
     </>
   );
 }

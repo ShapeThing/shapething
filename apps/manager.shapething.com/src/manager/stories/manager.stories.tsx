@@ -3,7 +3,9 @@ import type { NamedNode, Quad } from "@rdfjs/types";
 import { DataFactory } from "rdf-data-factory";
 import { fn } from "storybook/test";
 import { dereferenceUrl } from "@shapething/shacl-renderer";
-import { ShaclManager, type LoadGraph } from "../index.tsx";
+import { Suspense, type ComponentType } from "react";
+import { Questions, ShaclManager, type LoadGraph } from "../index.tsx";
+import { L10nProvider } from "../l10n/L10nProvider.tsx";
 import { CORS_PROXY_PATH } from "../../../.storybook/corsProxy.ts";
 
 const factory = new DataFactory();
@@ -72,6 +74,19 @@ type Story = StoryObj<typeof ShaclManager>;
 export default {
   title: "ShaclManager",
   component: ShaclManager,
+  // Where the manager's questions are asked, which its host has too.
+  decorators: [
+    (Story: ComponentType) => (
+      <>
+        <Story />
+        <Suspense>
+          <L10nProvider languages={["en-GB"]}>
+            <Questions />
+          </L10nProvider>
+        </Suspense>
+      </>
+    ),
+  ],
   // The manager is a whole app screen: no padding around it.
   parameters: { layout: "fullscreen" },
 };

@@ -54,7 +54,7 @@ viz:query
         sh:order 4 ;
         sh:name "Prefixes from"@en, "Prefixen van"@nl ;
         sh:description "The graph whose prefix declarations the query may use."@en,
-            "De graph waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
+            "De graaf waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
         sh:path sh:prefixes ;
         sh:nodeKind sh:BlankNodeOrIRI ;
     ] .
@@ -302,7 +302,7 @@ viz:calendarEvents
         sh:order 1 ;
         sh:name "Title"@en, "Titel"@nl ;
         sh:description "What each event is called."@en,
-            "Hoe elk evenement heet."@nl ;
+            "Hoe elke gebeurtenis heet."@nl ;
         sh:path st:titleColumn ;
         sh:nodeKind sh:IRIOrLiteral ;
         sh:minCount 1 ;
@@ -340,7 +340,7 @@ viz:calendarEvents
         sh:order 4 ;
         sh:name "Links to"@en, "Linkt naar"@nl ;
         sh:description "The thing whose page the event opens."@en,
-            "Het ding waarvan het evenement de pagina opent."@nl ;
+            "Het ding waarvan de gebeurtenis de pagina opent."@nl ;
         sh:path st:thingColumn ;
         sh:nodeKind sh:IRIOrLiteral ;
         sh:maxCount 1 ;
@@ -526,7 +526,7 @@ viz:mapPlaces
 
     sh:property [
         sh:order 7 ;
-        sh:name "Picture"@en, "Foto"@nl ;
+        sh:name "Picture"@en, "Afbeelding"@nl ;
         sh:description "The address of an image. A point without an icon has it on the map."@en,
             "Het adres van een afbeelding. Een punt zonder icoon heeft die op de kaart."@nl ;
         sh:path st:depictionColumn ;
@@ -583,7 +583,7 @@ viz:galleryCards
 
     sh:property [
         sh:order 2 ;
-        sh:name "Picture"@en, "Foto"@nl ;
+        sh:name "Picture"@en, "Afbeelding"@nl ;
         sh:description "The address of an image."@en,
             "Het adres van een afbeelding."@nl ;
         sh:path st:depictionColumn ;
@@ -609,7 +609,7 @@ viz:galleryCards
         sh:order 4 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
         sh:description "A few lines at the bottom of the card."@en,
-            "Een paar regels onderaan de kaart."@nl ;
+            "Een paar regels onder aan de kaart."@nl ;
         sh:path st:descriptionColumn ;
         sh:nodeKind sh:IRIOrLiteral ;
         sh:maxCount 1 ;
@@ -731,7 +731,7 @@ viz:tableRows
     # Not a CONSTRUCT query: with others it is a part of one SELECT query (tableQuery).
     sh:property [
         sh:order 0 ;
-        sh:name "Queries"@en, "Queries"@nl ;
+        sh:name "Queries"@en, "Query's"@nl ;
         sh:path st:query ;
         sh:class st:Query ;
         sh:nodeKind sh:IRI ;

@@ -226,6 +226,14 @@ export function sparqlDataset(connection: SparqlConnection): Dataset {
         save.update,
       );
     },
+    deleteGraph: async (graph) => {
+      await request(
+        connection,
+        connection.updateUrl || connection.queryUrl,
+        "application/sparql-update",
+        `DROP GRAPH ${iri(graph)}`,
+      );
+    },
     extension: "",
   };
 }

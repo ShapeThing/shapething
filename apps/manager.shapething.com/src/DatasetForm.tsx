@@ -4,6 +4,7 @@ import { DataFactory } from "n3";
 import { use, useMemo, useState, type ReactNode } from "react";
 import { RdfStore } from "rdf-stores";
 import { InterfaceLanguageContext } from "./l10n/L10nProvider.tsx";
+import { useDialog } from "./manager/index.tsx";
 import shapes from "./dataset.ttl?raw";
 import type { SparqlConnection } from "./sparql.ts";
 
@@ -78,6 +79,21 @@ export const readFolder = (graph: RdfStore) => ({
   baseIri: value(graph, focusNode, dataset("baseIri")) ?? "",
 });
 
+// A base IRI for a folder of someone who has none in mind: example.org is reserved for examples, so it
+// is nobody's.
+export const suggestBaseIri = (folder: string) => {
+  const name = folder
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `https://example.org/${name || "data"}/`;
+};
+
+const defaultBaseIri = (iri: string) =>
+  `dataset:baseIri sh:defaultValue ${JSON.stringify(iri)}^^xsd:anyURI .`;
+
 type DatasetSettingsProps = {
   kind: "sparql" | "folder";
   connection?: SparqlConnection;
@@ -116,8 +132,10 @@ export function DatasetSettings({ kind, connection, folder }: DatasetSettingsPro
 }
 
 type DatasetFormProps = {
-  // The connection or the folder's settings, as the form starts from.
-  kind: "sparql" | "folder";
+  // The connection or the folder's settings, as the form starts from. A new folder has a base IRI to
+  // start with, `suggestedBaseIri`.
+  kind: "sparql" | "folder" | "newFolder";
+  suggestedBaseIri?: string;
   connection?: SparqlConnection;
   folder?: FolderSettings;
   // What the form leads to, when that fails the form stays open and shows why.
@@ -127,12 +145,24 @@ type DatasetFormProps = {
 };
 
 // The settings of a dataset, rendered from dataset.ttl as the SHACL renderer renders any form.
-export function DatasetForm({ kind, connection, folder, onSubmit, actions }: DatasetFormProps) {
+export function DatasetForm({
+  kind,
+  suggestedBaseIri,
+  connection,
+  folder,
+  onSubmit,
+  actions,
+}: DatasetFormProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const [dataGraph] = useState(() =>
     kind === "sparql" ? connectionGraph(connection) : folderGraph(folder),
   );
   const nodeShapes = useMemo(() => [dataset(kind)], [kind]);
+  const shapesGraph = useMemo(
+    () => (suggestedBaseIri ? `${shapes}\n${defaultBaseIri(suggestedBaseIri)}` : shapes),
+    [suggestedBaseIri],
+  );
+  const dialog = useDialog();
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
@@ -152,7 +182,7 @@ export function DatasetForm({ kind, connection, folder, onSubmit, actions }: Dat
     <div className="app-dataset-form" aria-busy={submitting}>
       <ShaclRenderer
         mode="edit"
-        shapesGraph={shapes}
+        shapesGraph={shapesGraph}
         nodeShapes={nodeShapes}
         dataGraph={dataGraph}
         focusNode={focusNode}
@@ -164,6 +194,7 @@ export function DatasetForm({ kind, connection, folder, onSubmit, actions }: Dat
         enableWidgetSwitching={false}
         enableLogicalBranchSwitching={false}
         settleTimeout={0}
+        onDirtyChange={dialog?.setDirty}
         formActions={actions}
         onSubmit={submit}
       />

@@ -1,0 +1,95 @@
+/* Every dialog (Dialog.tsx), in the manager and in the app around it: its title and ✕ at the top, its
+   buttons at the bottom, and what is between them scrolls. More specific than the renderer's modals and
+   the manager's widths for those. */
+dialog.st-modal.st-dialog {
+  box-sizing: border-box;
+  height: fit-content;
+  max-height: 86vh;
+  /* Its top stays put when another tab makes it taller or shorter: only the bottom edge moves. */
+  margin-block: 7vh auto;
+}
+
+dialog.st-modal.st-dialog--small {
+  width: min(90vw, 32rem);
+  max-width: none;
+  margin-block-start: 18vh;
+}
+
+dialog.st-modal.st-dialog--medium {
+  width: min(92vw, 40rem);
+  max-width: none;
+}
+
+dialog.st-modal.st-dialog--large {
+  width: min(92vw, 1040px);
+  max-width: none;
+}
+
+/* The buttons' own padding is that of the bottom: a sticky element stops at the padding. */
+.st-dialog > .st-modal__content {
+  box-sizing: border-box;
+  height: auto;
+  padding-block-end: 0;
+  overflow-y: auto;
+}
+
+.st-dialog > .st-modal__content > .st-modal__header {
+  padding-block: var(--size-3);
+  margin-block-end: var(--size-4);
+}
+
+.st-dialog .st-modal__header .st-icon-button {
+  flex: none;
+  padding: 0;
+
+  & svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.st-dialog--small p {
+  margin: 0;
+}
+
+/* The same buttons, its own or those of a form of the renderer. */
+.st-dialog__actions,
+.st-dialog:not(.st-preview-dialog) .st-edit-mode--actions {
+  position: sticky;
+  bottom: 0;
+  /* Over the headings of the groups. */
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-2);
+  margin-block-start: var(--size-4);
+  margin-inline: calc(var(--size-4) * -1);
+  padding: var(--size-3) var(--size-4);
+  background-color: white;
+  border-block-start: 1px solid var(--st-color-border);
+
+  & > .st-button {
+    min-inline-size: 5.5rem;
+    justify-content: center;
+    padding: var(--size-1) var(--size-3);
+    font: inherit;
+    font-size: var(--st-font-size-small);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+}
+
+/* DialogFormActions has a submit button with the dialog's own word. What is wrong comes before them. */
+.st-dialog .st-edit-mode--actions {
+  &:has(> .st-dialog__submit) > button[type="submit"]:not(.st-dialog__submit) {
+    display: none;
+  }
+
+  & > :not(.st-button) {
+    order: -1;
+  }
+}

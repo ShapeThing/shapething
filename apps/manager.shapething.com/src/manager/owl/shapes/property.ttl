@@ -18,6 +18,8 @@ meta:property
     sh:property [
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
+        sh:description "What the property is called, such as “has ingredient”."@en,
+            "Hoe de eigenschap heet, zoals “heeft ingrediënt”."@nl ;
         sh:path [ sh:alternativePath ( rdfs:label skos:prefLabel ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -26,6 +28,8 @@ meta:property
     sh:property [
         sh:order 1 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "What it says about something."@en,
+            "Wat het over iets zegt."@nl ;
         sh:path [ sh:alternativePath ( rdfs:comment skos:definition ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -36,6 +40,8 @@ meta:property
     sh:property [
         sh:order 2 ;
         sh:name "Type"@en, "Type"@nl ;
+        sh:description "Whether its values are links to things or plain values, and what else holds for it."@en,
+            "Of de waarden links naar dingen zijn of gewone waarden, en wat er verder voor geldt."@nl ;
         sh:path rdf:type ;
         sh:group meta:general ;
         sh:nodeKind sh:IRI ;
@@ -46,6 +52,8 @@ meta:property
     sh:property [
         sh:order 0 ;
         sh:name "Domain"@en, "Domein"@nl ;
+        sh:description "The kind of things that have this property."@en,
+            "Het soort dingen dat deze eigenschap heeft."@nl ;
         sh:path rdfs:domain ;
         # Online suggestions: classes only.
         st:iriType rdfs:Class ;
@@ -57,6 +65,8 @@ meta:property
     sh:property [
         sh:order 1 ;
         sh:name "Range"@en, "Bereik"@nl ;
+        sh:description "The kind of things or values it leads to."@en,
+            "Het soort dingen of waarden waar het naar leidt."@nl ;
         sh:path rdfs:range ;
         sh:group meta:domainRange ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -72,6 +82,8 @@ meta:property
     sh:property [
         sh:order 0 ;
         sh:name "Subproperty of"@en, "Subeigenschap van"@nl ;
+        sh:description "The more general property this one belongs to."@en,
+            "De algemenere eigenschap waar deze bij hoort."@nl ;
         sh:path rdfs:subPropertyOf ;
         # Online suggestions: properties only.
         st:iriType rdf:Property ;
@@ -82,6 +94,8 @@ meta:property
     sh:property [
         sh:order 1 ;
         sh:name "Superproperty of"@en, "Supereigenschap van"@nl ;
+        sh:description "The more specific properties that belong to this one."@en,
+            "De specifiekere eigenschappen die hierbij horen."@nl ;
         sh:path [ sh:inversePath rdfs:subPropertyOf ] ;
         # Online suggestions: properties only.
         st:iriType rdf:Property ;
@@ -94,6 +108,8 @@ meta:property
     sh:property [
         sh:order 0 ;
         sh:name "Inverse of"@en, "Inverse van"@nl ;
+        sh:description "The same said the other way round: “is ingredient of”."@en,
+            "Hetzelfde andersom gezegd: “is ingrediënt van”."@nl ;
         sh:path owl:inverseOf ;
         # Online suggestions: properties only.
         st:iriType rdf:Property ;
@@ -104,6 +120,8 @@ meta:property
     sh:property [
         sh:order 1 ;
         sh:name "Equivalent property"@en, "Equivalente eigenschap"@nl ;
+        sh:description "Another name for exactly the same property."@en,
+            "Een andere naam voor precies dezelfde eigenschap."@nl ;
         sh:path owl:equivalentProperty ;
         # Online suggestions: properties only.
         st:iriType rdf:Property ;
@@ -114,6 +132,8 @@ meta:property
     sh:property [
         sh:order 2 ;
         sh:name "Disjoint with"@en, "Disjunct met"@nl ;
+        sh:description "Two things are never connected by both."@en,
+            "Twee dingen zijn nooit door allebei verbonden."@nl ;
         sh:path owl:propertyDisjointWith ;
         # Online suggestions: properties only.
         st:iriType rdf:Property ;
@@ -124,6 +144,8 @@ meta:property
     sh:property [
         sh:order 3 ;
         sh:name "Property chain"@en, "Eigenschapsketen"@nl ;
+        sh:description "Follows from these properties one after another, such as parent and then brother for uncle."@en,
+            "Volgt uit deze eigenschappen achter elkaar, zoals ouder en dan broer voor oom."@nl ;
         sh:path owl:propertyChainAxiom ;
         sh:group meta:axioms ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ] ;
@@ -138,6 +160,8 @@ meta:property
     sh:property [
         sh:order 0 ;
         sh:name "Deprecated"@en, "Verouderd"@nl ;
+        sh:description "No longer to be used. It stays for the data that has it."@en,
+            "Niet meer gebruiken. Het blijft voor de data die het heeft."@nl ;
         sh:path owl:deprecated ;
         sh:group meta:annotations ;
         sh:datatype xsd:boolean ;
@@ -147,6 +171,8 @@ meta:property
     sh:property [
         sh:order 1 ;
         sh:name "Defined by"@en, "Gedefinieerd door"@nl ;
+        sh:description "The model it comes from."@en,
+            "Het model waar het uit komt."@nl ;
         sh:path rdfs:isDefinedBy ;
         sh:group meta:annotations ;
         sh:nodeKind sh:IRI ;
@@ -155,6 +181,8 @@ meta:property
     sh:property [
         sh:order 2 ;
         sh:name "See also"@en, "Zie ook"@nl ;
+        sh:description "A page with more about it."@en,
+            "Een pagina met meer erover."@nl ;
         sh:path rdfs:seeAlso ;
         sh:group meta:annotations ;
         sh:nodeKind sh:IRI ;

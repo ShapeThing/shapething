@@ -1,7 +1,12 @@
 import { Localized, useLocalization } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import {
+  ActionsMenu,
+  ask,
   changesRoles,
+  Dialog,
+  DialogFormActions,
+  Questions,
   ShaclManager,
   type GraphSuggestion,
   type ShaclManagerHandle,
@@ -57,17 +62,25 @@ import { forgetSuggestions, termSuggestions } from "./termSuggestions.ts";
 import { exampleDataset } from "./example.ts";
 import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { DatasetMetadata, DatasetMetadataDialog } from "./DatasetMetadata.tsx";
+import { downloadDataset } from "./download.ts";
 import { DependencyPage } from "./DependencyPage.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { saveFavorites } from "./favorites.ts";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GraphSwitcher } from "./GraphSwitcher.tsx";
 import { GitPanel } from "./GitPanel.tsx";
+import { AppHelpButton, HelpButton } from "./HelpButton.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
 import { openGraphSearch } from "./manager/hierarchy/urlFilter.ts";
 import { NewGraphForm } from "./NewGraphForm.tsx";
-import { DatasetForm, DatasetSettings, readConnection, readFolder } from "./DatasetForm.tsx";
+import {
+  DatasetForm,
+  DatasetSettings,
+  readConnection,
+  readFolder,
+  suggestBaseIri,
+} from "./DatasetForm.tsx";
 
 // The dataset and data model are kept in the query string; the hash belongs to the manager.
 const readParam = (name: string) => new URLSearchParams(location.search).get(name) ?? undefined;
@@ -135,6 +148,7 @@ function AppInLanguage() {
         >
           <Shell />
         </Suspense>
+        <Questions />
       </L10nProvider>
     </Suspense>
   );
@@ -294,14 +308,10 @@ function FolderDialog({
   onClose,
   ...props
 }: Omit<FolderFormProps, "onCancel"> & { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   return (
-    <dialog ref={dialog} className="app-dialog" onClose={onClose}>
-      <FolderForm {...props} onCancel={() => dialog.current?.close()} />
-    </dialog>
+    <Dialog title={<Localized id="base-iri-change" />} className="app-dialog" onClose={onClose}>
+      <FolderForm {...props} />
+    </Dialog>
   );
 }
 
@@ -310,17 +320,25 @@ type FolderFormProps = {
   // The base IRI the folder has, when it is changed.
   current?: string;
   onSaved: (baseIri: string) => void;
-  onCancel: () => void;
+  // Without it the form is in a dialog, which has a Cancel button itself.
+  onCancel?: () => void;
 };
 
 function FolderForm({ dataset, current, onSaved, onCancel }: FolderFormProps) {
   const { l10n } = useLocalization();
+  const suggested = current ? undefined : suggestBaseIri(dataset.id);
   return (
     <div className="app-new-model app-folder-settings">
-      <h2>
-        <Localized id={current ? "base-iri-change" : "base-iri-set"} />
-      </h2>
-      <Localized id="base-iri-hint" elems={{ code: <code /> }}>
+      {!current && (
+        <h2>
+          <Localized id="folder-set-up" />
+        </h2>
+      )}
+      <Localized
+        id={current ? "base-iri-hint" : "folder-set-up-hint"}
+        vars={{ iri: suggested ?? "" }}
+        elems={{ code: <code /> }}
+      >
         <p className="app-hint" />
       </Localized>
       {current && (
@@ -329,7 +347,8 @@ function FolderForm({ dataset, current, onSaved, onCancel }: FolderFormProps) {
         </p>
       )}
       <DatasetForm
-        kind="folder"
+        kind={current ? "folder" : "newFolder"}
+        suggestedBaseIri={suggested}
         folder={{ name: dataset.configuredName(), baseIri: current }}
         onSubmit={async (dataGraph) => {
           const folder = readFolder(dataGraph);
@@ -339,9 +358,13 @@ function FolderForm({ dataset, current, onSaved, onCancel }: FolderFormProps) {
         }}
         // In the renderer's form, whose own strings don't have the app's.
         actions={
-          <button type="button" className="st-button" onClick={onCancel}>
-            {l10n.getString(current ? "cancel" : "choose-another-folder")}
-          </button>
+          onCancel ? (
+            <button type="button" className="st-button" onClick={onCancel}>
+              {l10n.getString("choose-another-folder")}
+            </button>
+          ) : (
+            <DialogFormActions submit={l10n.getString("save")} />
+          )
         }
       />
     </div>
@@ -411,7 +434,10 @@ function DatasetPicker({
         <img src="/logo.svg" alt="" className="app-logo" /> Manager
       </h1>
       <p>
-        <Localized id="start-intro" />
+        <Localized id="start-intro" />{" "}
+        <HelpButton className="app-link">
+          <Localized id="start-help" />
+        </HelpButton>
       </p>
       <div className="app-start__cards">
         <StartCard
@@ -626,18 +652,14 @@ type SparqlDialogProps = {
 // listed, so a wrong URL or a missing header shows here and not on the next page.
 function SparqlDialog({ current, onSaved, onClose }: SparqlDialogProps) {
   const { l10n } = useLocalization();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [id] = useState(() => current?.id ?? crypto.randomUUID());
 
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog ref={dialog} className="app-dialog app-dialog--form" onClose={onClose}>
-      <h2>
-        <Localized id={current ? "sparql-change" : "sparql-new"} />
-      </h2>
+    <Dialog
+      title={<Localized id={current ? "sparql-change" : "sparql-new"} />}
+      className="app-dialog"
+      onClose={onClose}
+    >
       <DatasetForm
         kind="sparql"
         connection={current}
@@ -653,13 +675,9 @@ function SparqlDialog({ current, onSaved, onClose }: SparqlDialogProps) {
           onSaved(connection);
         }}
         // In the renderer's form, whose own strings don't have the app's.
-        actions={
-          <button type="button" className="st-button" onClick={() => dialog.current?.close()}>
-            {l10n.getString("cancel")}
-          </button>
-        }
+        actions={<DialogFormActions submit={l10n.getString(current ? "save" : "connect")} />}
       />
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -702,29 +720,46 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
 
   const manager = useRef<ShaclManagerHandle>(null);
   const { l10n } = useLocalization();
-  const pendingChanges = () => {
-    const changes = manager.current?.getChanges();
-    return changes ? changes.additions.length + changes.deletions.length : 0;
-  };
+  const pendingChanges = () => manager.current?.getPending() ?? 0;
   // Leaving the open graph drops its unsaved changes: asked first.
-  const mayLeave = () => {
+  const mayLeave = async () => {
     const count = pendingChanges();
-    return count === 0 || confirm(l10n.getString("leave-confirm", { count }));
+    return (
+      count === 0 ||
+      ask({
+        title: l10n.getString("leave-title"),
+        text: l10n.getString("leave-confirm", { count }),
+        action: l10n.getString("leave"),
+        cancel: l10n.getString("leave-stay"),
+        isDestructive: true,
+      })
+    );
   };
+  // Going back to where the browser already was, once that is what was answered.
+  const leaving = useRef(false);
 
   // Back and Forward out of the graph can only be undone after the fact: the graph's URL is put back.
   // Before the other listeners, which would follow the new URL (the manager's router among them).
   const guardPopState = useEffectEvent((event: PopStateEvent) => {
     const file = selection && fileLabel(selection.file, dataset);
     if (readParam("dataset") === datasetParam(dataset) && readParam("file") === file) return;
+    if (leaving.current) {
+      leaving.current = false;
+      return;
+    }
+    if (pendingChanges() === 0) return;
     const page = manager.current?.getPage();
-    if (mayLeave()) return;
     event.stopImmediatePropagation();
     history.pushState(
       null,
       "",
       `${location.pathname}${openGraphSearch()}${page ? `#${page}` : ""}`,
     );
+    void mayLeave().then((yes) => {
+      if (!yes) return;
+      leaving.current = true;
+      history.back();
+    });
   });
   const guardUnload = useEffectEvent((event: BeforeUnloadEvent) => {
     if (pendingChanges() > 0) event.preventDefault();
@@ -740,8 +775,8 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     };
   }, []);
 
-  const select = (next?: Selection, page?: string) => {
-    if (!mayLeave()) return;
+  const select = async (next?: Selection, page?: string) => {
+    if (!(await mayLeave())) return;
     writeParams({ dataset, file: next && fileLabel(next.file, dataset) }, { page });
     enter(next);
   };
@@ -761,6 +796,14 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     setSaveError(undefined);
     setSelection(next);
     setView(undefined);
+  };
+
+  // Its graphs were written here, not in the manager.
+  const onDatasetChanged = () => {
+    forgetSources(dataset);
+    setSaves((saves) => saves + 1);
+    // In a transition, so the page stays while the dataset is listed again.
+    startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
   };
 
   const openView = (view: View) => {
@@ -787,13 +830,14 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     <div className="app">
       <header className="app-bar">
         <div className="app-brand-box">
-          <span className="app-brand" onClick={() => mayLeave() && onClose()}>
+          <span className="app-brand" onClick={async () => (await mayLeave()) && onClose()}>
             <img src="/logo.svg" alt="" className="app-logo" />
             Manager
           </span>
           {/* The manager's search button and the app's settings button, side by side. */}
           <span className="app-bar-actions">
             <span ref={setSearchContainer} className="app-search" />
+            <AppHelpButton />
             <AppSettingsButton />
           </span>
         </div>
@@ -894,17 +938,14 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
               dataset={dataset}
               modelsPromise={modelsPromise}
               onOpen={(file, page) => select({ file }, page)}
+              onChanged={onDatasetChanged}
             />
           ) : (
             <GraphPicker
               dataset={dataset}
               modelsPromise={modelsPromise}
               onSelect={(selection) => select(selection)}
-              onMetadataSaved={() => {
-                setSaves((saves) => saves + 1);
-                // In a transition, so the page stays while the dataset is listed again.
-                startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
-              }}
+              onChanged={onDatasetChanged}
               onEdit={onEdit}
               onView={openView}
             />
@@ -1025,7 +1066,7 @@ type GraphPickerProps = {
   modelsPromise: Promise<DatasetGraphs>;
   onSelect: (selection: Selection) => void;
   // The dataset is to be listed again.
-  onMetadataSaved: () => void;
+  onChanged: () => void;
   onEdit: () => void;
   onView: (view: View) => void;
 };
@@ -1034,7 +1075,7 @@ function GraphPicker({
   dataset,
   modelsPromise,
   onSelect,
-  onMetadataSaved,
+  onChanged,
   onEdit,
   onView,
 }: GraphPickerProps) {
@@ -1045,8 +1086,21 @@ function GraphPicker({
   const [metadata] = graphs.metadata;
   const connection = dataset.kind === "sparql" ? findConnection(dataset.id) : undefined;
   const [editingMetadata, setEditingMetadata] = useState(false);
-  const newModel = useRef<HTMLDialogElement>(null);
+  const [creating, setCreating] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string>();
   const { l10n } = useLocalization();
+  const download = async () => {
+    setDownloadError(undefined);
+    setDownloading(true);
+    try {
+      await downloadDataset(dataset, metadata?.title ?? dataset.name);
+    } catch (error) {
+      setDownloadError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setDownloading(false);
+    }
+  };
   // The metadata graph has no page of its own: it is at the top of this one, opened, and with a glow
   // around it for a moment, as it can be in view already.
   const metadataBox = useRef<HTMLDivElement>(null);
@@ -1063,6 +1117,19 @@ function GraphPicker({
     );
   };
 
+  const createButton = (
+    <button
+      type="button"
+      className="st-button app-folder__create"
+      onClick={() => setCreating(true)}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      <Localized id="new-model" />
+    </button>
+  );
+
   return (
     <div className="app-start app-start--wide app-folder">
       {dataset.kind === "example" && (
@@ -1074,96 +1141,95 @@ function GraphPicker({
       <section className="app-metadata">
         <header className="app-folder__header">
           <h1>{metadata?.title ?? dataset.name}</h1>
-          <button
-            type="button"
-            className="st-button st-button-small"
-            onClick={() => setEditingMetadata(true)}
-          >
-            <Localized id="dataset-settings-edit" />
-          </button>
-        </header>
-        {metadata && (
-          <div className="app-settings" ref={metadataBox}>
-            <DatasetMetadata metadata={metadata} />
-          </div>
-        )}
-        {editingMetadata && (
-          <DatasetMetadataDialog
-            dataset={dataset}
-            metadata={metadata}
-            onSaved={() => {
-              setEditingMetadata(false);
-              onMetadataSaved();
-            }}
-            onClose={() => setEditingMetadata(false)}
-          />
-        )}
-      </section>
-      {/* The dataset's settings, with its name only while no metadata gives it a title: the base IRI names its data models, so only here, where they are
-          listed. */}
-      <section>
-        <header className="app-folder__header">
-          <h2>
-            <Localized id="dataset-settings" />
-          </h2>
-          {dataset.kind !== "example" && (
-            <button type="button" className="st-button st-button-small" onClick={onEdit}>
-              <Localized id="dataset-settings-edit" />
-            </button>
-          )}
-        </header>
-        <div className="app-settings">
-          <DatasetSettings
-            kind={dataset.kind === "sparql" ? "sparql" : "folder"}
-            connection={connection && (metadata?.title ? { ...connection, name: "" } : connection)}
-            folder={{
-              name: metadata?.title ? undefined : dataset.name,
-              baseIri: dataset.baseIri(),
-            }}
-          />
-        </div>
-      </section>
-      <section>
-        <header className="app-folder__header">
-          <h2>
-            <Localized id="data-models" />
-          </h2>
-          <div className="app-folder__actions">
+          <ActionsMenu>
+            {count > 0 && (
+              <button type="button" className="st-button" onClick={() => onView("query")}>
+                <Localized id="view-query" />
+              </button>
+            )}
             {count > 1 && (
-              <button
-                type="button"
-                className="st-button st-button-small"
-                onClick={() => onView("dependencies")}
-              >
+              <button type="button" className="st-button" onClick={() => onView("dependencies")}>
                 <Localized id="view-dependencies" />
               </button>
             )}
             {count > 0 && (
               <button
                 type="button"
-                className="st-button st-button-small"
-                onClick={() => onView("query")}
+                className="st-button"
+                title={l10n.getString("download-hint")}
+                disabled={downloading}
+                onClick={(event) => {
+                  event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+                  void download();
+                }}
               >
-                <Localized id="view-query" />
+                <Localized id="download" />
               </button>
             )}
-            <button
-              type="button"
-              className="st-button st-button-small"
-              onClick={() => newModel.current?.showModal()}
-            >
-              <Localized id="new-model" />
+            <button type="button" className="st-button" onClick={() => setEditingMetadata(true)}>
+              <Localized id="metadata-edit" />
             </button>
-          </div>
+            {dataset.kind !== "example" && (
+              <button type="button" className="st-button" onClick={onEdit}>
+                <Localized id="storage-settings-edit" />
+              </button>
+            )}
+          </ActionsMenu>
         </header>
-        {count === 0 ? (
-          <p>
-            <Localized id="no-models" vars={{ kind: dataset.kind }} />
+        {downloadError && (
+          <p className="app-error" role="alert">
+            <Localized id="download-failed" vars={{ error: downloadError }} />
           </p>
+        )}
+        {metadata && (
+          <div className="app-settings" ref={metadataBox}>
+            <DatasetMetadata metadata={metadata} />
+          </div>
+        )}
+      </section>
+      {editingMetadata && (
+        <DatasetMetadataDialog
+          dataset={dataset}
+          metadata={metadata}
+          onSaved={() => {
+            setEditingMetadata(false);
+            onChanged();
+          }}
+          onClose={() => setEditingMetadata(false)}
+        />
+      )}
+      {/* Where the dataset is, as long as no metadata tells what it is. */}
+      {!metadata && (
+        <section>
+          <h2>
+            <Localized id="dataset-settings" />
+          </h2>
+          <div className="app-settings">
+            <DatasetSettings
+              kind={dataset.kind === "sparql" ? "sparql" : "folder"}
+              connection={connection}
+              folder={{ name: dataset.name, baseIri: dataset.baseIri() }}
+            />
+          </div>
+        </section>
+      )}
+      <section>
+        <h2>
+          <Localized id="data-models" />
+        </h2>
+        {count === 0 ? (
+          <>
+            <p>
+              <Localized id="no-models" vars={{ kind: dataset.kind }} />
+            </p>
+            {createButton}
+          </>
         ) : (
           <FileBrowser
             dataset={dataset}
             graphs={graphs}
+            action={createButton}
+            onChanged={onChanged}
             onOpen={(file) =>
               graphs.metadata.some((about) => about.file.equals(file))
                 ? showMetadata()
@@ -1172,11 +1238,12 @@ function GraphPicker({
           />
         )}
       </section>
-      <dialog ref={newModel} className="app-dialog">
-        <div className="app-new-model app-new-graph">
-          <h2>
-            <Localized id="new-model" />
-          </h2>
+      {creating && (
+        <Dialog
+          title={<Localized id="new-model" />}
+          className="app-dialog app-new-graph"
+          onClose={() => setCreating(false)}
+        >
           <Localized
             id="new-model-hint"
             vars={{ iri: fileGraph(dataset, "model").value, kind: dataset.kind }}
@@ -1189,18 +1256,13 @@ function GraphPicker({
             onSubmit={async ({ file, types }) => {
               const graph = fileGraph(dataset, file);
               await createGraph(dataset, graph, types);
-              newModel.current?.close();
+              setCreating(false);
               onSelect({ file: graph });
             }}
-            // In the renderer's form, whose own strings don't have the app's.
-            actions={
-              <button type="button" className="st-button" onClick={() => newModel.current?.close()}>
-                {l10n.getString("cancel")}
-              </button>
-            }
+            actions={<DialogFormActions submit={l10n.getString("create")} />}
           />
-        </div>
-      </dialog>
+        </Dialog>
+      )}
     </div>
   );
 }

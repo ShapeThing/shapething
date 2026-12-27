@@ -49,6 +49,8 @@ export type Dataset = {
     after: Quad[],
     prefixes?: Record<string, string>,
   ) => Promise<void>;
+  // For good: a folder's file is removed, an endpoint's graph dropped.
+  deleteGraph: (graph: NamedNode) => Promise<void>;
   // What the path of a graph ends on: a folder's files are Turtle files.
   extension: string;
   // Only when the dataset is a folder that is a git repository.

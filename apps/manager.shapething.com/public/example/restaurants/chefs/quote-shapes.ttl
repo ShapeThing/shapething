@@ -47,6 +47,8 @@ ka:QuoteShape
 ka:Quote-text
     sh:path schema:text ;
     sh:name "Quote"@en, "Citaat"@nl ;
+    sh:description "The words themselves, without quotation marks."@en,
+        "De woorden zelf, zonder aanhalingstekens."@nl ;
     sh:datatype rdf:langString ;
     sh:languageIn ( "en" "nl" ) ;
     sh:uniqueLang true ;
@@ -96,6 +98,8 @@ ka:Proof-publication
 ka:Proof-datePublished
     sh:path schema:datePublished ;
     sh:name "Date"@en, "Datum"@nl ;
+    sh:description "When it was published or broadcast."@en,
+        "Wanneer het verscheen of werd uitgezonden."@nl ;
     sh:datatype xsd:date ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
@@ -112,6 +116,8 @@ ka:Proof-page
 ka:Proof-url
     sh:path schema:url ;
     sh:name "Link"@en, "Link"@nl ;
+    sh:description "Where to read or watch it."@en,
+        "Waar je het kunt lezen of bekijken."@nl ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 ;
     shui:viewer shui:HyperlinkViewer ;

@@ -28,6 +28,7 @@ import { TermSuggestionsContext, type TermSuggestions } from "./visualisations/s
 import { CommitContext, DataModelContext, SaveContext } from "./data-model/dataModelContext.ts";
 import {
   changesSince,
+  countChangedThings,
   commitEdit,
   ownGraph,
   withChanges,
@@ -56,14 +57,35 @@ export {
   type DatasetGraph,
 } from "./data-model/graphRoles.ts";
 export { isExpandBelowClick, isOnExpandBelowHint } from "./app/expandBelow.ts";
+export {
+  ask,
+  Dialog,
+  DialogActions,
+  DialogFormActions,
+  Questions,
+  useDialog,
+} from "./app/Dialog.tsx";
 export { ExpandBelowHint } from "./app/ExpandBelowHint.tsx";
 export { GraphTypeChips } from "./app/SubjectHeading.tsx";
-export { graphDependencies, type GraphDependency } from "./data-model/graphDependencies.ts";
+export {
+  graphDependencies,
+  isQueryPredicate,
+  type GraphDependency,
+} from "./data-model/graphDependencies.ts";
 export {
   DependencyGraph,
   dependencyParts,
   type DependencyPart,
 } from "./app/graph/DependencyGraph.tsx";
+export { HelpDialog } from "./about/HelpDialog.tsx";
+export { toTurtle } from "./data-model/turtle.ts";
+export { ActionsMenu } from "./app/ActionsMenu.tsx";
+export {
+  querySaved,
+  visualisationGraphQuad,
+  type QueryToSave,
+} from "./visualisations/saveQuery.ts";
+export type { SaveQuery } from "./visualisations/SaveQueryDialog.tsx";
 export { DatasetQuery } from "./visualisations/DatasetQuery.tsx";
 export { resultVariables, selectClause } from "./data-model/selectClause.ts";
 export type { QueryResult, RunQuery } from "./visualisations/runQuery.ts";
@@ -71,6 +93,7 @@ export { rank, suggestFrom, type TermSuggestions } from "./visualisations/sugges
 export { suggestAt } from "./visualisations/suggestAtEndpoint.ts";
 export { constructParts, constructResult, hasFrom } from "./visualisations/constructTable.ts";
 export { commonLabels, queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
+export { graphKindMessage } from "./app/graphTypes.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";
@@ -80,6 +103,8 @@ export type { LocaleLoader, LocaleLoaderOverrides } from "@shapething/shacl-rend
 export type ShaclManagerHandle = {
   // The additions and deletions in the data model's own graph since it was loaded or last saved.
   getChanges(): Changes;
+  // How many things those are about.
+  getPending(): number;
   // Tells the manager the changes were saved: they no longer count as pending.
   markSaved(): void;
   // The manager's page now, the path in the URL's hash.
@@ -249,6 +274,10 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
   const [saving, setSaving] = useState(false);
   const [router] = useState(createShaclManagerRouter);
   const changes = useMemo(() => changesSince(saved, dataModel), [saved, dataModel]);
+  const pending = useMemo(
+    () => countChangedThings(saved, dataModel, changes),
+    [saved, dataModel, changes],
+  );
 
   // In a transition, so the pages stay on screen while the queries over the edited store run. An
   // edit of the own owl:imports first loads what is now imported, and drops what no longer is.
@@ -264,10 +293,11 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
     handle,
     () => ({
       getChanges: () => changes,
+      getPending: () => pending,
       markSaved: () => setSaved(ownGraph(dataModel)),
       getPage: () => router.state.location.pathname,
     }),
-    [changes, dataModel, router],
+    [changes, pending, dataModel, router],
   );
 
   const save = async () => {
@@ -288,8 +318,6 @@ function DataModelView({ dataModelPromise, loadGraph, onSubmit, handle }: DataMo
 
   // Back to the data model as it was loaded or last saved.
   const discard = () => commit(commitEdit(dataModel, saved));
-
-  const pending = changes.additions.length + changes.deletions.length;
 
   return (
     <div className="st-manager-root">

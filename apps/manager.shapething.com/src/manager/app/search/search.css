@@ -23,6 +23,11 @@
   color: var(--st-manager-text-muted);
 }
 
+.st-search__field > .st-icon-button {
+  flex: none;
+  padding: 0;
+}
+
 .st-search__field svg {
   flex: none;
   fill: none;
@@ -117,6 +122,16 @@
   color: var(--st-color-owl);
   background-color: currentColor;
   transform: rotate(45deg) scale(0.85);
+}
+
+/* An explanation, no thing of the graph. As wide as the other markers, so the names are in line. */
+.st-search__help {
+  margin-inline: -0.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.6;
+  stroke-linecap: round;
 }
 
 .st-search__text {

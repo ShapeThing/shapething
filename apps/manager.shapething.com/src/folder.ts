@@ -62,6 +62,10 @@ export async function openFolder(
     prefixes: (graph) => filePrefixes(store, graph),
     // The whole file is written again, its prefixes kept and the given ones added.
     saveGraph: (graph, _before, after, prefixes) => store.replaceGraph(graph, after, prefixes),
+    deleteGraph: async (graph) => {
+      const path = store.filePath(graph.value);
+      if (path) await store.removeFile(`${path}.ttl`);
+    },
     extension: ".ttl",
     repository: await Repository.open(handle),
   };

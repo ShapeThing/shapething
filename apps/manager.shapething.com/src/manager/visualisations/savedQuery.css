@@ -51,10 +51,12 @@
     margin: 0;
     padding: var(--size-2);
   }
+}
 
-  & > button {
-    justify-self: end;
-  }
+.st-query-editor__actions {
+  display: flex;
+  justify-content: end;
+  gap: var(--size-2);
 }
 
 /* What it finds. */

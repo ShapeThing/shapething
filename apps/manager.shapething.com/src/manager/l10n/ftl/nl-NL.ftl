@@ -4,6 +4,13 @@ loading = Laden…
 close =
     .aria-label = Sluiten
 cancel = Annuleren
+save = Opslaan
+create = Aanmaken
+close-button = Sluiten
+dialog-discard-title = Je wijzigingen weggooien?
+dialog-discard-text = Wat je hier hebt ingevuld, is niet opgeslagen.
+dialog-discard = Weggooien
+dialog-keep-editing = Verder bewerken
 edit = Bewerken
 delete = Verwijderen
 more-actions =
@@ -22,16 +29,16 @@ sidebar-collapse =
 sidebar-expand =
     .aria-label = Zijbalk tonen
     .title = Zijbalk tonen
-named-graph = Named graph
+named-graph = Benoemde graaf
 graph-kind-knowledge = Kennis
 graph-kind-shapes = Shapes
 graph-kind-data = Data
 graph-kind-metadata = Metadata
 graph-kind-visualisations = Visualisaties
-named-graph-dataset-graphs = Graphs in deze dataset
+named-graph-dataset-graphs = Grafen in deze dataset
 data-sidebar-title = Data
 sidebar-resources = Resources
-sidebar-queries = Queries en grafieken
+sidebar-queries = Query's en grafieken
 facets-title = Filters
 facets-move-above =
     .aria-label = Filters boven de resources tonen
@@ -39,14 +46,14 @@ facets-move-above =
 facets-move-column =
     .aria-label = Filters in een eigen kolom tonen
     .title = Filters in een eigen kolom tonen
-data-sidebar-no-shapes = Geen shapes graph beschrijft deze data. Koppel er een met sh:dataGraph in een datamodel, of met sh:shapesGraph hier.
-data-sidebar-no-hierarchy = De shapes graph heeft geen shape voor deze data: geef een node shape een target class, zoals sh:targetClass skos:Concept.
+data-sidebar-no-shapes = Geen shapesgraaf beschrijft deze data. Koppel er een met sh:dataGraph in een datamodel, of met sh:shapesGraph hier.
+data-sidebar-no-hierarchy = De shapesgraaf heeft geen shape voor deze data: geef een node shape een target class, zoals sh:targetClass skos:Concept.
 hierarchy-expand =
     .aria-label = Toon wat eronder valt
 hierarchy-collapse =
     .aria-label = Verberg wat eronder valt
 hierarchy-failed = Dit niveau kon niet worden geladen.
-hierarchy-graph-too-many = Te veel bronnen om te tekenen ({ $count }). Beperk ze met de filters hierboven.
+hierarchy-graph-too-many = Te veel resources om te tekenen ({ $count }). Beperk ze met de filters hierboven.
 data-model-loading = Het datamodel laden…
 
 ## Perspectives and origins
@@ -61,7 +68,7 @@ origin-imported = Geïmporteerd
 ## The sides of a graph that is a data model and a data graph at once
 
 graph-lens =
-    .aria-label = Welke kant van de graph
+    .aria-label = Welke kant van de graaf
 lens-data-model = Model
 lens-data = Data
 
@@ -93,14 +100,15 @@ search-open =
     .aria-label = Zoeken in het datamodel (Ctrl+K)
     .title = Zoeken in het datamodel (Ctrl+K)
 search-open-data =
-    .aria-label = Zoeken in de datagraph (Ctrl+K)
-    .title = Zoeken in de datagraph (Ctrl+K)
+    .aria-label = Zoeken in de datagraaf (Ctrl+K)
+    .title = Zoeken in de datagraaf (Ctrl+K)
 search-input =
-    .placeholder = Zoek klassen, shapes, eigenschappen, query's en regels
+    .placeholder = Zoek klassen, shapes, eigenschappen, query's, regels en uitleg
     .aria-label = Zoeken in het datamodel
 search-input-data =
-    .placeholder = Zoek resources en hun eigenschappen
-    .aria-label = Zoeken in de datagraph
+    .placeholder = Zoek resources, hun eigenschappen en uitleg
+    .aria-label = Zoeken in de datagraaf
+kind-explanation = Uitleg
 search-in = in { $shape }
 search-hint-move = om te bewegen
 search-hint-open = om te openen
@@ -116,20 +124,19 @@ new-class-description = Een soort ding, zoals een persoon of een recept.
 new-shape-description = Hoe de gegevens over iets eruit moeten zien, en het formulier ervoor.
 new-property-description = Een veld van de shape, met de beperkingen ervan.
 new-group-description = Een kop om eigenschappen van de shape onder te zetten.
-new-folder-description = Houdt queries en grafieken bij elkaar.
+new-folder-description = Houdt query's en grafieken bij elkaar.
 new-query-description = Een opgeslagen SPARQL-query, SELECT of CONSTRUCT, met de resultaten.
-new-bar-chart-description = Een getal per ding, uit een of meer queries.
-new-time-series-description = Getallen door de tijd als lijnen, uit een of meer queries.
+new-bar-chart-description = Een getal per ding, uit een of meer query's.
+new-time-series-description = Getallen door de tijd als lijnen, uit een of meer query's.
 new-matrix-description = Een getal voor elk paar van twee dingen, zoals recepten en allergenen.
 new-calendar-description = Gebeurtenissen op hun dag, uit een query met datums.
 new-timeline-description = Periodes als balken van begin tot einde, uit een query met datums of jaartallen.
 new-map-description = Plaatsen op een kaart, uit een query met coördinaten.
-new-gallery-description = Kaarten met een foto en een tekst, uit een query.
+new-gallery-description = Kaarten met een afbeelding en een tekst, uit een query.
 new-network-description = Dingen met lijnen ertussen, uit een query die er in elke rij twee verbindt.
-new-table-description = De rijen van een of meer queries, in de kolommen die je kiest.
+new-table-description = De rijen van een of meer query's, in de kolommen die je kiest.
 new-class = Nieuwe klasse
 new-shape = Nieuwe shape
-new-resource = Nieuwe resource
 folder-move =
     .aria-label = { $label } verplaatsen
     .title = Sleep naar een andere map
@@ -188,10 +195,10 @@ sidebar-chip-deprecated = Verouderd
     .title = Termen met owl:deprecated of met de registerstatus Deprecated
 sidebar-profile = Profiel
 sidebar-chip-shaped = Met shape
-    .title = Klassen waar een shape op richt, en eigenschappen die een property shape daarop beperkt
+    .title = Klassen waar een shape zich op richt, en eigenschappen die een property shape daarop beperkt
 sidebar-chip-unshaped = Zonder shape
-    .title = Klassen waar nog geen shape op richt, en eigenschappen die nog geen property shape beperkt
-content-language = Taal
+    .title = Klassen waar nog geen shape zich op richt, en eigenschappen die nog geen property shape beperkt
+content-language = Taal van de data
 content-language-all = Alle talen
 sidebar-import = Import
 sidebar-chips-expand =
@@ -312,7 +319,7 @@ properties-filter =
     .placeholder = Eigenschappen filteren
     .aria-label = Eigenschappen filteren
 properties-no-match = Geen eigenschappen voldoen aan “{ $query }”.
-queries-empty = Geen SPARQL-constraints.
+queries-empty = Geen SPARQL-beperkingen.
 queries-filter =
     .placeholder = Query's filteren
     .aria-label = Query's filteren
@@ -328,11 +335,11 @@ class-properties-empty = Geen eigenschappen met deze klasse als rdfs:domain.
 class-properties-inherited = Geërfd van <superclass>{ $class }</superclass>
 property-count-total = { $count } in totaal, eigen en geërfd.
 property-count-class-own = { $count ->
-    [one] Eén eigen: zijn rdfs:domain is deze klasse.
+    [one] Eén eigen: haar rdfs:domain is deze klasse.
    *[other] { $count } eigen: hun rdfs:domain is deze klasse.
 }
 property-count-class-inherited = { $count ->
-    [one] Eén geërfd: zijn domein is een superklasse, dus hij geldt hier ook.
+    [one] Eén geërfd: haar domein is een superklasse, dus ze geldt hier ook.
    *[other] { $count } geërfd: hun domein is een superklasse, dus ze gelden hier ook.
 }
 property-count-shape-own = { $count ->
@@ -340,7 +347,7 @@ property-count-shape-own = { $count ->
    *[other] { $count } eigen: de sh:property's van de shape.
 }
 property-count-shape-inherited = { $count ->
-    [one] Eén geërfd: van een shape van een superklasse van de doelklasse, die deze nodes ook valideert. Verplaats je hem hier, dan ook daar.
+    [one] Eén geërfd: van een shape van een superklasse van de doelklasse, die deze nodes ook valideert. Verplaats je haar hier, dan ook daar.
    *[other] { $count } geërfd: van shapes van superklassen van de doelklasse, die deze nodes ook valideren. Verplaats je er een hier, dan ook daar.
 }
 class-individuals-loading = Individuen laden…
@@ -350,17 +357,23 @@ class-individuals-empty = Geen individuen van deze klasse.
 
 updating = Bijwerken…
 saving = Opslaan…
-save-changes = Wijzigingen opslaan
-discard-confirm = { $count ->
-    [one] 1 wijziging verwerpen? Dit kan niet ongedaan worden gemaakt.
-   *[other] { $count } wijzigingen verwerpen? Dit kan niet ongedaan worden gemaakt.
+save-changes = Graaf opslaan
+changes-pending = { $count ->
+    [one] 1 gewijzigd item, nog niet opgeslagen
+   *[other] { $count } gewijzigde items, nog niet opgeslagen
 }
+discard = Wijzigingen weggooien
+discard-title = { $count ->
+    [one] De wijzigingen aan 1 item weggooien?
+   *[other] De wijzigingen aan { $count } items weggooien?
+}
+discard-description = De graaf wordt weer zoals hij het laatst is opgeslagen. Dit kan niet ongedaan worden gemaakt.
 
 ## Editing
 
 edit-title = { $label } bewerken
 delete-title = { $label } verwijderen?
-delete-description = Dit verwijdert het uit het datamodel, samen met de verwijzingen ernaar.
+delete-description = Het wordt uit deze graaf verwijderd, samen met de verwijzingen ernaar in deze graaf. Andere grafen die ernaar verwijzen, worden niet aangepast.
 -blank-node-unreferable = Naar een blank node uit een import kan het datamodel niet verwijzen.
 enable = Inschakelen
     .title = { -blank-node-unreferable }
@@ -391,7 +404,7 @@ form-link = Het hele formulier
     .title = Wat een formulier voor de instanties toont: deze shapes samengevoegd
 form-chip = Formulier
 form-title = Formulier voor { $label }
-form-intro = Een formulier voor een { $label } voegt deze { $count } shapes samen. Hun eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape waar hij vandaan komt.
+form-intro = Een formulier voor een { $label } voegt deze { $count } shapes samen. Hun eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape waar ze vandaan komt.
 form-empty = Geen van deze shapes heeft eigenschappen.
 preview-title = Voorbeeld van { $label }
 preview-view = Bekijken
@@ -421,7 +434,7 @@ rename = Hernoemen
 rename-title = Hernoemen
 rename-label = Nieuwe IRI
 rename-help = Een volledige IRI, of een naam met een van de prefixen van het datamodel.
-rename-invalid = Dit is geen IRI, en ook geen naam met een bekend prefix.
+rename-invalid = Dit is geen IRI, en ook geen naam met een bekende prefix.
 rename-taken = Deze IRI wordt al gebruikt in het datamodel of zijn imports.
 rename-imported-references = { $count ->
     [one] 1 triple in de imports verwijst ernaar; die houdt de oude IRI.
@@ -431,7 +444,7 @@ rename-imported-references = { $count ->
 ## Specialising
 
 create-shape = Shape maken
-    .title = Maak een shape in het datamodel die op deze klasse richt, met de eigenschappen die je kiest
+    .title = Maak een shape in het datamodel die zich op deze klasse richt, met de eigenschappen die je kiest
 create-shape-title = Shape maken voor { $label }
 create-shape-description = Elke aangevinkte eigenschap krijgt een property shape, met de beperkingen uit de ontologie.
 create-shape-all = Alle eigenschappen
@@ -483,21 +496,31 @@ query-results-more = Toon er nog { $count }
 query-text = Query
 query-run = Uitvoeren
     .title = De query uitvoeren (Ctrl+Enter)
+query-save = Opslaan…
+query-save-title = De query opslaan
+query-save-name = Naam
+query-save-as = Opslaan als
+query-save-as-query = Query
+query-save-chart-hint = De query wordt opgeslagen, en daarna kies je wat je ervan wilt tekenen.
+query-save-in = Opslaan in
+query-save-new-graph = Een nieuwe graaf…
+query-save-path = Pad van de nieuwe graaf
+query-save-path-hint = De graaf wordt meteen aangemaakt, voor query's en grafieken.
 query-running = Bezig…
 query-failed = De query is mislukt: { $error }
 chart-refresh = Vernieuwen
-chart-empty = De queries vinden niets.
+chart-empty = De query's vinden niets.
 chart-no-query = Er is geen query om te tekenen, of een zonder tekst.
 chart-not-mapped = Niet elke kolom die nodig is, is gekozen. Bewerk de visualisatie om ze te kiezen.
 chart-query-empty = niets gevonden.
-chart-unpaired = { $thing } heeft meerdere waarden voor zowel { $one } als { $other }, en niets zegt welke bij elkaar horen. Laat de CONSTRUCT-query voor elk paar een eigen onderwerp maken.
+chart-unpaired = { $thing } heeft meerdere waarden voor zowel { $one } als { $other }, en niets zegt welke bij elkaar horen. Laat de CONSTRUCT-query voor elk paar een eigen subject maken.
 time-series-no-dates = De kolom voor de tijd heeft geen datums.
 time-series-twice = Er is meer dan één waarde voor { $time } op een lijn. Kies een kolom bij Lijnen om een lijn per ding te tekenen.
 time-series-too-many = Er zijn { $count } lijnen om te tekenen; een tijdreeks heeft er hooguit { $max }.
 time-series-time = Tijd
-column-subject = Onderwerp
+column-subject = Subject
 visualisation-pick-query = Kies een query…
-visualisation-no-queries = Er zijn nog geen queries
+visualisation-no-queries = Er zijn nog geen query's
 visualisation-query-gone = Een verwijderde query
 visualisation-query-empty = De query heeft nog geen tekst.
 visualisation-add-query = Query toevoegen
@@ -508,7 +531,7 @@ visualisation-pick-column = Kies een kolom…
 visualisation-no-column = Geen
 visualisation-column = { $column }
 visualisation-column-example = { $column } (bijv. { $example })
-visualisation-column-subject = Onderwerp (bijv. { $example })
+visualisation-column-subject = Subject (bijv. { $example })
 visualisation-column-gone = { $column } (niet in het resultaat)
 visualisation-column-replaced = Was { $column }, maar die kolom heeft de query niet meer.
 visualisation-preview = Voorbeeld
@@ -535,7 +558,7 @@ map-unread-colors = { $count ->
 } niet gelezen worden. Een SELECT-query op een SPARQL-endpoint geeft alleen de node van een kleur: laat die er een tekst van maken, zoals #3b82f6.
 network-too-large = Het resultaat heeft { $nodes } dingen en { $lines } lijnen om te tekenen; een netwerk heeft er hooguit { $maxNodes } en { $maxLines }. Laat de query er minder vinden.
 table-merge = Rijen samenvoegen
-table-merge-help = Rijen van verschillende queries met dezelfde waarde in deze kolommen worden één rij.
+table-merge-help = Rijen van verschillende query's met dezelfde waarde in deze kolommen worden één rij.
 table-columns = Kolommen
 table-column-move =
     .aria-label = { $column } verplaatsen

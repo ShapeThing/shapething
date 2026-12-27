@@ -12,6 +12,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
+import { searchTopics, type TopicMatch } from "../../about/searchTopics.ts";
+import { CloseIcon } from "../Dialog.tsx";
+import { aboutLink } from "../paths.ts";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { termKey } from "../../data-model/rdf.ts";
 import { useCached } from "../../data-model/storeCache.ts";
@@ -149,7 +152,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   }, [entries, termLabel, bestByLanguage, l10n, dataModel]);
   const texts = useCached(textMatches(dataModel, query.trim()));
   const words = queryWords(query);
-  const results = searchMatches(entries, query, (entry, index) => {
+  const matches = searchMatches(entries, query, (entry, index) => {
     const text = texts.get(termKey(entry.term));
     // A class's property or individual is found by a text of its own (its labels are in the text
     // index), or else by its IRI.
@@ -159,12 +162,19 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     }
     return { ...names(entry, index), text };
   });
+  // The explanations of the building blocks too: before the rest where one is called what was typed.
+  const about = searchTopics(query, (message) => l10n.getString(message));
+  const results: Result[] = [
+    ...about.filter(({ isTitle }) => isTitle),
+    ...matches,
+    ...about.filter(({ isTitle }) => !isTitle),
+  ];
   const current = Math.min(active, results.length - 1);
 
-  const open = (entry: SearchEntry | undefined) => {
-    if (!entry) return;
+  const open = (result: Result | undefined) => {
+    if (!result) return;
     dialog.current?.close();
-    navigate(entry.path);
+    navigate("topic" in result ? aboutLink(result.topic.id) : result.path);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -219,6 +229,15 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
               onKeyDown={onKeyDown}
             />
           </Localized>
+          <Localized id="close" attrs={{ "aria-label": true }}>
+            <button
+              type="button"
+              className="st-icon-button"
+              onClick={() => dialog.current?.close()}
+            >
+              <CloseIcon />
+            </button>
+          </Localized>
         </div>
         {query.trim() && results.length === 0 && (
           <p className="st-search__empty">
@@ -227,19 +246,44 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         )}
         {results.length > 0 && (
           <ul id={`${id}-results`} role="listbox" className="st-search__results">
-            {results.map((entry, index) => {
+            {results.map((result, index) => {
+              const option = {
+                id: `${id}-${index}`,
+                role: "option",
+                "aria-selected": index === current,
+                onMouseMove: () => index !== current && setActive(index),
+                onClick: () => open(result),
+              };
+              if ("topic" in result) {
+                const { topic, title, about } = result;
+                return (
+                  <li key={`about ${topic.id}`} {...option}>
+                    <svg
+                      className="st-search__help"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5v.01" />
+                    </svg>
+                    <span className="st-search__text">
+                      <span className="st-search__label">{title}</span>
+                      {about && <span className="st-search__about">{about}</span>}
+                    </span>
+                    <span className="st-search__kind">
+                      <Localized id="kind-explanation" />
+                    </span>
+                    <span />
+                  </li>
+                );
+              }
+              const entry = result;
               const source = placementOf(dataModel, entry.term).source;
               const why = matchingText(label(entry), texts.get(termKey(entry.term)), query);
               return (
-                <li
-                  key={termKey(entry.term)}
-                  id={`${id}-${index}`}
-                  role="option"
-                  aria-selected={index === current}
-                  title={termTitle(entry.term, dataModel)}
-                  onMouseMove={() => index !== current && setActive(index)}
-                  onClick={() => open(entry)}
-                >
+                <li key={termKey(entry.term)} {...option} title={termTitle(entry.term, dataModel)}>
                   <span
                     className={`st-search__icon st-search__icon--${iconOf(entry)}`}
                     aria-hidden="true"
@@ -286,6 +330,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     </dialog>
   );
 }
+
+type Result = SearchEntry | TopicMatch;
 
 // The marker before a result, as the sidebar's rows have them (see .st-tree__icon).
 const icons: Record<string, string> = {

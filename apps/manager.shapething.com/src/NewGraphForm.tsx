@@ -3,6 +3,7 @@ import { rdf, ShaclRenderer, type SubmitResult } from "@shapething/shacl-rendere
 import { DataFactory } from "n3";
 import { use, useMemo, useState, type ReactNode } from "react";
 import { InterfaceLanguageContext } from "./l10n/L10nProvider.tsx";
+import { useDialog } from "./manager/index.tsx";
 import shapes from "./newGraph.ttl?raw";
 
 const { namedNode } = DataFactory;
@@ -29,6 +30,7 @@ type NewGraphFormProps = {
 export function NewGraphForm({ kind, onSubmit, actions }: NewGraphFormProps) {
   const interfaceLanguage = use(InterfaceLanguageContext);
   const nodeShapes = useMemo(() => [graph(kind)], [kind]);
+  const dialog = useDialog();
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
@@ -66,6 +68,7 @@ export function NewGraphForm({ kind, onSubmit, actions }: NewGraphFormProps) {
         enableWidgetSwitching={false}
         enableLogicalBranchSwitching={false}
         settleTimeout={0}
+        onDirtyChange={dialog?.setDirty}
         formActions={actions}
         onSubmit={submit}
       />

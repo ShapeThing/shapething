@@ -1420,20 +1420,17 @@ a.active > .st-manager__tab-count {
     outline: 2px solid var(--st-primary-color);
   }
 
-  & > svg {
-    position: absolute;
-    inset-inline-start: var(--size-2);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    pointer-events: none;
+  & > label {
+    padding-inline-start: var(--size-2);
+    font-size: var(--st-font-size-small);
+    white-space: nowrap;
+    color: var(--st-manager-text-muted);
   }
 
   & select {
     appearance: none;
     padding-block: var(--size-1);
-    padding-inline: calc(var(--size-2) + 16px + var(--size-2))
-      calc(var(--size-2) + 12px + var(--size-2));
+    padding-inline: var(--size-2) calc(var(--size-2) + 12px + var(--size-2));
     font-family: var(--st-font-family);
     font-size: var(--st-font-size-small);
     font-weight: 600;
@@ -1532,11 +1529,6 @@ a.active > .st-manager__tab-count {
 .st-manager__save:not([disabled]):is(:hover, :focus-visible) {
   background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
   color: white;
-}
-
-.st-manager__save .st-manager__tab-count {
-  background-color: white;
-  color: var(--st-primary-color);
 }
 
 /* Passes the remaining height on, so the list/detail columns reach the bottom. */
@@ -1966,31 +1958,6 @@ a.st-button {
   color: var(--st-manager-text-muted);
 }
 
-/* A question before a destructive action: its text, then Cancel and the action on the right. */
-/* Outweighs the manager's 800px width for every modal (.st-manager-root .st-modal, below). */
-.st-manager-root .st-modal.st-confirm {
-  max-width: min(90vw, 32rem);
-}
-
-.st-confirm .st-modal__title {
-  font-size: var(--font-size-2);
-}
-
-.st-confirm .st-modal__content {
-  overflow-y: auto;
-}
-
-.st-confirm p {
-  margin: 0;
-}
-
-.st-confirm__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--size-2);
-  margin-block-start: var(--size-4);
-}
-
 /* Delete: red line and text, no red fill, so it doesn't outweigh Edit next to it. */
 .st-button.st-button--delete {
   border-color: var(--st-severity-error);
@@ -2005,7 +1972,7 @@ a.st-button {
 
 /* Edit, Delete, Disable and Enable: one size and font, whether a <button> or a link, so they
    line up and Disable/Enable don't jump. */
-:is(.st-heading__actions, .st-confirm__actions) > .st-button {
+.st-heading__actions > .st-button {
   min-inline-size: 5.5rem;
   justify-content: center;
   padding: var(--size-1) var(--size-3);
@@ -2025,7 +1992,7 @@ a.st-button {
 }
 
 /* The panel scrolls on its own, so the tabs stay in view above it. */
-.st-preview-dialog .st-modal__content {
+.st-preview-dialog > .st-modal__content {
   overflow-y: hidden;
 }
 
@@ -2105,32 +2072,21 @@ a.st-button {
   overflow-y: auto;
 }
 
-/* The form's Create/Update bar sticks to the dialog's bottom edge over a solid background, so
-   fields scrolling under it don't show through. A sticky element stops at its scroll container's
-   padding: the bar's own padding replaces the dialog's at the bottom. Its own content only (>):
-   a modal opened from inside the form, such as the delete confirmation, keeps its padding. */
-.st-edit-dialog > .st-modal__content {
-  padding-block-end: 0;
-}
+/* The identifier of something new after its other fields: it has one to start with, which is seldom
+   changed. Also in the order of the Tab key. */
+.st-edit-dialog > .st-modal__content .st-edit-mode:has(> .st-focus-node-editor) {
+  display: flex;
+  flex-direction: column;
+  reading-flow: flex-visual;
 
-/* As tall as its form, up to the large modal's 90vh - not always 90vh, which leaves a short form
-   (a few fields, or a tab with little in it) above an empty white area. fit-content, not auto: a
-   modal <dialog> is inset on all sides, so auto would stretch it to its max-height all the same. */
-.st-manager-root .st-edit-dialog {
-  height: fit-content;
-  /* Its top stays put when another tab makes it taller or shorter: only the bottom edge moves. */
-  margin-block: 5vh auto;
-}
+  & > .st-focus-node-editor {
+    order: 1;
+    margin-block-start: var(--size-4);
+  }
 
-.st-manager-root .st-edit-dialog > .st-modal__content {
-  height: auto;
-}
-
-.st-edit-dialog .st-edit-mode--actions {
-  bottom: 0;
-  padding-block: var(--size-3);
-  background-color: white;
-  border-block-start: 1px solid var(--st-color-border);
+  & > .st-edit-mode--actions {
+    order: 2;
+  }
 }
 
 /* Prefix declarations (shapes/prefixes.ttl) when viewed: each one a row of its prefix and its
@@ -2181,14 +2137,8 @@ a.st-button {
   }
 }
 
-/* The Turtle view: as tall as its code, up to the large modal's height; each graph's part under
-   its name, the code scrolling on its own. */
-.st-manager-root .st-modal--large.st-turtle {
-  width: min(90vw, 60rem);
-  height: auto;
-}
-
-.st-turtle .st-modal__content {
+/* The Turtle view: each graph's part under its name, the code scrolling on its own. */
+.st-turtle > .st-modal__content {
   overflow-y: hidden;
 }
 
@@ -2227,18 +2177,18 @@ a.st-button {
   font-family: var(--font-mono, monospace);
 }
 
-.st-confirm p.st-rename__help,
-.st-confirm p.st-rename__error {
+.st-dialog p.st-rename__help,
+.st-dialog p.st-rename__error {
   margin-block-start: var(--size-1);
   font-size: var(--st-font-size-small);
   overflow-wrap: anywhere;
 }
 
-.st-confirm p.st-rename__help {
+.st-dialog p.st-rename__help {
   color: var(--st-manager-text-muted);
 }
 
-.st-confirm p.st-rename__error {
+.st-dialog p.st-rename__error {
   color: var(--st-severity-error);
 }
 
@@ -2322,19 +2272,6 @@ a.st-button {
 
 .st-turtle-token--punctuation {
   color: #6e7781;
-}
-
-/* A dialog's close button: an icon, not the ✕ character, which no font centers in its box. */
-.st-modal__header .st-icon-button {
-  padding: 0;
-
-  & svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
 }
 
 /* A link the manager's resolveLink left alone leaves the app (e.g. a vocabulary term's IRI, in a new
@@ -2747,44 +2684,6 @@ a.st-button {
   /* The page scrolls as one, rather than the part below its tabs by itself. */
   .st-section {
     flex: none;
-  }
-
-  /* The renderer's tabs beside a group go in a row above it, scrolling sideways. The row lies over
-     the panel's top border: the active tab covers it, open to the panel, the others end above it. */
-  .st-manager-root .st-vertical-tabbed-group {
-    flex-direction: column;
-  }
-
-  .st-manager-root .st-vertical-tabbed-group-nav {
-    flex-direction: row;
-    position: relative;
-    z-index: 1;
-    width: auto;
-    margin-block-end: -2px;
-    padding-block-end: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .st-manager-root .st-vertical-tabbed-group-nav__tab {
-    flex: none;
-    width: auto;
-    max-width: none;
-    margin-block-end: 2px;
-    border: 1px solid var(--st-color-border);
-    border-block-end: 0;
-    border-radius: var(--radius-2) var(--radius-2) 0 0;
-
-    &[aria-selected="true"] {
-      margin-block-end: 0;
-      border: 2px solid var(--st-primary-color);
-      border-block-end: 0;
-    }
-  }
-
-  .st-manager-root .st-vertical-tabbed-group__panel.st-property-group {
-    margin-inline-start: 0;
-    border-start-end-radius: 0;
   }
 }
 

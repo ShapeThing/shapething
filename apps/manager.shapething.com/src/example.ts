@@ -82,5 +82,9 @@ export const exampleDataset = (): Dataset => ({
       Promise.resolve({ quads: after, prefixes: { ...prefixes, ...declared } }),
     );
   },
+  deleteGraph: async ({ value }) => {
+    graphs.delete(value);
+    fileOf.delete(value);
+  },
   extension: ".ttl",
 });

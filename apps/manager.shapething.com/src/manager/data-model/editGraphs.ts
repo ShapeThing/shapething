@@ -119,6 +119,30 @@ export function changesSince(saved: RdfStore, dataModel: DataModel): Changes {
   };
 }
 
+// How many things changed: the named ones the changed triples are about. A blank node, such as a line of a
+// recipe, belongs to what it is part of; one that is part of nothing counts by itself.
+export function countChangedThings(
+  saved: RdfStore,
+  { store }: DataModel,
+  { additions, deletions }: Pick<Changes, "additions" | "deletions">,
+): number {
+  const things = new Set<string>();
+  const visit = (graph: RdfStore, subject: Term, seen: Set<string>) => {
+    const key = `${subject.termType} ${subject.value}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const holders =
+      subject.termType === "BlankNode"
+        ? graph.getQuads(null, null, subject).map((quad) => quad.subject)
+        : [];
+    if (holders.length === 0) things.add(key);
+    for (const holder of holders) visit(graph, holder, seen);
+  };
+  for (const { subject } of additions) visit(store, subject, new Set());
+  for (const { subject } of deletions) visit(saved, subject, new Set());
+  return things.size;
+}
+
 // The namespace of the data model's own terms: its IRI, with a "#" unless it ends in one or "/".
 export const ownNamespace = ({ dataModelIRI }: DataModel): string =>
   /[#/]$/.test(dataModelIRI.value) ? dataModelIRI.value : `${dataModelIRI.value}#`;

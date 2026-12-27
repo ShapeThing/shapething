@@ -6,19 +6,19 @@ import { type HeadingActions, type HeadingFallbacks, SubjectHeading } from "./Su
 import { useRendererProps, type ShapeSource } from "./rendererProps.ts";
 import { useTermParam } from "./useTermParam.ts";
 
-// How a kind of node is shown, and how it is edited: the same shape with an edit-only layout on top.
+// How a kind of node is shown, and how it is edited: the same shape, each with a layout of its own on top.
 export type MetaShapes = { view: ShapeSource; edit: ShapeSource };
 
 export function metaShapes(
-  view: string,
+  shape: string,
   editLayout: string,
   nodeShape: string,
-  { fixedType = false } = {},
+  { fixedType = false, viewLayout = "" } = {},
 ): MetaShapes {
   const root = factory.namedNode(nodeShape);
   return {
-    view: { shapesGraph: view, nodeShape: root },
-    edit: { shapesGraph: `${view}\n${editLayout}`, nodeShape: root, fixedType },
+    view: { shapesGraph: `${shape}\n${viewLayout}`, nodeShape: root },
+    edit: { shapesGraph: `${shape}\n${editLayout}`, nodeShape: root, fixedType },
   };
 }
 

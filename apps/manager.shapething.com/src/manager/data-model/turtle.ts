@@ -38,7 +38,8 @@ const escape = (value: string) =>
 // on their own lines; a predicate's values share its line while short, and go one per line
 // otherwise. A blank node that only one quad points to is written in place, as [ ... ] or, for an
 // RDF list, as ( ... ). Only the prefixes in use are declared.
-export function toTurtle(quads: Quad[], prefixes: Record<string, string>): string {
+// `base`: the IRI of the document, which it then declares (@base), with the IRIs at it relative to it.
+export function toTurtle(quads: Quad[], prefixes: Record<string, string>, base?: string): string {
   const used = usedPrefixes(quads, prefixes);
   const bySubject = new Map<string, Quad[]>();
   const references = new Map<string, number>();
@@ -89,12 +90,14 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
   };
 
   const iri = (value: string) => {
+    if (value === base) return "<>";
     let best: [string, string] | undefined;
     for (const [prefix, namespace] of Object.entries(used)) {
       if (!value.startsWith(namespace) || !LOCAL_NAME.test(value.slice(namespace.length))) continue;
       if (!best || namespace.length > best[1].length) best = [prefix, namespace];
     }
-    return best ? `${best[0]}:${value.slice(best[1].length)}` : `<${value}>`;
+    if (best) return `${best[0]}:${value.slice(best[1].length)}`;
+    return `<${base && value.startsWith(`${base}#`) ? value.slice(base.length) : value}>`;
   };
 
   const literal = ({ value, language, datatype }: Literal) => {
@@ -184,9 +187,12 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
     blocks.push(`${plain(subject)}\n${lines.map((line) => pad(1) + line).join(" ;\n")} .`);
   }
 
-  const header = Object.entries(used)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([prefix, namespace]) => `@prefix ${prefix}: <${namespace}> .`);
+  const header = [
+    ...(base ? [`@base <${base}> .`] : []),
+    ...Object.entries(used)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([prefix, namespace]) => `@prefix ${prefix}: <${namespace}> .`),
+  ];
   return [...(header.length ? [header.join("\n")] : []), ...blocks].join("\n\n") + "\n";
 }
 

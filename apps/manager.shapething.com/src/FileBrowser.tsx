@@ -1,9 +1,19 @@
 import { Localized } from "@fluent/react";
 import type { NamedNode } from "@rdfjs/types";
 import { sh } from "@shapething/shacl-renderer";
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import {
+  createContext,
+  use,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { GraphMenu } from "./GraphMenu.tsx";
+import { HelpButton } from "./HelpButton.tsx";
 import {
   ExpandBelowHint,
+  graphKindMessage,
   GraphTypeChips,
   isExpandBelowClick,
   isOnExpandBelowHint,
@@ -97,9 +107,14 @@ type FileBrowserProps = {
   dataset: Dataset;
   graphs: DatasetGraphs;
   onOpen: (file: NamedNode) => void;
+  // A graph was renamed or deleted: they are to be listed again.
+  onChanged: () => void;
+  // Right above the graphs, at the end.
+  action: ReactNode;
 };
 
-export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
+export function FileBrowser({ dataset, graphs, onOpen, onChanged, action }: FileBrowserProps) {
+  const [error, setError] = useState<unknown>();
   const [text, setText] = useState("");
   // The types whose graphs show, by IRI; none chosen shows all.
   const [chosen, setChosen] = useState<string[]>([]);
@@ -130,8 +145,29 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
     dataset,
   );
 
+  const menuOf = (entry: Entry) => (
+    <GraphMenu
+      dataset={dataset}
+      file={entry.file}
+      name={nameOf(entry)}
+      references={
+        new Set(
+          graphs.dependencies
+            .filter(({ from, to }) => to.equals(entry.file) && !from.equals(entry.file))
+            .map(({ from }) => from.value),
+        ).size
+      }
+      onChanged={() => {
+        // Those of a graph that is gone, or has another path.
+        setFavorites(favoritesOf(dataset));
+        onChanged();
+      }}
+      onError={setError}
+    />
+  );
+
   return (
-    <>
+    <MenuContext value={menuOf}>
       <div className="file-browser-tools">
         <Localized id="file-browser-search" attrs={{ placeholder: true, "aria-label": true }}>
           <input
@@ -164,6 +200,18 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
           </Localized>
         )}
       </div>
+      <div className="file-browser-above">
+        <TypeHelp types={[...types.values()]} />
+        {action}
+      </div>
+      {error !== undefined && (
+        <p className="app-error" role="alert">
+          <Localized
+            id="graph-delete-failed"
+            vars={{ error: error instanceof Error ? error.message : String(error) }}
+          />
+        </p>
+      )}
       {shown.length === 0 ? (
         <p role="status">
           <Localized id="file-browser-no-match" />
@@ -202,7 +250,52 @@ export function FileBrowser({ dataset, graphs, onOpen }: FileBrowserProps) {
           </div>
         </Localized>
       )}
-    </>
+    </MenuContext>
+  );
+}
+
+// The menu of a graph's row, however deep in the folders.
+const MenuContext = createContext<(entry: Entry) => ReactNode>(() => null);
+
+// What the types of the graphs are, for who sees them for the first time: a line for each there is, and where
+// there is more to read (topics.ts).
+const typeTopics: Record<string, { message: string; topic: string }> = {
+  "graph-kind-knowledge": { message: "graph-kind-knowledge-about", topic: "ontology" },
+  "graph-kind-shapes": { message: "graph-kind-shapes-about", topic: "shapes-graph" },
+  "graph-kind-data": { message: "graph-kind-data-about", topic: "data-graph" },
+  "graph-kind-metadata": { message: "graph-kind-metadata-about", topic: "dataset" },
+  "graph-kind-visualisations": {
+    message: "graph-kind-visualisations-about",
+    topic: "visualisation-graph",
+  },
+};
+
+function TypeHelp({ types }: { types: (GraphType | undefined)[] }) {
+  const explained = types.flatMap((type) => {
+    const kind = type && graphKindMessage(type.type, type.metadata);
+    const about = kind && typeTopics[kind];
+    return about ? [{ type, ...about }] : [];
+  });
+  if (explained.length === 0) return null;
+  return (
+    <details className="file-browser-help">
+      <summary>
+        <Localized id="file-browser-help" />
+      </summary>
+      <ul>
+        {explained.map(({ type, message, topic }) => (
+          <li key={topic}>
+            <GraphTypeChips types={[type]} fallback="named-graph" />
+            <span>
+              <Localized id={message} />{" "}
+              <HelpButton topic={topic} className="app-link">
+                <Localized id="read-more" />
+              </HelpButton>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -330,6 +423,7 @@ function FileRow({ entry, depth = 0, favorite = false, onOpen, onToggleFavorite 
           </svg>
         </button>
       </Localized>
+      {use(MenuContext)(entry)}
     </div>
   );
 }

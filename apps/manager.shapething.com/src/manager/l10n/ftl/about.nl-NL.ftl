@@ -5,15 +5,16 @@
 about-title = De bouwstenen
 about-all =
     .aria-label = Alle bouwstenen
+about-all-open = Alle bouwstenen
 about-overview = Overzicht
 about-intro =
-    Alles in de manager is gemaakt van een klein aantal bouwstenen. Een ontologie zegt welke soorten dingen er zijn, shapes zeggen hoe de gegevens daarover eruit moeten zien, de data beschrijft de dingen zelf, en queries en visualisaties laten zien wat erin zit.
+    Alles in de manager is gemaakt van een klein aantal bouwstenen. Een ontologie zegt welke soorten dingen er zijn, shapes zeggen hoe de gegevens daarover eruit moeten zien, de data beschrijft de dingen zelf, en query's en visualisaties laten zien wat erin zit.
 
-    Kies er een om te lezen wat het is en wat je ermee kunt. Je komt er ook door op het type voor de titel van een pagina te klikken.
+    Kies er een om te lezen wat het is en wat je ermee kunt. Je komt er ook door op het type vóór de titel van een pagina te klikken.
 about-group-knowledge = Kennis: OWL en RDF Schema
 about-group-shapes = Shapes: SHACL
 about-group-data = Data
-about-group-visualisations = Queries en visualisaties
+about-group-visualisations = Query's en visualisaties
 about-uses = Wat je ermee kunt
 about-example = Voorbeeld
 about-history = Een beetje geschiedenis
@@ -38,11 +39,11 @@ about-kind-thing = een ding (een IRI)
 
 about-stack-intro = Het semantisch web is een stapel open standaarden van het W3C. Je hebt ze niet allemaal tegelijk nodig: elke standaard voegt iets toe aan wat eronder ligt.
 about-layer-iri = Geeft elk ding een naam die uniek is in de wereld, en eruitziet als een webadres.
-about-layer-rdf = Zegt dingen in uitspraken van drie delen, subject, predicaat en object, die samen een graph vormen.
+about-layer-rdf = Zegt dingen in uitspraken van drie delen, subject, predicaat en object, die samen een graaf vormen.
 about-layer-rdfs = Voegt klassen en eigenschappen toe, en hiërarchieën van beide.
 about-layer-owl = Voegt logica toe: wat waaruit volgt, en wat niet allebei waar kan zijn.
-about-layer-sparql = Stelt vragen aan een graph, en maakt nieuwe graphs van de antwoorden.
-about-layer-shacl = Controleert of een graph de vorm heeft die je verwacht, en beschrijft de formulieren om hem te bewerken.
+about-layer-sparql = Stelt vragen aan een graaf, en maakt nieuwe grafen van de antwoorden.
+about-layer-shacl = Controleert of een graaf de vorm heeft die je verwacht, en beschrijft de formulieren om hem te bewerken.
 
 about-history-rdf =
     In 1998 beschreef Tim Berners-Lee, de uitvinder van het web, een plan voor een web van gegevens die ook computers kunnen lezen: het semantisch web. RDF, het Resource Description Framework, werd het fundament. De eerste versie was in 1999 een W3C-standaard.
@@ -57,9 +58,9 @@ about-history-shacl =
 
     Vanaf 2014 maakte een W3C-werkgroep van die ideeën SHACL, de Shapes Constraint Language, een standaard sinds 2017. Anders dan OWL kijkt SHACL naar de gegevens zoals ze zijn: een verplichte waarde die ontbreekt is een fout. Shapes bleken ook een goede beschrijving van een formulier, en zo gebruikt de manager ze.
 about-history-sparql =
-    SPARQL is de querytaal van RDF, en een W3C-standaard sinds 2008. De naam is een grapje op zichzelf: SPARQL Protocol and RDF Query Language. Het lijkt op SQL, maar in plaats van tabellen te koppelen teken je een patroon, en de query vindt elke plek in de graph waar het past.
+    SPARQL is de querytaal van RDF, en een W3C-standaard sinds 2008. De naam is een grapje op zichzelf: SPARQL Protocol and RDF Query Language. Het lijkt op SQL, maar in plaats van tabellen te koppelen teken je een patroon, en de query vindt elke plek in de graaf waar het past.
 
-    SPARQL 1.1 uit 2013 voegde tellen en andere berekeningen toe, subqueries, het wijzigen van gegevens, en vragen aan meer databases tegelijk.
+    SPARQL 1.1 uit 2013 voegde tellen en andere berekeningen toe, subquery's, het wijzigen van gegevens, en vragen aan meerdere databases tegelijk.
 about-history-dcat =
     DCAT, de Data Catalog Vocabulary, is gemaakt om overheden hun open data op dezelfde manier te laten beschrijven, zodat de ene catalogus de datasets van de andere kan overnemen. Het is een W3C-standaard sinds 2014, met een derde versie uit 2024.
 
@@ -72,12 +73,12 @@ about-ontology-short = De woorden van een kennisgebied, en wat ze betekenen
 about-ontology-intro =
     Een ontologie beschrijft een kennisgebied: welke soorten dingen er zijn, hoe ze samenhangen, en wat elk woord betekent. Het is een afspraak die mensen kunnen lezen en computers kunnen gebruiken.
 
-    In de manager is een ontologie een graph met [klassen](class) en eigenschappen. Ze zegt niets over de vorm die gegevens moeten hebben; daar is een [shapes graph](shapes-graph) voor.
+    In de manager is een ontologie een graaf met [klassen](class) en eigenschappen. Ze zegt niets over de vorm die gegevens moeten hebben; daar is een [shapesgraaf](shapes-graph) voor.
 about-ontology-uses =
     Bouw een hiërarchie van klassen, en geef elke klasse haar eigenschappen.
     Importeer een andere ontologie met `owl:imports`, en bouw voort op de termen daarvan in plaats van ze opnieuw te bedenken.
     Geef haar een naam, een beschrijving en een versie, zodat anderen weten wat ze gebruiken.
-    Declareer prefixen, die de IRI's in de graph kort en leesbaar maken.
+    Declareer prefixen, die de IRI's in de graaf kort en leesbaar maken.
 
 about-class = Klasse
 about-class-short = Een soort ding, zoals een gerecht of een persoon
@@ -88,7 +89,7 @@ about-class-intro =
 about-class-uses =
     Zet haar onder een andere klasse met `rdfs:subClassOf`. Alles wat voor de bovenliggende klasse geldt, geldt ook voor haar.
     Geef haar eigenschappen, op het tabblad Eigenschappen. Die van de klassen erboven erft ze.
-    Zeg hoe ze zich verhoudt tot andere klassen: gelijk aan een andere, nooit samen met een andere, of een combinatie van meer.
+    Zeg hoe ze zich verhoudt tot andere klassen: gelijk aan een andere, nooit samen met een andere, of een combinatie van meerdere.
     Beschrijf haar preciezer met [restricties](restriction).
     Maak er een [node shape](node-shape) voor met Shape maken. Wat de ontologie over de eigenschappen zegt, worden de eerste beperkingen.
 
@@ -119,7 +120,7 @@ about-rdf-property-uses =
 about-object-property = Objecteigenschap
 about-object-property-short = Verbindt een ding met een ander ding
 about-object-property-intro =
-    Een objecteigenschap verbindt een ding met een ander ding, zoals een gerecht met een ingrediënt. Omdat de waarde een eigen IRI heeft, kun je die volgen en meer te weten komen: dat maakt van gegevens een graph.
+    Een objecteigenschap verbindt een ding met een ander ding, zoals een gerecht met een ingrediënt. Omdat de waarde een eigen IRI heeft, kun je die volgen en meer te weten komen: dat maakt van gegevens een graaf.
 
     Is de waarde een tekst, een getal of een datum? Dan is het een [datatype-eigenschap](datatype-property).
 about-object-property-uses =
@@ -156,7 +157,7 @@ about-property-characteristics-short = Hoe een eigenschap zich gedraagt, zoals t
 about-property-characteristics-intro =
     OWL kan zeggen hoe een eigenschap zich gedraagt. Een programma dat met OWL redeneert, vindt daarmee uitspraken die niemand heeft opgeschreven, of merkt een tegenspraak op.
 
-    Een kenmerk is een extra type, naast [objecteigenschap](object-property) of [datatype-eigenschap](datatype-property). Een eigenschap kan er meer hebben.
+    Een kenmerk is een extra type, naast [objecteigenschap](object-property) of [datatype-eigenschap](datatype-property). Een eigenschap kan er meerdere hebben.
 about-property-characteristics-uses =
     Functioneel: een ding heeft hoogstens één waarde, zoals een geboortedatum. Shape maken maakt er `sh:maxCount 1` van.
     Invers functioneel: een waarde hoort bij hoogstens één ding, zoals een paspoort.
@@ -183,9 +184,9 @@ about-restriction-uses =
 about-individual = Benoemd individu
 about-individual-short = Eén bepaald ding, met een eigen IRI
 about-individual-intro =
-    Een individu is één bepaald ding, waar een [klasse](class) een soort ding is. Een benoemd individu is er een met een eigen IRI.
+    Een individu is één bepaald ding, terwijl een [klasse](class) een soort ding is. Een benoemd individu is er een met een eigen IRI.
 
-    In een ontologie zijn individuen meestal vaste waarden die bij de afspraak zelf horen, zoals de diëten waar een gerecht in past. Dingen waar er veel van zijn, zoals de gerechten, staan beter in een [datagraph](data-graph).
+    In een ontologie zijn individuen meestal vaste waarden die bij de afspraak zelf horen, zoals de diëten waar een gerecht in past. Dingen waar er veel van zijn, zoals de gerechten, staan beter in een [datagraaf](data-graph).
 about-individual-uses =
     Maak er een op het tabblad Individuen van de klasse.
     Bied een vaste lijst waarden aan om uit te kiezen, dezelfde voor iedereen die de ontologie gebruikt.
@@ -193,16 +194,16 @@ about-individual-uses =
 
 ## Shapes
 
-about-shapes-graph = Shapes graph
+about-shapes-graph = Shapesgraaf
 about-shapes-graph-short = De regels voor de gegevens, bij elkaar
 about-shapes-graph-intro =
-    Een shapes graph bevat de regels voor gegevens: welke velden een ding heeft, welke verplicht zijn, en wat erin hoort. Die regels zijn [node shapes](node-shape) met [property shapes](property-shape).
+    Een shapesgraaf bevat de regels voor gegevens: welke velden een ding heeft, welke verplicht zijn, en wat erin hoort. Die regels zijn [node shapes](node-shape) met [property shapes](property-shape).
 
-    Een [ontologie](ontology) zegt wat woorden betekenen, een shapes graph wat je in één situatie van de gegevens verwacht. Bij dezelfde ontologie kunnen dus meer shapes graphs horen: een strenge om te publiceren, en een soepele om gegevens in te voeren.
+    Een [ontologie](ontology) zegt wat woorden betekenen, een shapesgraaf wat je in één situatie van de gegevens verwacht. Bij dezelfde ontologie kunnen dus meerdere shapesgrafen horen: een strenge om te publiceren, en een soepele om gegevens in te voeren.
 about-shapes-graph-uses =
-    Koppel hem aan de data waar hij voor is, hier met `sh:dataGraph` of in de [datagraph](data-graph) met `sh:shapesGraph`. De manager toont en bewerkt die data dan met deze shapes.
-    Importeer een andere shapes graph, en voeg alleen toe of schakel alleen uit wat anders is. Zo maak je een profiel van een standaard.
-    Gebruik één graph als ontologie en shapes graph tegelijk, voor een klein model.
+    Koppel hem aan de data waar hij voor is, hier met `sh:dataGraph` of in de [datagraaf](data-graph) met `sh:shapesGraph`. De manager toont en bewerkt die data dan met deze shapes.
+    Importeer een andere shapesgraaf, en voeg alleen toe of schakel alleen uit wat anders is. Zo maak je een profiel van een standaard.
+    Gebruik één graaf als ontologie en shapesgraaf tegelijk, voor een klein model.
     Wissel hem uit: elke SHACL-validator kan er gegevens mee controleren.
 
 about-node-shape = Node shape
@@ -214,11 +215,11 @@ about-node-shape-intro =
 about-node-shape-uses =
     Richt hem op een klasse met `sh:targetClass`, op bepaalde dingen, of op alles wat een eigenschap heeft.
     Voeg velden toe op het tabblad Eigenschappen, en sleep ze in de volgorde van het formulier.
-    Combineer shapes: deze shape en die, een van meer shapes, of juist die niet.
+    Combineer shapes: deze shape en die, een van meerdere shapes, of juist die niet.
     Sluit hem met `sh:closed`, zodat een eigenschap die er niet in staat een fout is.
     Bekijk het formulier met Voorbeeld, met gegenereerde voorbeelddata.
     Specialiseer een geïmporteerde shape: je krijgt een kopie om aan te passen, en het origineel wordt uitgeschakeld.
-    Voeg [queries](sparql-constraint) en [regels](rule) toe voor wat je niet met velden kunt zeggen.
+    Voeg [query's](sparql-constraint) en [regels](rule) toe voor wat je niet met velden kunt zeggen.
 
 about-property-shape = Property shape
 about-property-shape-short = Eén veld: hoeveel waarden, en welke
@@ -243,17 +244,17 @@ about-property-group-uses =
     Sleep er eigenschappen naartoe op het tabblad Eigenschappen van een [node shape](node-shape).
     Zet de groepen op volgorde, zodat de belangrijkste velden bovenaan staan.
     Zet een groep in een andere, om een lang formulier leesbaarder te maken.
-    Gebruik dezelfde groep in meer shapes: hun velden komen bij elkaar als één formulier beide heeft.
+    Gebruik dezelfde groep in meerdere shapes: hun velden komen bij elkaar als één formulier beide heeft.
 
 about-sparql-constraint = SPARQL-beperking
 about-sparql-constraint-short = Een controle waar een query voor nodig is
 about-sparql-constraint-intro =
-    Het meeste wat je wilt controleren kun je zeggen met een [property shape](property-shape). Een SPARQL-beperking is voor de rest: een vergelijking tussen meer eigenschappen, of een voorwaarde aan hoe dingen verbonden zijn.
+    Het meeste wat je wilt controleren kun je zeggen met een [property shape](property-shape). Een SPARQL-beperking is voor de rest: een vergelijking tussen meerdere eigenschappen, of een voorwaarde aan hoe dingen verbonden zijn.
 
-    Het is een query die zoekt wat er fout is. Elke rij die ze vindt is een fout, en `$this` erin is het ding dat gecontroleerd wordt.
+    Het is een query die zoekt wat er fout is. Elke rij die hij vindt is een fout, en `$this` erin is het ding dat gecontroleerd wordt.
 about-sparql-constraint-uses =
     Vergelijk waarden, zoals een einde dat voor het begin ligt.
-    Controleer iets over meer dingen samen, zoals een code die twee keer gebruikt is.
+    Controleer iets over meerdere dingen samen, zoals een code die twee keer gebruikt is.
     Schrijf met `sh:message` een melding die zegt wat er fout is en hoe je het oplost.
     Maak er een waarschuwing van in plaats van een fout met `sh:severity`.
 
@@ -270,16 +271,16 @@ about-rule-uses =
 
 ## Data
 
-about-data-graph = Datagraph
+about-data-graph = Datagraaf
 about-data-graph-short = De dingen zelf: gerechten, restaurants, mensen
 about-data-graph-intro =
-    Een datagraph bevat de dingen zelf: de gerechten, de restaurants, de mensen. Een [ontologie](ontology) geeft hun klassen en eigenschappen betekenis, en een [shapes graph](shapes-graph) zegt hoe ze eruit moeten zien.
+    Een datagraaf bevat de dingen zelf: de gerechten, de restaurants, de mensen. Een [ontologie](ontology) geeft hun klassen en eigenschappen betekenis, en een [shapesgraaf](shapes-graph) zegt hoe ze eruit moeten zien.
 
     Je kunt met alleen data beginnen. Met shapes heb je veel meer aan de manager, want daar maakt die de formulieren, lijsten en filters van.
 about-data-graph-uses =
     Koppel hem aan zijn shapes met `sh:shapesGraph`. De dingen erin krijgen dan leesbare pagina's, en formulieren om ze te bewerken.
     Loop erdoorheen als boom of als graaf, en maak de selectie kleiner met filters.
-    Verwijs naar dingen in een andere graph: een IRI betekent overal hetzelfde.
+    Verwijs naar dingen in een andere graaf: een IRI betekent overal hetzelfde.
     Stel er vragen aan met een [query](query), en toon de antwoorden in een visualisatie.
 
 about-dataset = Dataset
@@ -287,45 +288,45 @@ about-dataset-short = Een verzameling gegevens, en wie die gemaakt heeft
 about-dataset-intro =
     Een dataset is een verzameling gegevens die als één geheel gepubliceerd of beheerd wordt. De beschrijving zegt wat erin zit, wie hem gemaakt heeft, en wat je ermee mag.
 
-    In de manager vormen de graphs van een project samen een dataset. Wat hem beschrijft is een graph op zich, de metadata, en de pagina van de dataset toont die bovenaan.
+    In de manager vormen de grafen van een project samen een dataset. Wat hem beschrijft is een graaf op zich, de metadata, en de pagina van de dataset toont die bovenaan.
 about-dataset-uses =
     Geef de dataset een titel en een beschrijving. De titel is dan zijn naam in de manager.
     Zeg wie hem publiceert, zodat anderen weten bij wie ze moeten zijn.
     Gebruik dezelfde beschrijving voor een datacatalogus: die leest DCAT.
-    Beschrijf andere datasets, in een [datagraph](data-graph) die een catalogus is.
+    Beschrijf andere datasets, in een [datagraaf](data-graph) die een catalogus is.
 
 ## Queries en visualisaties
 
-about-visualisation-graph = Visualisatiegraph
-about-visualisation-graph-short = Waar queries en visualisaties bewaard worden
+about-visualisation-graph = Visualisatiegraaf
+about-visualisation-graph-short = Waar query's en visualisaties bewaard worden
 about-visualisation-graph-intro =
-    Een visualisatiegraph bevat opgeslagen [queries](query) en de grafieken, kaarten en tabellen die ervan gemaakt zijn, in [mappen](folder). Hij heeft zelf geen data: hij laat zien wat er in de andere graphs van de dataset staat.
+    Een visualisatiegraaf bevat opgeslagen [query's](query) en de grafieken, kaarten en tabellen die ervan gemaakt zijn, in [mappen](folder). Hij heeft zelf geen data: hij laat zien wat er in de andere grafen van de dataset staat.
 
     Deze klassen komen niet uit een W3C-standaard maar van ShapeThing zelf. Toch zijn ze als RDF opgeslagen, in dezelfde dataset als de rest.
 about-visualisation-graph-uses =
     Bewaar de vragen die je vaker aan de data stelt.
     Toon een antwoord in een vorm die erbij past, van een [tabel](table) tot een [kaart](map).
-    Declareer de prefixen voor de queries één keer, op de pagina van de graph.
+    Declareer de prefixen voor de query's één keer, op de pagina van de graaf.
     Link naar een visualisatie: elke heeft een eigen adres.
 
 about-folder-short = Houdt bij elkaar wat bij elkaar hoort
 about-folder-intro =
-    Een map houdt queries en visualisaties bij elkaar die bij elkaar horen. Een map kan in een andere map staan.
+    Een map houdt query's en visualisaties bij elkaar die bij elkaar horen. Een map kan in een andere map staan.
 about-folder-uses =
-    Sleep er queries, visualisaties en mappen naartoe in de zijbalk.
+    Sleep er query's, visualisaties en mappen naartoe in de zijbalk.
     Bekijk op de pagina wat erin zit, als tabel of als raster.
     Maak er meteen iets nieuws in, met Nieuw op de pagina.
 
 about-query-short = Een vraag aan de data, opgeslagen onder een naam
 about-query-intro =
-    Een query is een vraag aan de data, geschreven in SPARQL en opgeslagen onder een naam. De pagina voert hem uit en toont het resultaat. Hij werkt op de graphs van de dataset zoals ze opgeslagen zijn.
+    Een query is een vraag aan de data, geschreven in SPARQL en opgeslagen onder een naam. De pagina voert hem uit en toont het resultaat. Hij werkt op de grafen van de dataset zoals ze opgeslagen zijn.
 
-    Er zijn twee soorten. Een SELECT-query geeft een tabel, met een kolom per variabele. Een CONSTRUCT-query geeft een nieuwe graph. Elke visualisatie tekent het resultaat van een query.
+    Er zijn twee soorten. Een SELECT-query geeft een tabel, met een kolom per variabele. Een CONSTRUCT-query geeft een nieuwe graaf. Elke visualisatie tekent het resultaat van een query.
 about-query-uses =
     Schrijf hem met hulp: de editor vult klassen, eigenschappen en waarden uit de data aan.
     Gebruik `st:label(?ding)` voor de naam van een ding, in de taal van de pagina.
-    Stel hem aan alle graphs, of alleen aan die je noemt met `FROM`.
-    Gebruik dezelfde query voor meer visualisaties: pas hem één keer aan, en ze volgen allemaal.
+    Stel hem aan alle grafen, of alleen aan die je noemt met `FROM`.
+    Gebruik dezelfde query voor meerdere visualisaties: pas hem één keer aan, en ze volgen allemaal.
 
 about-bar-chart-short = Vergelijkt een getal tussen dingen
 about-bar-chart-intro =
@@ -410,12 +411,12 @@ about-network-uses =
 
 about-table-short = Rijen en kolommen, om precieze waarden op te zoeken
 about-table-intro =
-    Een tabel toont de rijen van queries in kolommen die je kiest. Het is de beste keuze als mensen precieze waarden willen opzoeken, of als er veel over elk ding te zeggen is.
+    Een tabel toont de rijen van query's in kolommen die je kiest. Het is de beste keuze als mensen precieze waarden willen opzoeken, of als er veel over elk ding te zeggen is.
 
     Het verschil met het resultaat op de pagina van een [query](query): je kiest de kolommen, hun volgorde en hun koppen.
 about-table-uses =
     Kies welke kolommen je toont, sleep ze op volgorde, en geef ze een eigen kop.
-    Zet meer queries in één tabel: hun rijen komen onder elkaar, in dezelfde kolommen.
-    Voeg de rijen van verschillende queries over hetzelfde ding samen tot één, door van elke query de kolom te kiezen die zegt welk ding het is.
+    Zet meerdere query's in één tabel: hun rijen komen onder elkaar, in dezelfde kolommen.
+    Voeg de rijen van verschillende query's over hetzelfde ding samen tot één, door van elke query de kolom te kiezen die zegt welk ding het is.
     Sorteer door op een kop te klikken.
-    Alleen SELECT-queries passen in een tabel, CONSTRUCT-queries niet.
+    Alleen SELECT-query's passen in een tabel, CONSTRUCT-query's niet.

@@ -35,7 +35,7 @@ export const shaclMeta = {
   property: metaShapes(
     `${property}\n${widgetChoices}`,
     propertyLayout,
-    `${base}/property-meta#shape`,
+    `${base}/property-meta#propertyShape`,
     fixed,
   ),
   query: metaShapes(`${query}\n${prefixes}`, queryLayout, `${base}/query-meta#shape`, fixed),

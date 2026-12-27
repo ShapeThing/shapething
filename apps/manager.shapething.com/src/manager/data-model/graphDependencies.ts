@@ -1,4 +1,4 @@
-import type { NamedNode, Quad } from "@rdfjs/types";
+import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import { owl, rdf, sh, shui, wellKnownPrefixes } from "@shapething/shacl-renderer";
 import { declaredNames, type DatasetGraph } from "./graphRoles.ts";
 import { termKey } from "./rdf.ts";
@@ -58,6 +58,7 @@ const queryPredicates = new Set(
     shui("searchQuery"),
   ].map(({ value }) => value),
 );
+export const isQueryPredicate = ({ value }: Term): boolean => queryPredicates.has(value);
 
 // The prefixes each query of a graph is written with, by the node it is on: what the node its
 // sh:prefixes names declares (sh:declare), and the graphs that one imports.

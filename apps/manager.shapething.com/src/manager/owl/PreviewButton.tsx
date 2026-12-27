@@ -2,11 +2,12 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { owl, rdf, rdfs, sh, ShaclRenderer } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { Fragment, use, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, use, useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { useVocabularies } from "../data-model/vocabularies.ts";
 import { factory, termKey, type Resource } from "../data-model/rdf.ts";
+import { Dialog, DialogActions } from "../app/Dialog.tsx";
 import { useRendererSettings } from "../app/rendererProps.ts";
 import { LanguagesContext, termTitle, useTermLabel } from "../app/termLabel.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
@@ -135,7 +136,6 @@ type PreviewDialogProps = Omit<PreviewDialogButtonProps, "label" | "count"> & {
 };
 
 function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const termLabel = useTermLabel();
   const id = useId();
   const [tab, setTab] = useState<Tab>("view");
@@ -154,123 +154,105 @@ function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogP
   const { store } = dataModel;
   const settings = useRendererSettings();
 
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="st-modal st-modal--large st-preview-dialog"
-      // The renderer's own modals are <dialog>s too, and their close events bubble up to here.
-      onClose={(event) => event.target === dialogRef.current && onClose()}
+    <Dialog
+      title={<Localized id="preview-title" vars={{ label: termLabel(term) }} />}
+      size="large"
+      className="st-preview-dialog"
+      onClose={onClose}
     >
-      <div className="st-modal__content">
-        <header className="st-modal__header">
-          <h2 className="st-modal__title">
-            <Localized id="preview-title" vars={{ label: termLabel(term) }} />
-          </h2>
-          <Localized id="close" attrs={{ "aria-label": true }}>
-            <button type="button" className="st-icon-button" onClick={onClose}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M18 6l-12 12" />
-                <path d="M6 6l12 12" />
-              </svg>
+      {form && (
+        <div className="st-preview-dialog__scope">
+          <div className="st-preview-dialog__switch" role="group">
+            <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>
+              <Localized id="preview-scope-shape" />
             </button>
-          </Localized>
-        </header>
-        {form && (
-          <div className="st-preview-dialog__scope">
-            <div className="st-preview-dialog__switch" role="group">
-              <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>
-                <Localized id="preview-scope-shape" />
-              </button>
-              <button type="button" aria-pressed={whole} onClick={() => setWhole(true)}>
-                <Localized id="preview-scope-form" />{" "}
-                <span className="st-manager__tab-count">{form.nodeShapes.length}</span>
-              </button>
-            </div>
-            <p>
-              <Localized
-                id={whole ? "preview-scope-form-description" : "preview-scope-shape-description"}
-                vars={{ count: form.nodeShapes.length - 1 }}
-              />{" "}
-              {form.nodeShapes
-                .filter((shape) => !shape.equals(term))
-                .map((shape, index) => (
-                  <Fragment key={termKey(shape)}>
-                    {index > 0 && ", "}
-                    <Link
-                      to={subjectPath(
-                        placementOf(dataModel, shape as Resource).origin ?? "imported",
-                        "shape",
-                        termToSegment(shape as Resource, dataModel),
-                      )}
-                      title={termTitle(shape as Resource, dataModel)}
-                      onClick={onClose}
-                    >
-                      {termLabel(shape as Resource)}
-                    </Link>
-                  </Fragment>
-                ))}
-              .
-            </p>
+            <button type="button" aria-pressed={whole} onClick={() => setWhole(true)}>
+              <Localized id="preview-scope-form" />{" "}
+              <span className="st-manager__tab-count">{form.nodeShapes.length}</span>
+            </button>
           </div>
-        )}
-        <nav className="st-section__tabs" role="tablist">
-          {tabs.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`${id}-${value}`}
-              aria-controls={`${id}-panel`}
-              aria-selected={tab === value}
-              onClick={() => setTab(value)}
-            >
-              <Localized id={label} />
-            </button>
-          ))}
-        </nav>
-        <div
-          id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${tab}`}
-          className="st-preview-dialog__panel"
-        >
-          {generated && "error" in generated ? (
-            <p>
-              <Localized id="preview-error" vars={{ error: String(generated.error) }} />
-            </p>
-          ) : !preview || !dataGraph ? (
-            <p>
-              <Localized id="preview-generating" />
-            </p>
-          ) : (
-            <ShaclRenderer
-              key={`${tab} ${whole}`}
-              {...settings}
-              // What the shapes show, not what else the example holds: the other shapes' values
-              // would show without them otherwise.
-              enableMissingShapesGeneration={false}
-              shapesGraph={store}
-              nodeShapes={shown}
-              dataGraph={dataGraph}
-              focusNode={preview.focusNode}
-              {...(tab === "view"
-                ? { mode: "view", viewModeLabelLayout: "columns" }
-                : {
-                    mode: "edit",
-                    onSubmit: (result) => {
-                      setEdited(result.dataGraph);
-                      setTab("view");
-                    },
-                  })}
-            />
-          )}
+          <p>
+            <Localized
+              id={whole ? "preview-scope-form-description" : "preview-scope-shape-description"}
+              vars={{ count: form.nodeShapes.length - 1 }}
+            />{" "}
+            {form.nodeShapes
+              .filter((shape) => !shape.equals(term))
+              .map((shape, index) => (
+                <Fragment key={termKey(shape)}>
+                  {index > 0 && ", "}
+                  <Link
+                    to={subjectPath(
+                      placementOf(dataModel, shape as Resource).origin ?? "imported",
+                      "shape",
+                      termToSegment(shape as Resource, dataModel),
+                    )}
+                    title={termTitle(shape as Resource, dataModel)}
+                    onClick={onClose}
+                  >
+                    {termLabel(shape as Resource)}
+                  </Link>
+                </Fragment>
+              ))}
+            .
+          </p>
         </div>
+      )}
+      <nav className="st-section__tabs" role="tablist">
+        {tabs.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`${id}-${value}`}
+            aria-controls={`${id}-panel`}
+            aria-selected={tab === value}
+            onClick={() => setTab(value)}
+          >
+            <Localized id={label} />
+          </button>
+        ))}
+      </nav>
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${tab}`}
+        className="st-preview-dialog__panel"
+      >
+        {generated && "error" in generated ? (
+          <p>
+            <Localized id="preview-error" vars={{ error: String(generated.error) }} />
+          </p>
+        ) : !preview || !dataGraph ? (
+          <p>
+            <Localized id="preview-generating" />
+          </p>
+        ) : (
+          <ShaclRenderer
+            key={`${tab} ${whole}`}
+            {...settings}
+            // What the shapes show, not what else the example holds: the other shapes' values
+            // would show without them otherwise.
+            enableMissingShapesGeneration={false}
+            shapesGraph={store}
+            nodeShapes={shown}
+            dataGraph={dataGraph}
+            focusNode={preview.focusNode}
+            {...(tab === "view"
+              ? { mode: "view", viewModeLabelLayout: "columns" }
+              : {
+                  mode: "edit",
+                  onSubmit: (result) => {
+                    setEdited(result.dataGraph);
+                    setTab("view");
+                  },
+                })}
+          />
+        )}
       </div>
-    </dialog>
+      <DialogActions cancel={<Localized id="close-button" />} />
+    </Dialog>
   );
 }
 

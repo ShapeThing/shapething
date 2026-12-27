@@ -62,7 +62,7 @@ meta:shape
     sh:property [
         sh:order 5 ;
         sh:name "Condition"@en, "Voorwaarde"@nl ;
-        sh:description "Shapes a focus node must conform to for the rule to apply."@en, "Vormen waaraan een focusknoop moet voldoen voordat de regel geldt."@nl ;
+        sh:description "Shapes a focus node must conform to for the rule to apply."@en, "Shapes waaraan een focusnode moet voldoen voordat de regel geldt."@nl ;
         sh:path sh:condition ;
         sh:group meta:general ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -86,7 +86,7 @@ meta:shape
         sh:order 1 ;
         sh:name "Prefixes"@en, "Prefixen"@nl ;
         sh:description "The prefixes the query may use, each a prefix and its namespace. Usually the data model's own, which its Prefixes tab shows too."@en,
-            "De prefixen die de query mag gebruiken, elk een prefix en zijn namespace. Meestal die van het datamodel zelf, die ook op zijn tab Prefixen staan."@nl ;
+            "De prefixen die de query mag gebruiken, telkens een prefix met zijn namespace. Meestal die van het datamodel zelf, die ook op zijn tab Prefixen staan."@nl ;
         sh:path sh:prefixes ;
         sh:group meta:sparqlRule ;
         sh:nodeKind sh:BlankNodeOrIRI ;

@@ -411,8 +411,8 @@ function NewResourceButton({
         const name = termLabel(cls);
         return {
           shapesGraph,
-          label: several ? "new-of-class" : "new-resource",
-          vars: { name },
+          label: "new-of-class",
+          vars: { name: inSentence(name) },
           name: { text: name },
           kind: (localName(cls) ?? "resource").replace(/[^\w-]/g, "").toLowerCase() || "resource",
           type: cls,
@@ -426,3 +426,7 @@ function NewResourceButton({
     />
   );
 }
+
+// A class's name in the middle of a sentence, "New recipe"; an abbreviation stays as it is.
+const inSentence = (name: string) =>
+  name.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLocaleLowerCase());

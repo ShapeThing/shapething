@@ -8,6 +8,19 @@
 @prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>.
 @prefix meta: <http://shapething.com/manager/property-meta#>.
 
+# A property shape: meta:shape with a path. Not required in meta:shape itself, which also shows the
+# members of an sh:or, sh:and..., and those have none.
+meta:propertyShape
+    a sh:NodeShape ;
+    sh:node meta:shape ;
+    st:missingPropertiesGroup meta:other ;
+    sh:property [
+        sh:path sh:path ;
+        sh:minCount 1 ;
+        sh:message "Choose the property this field is about."@en,
+            "Kies de eigenschap waar dit veld over gaat."@nl ;
+    ] .
+
 # How a property shape is shown. Predicates not declared here are generated into meta:other.
 meta:shape
     a sh:NodeShape ;
@@ -18,6 +31,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Name"@en, "Naam"@nl ;
+        sh:description "What people see above the field."@en,
+            "Wat mensen boven het veld zien."@nl ;
         sh:path [ sh:alternativePath ( sh:name rdfs:label ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -26,6 +41,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Description"@en, "Beschrijving"@nl ;
+        sh:description "Help for whoever fills in the field, shown with it."@en,
+            "Uitleg voor wie het veld invult, die erbij staat."@nl ;
         sh:path [ sh:alternativePath ( sh:description rdfs:comment ) ] ;
         sh:group meta:general ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -35,6 +52,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Path"@en, "Pad"@nl ;
+        sh:description "What the field is about: a property of your model, such as “has ingredient”."@en,
+            "Waar het veld over gaat: een eigenschap uit je model, zoals “heeft ingrediënt”."@nl ;
         sh:path sh:path ;
         sh:group meta:general ;
         sh:maxCount 1 ;
@@ -59,18 +78,13 @@ meta:shape
         ) ;
     ] ;
 
-    sh:property [
-        sh:order 3 ;
-        sh:name "Type"@en, "Type"@nl ;
-        sh:path rdf:type ;
-        sh:group meta:general ;
-        sh:nodeKind sh:IRI ;
-        sh:maxCount 1 ;
-    ] ;
+    sh:property meta:type ;
 
     sh:property [
         sh:order 4 ;
         sh:name "Deactivated"@en, "Gedeactiveerd"@nl ;
+        sh:description "Switches the field off, without removing it."@en,
+            "Zet het veld uit, zonder het te verwijderen."@nl ;
         sh:path sh:deactivated ;
         sh:group meta:general ;
         sh:datatype xsd:boolean ;
@@ -82,6 +96,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Class"@en, "Klasse"@nl ;
+        sh:description "For a link to another thing: which kind of thing, such as a chef."@en,
+            "Voor een link naar iets anders: welk soort ding, zoals een chef."@nl ;
         sh:path sh:class ;
         sh:group meta:valueType ;
         sh:nodeKind sh:IRI ;
@@ -91,7 +107,9 @@ meta:shape
 
     sh:property [
         sh:order 1 ;
-        sh:name "Node kind"@en, "Knoopsoort"@nl ;
+        sh:name "Node kind"@en, "Soort node"@nl ;
+        sh:description "Whether a value is a link to a thing (IRI) or a plain value such as text (literal)."@en,
+            "Of een waarde een link naar iets is (IRI), of een gewone waarde zoals tekst (literal)."@nl ;
         sh:path sh:nodeKind ;
         sh:group meta:valueType ;
         sh:maxCount 1 ;
@@ -102,6 +120,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Datatype"@en, "Datatype"@nl ;
+        sh:description "For a plain value: text, a number, a date."@en,
+            "Voor een gewone waarde: tekst, een getal, een datum."@nl ;
         sh:path sh:datatype ;
         sh:group meta:valueType ;
         # Only literals have a datatype.
@@ -110,7 +130,9 @@ meta:shape
 
     sh:property [
         sh:order 3 ;
-        sh:name "Node"@en, "Knoop"@nl ;
+        sh:name "Node"@en, "Node"@nl ;
+        sh:description "Another shape that each value has to fit."@en,
+            "Een andere shape waar elke waarde aan moet voldoen."@nl ;
         sh:path sh:node ;
         sh:group meta:valueType ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -120,7 +142,9 @@ meta:shape
 
     sh:property [
         sh:order 0 ;
-        sh:name "Minimum count"@en, "Minimum aantal"@nl ;
+        sh:name "Minimum count"@en, "Minimumaantal"@nl ;
+        sh:description "How many values there have to be at least. 1 makes the field required."@en,
+            "Hoeveel waarden er minstens moeten zijn. Met 1 is het veld verplicht."@nl ;
         sh:path sh:minCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
@@ -130,7 +154,9 @@ meta:shape
 
     sh:property [
         sh:order 1 ;
-        sh:name "Maximum count"@en, "Maximum aantal"@nl ;
+        sh:name "Maximum count"@en, "Maximumaantal"@nl ;
+        sh:description "How many values there can be. Empty for any number."@en,
+            "Hoeveel waarden er mogen zijn. Leeg voor elk aantal."@nl ;
         sh:path sh:maxCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
@@ -140,7 +166,9 @@ meta:shape
 
     sh:property [
         sh:order 2 ;
-        sh:name "Qualified value shape"@en, "Gekwalificeerde waardevorm"@nl ;
+        sh:name "Qualified value shape"@en, "Gekwalificeerde waardeshape"@nl ;
+        sh:description "Counts only the values that fit this shape, with the two counts below."@en,
+            "Telt alleen de waarden die aan deze shape voldoen, met de twee aantallen hieronder."@nl ;
         sh:path sh:qualifiedValueShape ;
         sh:group meta:cardinality ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -148,7 +176,7 @@ meta:shape
 
     sh:property [
         sh:order 3 ;
-        sh:name "Qualified minimum count"@en, "Gekwalificeerd minimum aantal"@nl ;
+        sh:name "Qualified minimum count"@en, "Gekwalificeerd minimumaantal"@nl ;
         sh:path sh:qualifiedMinCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
@@ -160,7 +188,7 @@ meta:shape
 
     sh:property [
         sh:order 4 ;
-        sh:name "Qualified maximum count"@en, "Gekwalificeerd maximum aantal"@nl ;
+        sh:name "Qualified maximum count"@en, "Gekwalificeerd maximumaantal"@nl ;
         sh:path sh:qualifiedMaxCount ;
         sh:group meta:cardinality ;
         sh:maxCount 1 ;
@@ -175,6 +203,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Allowed values"@en, "Toegestane waarden"@nl ;
+        sh:description "The only values to choose from."@en,
+            "De enige waarden om uit te kiezen."@nl ;
         sh:path sh:in ;
         sh:group meta:values ;
         sh:maxCount 1 ;
@@ -190,6 +220,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Has value"@en, "Heeft waarde"@nl ;
+        sh:description "A value that always has to be there."@en,
+            "Een waarde die er altijd moet zijn."@nl ;
         sh:path sh:hasValue ;
         sh:group meta:values ;
         st:logicalBranchSwitching true ;
@@ -204,6 +236,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Minimum (inclusive)"@en, "Minimum (inclusief)"@nl ;
+        sh:description "The lowest value that is allowed."@en,
+            "De laagste waarde die mag."@nl ;
         sh:path sh:minInclusive ;
         sh:group meta:range ;
         sh:maxCount 1 ;
@@ -214,6 +248,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Minimum (exclusive)"@en, "Minimum (exclusief)"@nl ;
+        sh:description "Values have to be higher than this."@en,
+            "Waarden moeten hoger zijn dan dit."@nl ;
         sh:path sh:minExclusive ;
         sh:group meta:range ;
         sh:maxCount 1 ;
@@ -224,6 +260,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Maximum (inclusive)"@en, "Maximum (inclusief)"@nl ;
+        sh:description "The highest value that is allowed."@en,
+            "De hoogste waarde die mag."@nl ;
         sh:path sh:maxInclusive ;
         sh:group meta:range ;
         sh:maxCount 1 ;
@@ -234,6 +272,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Maximum (exclusive)"@en, "Maximum (exclusief)"@nl ;
+        sh:description "Values have to be lower than this."@en,
+            "Waarden moeten lager zijn dan dit."@nl ;
         sh:path sh:maxExclusive ;
         sh:group meta:range ;
         sh:maxCount 1 ;
@@ -246,6 +286,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Minimum length"@en, "Minimale lengte"@nl ;
+        sh:description "The least number of characters."@en,
+            "Het kleinste aantal tekens."@nl ;
         sh:path sh:minLength ;
         sh:group meta:text ;
         sh:maxCount 1 ;
@@ -258,6 +300,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Maximum length"@en, "Maximale lengte"@nl ;
+        sh:description "The largest number of characters."@en,
+            "Het grootste aantal tekens."@nl ;
         sh:path sh:maxLength ;
         sh:group meta:text ;
         sh:maxCount 1 ;
@@ -270,6 +314,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Pattern"@en, "Patroon"@nl ;
+        sh:description "A regular expression that the text has to match, such as ^[0-9]{4}$ for a year."@en,
+            "Een reguliere expressie waar de tekst aan moet voldoen, zoals ^[0-9]{4}$ voor een jaartal."@nl ;
         sh:path sh:pattern ;
         sh:group meta:text ;
         sh:datatype xsd:string ;
@@ -281,6 +327,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Flags"@en, "Vlaggen"@nl ;
+        sh:description "Settings of the pattern, such as i to ignore capitals."@en,
+            "Instellingen van het patroon, zoals i om hoofdletters te negeren."@nl ;
         sh:path sh:flags ;
         sh:group meta:text ;
         sh:datatype xsd:string ;
@@ -309,6 +357,8 @@ meta:shape
     sh:property [
         sh:order 5 ;
         sh:name "Unique language"@en, "Unieke taal"@nl ;
+        sh:description "At most one text in each language."@en,
+            "Hoogstens één tekst per taal."@nl ;
         sh:path sh:uniqueLang ;
         sh:group meta:text ;
         sh:datatype xsd:boolean ;
@@ -322,6 +372,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Equals"@en, "Gelijk aan"@nl ;
+        sh:description "Has the same values as this property."@en,
+            "Heeft dezelfde waarden als deze eigenschap."@nl ;
         sh:path sh:equals ;
         sh:group meta:pairs ;
         sh:nodeKind sh:IRI ;
@@ -330,6 +382,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Disjoint"@en, "Disjunct"@nl ;
+        sh:description "Has no value in common with this property."@en,
+            "Heeft geen enkele waarde gemeen met deze eigenschap."@nl ;
         sh:path sh:disjoint ;
         sh:group meta:pairs ;
         sh:nodeKind sh:IRI ;
@@ -338,6 +392,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Less than"@en, "Kleiner dan"@nl ;
+        sh:description "Comes before the value of this property, such as a start before an end."@en,
+            "Komt vóór de waarde van deze eigenschap, zoals een begin vóór een einde."@nl ;
         sh:path sh:lessThan ;
         sh:group meta:pairs ;
         sh:nodeKind sh:IRI ;
@@ -348,6 +404,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Less than or equals"@en, "Kleiner dan of gelijk aan"@nl ;
+        sh:description "Comes before the value of this property, or is the same."@en,
+            "Komt vóór de waarde van deze eigenschap, of is gelijk."@nl ;
         sh:path sh:lessThanOrEquals ;
         sh:group meta:pairs ;
         sh:nodeKind sh:IRI ;
@@ -361,6 +419,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "And"@en, "En"@nl ;
+        sh:description "Values fit all of these."@en,
+            "Waarden voldoen aan al deze."@nl ;
         sh:path sh:and ;
         sh:group meta:logical ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -369,6 +429,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Or"@en, "Of"@nl ;
+        sh:description "Values fit at least one of these."@en,
+            "Waarden voldoen aan minstens één van deze."@nl ;
         sh:path sh:or ;
         sh:group meta:logical ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -377,6 +439,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Exactly one of"@en, "Precies één van"@nl ;
+        sh:description "Values fit one of these, and no more than one."@en,
+            "Waarden voldoen aan één van deze, en niet aan meer."@nl ;
         sh:path sh:xone ;
         sh:group meta:logical ;
         sh:memberShape [ sh:nodeKind sh:BlankNodeOrIRI ; sh:node meta:shape ; shui:viewer shui:DetailsViewer ] ;
@@ -385,6 +449,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Not"@en, "Niet"@nl ;
+        sh:description "Values do not fit this."@en,
+            "Waarden voldoen hier niet aan."@nl ;
         sh:path sh:not ;
         sh:group meta:logical ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -395,6 +461,8 @@ meta:shape
     sh:property [
         sh:order 4 ;
         sh:name "SPARQL constraints"@en, "SPARQL-beperkingen"@nl ;
+        sh:description "Checks written as a query, for what the other fields cannot say."@en,
+            "Controles geschreven als query, voor wat de andere velden niet kunnen zeggen."@nl ;
         sh:path sh:sparql ;
         sh:group meta:logical ;
         sh:nodeKind sh:BlankNodeOrIRI ;
@@ -408,6 +476,8 @@ meta:shape
     sh:property [
         sh:order 2 ;
         sh:name "Single line"@en, "Enkele regel"@nl ;
+        sh:description "Whether text stays on one line. Off gives a larger box."@en,
+            "Of tekst op één regel blijft. Uit geeft een groter vak."@nl ;
         sh:path sh:singleLine ;
         sh:group meta:presentation ;
         sh:datatype xsd:boolean ;
@@ -419,6 +489,8 @@ meta:shape
     sh:property [
         sh:order 3 ;
         sh:name "Group"@en, "Groep"@nl ;
+        sh:description "The heading or tab the field is under."@en,
+            "De kop of tab waar het veld onder staat."@nl ;
         sh:path sh:group ;
         sh:group meta:presentation ;
         sh:maxCount 1 ;
@@ -431,6 +503,8 @@ meta:shape
     sh:property [
         sh:order 4 ;
         sh:name "Order"@en, "Volgorde"@nl ;
+        sh:description "Fields with a lower number come first."@en,
+            "Velden met een lager getal komen eerst."@nl ;
         sh:path sh:order ;
         sh:group meta:presentation ;
         sh:maxCount 1 ;
@@ -441,6 +515,8 @@ meta:shape
     sh:property [
         sh:order 5 ;
         sh:name "Default value"@en, "Standaardwaarde"@nl ;
+        sh:description "Filled in already in something new."@en,
+            "Is al ingevuld bij iets nieuws."@nl ;
         sh:path sh:defaultValue ;
         sh:group meta:presentation ;
     ] ;
@@ -467,6 +543,8 @@ meta:shape
     sh:property [
         sh:order 0 ;
         sh:name "Severity"@en, "Ernst"@nl ;
+        sh:description "How serious it is when a value does not fit."@en,
+            "Hoe ernstig het is als een waarde niet voldoet."@nl ;
         sh:path sh:severity ;
         sh:group meta:report ;
         sh:nodeKind sh:IRI ;
@@ -477,6 +555,8 @@ meta:shape
     sh:property [
         sh:order 1 ;
         sh:name "Message"@en, "Melding"@nl ;
+        sh:description "What to say when a value does not fit."@en,
+            "Wat er wordt gezegd als een waarde niet voldoet."@nl ;
         sh:path sh:message ;
         sh:group meta:report ;
         sh:datatype ( xsd:string rdf:langString ) ;
@@ -492,6 +572,14 @@ meta:groupLabel
         sh:path [ sh:alternativePath ( rdfs:label sh:name ) ] ;
         shui:propertyRole shui:LabelRole ;
     ] .
+
+meta:type
+    sh:order 3 ;
+    sh:name "Type"@en, "Type"@nl ;
+    sh:path rdf:type ;
+    sh:group meta:general ;
+    sh:nodeKind sh:IRI ;
+    sh:maxCount 1 .
 
 meta:general
     a sh:PropertyGroup ;
@@ -551,6 +639,8 @@ meta:other
 meta:editor
     sh:order 0 ;
     sh:name "Editor"@en, "Editor"@nl ;
+    sh:description "How the field is filled in. Chosen for you when empty."@en,
+        "Hoe het veld wordt ingevuld. Wordt voor je gekozen als dit leeg is."@nl ;
     sh:path shui:editor ;
     sh:group meta:presentation ;
     sh:nodeKind sh:IRI ;
@@ -559,30 +649,32 @@ meta:editor
 meta:viewer
     sh:order 1 ;
     sh:name "Viewer"@en, "Viewer"@nl ;
+    sh:description "How the values are shown. Chosen for you when empty."@en,
+        "Hoe de waarden worden getoond. Wordt voor je gekozen als dit leeg is."@nl ;
     sh:path shui:viewer ;
     sh:group meta:presentation ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
 
 sh:IRI rdfs:label "IRI"@en, "IRI"@nl ;
-    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde bron, geïdentificeerd door een IRI."@nl .
-sh:BlankNode rdfs:label "Blank node"@en, "Blanco knoop"@nl ;
-    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme bron zonder IRI."@nl .
+    rdfs:comment "A named resource, identified by an IRI."@en, "Een benoemde resource, geïdentificeerd door een IRI."@nl .
+sh:BlankNode rdfs:label "Blank node"@en, "Blank node"@nl ;
+    rdfs:comment "An anonymous resource without an IRI."@en, "Een anonieme resource zonder IRI."@nl .
 sh:Literal rdfs:label "Literal"@en, "Literal"@nl ;
     rdfs:comment "A value such as text, a number or a date."@en, "Een waarde zoals tekst, een getal of een datum."@nl .
-sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blanco knoop of IRI"@nl ;
-    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke bron, benoemd of anoniem, maar geen literal."@nl .
-sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blanco knoop of literal"@nl ;
-    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde bron."@nl .
+sh:BlankNodeOrIRI rdfs:label "Blank node or IRI"@en, "Blank node of IRI"@nl ;
+    rdfs:comment "Any resource, named or anonymous, but no literal."@en, "Elke resource, benoemd of anoniem, maar geen literal."@nl .
+sh:BlankNodeOrLiteral rdfs:label "Blank node or literal"@en, "Blank node of literal"@nl ;
+    rdfs:comment "Anything but a named resource."@en, "Alles behalve een benoemde resource."@nl .
 sh:IRIOrLiteral rdfs:label "IRI or literal"@en, "IRI of literal"@nl ;
-    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde bron of een waarde, maar geen blanco knoop."@nl .
+    rdfs:comment "A named resource or a value, but no blank node."@en, "Een benoemde resource of een waarde, maar geen blank node."@nl .
 
 sh:Info rdfs:label "Info"@en, "Informatie"@nl ;
     rdfs:comment "Reported for information only."@en, "Alleen ter informatie gemeld."@nl .
 sh:Warning rdfs:label "Warning"@en, "Waarschuwing"@nl ;
     rdfs:comment "Reported as a warning: the data may still be used."@en, "Gemeld als waarschuwing: de data is nog bruikbaar."@nl .
 sh:Violation rdfs:label "Violation"@en, "Overtreding"@nl ;
-    rdfs:comment "Reported as an error, the default severity."@en, "Gemeld als fout, de standaard ernst."@nl .
+    rdfs:comment "Reported as an error, the default severity."@en, "Gemeld als fout, de standaardernst."@nl .
 
 # Conditions the fields above are deactivated by: each true only when the shape itself says so.
 # A field that has a value always stays (see its shnex:if), so nothing is hidden that the shape

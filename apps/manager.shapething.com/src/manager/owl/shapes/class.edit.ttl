@@ -2,12 +2,16 @@
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/manager/owl-meta#>.
 
-# The edit dialog shows the meta shape's groups as vertical tabs.
-meta:general a st:VerticalTabbedPropertyGroup .
-meta:hierarchy a st:VerticalTabbedPropertyGroup .
-meta:axioms a st:VerticalTabbedPropertyGroup .
-meta:annotations a st:VerticalTabbedPropertyGroup .
-meta:other a st:VerticalTabbedPropertyGroup .
+# The edit dialog starts with the class's name and its place among the others. The other groups are tabs
+# under Advanced.
+meta:advanced
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Advanced"@en, "Geavanceerd"@nl ;
+    st:collapsed true ;
+    sh:order 2 .
+meta:axioms a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:annotations a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:other a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
 
 # A class gets a union, intersection, complement or enumeration through owl:equivalentClass: these
 # only show what a class states directly.

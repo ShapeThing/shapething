@@ -2,7 +2,7 @@
 .st-about {
   --st-perspective-color: var(--st-primary-color);
   box-sizing: border-box;
-  width: min(60rem, 100vw - var(--size-7));
+  width: min(72rem, 100vw - var(--size-7));
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -110,11 +110,24 @@
 
 .st-about__body {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 18rem minmax(0, 1fr);
   min-height: 0;
 }
 
+.st-about__open-nav {
+  display: none;
+}
+
+/* A popover on a small screen only (below). Beside the text it is always there. */
 .st-about__nav {
+  display: block;
+  position: static;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  margin: 0;
+  color: inherit;
+  border: 0;
   padding: var(--size-3) var(--size-2);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -187,17 +200,40 @@
   list-style: none;
 }
 
-/* No room for the list beside the text: a row above it. */
+/* No room for the list beside the text: a button above it opens it. */
 @media (width < 48rem) {
   .st-about__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  .st-about__open-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--size-2);
+    justify-self: start;
+    margin: var(--size-3) var(--size-3) 0;
+
+    & > svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+  }
+
   .st-about__nav {
-    max-height: 9rem;
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--st-color-border);
+    position: fixed;
+    inset: anchor(bottom, 6.5rem) var(--size-3) var(--size-3) anchor(left, var(--size-3));
+    margin-block-start: var(--size-1);
+    background-color: white;
+    border: 1px solid var(--st-color-border);
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-3);
+
+    &:not(:popover-open) {
+      display: none;
+    }
   }
 }
 

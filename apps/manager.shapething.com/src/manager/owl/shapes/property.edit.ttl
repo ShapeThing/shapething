@@ -2,13 +2,17 @@
 @prefix st: <http://shapething.com/>.
 @prefix meta: <http://shapething.com/manager/owl-property-meta#>.
 
-# The edit dialog shows the meta shape's groups as vertical tabs.
-meta:general a st:VerticalTabbedPropertyGroup .
-meta:domainRange a st:VerticalTabbedPropertyGroup .
-meta:hierarchy a st:VerticalTabbedPropertyGroup .
-meta:axioms a st:VerticalTabbedPropertyGroup .
-meta:annotations a st:VerticalTabbedPropertyGroup .
-meta:other a st:VerticalTabbedPropertyGroup .
+# The edit dialog starts with the property's name and what it connects. The other groups are tabs under
+# Advanced.
+meta:advanced
+    a sh:PropertyGroup, st:CollapsiblePropertyGroup ;
+    sh:name "Advanced"@en, "Geavanceerd"@nl ;
+    st:collapsed true ;
+    sh:order 2 .
+meta:hierarchy a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:axioms a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:annotations a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
+meta:other a st:VerticalTabbedPropertyGroup ; sh:group meta:advanced .
 
 # schema.org's domain and range are shown for an import only: the data model says rdfs:domain/range.
 meta:domainIncludes sh:deactivated true .
