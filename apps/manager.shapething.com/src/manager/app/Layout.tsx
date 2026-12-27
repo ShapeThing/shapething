@@ -73,6 +73,8 @@ function Frame() {
     <div
       className="st-manager"
       data-perspective={perspective}
+      // The graph's own page, its edit form included: the breadcrumb marks the graph, see layout.css.
+      data-start={atStart || editing ? "" : undefined}
       data-sidebar={collapsed ? "collapsed" : undefined}
       data-panel={panel ?? "none"}
     >

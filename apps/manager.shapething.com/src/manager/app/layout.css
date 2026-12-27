@@ -1330,6 +1330,17 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
 }
 
+/* On the graph's own page the graph is the only crumb: a chip in the page's colour, as no row of the
+   sidebar is marked then. */
+.st-manager[data-start] .st-breadcrumb li:only-child > * {
+  display: block;
+  padding: var(--size-1) var(--size-2);
+  border-radius: var(--radius-2);
+  background-color: var(--st-perspective-color);
+  color: white;
+  text-decoration: none;
+}
+
 /* A crumb's mark sits on the text's line, before its label. */
 .st-breadcrumb .st-tree__icon {
   display: inline-block;
