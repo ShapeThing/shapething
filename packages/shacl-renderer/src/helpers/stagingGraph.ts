@@ -13,6 +13,9 @@ export type StagingGraph = {
   dataGraph: RdfStore;
   // What committing would write: only quads the draft actually touched, compared against `target`.
   changes: () => { additions: Quad[]; deletions: Quad[] };
+  // Identifies changes(): another one than before means something was edited since. The seed is in
+  // changes() too, so whether that is empty doesn't tell.
+  fingerprint: () => string;
   // Writes changes() into `target` as one undo step. `then` runs inside that same transaction,
   // after the content writes - e.g. linking a newly created resource (content before link, see
   // useSyncExternalStore's synchronous re-render on the first matching write).
@@ -71,6 +74,11 @@ export function createStagingGraph(
     };
   };
 
+  const fingerprint = () => {
+    const { additions, deletions } = changes();
+    return JSON.stringify([additions, deletions].map((quads) => quads.map(quadKey).sort()));
+  };
+
   const commit = (then?: () => void) => {
     const { additions, deletions } = changes();
     transact(target, () => {
@@ -80,5 +88,5 @@ export function createStagingGraph(
     });
   };
 
-  return { dataGraph, changes, commit };
+  return { dataGraph, changes, fingerprint, commit };
 }

@@ -289,7 +289,7 @@ export const shuiAutoCompleteEditorFacetSearchCreate: Story = {
     await userEvent.type((await createScope.findAllByRole("textbox"))[0]!, "Atlantis");
     await userEvent.tab();
 
-    await userEvent.click(createScope.getByRole("button", { name: "Done" }));
+    await userEvent.click(createScope.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
     await expect(canvas.findByText("Atlantis")).resolves.toBeVisible();
   },

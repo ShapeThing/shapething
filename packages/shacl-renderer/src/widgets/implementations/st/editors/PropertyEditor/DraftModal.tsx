@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Localized } from "@fluent/react";
-import type { Quad } from "@rdfjs/types";
 import type { StagingGraph } from "@/helpers/stagingGraph.ts";
+import DiscardModal from "@/outputs/render/components/Modal/DiscardModal.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
 import type { NodeUIElement } from "@/structure/NodeUIElement.ts";
 
@@ -26,20 +27,14 @@ export type Draft = {
   remove?: { label: ReactNode; run: () => void };
 };
 
-const changeKeys = (staging: StagingGraph) => {
-  const { additions, deletions } = staging.changes();
-  const key = (quad: Quad) => [quad.subject, quad.predicate, quad.object].map((t) => t.value);
-  return JSON.stringify([additions.map(key).sort(), deletions.map(key).sort()]);
-};
-
 export default function DraftModal({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   // A new node's staging graph starts out seeded (its rdf:type, its sh:order) - those aren't the
   // user's edits, so only changes beyond them ask before being thrown away.
-  const [untouched] = useState(() => changeKeys(draft.staging));
+  const [untouched] = useState(() => draft.staging.fingerprint());
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const requestClose = () => {
-    if (changeKeys(draft.staging) === untouched) onClose();
+    if (draft.staging.fingerprint() === untouched) onClose();
     else setConfirmDiscard(true);
   };
 
@@ -63,7 +58,7 @@ export default function DraftModal({ draft, onClose }: { draft: Draft; onClose: 
           }}
         >
           <NodeUIElementChildren nodeUiElement={draft.node} autoFocusFirst />
-          <div className="st-property-editor__draft-actions">
+          <ModalActions>
             {draft.remove && (
               <button
                 type="button"
@@ -76,38 +71,24 @@ export default function DraftModal({ draft, onClose }: { draft: Draft; onClose: 
                 {draft.remove.label}
               </button>
             )}
-            <button type="button" className="st-button st-button--text" onClick={requestClose}>
+            <button type="button" className="st-button" onClick={requestClose}>
               <Localized id="property-editor-cancel">Cancel</Localized>
             </button>
             <button type="submit" className="st-button st-button--primary">
               {draft.submitLabel}
             </button>
-          </div>
+          </ModalActions>
         </form>
       </Modal>
-      <Modal
+      <DiscardModal
         open={confirmDiscard}
-        onClose={() => setConfirmDiscard(false)}
-        title={<Localized id="autocomplete-option-discard-title">Discard changes?</Localized>}
+        onKeep={() => setConfirmDiscard(false)}
+        onDiscard={onClose}
       >
-        <p>
-          <Localized id="autocomplete-option-discard-message" vars={{ label: draft.label }}>
-            {`Discard your changes to ${draft.label}? This cannot be undone.`}
-          </Localized>
-        </p>
-        <div className="st-property-editor__draft-actions">
-          <button
-            type="button"
-            className="st-button st-button--text"
-            onClick={() => setConfirmDiscard(false)}
-          >
-            <Localized id="autocomplete-option-discard-cancel">Keep editing</Localized>
-          </button>
-          <button type="button" className="st-button st-button--danger" onClick={onClose}>
-            <Localized id="autocomplete-option-discard-confirm">Discard</Localized>
-          </button>
-        </div>
-      </Modal>
+        <Localized id="autocomplete-option-discard-message" vars={{ label: draft.label }}>
+          {`Discard your changes to ${draft.label}? This cannot be undone.`}
+        </Localized>
+      </DiscardModal>
     </>,
     document.body,
   );

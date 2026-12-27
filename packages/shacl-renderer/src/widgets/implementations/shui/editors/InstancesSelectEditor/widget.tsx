@@ -11,11 +11,8 @@ import { useCreateInPlace } from "@/outputs/render/hooks/useCreateInPlace.ts";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import SelectListbox from "@/outputs/render/components/SelectListbox/index.tsx";
-import Modal from "@/outputs/render/components/Modal/index.tsx";
+import CreateInPlaceModal from "@/outputs/render/components/CreateInPlaceModal/index.tsx";
 import CreateOptionLabel from "@/outputs/render/components/CreateOptionLabel/index.tsx";
-import DraftFocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/DraftFocusNodeEditor.tsx";
-import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
-import "./style.css";
 
 export default function InstancesSelectEditor({
   shape,
@@ -56,16 +53,13 @@ export default function InstancesSelectEditor({
       .map((subject) => subject.value);
   }, [subjects, conforming, term]);
 
-  // "Create new…": staged in a scratch copy, only written for real on Done - see useCreateInPlace.
+  // "Create new…": staged in a scratch copy, only written for real on Create - see useCreateInPlace.
   // Not offered at all without a shape describing the new instance's own fields (its sh:node, or a
   // node shape targeting its sh:class - see canCreateInPlace/valueNodeShapes).
-  const {
-    choices,
-    draft,
-    commit,
-    cancel: cancelCreate,
-    renameSubject,
-  } = useCreateInPlace(shape, setTerm);
+  const { choices, draft, commit, hasChanges, cancel, renameSubject } = useCreateInPlace(
+    shape,
+    setTerm,
+  );
 
   return (
     <>
@@ -95,7 +89,7 @@ export default function InstancesSelectEditor({
           }).value
         }
         // Always offered when enabled - regardless of whether any existing instances are already
-        // available to pick - and visually set apart (see style.css) from the ordinary options
+        // available to pick - and visually set apart from the ordinary options
         // above it, since picking it does something categorically different (creates new data)
         // rather than just selecting among what already exists.
         extraRows={choices.map((choice) => ({
@@ -105,20 +99,13 @@ export default function InstancesSelectEditor({
         }))}
       />
       {draft && (
-        <Modal
-          open
-          onClose={cancelCreate}
-          title={<Localized id="create-new-reference-title">New item</Localized>}
-          dataGraph={draft.dataGraph}
-        >
-          <DraftFocusNodeEditor draft={draft} renameSubject={renameSubject} />
-          <NodeUIElementChildren nodeUiElement={draft.node} />
-          <div className="st-instances-select-editor__create-actions">
-            <button type="button" className="st-button st-button--primary" onClick={commit}>
-              <Localized id="create-new-reference-done">Done</Localized>
-            </button>
-          </div>
-        </Modal>
+        <CreateInPlaceModal
+          draft={draft}
+          hasChanges={hasChanges}
+          cancel={cancel}
+          renameSubject={renameSubject}
+          onCreate={commit}
+        />
       )}
     </>
   );

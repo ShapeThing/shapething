@@ -15,6 +15,7 @@ import { reifiersOf, removeReifier } from "@/structure/reifiers.ts";
 import { seedTargetClassTypes } from "@/structure/targetClassTypes.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import ReifierForm from "@/outputs/render/components/Reifiers/ReifierForm.tsx";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
@@ -180,18 +181,14 @@ function ReifiersOfTriple({
               <NodeUIElementChildren nodeUiElement={viewedNode} />
             </div>
             {editable && !isReadOnly(viewed) && (
-              <div className="st-reifiers__actions">
-                <button
-                  type="button"
-                  className="st-button st-button--text"
-                  onClick={() => remove(viewed)}
-                >
+              <ModalActions>
+                <button type="button" className="st-button" onClick={() => remove(viewed)}>
                   <Localized id="reifiers-remove">Remove</Localized>
                 </button>
                 <button type="button" className="st-button" onClick={() => edit(viewed)}>
                   <Localized id="reifiers-edit">Edit</Localized>
                 </button>
-              </div>
+              </ModalActions>
             )}
           </Modal>,
           document.body,

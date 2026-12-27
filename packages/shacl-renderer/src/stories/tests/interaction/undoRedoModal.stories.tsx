@@ -90,7 +90,7 @@ export const modalUndoOnlyAffectsItsOwnStagingGraph: Story = {
     await waitFor(() => expect(nationalityInput).toHaveValue("Scottish"));
 
     const modalSubmitButton = dialog.querySelector<HTMLButtonElement>(
-      ".st-autocomplete-option__resource-form-actions button",
+      ".st-autocomplete-option__resource-form .st-modal__actions button[type='submit']",
     )!;
     modalSubmitButton.focus();
 

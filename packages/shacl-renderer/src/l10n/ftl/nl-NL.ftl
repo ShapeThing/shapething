@@ -1,4 +1,4 @@
-node-ui-property-element = Eigenschap UI-element
+node-ui-property-element = UI-element van de eigenschap
 node-ui-submit-create = Aanmaken
 node-ui-submit-update = Bijwerken
 save-with-violations = Opslaan met validatiefouten
@@ -36,13 +36,14 @@ select-an-option = - Selecteer een optie -
 create-new-reference-option = Nieuw aanmaken…
 create-new-reference-option-class = Nieuw: { $class }…
 create-new-reference-title = Nieuw item
-create-new-reference-done = Klaar
+create-new-reference-done = Aanmaken
+create-new-reference-discard-message = Dit nieuwe item weggooien? Wat je hebt ingevuld gaat verloren.
 widget-switcher-label = Selecteer een widget
 widget-switcher-tooltip = Kies welke editor voor dit veld wordt gebruikt. Verschillende widgets kunnen andere manieren bieden om dezelfde waarde in te voeren.
 logical-constraint-switcher-label = Selecteer een alternatief
 logical-constraint-switcher-tooltip = Dit veld accepteert meerdere soorten waarden. Kies welke je wilt invoeren en vul daarna de velden in die hieronder verschijnen.
 alternative-path-switcher-label = Kies waar dit wordt opgeslagen
-alternative-path-switcher-tooltip = Dit veld kan zijn waarde onder meer dan één eigenschap opslaan. Kies welke je wilt gebruiken - de waarde zelf verandert niet, alleen waar die wordt opgeslagen.
+alternative-path-switcher-tooltip = Dit veld kan zijn waarde onder meer dan één eigenschap opslaan. Kies welke je wilt gebruiken: de waarde zelf verandert niet, alleen waar die wordt opgeslagen.
 drawer-property-group-add-label = Eigenschap toevoegen
 add-property-group-add = Eigenschap toevoegen
 add-property-group-title = Eigenschap toevoegen
@@ -72,6 +73,7 @@ content-language-delete-title = Taalinhoud verwijderen
 content-language-delete-message = Alle waarden in { $language } verwijderen? Dit verwijdert ze volledig uit de data en kan niet ongedaan worden gemaakt.
 content-language-delete-cancel = Annuleren
 content-language-delete-confirm = Verwijderen
+modal-cancel = Annuleren
 modal-close =
     .aria-label = Sluiten
 form-element-help =
@@ -92,10 +94,10 @@ autocomplete-edit-value =
 autocomplete-option-edit-resource =
     .aria-label = { $label } bewerken
 autocomplete-option-edit-resource-title = <label>{ $label }</label> bewerken
-autocomplete-option-discard-title = Wijzigingen negeren?
-autocomplete-option-discard-message = Wijzigingen aan { $label } negeren? Dit kan niet ongedaan worden gemaakt.
+autocomplete-option-discard-title = Wijzigingen weggooien?
+autocomplete-option-discard-message = Wijzigingen aan { $label } weggooien? Dit kan niet ongedaan worden gemaakt.
 autocomplete-option-discard-cancel = Verder bewerken
-autocomplete-option-discard-confirm = Negeren
+autocomplete-option-discard-confirm = Weggooien
 reifier-label = Toelichting
 reifiers-summary = { $label } ({ $count })
 reifiers-add = { $name } toevoegen
@@ -103,10 +105,7 @@ reifiers-add-title = { $name } toevoegen
 reifiers-edit = Bewerken
 reifiers-remove = Verwijderen
 reifiers-done = Klaar
-reifiers-discard-title = Wijzigingen weggooien?
 reifiers-discard-message = Je wijzigingen in { $label } worden niet bewaard.
-reifiers-discard-cancel = Verder bewerken
-reifiers-discard-confirm = Weggooien
 blank-node-editor-switch-to-iri = Omzetten naar IRI
 member-shape-list-add-item =
     .aria-label = Item toevoegen
@@ -146,7 +145,7 @@ report-count-other = { $count ->
 }
 report-conforms = Geen problemen gevonden
 report-does-not-conform = Voldoet niet
-report-unnamed-resource = Naamloze bron
+report-unnamed-resource = Naamloze resource
 report-no-value = Er is geen waarde opgegeven
 report-constraint-class = { $known ->
     [yes] Moet een { $value } zijn
@@ -258,8 +257,7 @@ report-constraint-in = { $known ->
 }
 report-constraint-sparql = Voldoet niet aan een aangepaste regel
 report-constraint-other = Voldoet niet aan een eis ({ $constraint })
-switch-to-iri = Verander naaro IRI
-fileupload-description = Sleep hier bestanden of klik om bestanden te selecteren
+fileupload-description = Sleep bestanden hierheen of klik om ze te selecteren
 fileupload-missing-upload-url = st:uploadUrl ontbreekt op de property shape
 fileupload-error = Uploaden mislukt
 duration-editor-days = Dagen
@@ -325,13 +323,13 @@ property-editor-empty = Nog geen eigenschappen.
 property-editor-add-property = Eigenschap toevoegen
 property-editor-add-group = Groep toevoegen
 property-editor-unused-groups = Ongebruikte groepen
-property-editor-unused-groups-description = Groepen die deze vorm nog niet gebruikt. Sleep een eigenschap of groep op een ervan om hem te gaan gebruiken.
+property-editor-unused-groups-description = Groepen die deze shape nog niet gebruikt. Sleep een eigenschap of groep op een ervan om hem te gaan gebruiken.
 property-editor-delete-group = Groep verwijderen
 property-editor-delete-group-title = Groep verwijderen?
 property-editor-delete-group-message = { $label } verwijderen? Wat erin zit, zit dan niet meer in een groep.
 property-editor-delete-group-used-by = { $count ->
-    [one] Hij wordt ook gebruikt door deze andere vorm:
-   *[other] Hij wordt ook gebruikt door deze andere vormen:
+    [one] Hij wordt ook gebruikt door deze andere shape:
+   *[other] Hij wordt ook gebruikt door deze andere shapes:
 }
 property-editor-delete-group-cancel = Annuleren
 property-editor-delete-group-confirm = Verwijderen
@@ -378,7 +376,7 @@ iri-editor-suggestion-in-use = Al in gebruik
 iri-editor-suggestion-search = Zoekresultaten
 iri-editor-suggestion-from-lov = Suggesties
 iri-editor-suggestion-type-class = klasse
-iri-editor-suggestion-type-property = property
+iri-editor-suggestion-type-property = eigenschap
 suggested-bundle-count =
     { $count ->
         [one] 1 waarde

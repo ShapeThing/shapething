@@ -12,32 +12,3 @@
     color: var(--st-primary-color);
   }
 }
-
-.st-autocomplete-option__resource-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.st-autocomplete-option__resource-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--size-5);
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-
-  > *:not(:hover):not(:focus) {
-    background-color: white;
-  }
-}
-
-.st-autocomplete-option__discard-modal p {
-  margin: 0;
-}
-
-.st-autocomplete-option__discard-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--size-2);
-  margin-top: var(--size-4);
-}

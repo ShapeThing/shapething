@@ -256,13 +256,6 @@ div[class^="st-"][class*="-suffix"] {
   min-width: min(30rem, 80vw);
 }
 
-.st-predicate-modal__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--size-2);
-  margin-top: var(--size-4);
-}
-
 /* Positioned at the pointer through inline left/top; the popover UA styles would centre it. */
 .st-path-type-menu {
   position: fixed;

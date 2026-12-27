@@ -68,7 +68,8 @@ html:has(dialog.st-modal[open]) {
   top: 0;
   margin-inline: calc(var(--size-4) * -1);
   padding: var(--size-4);
-  z-index: 3;
+  /* Over the legends of the property groups, which have 5. */
+  z-index: 6;
   background-color: white;
   margin-bottom: var(--size-3);
   border-bottom: 1px solid var(--st-color-border);
@@ -77,4 +78,55 @@ html:has(dialog.st-modal[open]) {
 .st-modal__title {
   font-size: var(--st-font-size-big);
   margin: 0;
+}
+
+.st-modal__message {
+  margin: 0;
+}
+
+/* The buttons (ModalActions.tsx): the same bar in every modal, in view however long the content is. */
+.st-modal__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-2);
+  margin-block-start: var(--size-4);
+  margin-inline: calc(var(--size-4) * -1);
+  padding: var(--size-3) var(--size-4);
+  background-color: white;
+  border-block-start: 1px solid var(--st-color-border);
+  border-end-start-radius: var(--radius-2);
+  border-end-end-radius: var(--radius-2);
+
+  & > .st-button {
+    min-inline-size: 5.5rem;
+    justify-content: center;
+    padding: var(--size-1) var(--size-3);
+    font-size: var(--st-font-size-small);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+}
+
+/* The bar has its own padding: a sticky element stops at that of what scrolls. */
+.st-modal__content:has(> .st-modal__actions, > * > .st-modal__actions) {
+  padding-bottom: 0;
+}
+
+/* In a modal of a fixed height, at its bottom also when the content is short. */
+.st-modal--large > .st-modal__content > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+
+  & > .st-modal__actions {
+    margin-block-start: auto;
+  }
+
+  & > :nth-last-child(2) {
+    margin-block-end: var(--size-4);
+  }
 }

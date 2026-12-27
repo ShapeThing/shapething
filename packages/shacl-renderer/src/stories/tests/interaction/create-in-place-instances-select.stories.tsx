@@ -82,7 +82,7 @@ async function submit(canvasElement: HTMLElement): Promise<SubmitResult> {
 }
 
 export const doneWritesTheNewInstanceAndLinksIt: Story = {
-  name: "Done writes the new instance's type, fields and link - nothing else",
+  name: "Create writes the new instance's type, fields and link - nothing else",
   args,
   play: async ({ canvasElement }) => {
     submittedResult = undefined;
@@ -91,7 +91,7 @@ export const doneWritesTheNewInstanceAndLinksIt: Story = {
 
     await userEvent.type(await within(dialog).findByRole("textbox"), "Umbrella Corp");
     await userEvent.tab();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
 
     // The closed trigger shows the freshly-adopted instance by its new label.
@@ -122,7 +122,7 @@ export const doneWritesTheNewInstanceAndLinksIt: Story = {
 };
 
 export const closingTheDialogDiscardsTheDraft: Story = {
-  name: "Closing the dialog without Done leaves the real dataGraph untouched",
+  name: "Closing the dialog without Create leaves the real dataGraph untouched",
   args,
   play: async ({ canvasElement }) => {
     submittedResult = undefined;
@@ -132,11 +132,27 @@ export const closingTheDialogDiscardsTheDraft: Story = {
     await userEvent.type(await within(dialog).findByRole("textbox"), "Never saved");
     await userEvent.tab();
     await userEvent.click(dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!);
+    // It asks first, and goes on where it was when that is a no.
+    await userEvent.click(await canvas.findByRole("button", { name: "Keep editing" }));
+    await expect(within(dialog).findByDisplayValue("Never saved")).resolves.toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
 
     expect(canvas.queryByText("Never saved")).toBeNull();
     const result = await submit(canvasElement);
     expect(result.additions).toEqual([]);
     expect(result.deletions).toEqual([]);
+  },
+};
+
+export const closingAnUntouchedDialogDoesNotAsk: Story = {
+  name: "Closing the dialog with nothing filled in closes it straight away",
+  args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const dialog = await openCreateDialog(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
   },
 };

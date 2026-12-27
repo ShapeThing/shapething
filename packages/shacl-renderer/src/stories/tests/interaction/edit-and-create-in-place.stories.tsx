@@ -52,7 +52,7 @@ export const creatingANewReferenceInPlace: Story = {
     await userEvent.type(await dialogScope.findByRole("textbox"), "Umbrella Corp");
     await userEvent.tab();
 
-    await userEvent.click(dialogScope.getByRole("button", { name: "Done" }));
+    await userEvent.click(dialogScope.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
 
     // Submitting adopts the new subject as this property's value and resolves its just-written

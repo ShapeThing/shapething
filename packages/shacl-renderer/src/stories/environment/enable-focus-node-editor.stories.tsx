@@ -173,7 +173,7 @@ export const namesAResourceCreatedInPlace: Story = {
     expect((input as HTMLInputElement).value).toMatch(/^urn:uuid:/);
     await userEvent.clear(input);
     await userEvent.type(input, "http://example.org/people/carol");
-    await userEvent.click(dialog.getByRole("button", { name: "Done" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Create" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Update" }));
     const result = await waitFor(() => {

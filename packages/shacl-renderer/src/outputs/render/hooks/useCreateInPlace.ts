@@ -56,6 +56,8 @@ export type CreateInPlace = {
   // Writes the staged changes into `shape.dataGraph` and adopts the new instance via setTerm, as one
   // undo step. Returns false when there was no draft to commit.
   commit: () => boolean;
+  // Whether the draft was edited since it opened, i.e. whether cancel() loses anything.
+  hasChanges: () => boolean;
   // Discards the draft - `shape.dataGraph` was never written to, so there's nothing to undo.
   cancel: () => void;
   // Sets the IRI the draft will be committed under (see CreateInPlaceDraft.renamedSubject).
@@ -86,7 +88,7 @@ export function useCreateInPlace(
   );
   const canCreate = options.length > 0;
   const [state, setState] = useState<
-    { draft: CreateInPlaceDraft; staging: StagingGraph } | undefined
+    { draft: CreateInPlaceDraft; staging: StagingGraph; opened: string } | undefined
   >(undefined);
 
   const startOption = (option: CreateInPlaceOption) => {
@@ -108,6 +110,7 @@ export function useCreateInPlace(
     setState({
       draft: { subject, dataGraph: staging.dataGraph, node, renamedSubject: subject },
       staging,
+      opened: staging.fingerprint(),
     });
   };
 
@@ -144,6 +147,11 @@ export function useCreateInPlace(
     return true;
   };
 
+  const hasChanges = () =>
+    state !== undefined &&
+    (state.staging.fingerprint() !== state.opened ||
+      !state.draft.renamedSubject.equals(state.draft.subject));
+
   const cancel = () => setState(undefined);
 
   const renameSubject = (iri: NamedNode) =>
@@ -158,6 +166,7 @@ export function useCreateInPlace(
     draft: state?.draft,
     start,
     commit,
+    hasChanges,
     cancel,
     renameSubject,
   };

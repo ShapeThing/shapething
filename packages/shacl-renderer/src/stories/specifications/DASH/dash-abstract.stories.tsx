@@ -93,7 +93,7 @@ export const createInPlaceOffersConcreteSubclasses: Story = {
     await expect(within(dialog).findByText("Breed")).resolves.toBeVisible();
     expect(within(dialog).getByText("Name")).toBeVisible();
     await userEvent.type((await within(dialog).findAllByRole("textbox"))[0]!, "Rex");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
 
     // ex:alice came in with only its rdf:type, so it reads "Create" throughout - the pick follows
     // the data the form opened with, not the Pet added just now (see EditModeWrapper's hasTriples).

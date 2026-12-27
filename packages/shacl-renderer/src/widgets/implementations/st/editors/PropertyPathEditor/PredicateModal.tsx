@@ -3,6 +3,7 @@ import type { NamedNode, Term } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
 import { factory } from "@/helpers/factory.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import IRIEditor from "@/widgets/implementations/shui/editors/IRIEditor/widget.tsx";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
@@ -76,14 +77,14 @@ export default function PredicateModal({ shape, onClose, onPick, initial }: Prop
             labelledBy={labelId}
           />
         </FormElement>
-        <div className="st-predicate-modal__actions">
-          <button type="button" className="st-button st-button--text" onClick={onClose}>
+        <ModalActions>
+          <button type="button" className="st-button" onClick={onClose}>
             <Localized id="property-path-editor-add-cancel">Cancel</Localized>
           </button>
           <button type="button" className="st-button st-button--primary" onClick={submit}>
             <Localized id="property-path-editor-add-save">Save</Localized>
           </button>
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

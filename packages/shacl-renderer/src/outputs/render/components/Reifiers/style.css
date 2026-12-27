@@ -72,10 +72,3 @@
   padding: var(--size-1);
   font-size: inherit;
 }
-
-.st-reifiers__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--size-2);
-  margin-top: var(--size-4);
-}

@@ -2,10 +2,11 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import type { BlankNode, NamedNode, Quad_Subject } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
 import type { StagingGraph } from "@/helpers/stagingGraph.ts";
-import { termKey } from "@/helpers/termKey.ts";
 import { worstSeverity } from "@/helpers/worstSeverity.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
+import DiscardModal from "@/outputs/render/components/Modal/DiscardModal.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import NodeValidationMessages from "@/outputs/render/components/ValidationMessages/NodeValidationMessages.tsx";
 import { environmentContext } from "@/outputs/render/contexts/environmentContext.tsx";
 import { submitAttemptContext } from "@/outputs/render/contexts/submitAttemptContext.tsx";
@@ -14,20 +15,6 @@ import ValidationContextProvider from "@/outputs/render/contexts/ValidationConte
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useNestedNode } from "@/outputs/render/hooks/useNestedNode.ts";
 import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
-
-const signature = (staging: StagingGraph) => {
-  const { additions, deletions } = staging.changes();
-  return [additions, deletions]
-    .map((quads) =>
-      quads
-        .map((quad) =>
-          [quad.subject, quad.predicate, quad.object, quad.graph].map(termKey).join(" "),
-        )
-        .sort()
-        .join("\n"),
-    )
-    .join("\n\n");
-};
 
 /**
  * The form of one reifier in a modal, new or existing, edited in a staging copy of the graph that
@@ -60,7 +47,7 @@ export default function ReifierForm({
   const environment = useEnvironment();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   // What was seeded into a new reifier is not a change to ask about.
-  const [opened] = useState(() => signature(staging));
+  const [opened] = useState(() => staging.fingerprint());
   const node = useNestedNode(propertyUIElement, reifier, {
     nodeShapes,
     dataGraph: staging.dataGraph,
@@ -103,7 +90,7 @@ export default function ReifierForm({
   };
 
   const requestClose = () => {
-    if (signature(staging) === opened) onClose();
+    if (staging.fingerprint() === opened) onClose();
     else setConfirmDiscard(true);
   };
 
@@ -126,36 +113,27 @@ export default function ReifierForm({
             <form className="st-edit-mode" onSubmit={submit}>
               <NodeValidationMessages />
               {node && <NodeUIElementChildren nodeUiElement={node} autoFocusFirst={isNew} />}
-              <div className="st-reifiers__actions">
+              <ModalActions>
+                <button type="button" className="st-button" onClick={requestClose}>
+                  <Localized id="modal-cancel">Cancel</Localized>
+                </button>
                 <button type="submit" className="st-button st-button--primary">
                   <Localized id="reifiers-done">Done</Localized>
                 </button>
-              </div>
+              </ModalActions>
             </form>
           </ValidationContextProvider>
         </submitAttemptContext.Provider>
       </Modal>
-      <Modal
+      <DiscardModal
         open={confirmDiscard}
-        onClose={() => setConfirmDiscard(false)}
-        title={<Localized id="reifiers-discard-title">Discard changes?</Localized>}
+        onKeep={() => setConfirmDiscard(false)}
+        onDiscard={onClose}
       >
         <Localized id="reifiers-discard-message" vars={{ label }}>
-          <p>{`Your changes to the ${label} are not kept.`}</p>
+          {`Your changes to the ${label} are not kept.`}
         </Localized>
-        <div className="st-reifiers__actions">
-          <button
-            type="button"
-            className="st-button st-button--text"
-            onClick={() => setConfirmDiscard(false)}
-          >
-            <Localized id="reifiers-discard-cancel">Keep editing</Localized>
-          </button>
-          <button type="button" className="st-button st-button--danger" onClick={onClose}>
-            <Localized id="reifiers-discard-confirm">Discard</Localized>
-          </button>
-        </div>
-      </Modal>
+      </DiscardModal>
     </environmentContext.Provider>
   );
 }

@@ -5,6 +5,7 @@ import type { Quad_Subject, Term } from "@rdfjs/types";
 import type { RdfStore } from "rdf-stores";
 import { termKey } from "@/helpers/termKey.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import {
   displayName,
   useRowLabel,
@@ -71,8 +72,8 @@ export default function DeleteGroupModal({
             </ul>
           </>
         )}
-        <div className="st-property-editor__draft-actions">
-          <button type="button" className="st-button st-button--text" onClick={onClose}>
+        <ModalActions>
+          <button type="button" className="st-button" onClick={onClose}>
             <Localized id="property-editor-delete-group-cancel">Cancel</Localized>
           </button>
           <button
@@ -85,7 +86,7 @@ export default function DeleteGroupModal({
           >
             <Localized id="property-editor-delete-group-confirm">Delete</Localized>
           </button>
-        </div>
+        </ModalActions>
       </div>
     </Modal>,
     document.body,

@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import { useInterfaceLanguage } from "@/outputs/render/hooks/useInterfaceLanguage.tsx";
 import { canonicalizeBCP47 } from "@/helpers/parseBCP47.ts";
@@ -122,14 +123,14 @@ export default function CreateLanguageModal({ open, onClose, languages, onAdd }:
             </p>
           )}
         </FormElement>
-        <div className="st-create-language-modal__actions">
-          <button type="button" className="st-button st-button--text" onClick={close}>
+        <ModalActions>
+          <button type="button" className="st-button" onClick={close}>
             <Localized id="content-language-create-cancel">Cancel</Localized>
           </button>
-          <button type="button" className="st-button" onClick={submit}>
+          <button type="button" className="st-button st-button--primary" onClick={submit}>
             <Localized id="content-language-create-submit">Add</Localized>
           </button>
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

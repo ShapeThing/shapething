@@ -5,6 +5,7 @@ import { factory } from "@/helpers/factory.ts";
 import { localName } from "@/helpers/localName.ts";
 import { sh, shui } from "@/helpers/namespaces.ts";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import SelectListbox from "@/outputs/render/components/SelectListbox/index.tsx";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
@@ -190,14 +191,14 @@ export default function AddPropertyModal({ group, onClose }: Props) {
             </div>
           </FormElement>
         )}
-        <div className="st-add-property-modal__actions">
-          <button type="button" className="st-button st-button--text" onClick={onClose}>
+        <ModalActions>
+          <button type="button" className="st-button" onClick={onClose}>
             <Localized id="add-property-group-cancel">Cancel</Localized>
           </button>
           <button type="button" className="st-button st-button--primary" onClick={submit}>
             <Localized id="add-property-group-save">Save</Localized>
           </button>
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

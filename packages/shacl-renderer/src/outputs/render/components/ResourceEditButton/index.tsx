@@ -10,7 +10,9 @@ import { createStagingGraph, type StagingGraph } from "@/helpers/stagingGraph.ts
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { NodeUIElement } from "@/structure/NodeUIElement.ts";
+import DiscardModal from "@/outputs/render/components/Modal/DiscardModal.tsx";
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
 import type { Widgets } from "@/widgets/types.ts";
 
@@ -104,8 +106,8 @@ export default function ResourceEditButton({ term, label, resourceEditor, classN
     queryClient.invalidateQueries({ queryKey: ["select-options"] });
   };
 
-  // Called for every way of dismissing the modal without submitting (header close, backdrop
-  // click, Escape - see Modal). Closes straight away when nothing was actually changed; otherwise
+  // Called for every way of dismissing the modal without submitting (Cancel, header close,
+  // backdrop click, Escape - see Modal). Closes straight away when nothing was actually changed; otherwise
   // asks first, since the staged edits would otherwise be silently thrown away.
   const requestCloseEditor = () => {
     if (!staging) return;
@@ -201,38 +203,21 @@ export default function ResourceEditButton({ term, label, resourceEditor, classN
                 }}
               >
                 {nodeUiElement && <NodeUIElementChildren nodeUiElement={nodeUiElement} />}
-                <div className="st-autocomplete-option__resource-form-actions">
+                <ModalActions>
+                  <button type="button" className="st-button" onClick={requestCloseEditor}>
+                    <Localized id="modal-cancel">Cancel</Localized>
+                  </button>
                   <button type="submit" className="st-button st-button--primary">
                     <Localized id="node-ui-submit-update">Update</Localized>
                   </button>
-                </div>
+                </ModalActions>
               </form>
             </Modal>
-            <Modal
-              open={confirmDiscard}
-              onClose={keepEditing}
-              title={<Localized id="autocomplete-option-discard-title">Discard changes?</Localized>}
-            >
-              <div className="st-autocomplete-option__discard-modal">
-                <p>
-                  <Localized id="autocomplete-option-discard-message" vars={{ label }}>
-                    {`Discard your changes to ${label}? This cannot be undone.`}
-                  </Localized>
-                </p>
-                <div className="st-autocomplete-option__discard-modal-actions">
-                  <button type="button" className="st-button st-button--text" onClick={keepEditing}>
-                    <Localized id="autocomplete-option-discard-cancel">Keep editing</Localized>
-                  </button>
-                  <button
-                    type="button"
-                    className="st-button st-button--danger"
-                    onClick={discardChanges}
-                  >
-                    <Localized id="autocomplete-option-discard-confirm">Discard</Localized>
-                  </button>
-                </div>
-              </div>
-            </Modal>
+            <DiscardModal open={confirmDiscard} onKeep={keepEditing} onDiscard={discardChanges}>
+              <Localized id="autocomplete-option-discard-message" vars={{ label }}>
+                {`Discard your changes to ${label}? This cannot be undone.`}
+              </Localized>
+            </DiscardModal>
           </span>,
           document.body,
         )}

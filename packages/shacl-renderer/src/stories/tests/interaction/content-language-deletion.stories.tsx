@@ -90,10 +90,9 @@ export const deletingALanguageWipesItFromEveryProperty: Story = {
     expect(findDeleteConfirmModal(canvasElement)).toHaveTextContent("Dutch");
 
     // Canceling leaves every value untouched.
-    const cancelButton =
-      findDeleteConfirmModal(canvasElement).querySelector<HTMLButtonElement>(
-        "button.st-button--text",
-      )!;
+    const cancelButton = findDeleteConfirmModal(canvasElement).querySelector<HTMLButtonElement>(
+      ".st-modal__actions button:not(.st-button--danger)",
+    )!;
     await userEvent.click(cancelButton);
     expect(canvasElement.querySelector("dialog.st-modal[open]")).toBeNull();
 

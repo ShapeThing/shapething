@@ -64,12 +64,6 @@
   background-color: white;
 }
 
-.st-autocomplete__create-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--size-3);
-}
-
 .st-autocomplete-option__content {
   display: flex;
   align-items: start;

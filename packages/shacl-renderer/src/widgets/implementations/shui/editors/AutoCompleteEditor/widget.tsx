@@ -8,9 +8,8 @@ import {
 } from "@/helpers/suggestedValues.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import AutoCompleteOption from "@/outputs/render/components/AutoCompleteOption/index.tsx";
-import Modal from "@/outputs/render/components/Modal/index.tsx";
 import CreateOptionLabel from "@/outputs/render/components/CreateOptionLabel/index.tsx";
-import DraftFocusNodeEditor from "@/outputs/render/components/FocusNodeEditor/DraftFocusNodeEditor.tsx";
+import CreateInPlaceModal from "@/outputs/render/components/CreateInPlaceModal/index.tsx";
 import { useCreateInPlace } from "@/outputs/render/hooks/useCreateInPlace.ts";
 import { useDataGraphObjects } from "@/outputs/render/hooks/useDataGraphObjects.tsx";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
@@ -18,7 +17,6 @@ import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useInstanceSearch } from "@/outputs/render/hooks/useInstanceSearch.tsx";
 import { useOptionLookups } from "@/outputs/render/hooks/useOptionLookups.tsx";
 import type { SearchResult } from "@/outputs/render/hooks/query.ts";
-import NodeUIElementChildren from "@/outputs/render/modes/edit/NodeUIElementChildren.tsx";
 import { facetRoleProperties } from "@/facets/valueFacetShape.ts";
 import FacetSearchModal from "@/widgets/implementations/shui/editors/AutoCompleteEditor/FacetSearchModal.tsx";
 import { searchQueryFor } from "@/widgets/implementations/shui/editors/AutoCompleteEditor/searchQuery.ts";
@@ -40,7 +38,7 @@ export default function AutoCompleteEditor({
   const { enableEditInPlace, enableFacetSearchForAutocomplete } = useEnvironment();
   const { activeLanguage } = useContentLanguage();
   // "Create new…" (rendered as the last row of the results dropdown, see below) - staged in a
-  // scratch copy and only written for real on Done, shared with InstancesSelectEditor (see
+  // scratch copy and only written for real on Create, shared with InstancesSelectEditor (see
   // useCreateInPlace). Its nodeShapes - "the node shape(s) that actually describe this property's
   // values" - double as the facet-search modal's own scope and the edit-in-place resource shapes.
   const {
@@ -49,6 +47,7 @@ export default function AutoCompleteEditor({
     nodeShapes,
     draft,
     commit,
+    hasChanges,
     cancel: cancelCreate,
     renameSubject,
   } = useCreateInPlace(shape, setTerm);
@@ -184,7 +183,7 @@ export default function AutoCompleteEditor({
     setMode("edit");
   };
 
-  // Done: commits the staged instance (and adopts it as this property's value), then closes the
+  // Create: commits the staged instance (and adopts it as this property's value), then closes the
   // search UI the same way picking an existing result does.
   const submitCreate = () => {
     if (commit()) {
@@ -211,20 +210,13 @@ export default function AutoCompleteEditor({
   // (see submitCreate), so the modal has to stay reachable from the "edit" mode search UI that
   // triggers it, not just from "view".
   const createModal = draft && (
-    <Modal
-      open
-      onClose={cancelCreate}
-      title={<Localized id="create-new-reference-title">New item</Localized>}
-      dataGraph={draft.dataGraph}
-    >
-      <DraftFocusNodeEditor draft={draft} renameSubject={renameSubject} />
-      <NodeUIElementChildren nodeUiElement={draft.node} />
-      <div className="st-autocomplete__create-actions">
-        <button type="button" className="st-button st-button--primary" onClick={submitCreate}>
-          <Localized id="create-new-reference-done">Done</Localized>
-        </button>
-      </div>
-    </Modal>
+    <CreateInPlaceModal
+      draft={draft}
+      hasChanges={hasChanges}
+      cancel={cancelCreate}
+      renameSubject={renameSubject}
+      onCreate={submitCreate}
+    />
   );
 
   if (mode === "view") {

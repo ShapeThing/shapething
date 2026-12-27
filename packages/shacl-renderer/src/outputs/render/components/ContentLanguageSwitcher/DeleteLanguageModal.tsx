@@ -1,4 +1,5 @@
 import Modal from "@/outputs/render/components/Modal/index.tsx";
+import ModalActions from "@/outputs/render/components/Modal/ModalActions.tsx";
 import { Localized } from "@fluent/react";
 
 type Props = {
@@ -27,14 +28,14 @@ export default function DeleteLanguageModal({ language, label, onCancel, onConfi
             {`Delete every value in ${label}? This removes them from the data entirely and cannot be undone.`}
           </Localized>
         </p>
-        <div className="st-delete-language-modal__actions">
-          <button type="button" className="st-button st-button--text" onClick={onCancel}>
+        <ModalActions>
+          <button type="button" className="st-button" onClick={onCancel}>
             <Localized id="content-language-delete-cancel">Cancel</Localized>
           </button>
           <button type="button" className="st-button st-button--danger" onClick={onConfirm}>
             <Localized id="content-language-delete-confirm">Delete</Localized>
           </button>
-        </div>
+        </ModalActions>
       </div>
     </Modal>
   );

@@ -81,7 +81,11 @@ export default function Modal({
       // otherwise also invoke the outer Modal's onClose/onCancel. Guard on the real event target,
       // exactly like the backdrop-click check below, so each Modal only reacts to its own dialog.
       onClose={(event) => {
-        if (event.target === dialogRef.current) onClose();
+        if (event.target !== dialogRef.current) return;
+        // Not closed by its `open`: a browser closes a dialog without "cancel" at a second Escape in
+        // a row. Back open, for onClose to decide, as below.
+        if (open) dialogRef.current.showModal();
+        onClose();
       }}
       // Escape's native default action is to close the dialog immediately, then fire "close" -
       // by then `onClose` would run after the fact, too late for a caller that wants a chance to
@@ -91,6 +95,10 @@ export default function Modal({
       onCancel={(event) => {
         if (event.target !== dialogRef.current) return;
         event.preventDefault();
+        // A typed value is only written when its field loses focus, which Escape doesn't cause as a
+        // click elsewhere does - onClose would find nothing changed.
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && dialogRef.current?.contains(active)) active.blur();
         onClose();
       }}
       // A click landing directly on the <dialog> element (rather than bubbling up from
