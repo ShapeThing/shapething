@@ -118,6 +118,13 @@
     padding-block-end: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    /* A swipe ends at the start of a tab, with an edge of the one before it: there is more that way. */
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--size-5);
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
   }
 
   .st-vertical-tabbed-group-nav__tab {
@@ -125,6 +132,7 @@
     width: auto;
     max-width: none;
     margin-block-end: 2px;
+    scroll-snap-align: start;
     border: 1px solid var(--st-color-border);
     border-block-end: 0;
     border-radius: var(--radius-2) var(--radius-2) 0 0;

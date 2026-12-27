@@ -119,7 +119,12 @@ export default function VerticalTabbedPropertyGroup({ group }: GroupWidgetProps)
                 "st-vertical-tabbed-group-nav__tab",
                 active && "st-button--primary",
               )}
-              onClick={() => setActiveTabIri(tab.node)}
+              onClick={(event) => {
+                setActiveTabIri(tab.node);
+                // On a narrow screen the tabs are a row that scrolls (style.css): to where the tab snaps,
+                // as from just far enough to show it whole the row would snap back.
+                event.currentTarget.scrollIntoView({ block: "nearest", inline: "start" });
+              }}
             >
               <TabColorSwatch tab={tab} />
               <TabIcon tab={tab} />
