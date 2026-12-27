@@ -1,6 +1,4 @@
 import { useContext, useMemo, useSyncExternalStore } from "react";
-import type { Term } from "@rdfjs/types";
-import type { RdfStore } from "rdf-stores";
 import { sh } from "@/helpers/namespaces.ts";
 import { termKey } from "@/helpers/termKey.ts";
 import { submitAttemptContext } from "@/outputs/render/contexts/submitAttemptContext.tsx";
@@ -14,26 +12,11 @@ import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import { elementKey } from "@/structure/elementKey.ts";
 import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
+import { reaches } from "@/structure/reaches.ts";
 
 type Element = PropertyUIElement | ChoiceElement | GroupUIElement;
 
 const isViolation = ({ severity }: ValidationResult) => severity.equals(sh("Violation"));
-
-// Whether one of `nodes` can be reached from `starts`, as the nodes a nested form edits are. Not
-// through `focusNode`: what hangs from that belongs to its other properties.
-function reaches(dataGraph: RdfStore, starts: Term[], nodes: Set<string>, focusNode: Term) {
-  const seen = new Set([termKey(focusNode)]);
-  const queue = [...starts];
-  for (let node = queue.pop(); node; node = queue.pop()) {
-    if (node.termType !== "NamedNode" && node.termType !== "BlankNode") continue;
-    const key = termKey(node);
-    if (seen.has(key)) continue;
-    if (nodes.has(key)) return true;
-    seen.add(key);
-    for (const { object } of dataGraph.getQuads(node, null, null)) queue.push(object);
-  }
-  return false;
-}
 
 /**
  * Whether `element` holds a field with an sh:Violation: a property's own, one in the nested form of

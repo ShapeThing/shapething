@@ -58,10 +58,11 @@ export {
   usePresentDialog,
 } from "@/outputs/render/components/Modal/ModalPresence.tsx";
 export { closeDialog, isLeaving } from "@/outputs/render/components/Modal/closeDialog.ts";
-// The renderer's shui:ClassificationRole chip, for a host that shows the same chips in its own
+// The renderer's shui:ClassificationRole chips, one or all of a value's, for a host that shows the same chips in its own
 // trees (the Manager's hierarchy) - so they look and read identically to a page's.
 export {
   default as ClassificationChip,
+  ClassificationChips,
   type Classification,
 } from "@/outputs/render/components/ClassificationChip/index.tsx";
 // The same "leave these classifications out" rule every value display applies (see

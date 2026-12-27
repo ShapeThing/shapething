@@ -1,8 +1,9 @@
 import type { Term } from "@rdfjs/types";
+import { Fragment, useContext, type ReactElement, type ReactNode } from "react";
 import { stringToGradient } from "@/helpers/stringToGradient.ts";
 import Tooltip from "@/outputs/render/components/Tooltip/index.tsx";
 import ValueChip from "@/outputs/render/components/ValueChip/index.tsx";
-import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
+import { environmentContext } from "@/outputs/render/contexts/environmentContext.tsx";
 import { visibleClassifications } from "@/outputs/render/components/ClassificationChip/visibleClassifications.ts";
 import "./style.css";
 
@@ -48,6 +49,9 @@ type ChipsProps = {
   classifications?: Classification[];
   size?: "small" | "medium" | "large";
   iriLink?: boolean;
+  // What a host puts around each chip, those in the "+N" tooltip too: a link of its own (with
+  // iriLink false, so there is no link in a link).
+  wrapChip?: (chip: ReactElement, classification: Classification) => ReactNode;
 };
 
 // Every one of a value's shui:ClassificationRole values (see query.ts's toResolvedTerms), sorted by
@@ -57,20 +61,22 @@ export function ClassificationChips({
   classifications = [],
   size = "small",
   iriLink = true,
+  wrapChip = (chip) => chip,
 }: ChipsProps) {
-  const { hiddenClassifications } = useEnvironment();
+  // None in a host's own tree, outside any ShaclRenderer: that leaves out its own beforehand.
+  const hiddenClassifications = useContext(environmentContext)?.hiddenClassifications;
   const sorted = visibleClassifications(classifications, hiddenClassifications).toSorted((a, b) =>
     a.label.localeCompare(b.label),
   );
   const visible = sorted.slice(0, VISIBLE_CLASSIFICATIONS);
   const hidden = sorted.slice(VISIBLE_CLASSIFICATIONS);
   const chip = (classification: Classification) => (
-    <ClassificationChip
-      key={`${classification.term.termType}:${classification.term.value}`}
-      classification={classification}
-      size={size}
-      iriLink={iriLink}
-    />
+    <Fragment key={`${classification.term.termType}:${classification.term.value}`}>
+      {wrapChip(
+        <ClassificationChip classification={classification} size={size} iriLink={iriLink} />,
+        classification,
+      )}
+    </Fragment>
   );
 
   return (
@@ -84,7 +90,9 @@ export function ClassificationChips({
           className="st-classification-chips__more"
           tip={<span className="st-classification-chips__hidden">{hidden.map(chip)}</span>}
         >
-          <span className={`st-value-chip st-value-chip--${size}`}>
+          {/* Focusable, as the chips in its tooltip can't be reached by keyboard otherwise. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+          <span className={`st-value-chip st-value-chip--${size}`} tabIndex={0}>
             <span className="st-value-chip__label">+{hidden.length}</span>
           </span>
         </Tooltip>

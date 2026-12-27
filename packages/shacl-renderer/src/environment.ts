@@ -59,6 +59,13 @@ export type Environment = {
   // the graphs share the same blank node terms (as SubmitResult's do). Ignored in other modes.
   additionsGraph?: RdfStore;
   deletionsGraph?: RdfStore;
+  // View mode only: triples to point out, e.g. the one a link elsewhere is about. Every value a
+  // property's path reaches in this graph is marked - by graph membership alone, as with
+  // readOnlyGraph - the collapsed group or the tab it is in opens, and the first one scrolls into
+  // view: when the form first shows, and again for each new graph. Matched by term equality, so for
+  // blank nodes see additionsGraph above. It changes nothing in what is rendered, so triples that
+  // aren't in dataGraph do nothing. Live: a new graph keeps the form. Ignored in other modes.
+  highlightGraph?: RdfStore;
   // Report mode only, and required there: a SHACL validation report (an sh:ValidationReport and
   // its sh:result values, SHACL 1.2 Core 3.6) to render. shapesGraph and dataGraph are both
   // optional alongside it - without shapes, each result renders under a property generated from
@@ -431,6 +438,7 @@ export type RawEnvironment = Omit<
   | "readOnlyGraph"
   | "additionsGraph"
   | "deletionsGraph"
+  | "highlightGraph"
   | "validationReport"
   | "dataEndpoint"
   | "filterGraph"
@@ -447,6 +455,8 @@ export type RawEnvironment = Omit<
   readOnlyGraph?: RdfSource;
   additionsGraph?: RdfSource;
   deletionsGraph?: RdfSource;
+  // Used as filterGraph is: a store as is, any other source once it is loaded.
+  highlightGraph?: RdfSource;
   validationReport?: RdfSource;
   dataEndpoint?: RdfSource;
   // A store is used as is, by identity, so a facet form's live filter narrows at once. Any other

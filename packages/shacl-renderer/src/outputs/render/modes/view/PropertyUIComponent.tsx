@@ -27,6 +27,7 @@ import { groupByPath, groupTemplate, groupValues } from "@/structure/groupByValu
 import { orderByPath, orderDescending, sortForView } from "@/structure/orderByValues.ts";
 import { valueNodeLabel } from "@/resolution/label.ts";
 import type { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
+import { highlightedValues } from "@/structure/highlight.ts";
 import { cssClasses } from "@/structure/href.ts";
 import "./style.css";
 
@@ -45,6 +46,7 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
     viewModeLabelLayout,
     sourcePrefixes,
     diffGraphs,
+    highlightGraph,
     enableShPathInLabelTitle,
     enableDefaultValuesInViewMode,
   } = useEnvironment();
@@ -164,6 +166,19 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
     : languageFilteredObjects;
   const dataObjects = isSingleUnifiedWidget ? shownObjects.slice(0, 1) : shownObjects;
 
+  // Environment.highlightGraph. A singleUnifiedWidget is one slot for every value, so any of them
+  // marks it.
+  const highlighted = useMemo(
+    () => (highlightGraph ? highlightedValues(propertyUIElement, highlightGraph) : []),
+    [highlightGraph, propertyUIElement],
+  );
+  const isHighlighted = (object: Term) =>
+    highlighted.some(
+      (term) =>
+        term.equals(object) ||
+        (isSingleUnifiedWidget && existingObjects.some((other) => other.equals(term))),
+    );
+
   // Report mode (see modes/report/): every result about this property, listed below its label and
   // value(s).
   const isReport = useIsReport();
@@ -210,6 +225,7 @@ export default function PropertyUIComponent({ propertyUIElement }: PropertyUICom
       object={object}
       labelledBy={labelledBy}
       isDefault={isDefault}
+      isHighlighted={!isReport && !isDefault && isHighlighted(object)}
       diffStatus={isDefault ? undefined : diff?.status(object)}
       changedFrom={diff?.changedText?.added.equals(object) ? diff.changedText.removed : undefined}
     />

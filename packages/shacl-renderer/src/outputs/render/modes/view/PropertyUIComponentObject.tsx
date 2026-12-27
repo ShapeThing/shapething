@@ -31,12 +31,15 @@ export default function PropertyUIComponentObject({
   diffStatus,
   changedFrom,
   isDefault = false,
+  isHighlighted = false,
 }: {
   propertyUIElement: PropertyUIElement;
   object: Term;
   labelledBy: string;
   /** A sh:defaultValue shown in place of a missing value (Environment.enableDefaultValuesInViewMode). */
   isDefault?: boolean;
+  /** Marked by Environment.highlightGraph. */
+  isHighlighted?: boolean;
   diffStatus?: DiffStatus;
   changedFrom?: Literal;
 }) {
@@ -62,6 +65,7 @@ export default function PropertyUIComponentObject({
       className={clsx("st-property-object-wrapper", status && ["st-diff", `st-diff--${status}`])}
       data-diff={status}
       data-default={isDefault || undefined}
+      data-highlight={isHighlighted || undefined}
       style={termHueStyle(object)}
     >
       {status && (

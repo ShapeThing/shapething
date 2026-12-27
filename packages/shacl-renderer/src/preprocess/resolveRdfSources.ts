@@ -617,7 +617,8 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
     deletionsGraph,
     validationReport,
     dataEndpoint,
-    // A live prop: EnvironmentContextProvider resolves it (and replaces this) - see useFilterGraph.
+    // Live props: EnvironmentContextProvider resolves them (and replaces these) - see useLiveGraph.
+    highlightGraph: raw.highlightGraph instanceof RdfStore ? raw.highlightGraph : undefined,
     filterGraph: raw.filterGraph instanceof RdfStore ? raw.filterGraph : undefined,
     importedDataGraph,
     nodeShapes: raw.nodeShapes?.length ? raw.nodeShapes : nodeShapes,

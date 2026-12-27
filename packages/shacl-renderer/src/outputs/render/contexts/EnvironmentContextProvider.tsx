@@ -99,7 +99,7 @@ export default function EnvironmentContextProvider({
 // don't depend on it.
 const SHAPE_INDEPENDENT_QUERIES = new Set([
   "preprocess-environment",
-  "filter-graph",
+  "live-graph",
   "l10n-bundles",
   "mode-component",
   "iconify-search",
@@ -268,15 +268,18 @@ function PreprocessedEnvironmentProvider({
     });
   }, [preprocessed, queryClient, id, shapesRevision]);
 
-  const filterGraph = useFilterGraph(liveProps?.filterGraph, preprocessed?.corsProxyUrl);
+  const filterGraph = useLiveGraph(liveProps?.filterGraph, preprocessed?.corsProxyUrl);
+  const highlightGraph = useLiveGraph(liveProps?.highlightGraph, preprocessed?.corsProxyUrl);
   const environment = useMemo(
     () =>
-      preprocessed && liveProps ? { ...preprocessed, ...liveProps, filterGraph } : preprocessed,
-    [preprocessed, liveProps, filterGraph],
+      preprocessed && liveProps
+        ? { ...preprocessed, ...liveProps, filterGraph, highlightGraph }
+        : preprocessed,
+    [preprocessed, liveProps, filterGraph, highlightGraph],
   );
 
   // The first filter graph that has to load: rendering unfiltered meanwhile would flash every
-  // resource. A later one keeps the previous filter while it loads (see useFilterGraph).
+  // resource. A later one keeps the previous filter while it loads (see useLiveGraph).
   if (!environment || (liveProps?.filterGraph !== undefined && !filterGraph)) {
     return <EnvironmentLoading />;
   }
@@ -288,14 +291,14 @@ function PreprocessedEnvironmentProvider({
 }
 
 /**
- * Environment.filterGraph from the live prop: a store as is (by identity, so a facet form's live
- * filter narrows at once), any other RdfSource loaded into one - the previous filter staying in
- * place while it loads.
+ * Environment.filterGraph or highlightGraph from the live prop: a store as is (by identity, so a
+ * facet form's live filter narrows at once), any other RdfSource loaded into one - the previous graph
+ * staying in place while it loads.
  */
-function useFilterGraph(source: RdfSource | undefined, corsProxyUrl: string | undefined) {
+function useLiveGraph(source: RdfSource | undefined, corsProxyUrl: string | undefined) {
   const store = source instanceof RdfStore ? source : undefined;
   const { data } = useQuery({
-    queryKey: ["filter-graph", liveSignature({ filterGraph: source }), corsProxyUrl],
+    queryKey: ["live-graph", liveSignature({ filterGraph: source }), corsProxyUrl],
     ...noRefetch,
     placeholderData: keepPreviousData,
     throwOnError: true,

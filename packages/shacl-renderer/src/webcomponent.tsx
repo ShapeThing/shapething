@@ -18,6 +18,7 @@ const webComponentProps = {
   readOnlyData: "string",
   additionsData: "string",
   deletionsData: "string",
+  highlightData: "string",
   // Report mode's SHACL validation report - a URL or inline RDF text, like `data`.
   validationReport: "string",
   focusNode: "string",
@@ -125,6 +126,7 @@ function Wrapper(props: WrapperProps) {
     readOnlyGraph: toRdfSource(attributes.readOnlyData),
     additionsGraph: toRdfSource(attributes.additionsData),
     deletionsGraph: toRdfSource(attributes.deletionsData),
+    highlightGraph: toRdfSource(attributes.highlightData),
     validationReport: toRdfSource(attributes.validationReport),
     focusNode: attributes.focusNode ? factory.namedNode(attributes.focusNode) : undefined,
     nodeShapes: splitList(attributes.nodeShapes)?.map((iri) => factory.namedNode(iri)),

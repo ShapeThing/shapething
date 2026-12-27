@@ -189,6 +189,17 @@ export const shuiAutoCompleteEditorManyClassifications: Story = {
     // off the chip so its tooltip doesn't stay open there.
     await userEvent.unhover(canvas.getByText("+3"));
     await waitFor(() => expect(canvasElement.querySelector(".tooltip")).toBeNull());
+
+    // By keyboard: focus opens it, Tab goes on through the chips in it, and it closes after the last.
+    const more = canvas.getByText("+3").closest<HTMLElement>(".st-value-chip")!;
+    more.focus();
+    await expect(more).toHaveFocus();
+    for (const name of ["Sport", "Transport", "Urban planning"]) {
+      await userEvent.tab();
+      expect(document.activeElement?.closest(".tooltip .st-value-chip")?.textContent).toBe(name);
+    }
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await waitFor(() => expect(canvasElement.querySelector(".tooltip")).toBeNull());
   },
 };
 

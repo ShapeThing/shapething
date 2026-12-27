@@ -124,6 +124,17 @@
   border-radius: var(--radius-2);
 }
 
+/* Environment.highlightGraph. A shadow, not padding: marking a value doesn't move what is around it. */
+.st-property-object-wrapper[data-highlight] {
+  width: fit-content;
+  max-width: 100%;
+  background-color: var(--st-highlight-background);
+  border-radius: var(--radius-1);
+  box-shadow:
+    0 0 0 var(--size-1) var(--st-highlight-background),
+    0 0 0 calc(var(--size-1) + 1px) var(--st-highlight-border);
+}
+
 /* An st:href link around a value (PropertyUIComponentObject): the only child of its
    .st-property-object-main, so the value inside it is laid out as without one. */
 .st-href {

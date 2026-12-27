@@ -1,9 +1,10 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import type { Term } from "@rdfjs/types";
 import {
   tabbedPropertyGroupContext,
   tabSelectionContext,
 } from "@/outputs/render/contexts/tabbedPropertyGroupContext.tsx";
+import { usePinnedTab } from "@/outputs/render/hooks/usePinnedTab.ts";
 import { isTabbedPropertyGroup } from "@/structure/tabbedGroups.ts";
 import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
@@ -44,17 +45,17 @@ export default function TabbedPropertyGroupFamily({
 
   // A manual pick always wins once made; it only falls back to the first tab (by sh:order -
   // `elements` is already sorted that way, see groupChildren.ts) before the user has touched the
-  // nav, or once that pick no longer belongs to this exact family - same pin-with-fallback idiom as
-  // ChoiceElementComponent's pinnedBranchKey.
+  // nav, or once that pick no longer belongs to this exact family (usePinnedTab) - same pin-with-fallback
+  // idiom as ChoiceElementComponent's pinnedBranchKey.
   // An embedder's own choice (ShaclRenderer's activeTab, see tabSelectionContext) comes before it.
-  const [pinnedTabIri, setPinnedTabIri] = useState<Term | undefined>(undefined);
+  const [pinnedTabIri, setPinnedTabIri] = usePinnedTab(tabs);
   const { activeTab, onTabChange } = useContext(tabSelectionContext);
 
   if (tabs.length === 0) return <>{children}</>;
 
   const activeTabIri =
     tabs.find((tab) => activeTab !== undefined && tab.node.value === activeTab)?.node ??
-    (tabs.some((tab) => tab.node.equals(pinnedTabIri)) ? pinnedTabIri : tabs[0].node);
+    pinnedTabIri;
 
   const setActiveTabIri = (tab: Term | undefined) => {
     setPinnedTabIri(tab);

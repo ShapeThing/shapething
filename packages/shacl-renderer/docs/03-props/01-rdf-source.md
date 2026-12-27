@@ -2,7 +2,7 @@
 title: RdfSource
 ---
 
-Every graph prop takes an `RdfSource`: `shapesGraph`, `dataGraph`, `scoresGraph`, `readOnlyGraph`, `additionsGraph`, `deletionsGraph`, `validationReport`, `dataEndpoint` and `filterGraph`. It says where [RDF](https://shapething.com/documentation/glossary#rdf) comes from, and the renderer loads it from there.
+Every graph prop takes an `RdfSource`: `shapesGraph`, `dataGraph`, `scoresGraph`, `readOnlyGraph`, `additionsGraph`, `deletionsGraph`, `highlightGraph`, `validationReport`, `dataEndpoint` and `filterGraph`. It says where [RDF](https://shapething.com/documentation/glossary#rdf) comes from, and the renderer loads it from there.
 
 ```ts
 type SparqlEndpointUrl = URL & { readonly [sparqlEndpointBrand]: true };

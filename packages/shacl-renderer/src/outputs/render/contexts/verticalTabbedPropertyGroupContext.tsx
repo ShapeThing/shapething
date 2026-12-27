@@ -1,10 +1,10 @@
 import type { Term } from "@rdfjs/types";
-import { createContext, type Dispatch, type SetStateAction } from "react";
+import { createContext } from "react";
 import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
 
 export type VerticalTabbedPropertyGroupContextValue = {
   activeTabIri: Term | undefined;
-  setActiveTabIri: Dispatch<SetStateAction<Term | undefined>>;
+  setActiveTabIri: (tab: Term | undefined) => void;
   // The full sibling tab list, computed once by VerticalTabbedPropertyGroupFamily - unlike
   // TabbedPropertyGroupFamily's own context, only the first tab's widget instance ever reads this
   // (it renders the whole nav+panel pair itself, see the widget), but it stays on the shared

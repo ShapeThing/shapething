@@ -34,6 +34,8 @@
   --st-diff-removed-border: var(--red-6);
   --st-diff-removed-text: var(--red-9);
   --st-diff-changed-border: var(--yellow-6);
+  --st-highlight-background: var(--yellow-1);
+  --st-highlight-border: var(--yellow-5);
   /* Code blocks (st:SparqlViewer) */
   --st-code-background: var(--gray-0);
   --st-code-text: var(--gray-9);

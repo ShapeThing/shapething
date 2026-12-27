@@ -61,6 +61,7 @@ export const LIVE_PROPS = [
   "enableExternalRequestApproval",
   "enableDefaultValuesInViewMode",
   "mapStyleUrl",
+  "highlightGraph",
   "filterGraph",
   "filterShape",
   "pageSize",

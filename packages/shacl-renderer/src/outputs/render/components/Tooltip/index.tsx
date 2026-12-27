@@ -102,10 +102,15 @@ export default function Tooltip({
       // just add a redundant stop before the child's.
       tabIndex={bare ? undefined : 0}
       onFocus={open}
-      onBlur={close}
+      onBlur={(event) => {
+        // Not when the focus only moves on into the tooltip, such as to a link in it.
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
       onMouseEnter={open}
       onMouseLeave={close}
     >
+      {children}
+      {/* After what it is about, so that Tab goes on into what can be focused in it. */}
       {showTooltip && (
         <div
           ref={tooltipRef}
@@ -124,7 +129,6 @@ export default function Tooltip({
           {tip}
         </div>
       )}
-      {children}
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
-import type { Term } from "@rdfjs/types";
+import type { ReactNode } from "react";
 import { verticalTabbedPropertyGroupContext } from "@/outputs/render/contexts/verticalTabbedPropertyGroupContext.tsx";
+import { usePinnedTab } from "@/outputs/render/hooks/usePinnedTab.ts";
 import { isVerticalTabbedPropertyGroup } from "@/structure/verticalTabbedGroups.ts";
 import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import type { GroupUIElement } from "@/structure/GroupUIElement.ts";
@@ -35,18 +35,12 @@ export default function VerticalTabbedPropertyGroupFamily({
       element.kind === "group" && isVerticalTabbedPropertyGroup(element.node, element.shapesGraph),
   );
 
-  const [pinnedTabIri, setPinnedTabIri] = useState<Term | undefined>(undefined);
+  const [activeTabIri, setActiveTabIri] = usePinnedTab(tabs);
 
   if (tabs.length === 0) return <>{children}</>;
 
-  const activeTabIri = tabs.some((tab) => tab.node.equals(pinnedTabIri))
-    ? pinnedTabIri
-    : tabs[0].node;
-
   return (
-    <verticalTabbedPropertyGroupContext.Provider
-      value={{ tabs, activeTabIri, setActiveTabIri: setPinnedTabIri }}
-    >
+    <verticalTabbedPropertyGroupContext.Provider value={{ tabs, activeTabIri, setActiveTabIri }}>
       {children}
     </verticalTabbedPropertyGroupContext.Provider>
   );
