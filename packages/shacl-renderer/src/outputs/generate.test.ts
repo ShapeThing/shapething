@@ -587,3 +587,60 @@ test("generate - types the resource with the sh:targetClass of its node shapes",
 
   expect(dataGraph.getQuads(ex("recipe1"), rdf("type"), ex("Recipe"))).toHaveLength(1);
 });
+
+const prefixes = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix ex: <http://example.org/> .
+  @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+`;
+
+test.each([
+  ["sh:uniqueLang", "[ sh:path ex:name ; sh:uniqueLang true ; sh:minCount 1 ]"],
+  ["sh:languageIn", '[ sh:path ex:name ; sh:languageIn ( "nl" "en" ) ; sh:minCount 1 ]'],
+  [
+    "a sh:or branch",
+    "[ sh:path ex:name ; sh:minCount 1 ; sh:or ( [ sh:datatype rdf:langString ] [ sh:datatype xsd:integer ] ) ]",
+  ],
+  [
+    "another property with the same predicate",
+    `[ sh:path [ sh:alternativePath ( ex:name ex:title ) ] ; sh:minCount 1 ],
+     [ sh:path ex:name ; sh:datatype rdf:langString ; sh:minCount 1 ]`,
+  ],
+])("generate - tags a text with the content language because of %s", async (_, properties) => {
+  const shapesGraph = await parseRdf(
+    `${prefixes} ex:Recipe a sh:NodeShape ; sh:property ${properties} .`,
+    "text/turtle",
+  );
+  // Several seeds, as the branch of a sh:or is picked at random.
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const dataGraph = await generate({
+      shapesGraph,
+      focusNode: ex("recipe1"),
+      nodeShapes: [ex("Recipe")],
+      contentLanguage: "nl",
+      seed,
+    });
+    const names = dataGraph.getQuads(ex("recipe1"), ex("name")).map(({ object }) => object);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      if (name.termType !== "Literal") throw new Error(`Not a literal: ${name.value}`);
+      if (/^\d+$/.test(name.value)) expect(name.datatype.value).toMatch(/#integer$/);
+      else expect(name.language).toBe("nl");
+    }
+  }
+});
+
+test("generate - leaves a text without a datatype untagged when nothing asks for a language", async () => {
+  const dataGraph = await generate({
+    shapesGraph: `${prefixes} ex:Recipe a sh:NodeShape ;
+      sh:property [ sh:path ex:code ; sh:minCount 1 ],
+        [ sh:path ex:name ; sh:datatype rdf:langString ; sh:minCount 1 ] .`,
+    focusNode: ex("recipe1"),
+    nodeShapes: [ex("Recipe")],
+    contentLanguage: "nl",
+    seed: 1,
+  });
+  const [code] = dataGraph.getQuads(ex("recipe1"), ex("code"));
+  expect((code.object as { language: string }).language).toBe("");
+});

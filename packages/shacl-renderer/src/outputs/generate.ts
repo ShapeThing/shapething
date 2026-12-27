@@ -40,6 +40,9 @@ export interface GenerateOptions {
   // fake data for the same shape - useful for stable fixtures/snapshots. Omit for fresh random
   // data on every call.
   seed?: number;
+  // As the renderer's own enableOwlImports: false leaves owl:imports in the graphs as they are, for a
+  // caller whose stores already hold them. Defaults to true.
+  enableOwlImports?: boolean;
 }
 
 /**
@@ -63,10 +66,10 @@ export interface GenerateOptions {
  * calls.
  */
 export async function generate(options: GenerateOptions): Promise<RdfStore> {
-  const { shapesGraph, dataGraph = RdfStore.createDefault() } = await resolveToolSources({
-    shapesGraph: options.shapesGraph,
-    dataGraph: options.dataGraph,
-  });
+  const { shapesGraph, dataGraph = RdfStore.createDefault() } = await resolveToolSources(
+    { shapesGraph: options.shapesGraph, dataGraph: options.dataGraph },
+    { enableOwlImports: options.enableOwlImports },
+  );
   return generateIntoStores({ ...options, shapesGraph, dataGraph });
 }
 
@@ -193,7 +196,7 @@ async function generateProperty(
   // Every generated value is written in the one content language, so a second value would break
   // sh:uniqueLang - a shape asking for one value per language gets just the content language's.
   const datatype = effective.get(sh("datatype"));
-  if (effective.get(sh("uniqueLang")) && datatype?.equals(rdf("langString"))) {
+  if (effective.get(sh("uniqueLang")) && (!datatype || datatype.equals(rdf("langString")))) {
     count = Math.min(count, 1);
   }
   if (count === 0) return undefined;

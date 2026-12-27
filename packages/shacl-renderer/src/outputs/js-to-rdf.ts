@@ -12,7 +12,7 @@ import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { ChoiceElement } from "@/structure/ChoiceElement.ts";
 import { childrenForShape } from "@/structure/childrenForShape.ts";
 import { choiceBranchShapes } from "@/structure/choiceBranches.ts";
-import { resolveNodeShapes } from "@/structure/logicalBranches.ts";
+import { logicalBranches, resolveNodeShapes, withBranch } from "@/structure/logicalBranches.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
 import { resolveToolSources } from "@/outputs/resolveToolSources.ts";
@@ -78,19 +78,46 @@ function writeChildren(
   data: Record<string, unknown>,
   contentLanguage: BCP47 | undefined,
 ): void {
+  const tagged = languageTaggedPredicates(children);
   for (const child of children) {
     if (child.kind === "property") {
-      writeProperty(child, data, contentLanguage);
+      writeProperty(child, data, contentLanguage, tagged);
     } else {
       writeChoice(child, data, contentLanguage);
     }
   }
 }
 
+// The predicates whose values one of the properties wants as rdf:langString. Another property can
+// have the same predicate without stating a datatype, such as one with sh:alternativePath
+// ( skos:prefLabel dct:title ) beside one for skos:prefLabel: its text has to be tagged as well.
+function languageTaggedPredicates(children: (PropertyUIElement | ChoiceElement)[]): Set<string> {
+  const predicates = new Set<string>();
+  for (const child of children) {
+    if (child.kind !== "property" || !child.get(sh("datatype"))?.equals(rdf("langString")))
+      continue;
+    for (const { value } of child.alternativePathBranches() ?? []) predicates.add(value);
+    const path = child.propertyPath();
+    if (path?.type === "predicate") predicates.add(path.predicate.value);
+  }
+  return predicates;
+}
+
+// Whether a text of a property without a datatype needs a language: its own shape asks for one, or
+// it is written to a predicate that another property wants language-tagged.
+function needsLanguage(property: PropertyUIElement, tagged: Set<string>): boolean {
+  if (property.get(sh("uniqueLang")) || property.get(sh("languageIn")).length > 0) return true;
+  const path = property.propertyPath();
+  const written =
+    path?.type === "predicate" ? path.predicate : property.defaultAlternativePathBranch();
+  return written !== undefined && tagged.has(written.value);
+}
+
 function writeProperty(
   property: PropertyUIElement,
   data: Record<string, unknown>,
   contentLanguage: BCP47 | undefined,
+  tagged: Set<string>,
 ): void {
   const codeIdentifier = getCodeIdentifier(property.shapesGraph, property.propertyShapes[0]);
   if (!(codeIdentifier in data) || data[codeIdentifier] === undefined) return;
@@ -104,7 +131,7 @@ function writeProperty(
 
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
   for (const value of values) {
-    property.addObject(jsValueToPropertyTerm(property, value, contentLanguage));
+    property.addObject(jsValueToPropertyTerm(property, value, contentLanguage, tagged));
   }
 }
 
@@ -121,11 +148,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 //    is a SHACL 1.2 list of alternatives).
 //  - otherwise, a string value is a NamedNode (IRI reference) when the shape is resource-shaped
 //    (sh:class, sh:node or sh:rootClass present, or sh:nodeKind sh:IRI), or when it is the IRI of
-//    one of the property's sh:in values; anything else falls back to a plain xsd:string literal.
+//    one of the property's sh:in values.
+//  - anything else is a literal of the first datatype of a sh:or/sh:xone branch that can hold it, or
+//    else a text: with the content language when the shapes ask for one (needsLanguage), and a plain
+//    xsd:string otherwise.
 function jsValueToPropertyTerm(
   property: PropertyUIElement,
   value: unknown,
   contentLanguage: BCP47 | undefined,
+  tagged: Set<string> = new Set(),
 ): Term {
   if (isPlainObject(value)) {
     const nodeShapes = resolveNodeShapes(property);
@@ -175,7 +206,31 @@ function jsValueToPropertyTerm(
     if (isResourceValued) return factory.namedNode(value);
   }
 
-  return jsValueToTerm(value as string | number | boolean | Date, xsd("string"));
+  const branchDatatype = datatypeOfBranch(property, value, contentLanguage);
+  const datatype =
+    branchDatatype ??
+    (typeof value === "string" && contentLanguage && needsLanguage(property, tagged)
+      ? rdf("langString")
+      : xsd("string"));
+  return jsValueToTerm(value as string | number | boolean | Date, datatype, contentLanguage);
+}
+
+// rdf:langString only with a content language to tag the value with.
+function datatypeOfBranch(
+  property: PropertyUIElement,
+  value: unknown,
+  contentLanguage: BCP47 | undefined,
+): NamedNode | undefined {
+  const jsType = value instanceof Date ? "Date" : typeof value;
+  return logicalBranches(property)
+    .map(({ shape }) => withBranch(property, shape).get(sh("datatype")))
+    .filter((datatype) => datatype !== undefined)
+    .flatMap((datatype) => expandListOrTerm(datatype, property.shapesGraph) as NamedNode[])
+    .find(
+      (datatype) =>
+        castDataTypeTermToJs(datatype) === jsType &&
+        (contentLanguage !== undefined || !datatype.equals(rdf("langString"))),
+    );
 }
 
 // SHACL 1.2 lets sh:datatype hold a list of alternatives (any one of which may hold) rather than a

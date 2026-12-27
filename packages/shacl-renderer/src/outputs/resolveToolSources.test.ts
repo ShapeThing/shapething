@@ -127,3 +127,18 @@ test("generate - merges with a given dataGraph store without writing to it", asy
   expect(dataGraph.getQuads(ex("other"), ex("title")).length).toBe(1);
   expect(existing.getQuads(ex("generated")).length).toBe(0);
 });
+
+test("generate - leaves owl:imports alone with enableOwlImports false", async () => {
+  const dataGraph = await generate({
+    shapesGraph: `
+      ${bookShape}
+      <http://example.org/shapes> <http://www.w3.org/2002/07/owl#imports> <http://example.org/author.ttl> .
+    `,
+    focusNode: ex("generated"),
+    nodeShapes: [ex("Book")],
+    enableOwlImports: false,
+  });
+
+  expect(dataGraph.getQuads(ex("generated"), ex("title")).length).toBe(1);
+  expect(fetchCalls).toEqual([]);
+});
