@@ -38,8 +38,8 @@
     "check": "vp check",
     "analyze": "vite-bundle-visualizer -i src/index.ts -o stats.html",
     "prepublishOnly": "vp run build",
-    "storybook": "pnpm --filter @shapething/resource-fetcher build && storybook dev -p 6006",
-    "build-storybook": "pnpm --filter @shapething/resource-fetcher build && storybook build"
+    "storybook": "pnpm --filter \"@shapething/shacl-renderer^...\" build && storybook dev -p 6006",
+    "build-storybook": "pnpm --filter \"@shapething/shacl-renderer^...\" build && storybook build"
   },
   "dependencies": {
     "@comunica/query-sparql": "^5.4.1",
