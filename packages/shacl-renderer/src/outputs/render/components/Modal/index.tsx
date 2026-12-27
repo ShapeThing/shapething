@@ -90,6 +90,8 @@ export default function Modal({
         // Not closed by its `open`: a browser closes a dialog without "cancel" at a second Escape in
         // a row. Back open, for onClose to decide, as below.
         if (isLeaving(dialogRef.current)) return;
+        // About an earlier closing: "close" comes a moment later, when it can be open again.
+        if (dialogRef.current.open) return;
         if (open) dialogRef.current.showModal();
         onClose();
       }}
