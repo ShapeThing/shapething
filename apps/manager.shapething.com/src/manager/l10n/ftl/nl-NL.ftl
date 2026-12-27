@@ -17,6 +17,10 @@ more-actions =
     .aria-label = Meer acties
     .title = Meer acties
 blank-node = (blank node)
+not-found-title = Pagina niet gevonden
+not-found-term = Deze graaf en wat die importeert zeggen niets (meer) over:
+not-found-page = Op dit adres is niets (meer) te vinden.
+not-found-start = Naar de startpagina van de graaf
 breadcrumb =
     .aria-label = Kruimelpad
 

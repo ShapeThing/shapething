@@ -1020,6 +1020,11 @@ button.app-path__segment:focus-visible {
   font-weight: var(--font-weight-6);
 }
 
+.file-browser__title > .st-graph-icon {
+  margin-inline-end: 0.5em;
+  vertical-align: -0.125em;
+}
+
 .file-browser__iri {
   overflow: hidden;
   text-overflow: ellipsis;

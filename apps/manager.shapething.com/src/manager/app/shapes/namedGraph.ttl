@@ -36,6 +36,17 @@ meta:namedGraph
     ] ;
 
     sh:property [
+        sh:order 1.5 ;
+        sh:name "Icon"@en, "Icoon"@nl ;
+        sh:description "Shown beside the graph's name, on its page and in the list of graphs."@en,
+            "Staat bij de naam van de graaf, op zijn pagina en in de lijst met grafen."@nl ;
+        sh:path st:icon ;
+        sh:group meta:general ;
+        sh:datatype <https://iconify.design> ;
+        sh:maxCount 1 ;
+    ] ;
+
+    sh:property [
         sh:order 2 ;
         sh:name "Version"@en, "Versie"@nl ;
         sh:path owl:versionInfo ;

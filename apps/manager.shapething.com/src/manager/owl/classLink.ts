@@ -305,11 +305,11 @@ export function useTermLink(): NonNullable<ShaclRendererProps["resolveLink"]> {
 }
 
 // A modifier or middle click follows the href, in a new tab or window.
-const opensElsewhere = (event: MouseEvent) =>
+export const opensElsewhere = (event: MouseEvent) =>
   event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 // `title`: the IRI the link is to, the graph's own by default.
-function hostGraphLink(iri: string, graphLink: GraphLink, title = iri, page?: string) {
+export function hostGraphLink(iri: string, graphLink: GraphLink, title = iri, page?: string) {
   const link = graphLink(iri, page);
   if (!link) return undefined;
   return {

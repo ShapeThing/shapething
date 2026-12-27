@@ -94,6 +94,8 @@ export function Dialog({ title, size = "medium", className, onClose, children }:
       ref={dialog}
       className={["st-modal st-dialog", `st-dialog--${size}`, className].filter(Boolean).join(" ")}
       aria-labelledby={id}
+      // A click beside it cancels it, as Escape does.
+      closedby="any"
       // The dialogs in it, the renderer's own too, have their events bubble up to here.
       onCancel={(event) => {
         if (event.target !== dialog.current) return;

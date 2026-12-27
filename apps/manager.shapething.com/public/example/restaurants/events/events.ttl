@@ -11,6 +11,7 @@
 @prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
 @prefix recipe: <http://demo.manager.shapething.com/id/recipe/>.
 @prefix event: <http://demo.manager.shapething.com/id/event/>.
+@prefix st: <http://shapething.com/>.
 
 # Cooking classes and tasting dinners in the first months of 2027. Each names its host (chefs), its
 # restaurant (chefs) and its menu (recipes); both graphs are imported for their names.
@@ -22,6 +23,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "event" ;
     rdfs:label "Events"@en, "Evenementen"@nl ;
+    st:icon "mdi:calendar-star"^^<https://iconify.design> ;
     dct:description "Cooking classes and tasting dinners hosted by the chefs of Kitchen Atlas."@en,
         "Kookcursussen en proefdiners van de chef-koks van Kitchen Atlas."@nl ;
     sh:shapesGraph <event-model> ;

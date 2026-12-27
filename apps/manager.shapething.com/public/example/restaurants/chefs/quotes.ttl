@@ -8,6 +8,7 @@
 @prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
 @prefix chef: <http://demo.manager.shapething.com/id/chef/>.
 @prefix quote: <http://demo.manager.shapething.com/id/quote/>.
+@prefix st: <http://shapething.com/>.
 
 # What the chefs of Kitchen Atlas said. The chefs, their words and the publications are all made up.
 #
@@ -18,6 +19,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "quote" ;
     rdfs:label "Quotes"@en, "Citaten"@nl ;
+    st:icon "mdi:format-quote-close"^^<https://iconify.design> ;
     dct:description "What the chefs of Kitchen Atlas said, with the proof that they did."@en,
         "Wat de chef-koks van Kitchen Atlas zeiden, met het bewijs daarvoor."@nl ;
     sh:shapesGraph <quote-shapes> ;

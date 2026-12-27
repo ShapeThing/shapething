@@ -25,6 +25,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "food" ;
     rdfs:label "Ingredient catalogue"@en, "Ingrediëntencatalogus"@nl ;
+    st:icon "mdi:food-apple-outline"^^<https://iconify.design> ;
     dct:description "Ingredients with their kind, nutrition, allergens, seasons and storage."@en,
         "Ingrediënten met hun soort, voedingswaarde, allergenen, seizoenen en bewaring."@nl ;
     owl:imports

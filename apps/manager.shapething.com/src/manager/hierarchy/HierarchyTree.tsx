@@ -18,7 +18,7 @@ import { isExpandBelowClick } from "../app/expandBelow.ts";
 import { LanguagesContext, useBestByLanguage } from "../app/termLabel.ts";
 import { useTermParam } from "../app/useTermParam.ts";
 import {
-  ClassificationChip,
+  ClassificationChips,
   localName,
   rdf,
   visibleClassifications,
@@ -289,17 +289,15 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
             (rowDetails && bestByLanguage(rowDetails.labels)?.value) ??
             row.sortLabel ??
             localName(row.term);
-          // The renderer's own classification chips (see its ClassificationChip), sorted by the
-          // label they show so the same value stays in the same place across loads. Beside the row's
+          // The renderer's own classification chips (see its ClassificationChips), which sorts them and
+          // collapses the ones past the second into a "+N". Beside the row's
           // link, each a link of its own to its value's page, as on a resource page; so without the
           // chip's own IRI link.
           const classifications = visibleClassifications(
-            (rowDetails?.classifications ?? [])
-              .map(({ term, labels }) => ({
-                term,
-                label: bestByLanguage(labels)?.value ?? localName(term) ?? term.value,
-              }))
-              .sort((a, b) => a.label.localeCompare(b.label)),
+            (rowDetails?.classifications ?? []).map(({ term, labels }) => ({
+              term,
+              label: bestByLanguage(labels)?.value ?? localName(term) ?? term.value,
+            })),
             hiddenClassifications,
           );
           return (
@@ -350,29 +348,26 @@ export function HierarchyTree({ hierarchy, filter }: { hierarchy: Hierarchy; fil
                 >
                   {label}
                 </NavLink>
-                {classifications.map((classification) => {
-                  const { term } = classification;
-                  const chip = (
-                    <ClassificationChip classification={classification} iriLink={false} />
-                  );
-                  return term.termType === "NamedNode" ? (
-                    <a
-                      key={termKey(term)}
-                      className="st-hierarchy__chip"
-                      href={term.value}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={term.value}
-                      {...resolveLink(term.value)}
-                    >
-                      {chip}
-                    </a>
-                  ) : (
-                    <span key={termKey(term)} className="st-hierarchy__chip">
-                      {chip}
-                    </span>
-                  );
-                })}
+                <ClassificationChips
+                  classifications={classifications}
+                  iriLink={false}
+                  wrapChip={(chip, { term }) =>
+                    term.termType === "NamedNode" ? (
+                      <a
+                        className="st-hierarchy__chip"
+                        href={term.value}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={term.value}
+                        {...resolveLink(term.value)}
+                      >
+                        {chip}
+                      </a>
+                    ) : (
+                      <span className="st-hierarchy__chip">{chip}</span>
+                    )
+                  }
+                />
               </Item>
             </div>
           );

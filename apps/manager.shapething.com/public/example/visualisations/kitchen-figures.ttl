@@ -1,6 +1,7 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 @prefix dct: <http://purl.org/dc/terms/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
 @prefix sh: <http://www.w3.org/ns/shacl#>.
 @prefix st: <http://shapething.com/>.
 @prefix schema: <https://schema.org/>.
@@ -12,7 +13,9 @@
 
 <>
     a st:VisualisationGraph ;
+    vann:preferredNamespacePrefix "viz" ;
     rdfs:label "Kitchen figures"@en, "Keukencijfers"@nl ;
+    st:icon "mdi:chart-bar"^^<https://iconify.design> ;
     dct:description "Saved queries about the recipes and restaurants of Kitchen Atlas."@en,
         "Opgeslagen query's over de recepten en restaurants van Kitchen Atlas."@nl ;
     sh:declare

@@ -20,6 +20,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "cuisine" ;
     rdfs:label "World cuisines"@en, "Wereldkeukens"@nl ;
+    st:icon "mdi:earth"^^<https://iconify.design> ;
     dct:description "The cuisines of Kitchen Atlas, from continent down to city."@en,
         "De keukens van Kitchen Atlas, van werelddeel tot stad."@nl ;
     owl:imports <../ingredients/ingredient-catalogue> .

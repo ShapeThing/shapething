@@ -143,6 +143,7 @@ function AboutOverview() {
           <h3>
             <Localized id={`about-group-${group}`} />
           </h3>
+          <Prose id={`about-group-${group}-intro`} />
           <TopicCards of={topics.filter((topic) => topic.group === group)} />
         </section>
       ))}

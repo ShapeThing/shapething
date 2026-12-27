@@ -1,6 +1,7 @@
 import { Localized } from "@fluent/react";
 import { type ComponentType, Suspense } from "react";
 import { NavLink, useParams, type RouteObject } from "react-router";
+import { Found } from "./Found.tsx";
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import { PerspectiveTabs } from "./PerspectiveTabs.tsx";
 import { SubjectHeading, type HeadingActions } from "./SubjectHeading.tsx";
@@ -38,7 +39,7 @@ function Section({ title, param, tabs, actions }: SectionProps) {
   const params = useParams();
   const value = param ? params[param] : undefined;
 
-  return (
+  const section = (
     <section className="st-section">
       {param ? (
         <SubjectHeader param={param} title={title} actions={actions} />
@@ -68,6 +69,7 @@ function Section({ title, param, tabs, actions }: SectionProps) {
       <KeepAliveOutlet />
     </section>
   );
+  return param ? <Found param={param}>{section}</Found> : section;
 }
 
 // A subject's header: the classes it is an instance of as chips, its label, and its IRI below.

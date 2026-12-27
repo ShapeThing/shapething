@@ -1,7 +1,9 @@
 import { ShaclRenderer } from "@shapething/shacl-renderer";
+import type { RdfStore } from "rdf-stores";
 import type { ReactNode } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { factory, type Resource } from "../data-model/rdf.ts";
+import { Found } from "./Found.tsx";
 import { type HeadingActions, type HeadingFallbacks, SubjectHeading } from "./SubjectHeading.tsx";
 import { useRendererProps, type ShapeSource } from "./rendererProps.ts";
 import { useTermParam } from "./useTermParam.ts";
@@ -36,6 +38,8 @@ type MetaViewProps = {
   aside?: ReactNode;
   // Shown below the view.
   below?: ReactNode;
+  // Marks these triples in the view, and scrolls to the first.
+  highlightGraph?: RdfStore;
 };
 
 export function MetaView({
@@ -46,6 +50,7 @@ export function MetaView({
   heading,
   aside,
   below,
+  highlightGraph,
 }: MetaViewProps) {
   const { store } = useDataModel();
   const rendererProps = useRendererProps(shapes.view);
@@ -65,6 +70,7 @@ export function MetaView({
           {...rendererProps}
           mode="view"
           dataGraph={store}
+          highlightGraph={highlightGraph}
           focusNode={term}
           viewModeLabelLayout="columns"
         />
@@ -78,5 +84,5 @@ export function MetaView({
 // The page of the node a route parameter names, e.g. a list item's.
 export function MetaPage({ param, ...props }: { param: string } & Omit<MetaViewProps, "term">) {
   const term = useTermParam(param);
-  return term ? <MetaView term={term} {...props} /> : null;
+  return <Found param={param}>{term && <MetaView term={term} {...props} />}</Found>;
 }

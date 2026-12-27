@@ -12,9 +12,13 @@ about-intro =
 
     Pick one to read what it is and what you can do with it. You also get there by clicking the type before the title of a page.
 about-group-knowledge = Knowledge: OWL and RDF Schema
+about-group-knowledge-intro = What the words mean. An [ontology](ontology) names the kinds of things in your field, as [classes](class), and the properties that describe and connect them. Start here to agree on terms, or import an ontology that already has them.
 about-group-shapes = Shapes: SHACL
+about-group-shapes-intro = What the data has to look like. A [node shape](node-shape) says which fields a thing has, and which values each may hold. The manager uses shapes to check data, and to make the forms you edit it with.
 about-group-data = Data
+about-group-data-intro = The things themselves: this recipe, that chef. A [data graph](data-graph) holds what is known about them, in the words of an ontology and in the form the shapes ask for. The graphs of a project together are a [dataset](dataset), with a description of who made it and how it may be used.
 about-group-visualisations = Queries and visualisations
+about-group-visualisations-intro = What is in the data. A [query](query) asks a question of your graphs, and a visualisation shows the answer, for example as a table, a chart or a map. They are saved in a graph of their own, and show the data as it is now.
 about-uses = What you can do with it
 about-example = Example
 about-history = A little history

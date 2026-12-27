@@ -1,6 +1,7 @@
 import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import {
   graphDependencies,
+  graphIcon,
   graphRoles,
   isMetadataGraph,
   datasetTitle,
@@ -80,6 +81,8 @@ export type DataModelFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
+  // The icon it gives itself, see graphIcon.
+  icon?: string;
   types: GraphType[];
   // How many things it holds, see countThings.
   things: number;
@@ -91,6 +94,8 @@ export type DataGraphFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
+  // The icon it gives itself, see graphIcon.
+  icon?: string;
   types: GraphType[];
   // How many things it holds, see countThings.
   things: number;
@@ -119,6 +124,8 @@ export type PlainGraphFile = {
   file: NamedNode;
   iri: NamedNode;
   title?: string;
+  // The icon it gives itself, see graphIcon.
+  icon?: string;
   types: GraphType[];
   // How many things it holds, see countThings.
   things: number;
@@ -176,6 +183,7 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
     return {
       title:
         iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri)) ? undefined : title,
+      icon: graphIcon(quads, iri),
       types,
       things: countThings(quads, file, iri),
     };

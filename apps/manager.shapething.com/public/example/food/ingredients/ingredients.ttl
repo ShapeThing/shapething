@@ -7,6 +7,7 @@
 @prefix foaf: <http://xmlns.com/foaf/0.1/>.
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix ing: <http://demo.manager.shapething.com/food/ingredients/ingredients#>.
+@prefix st: <http://shapething.com/>.
 
 # The Kitchen Atlas ingredients ontology: what an ingredient is (a class hierarchy from plant and
 # animal down to root vegetables and shellfish), what it is made of, when it is in season, how it is
@@ -19,6 +20,7 @@
 <>
     a owl:Ontology ;
     rdfs:label "Ingredients"@en, "Ingrediënten"@nl ;
+    st:icon "mdi:shaker-outline"^^<https://iconify.design> ;
     dct:title "Kitchen Atlas ingredients ontology"@en, "Kitchen Atlas-ontologie voor ingrediënten"@nl ;
     dct:description "Classes and properties for cooking ingredients: their kind, composition, seasons, storage and allergens."@en,
         "Klassen en eigenschappen voor ingrediënten: hun soort, samenstelling, seizoenen, bewaring en allergenen."@nl ;

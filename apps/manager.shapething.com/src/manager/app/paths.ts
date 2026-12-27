@@ -28,6 +28,12 @@ export const formPath = (segment: string) => `/shapes/form/${segment}`;
 export const resourcePath = (resource: string) => `/data/${resource}`;
 export const NEW_RESOURCE_PATH = "/data/new";
 
+// The start page, the graph itself, with what it says about a prefix highlighted (PrefixChip).
+export const NAMED_GRAPH_PATH = "/";
+export const PREFIX_PARAM = "prefix";
+export const prefixPath = (prefix: string) =>
+  `${NAMED_GRAPH_PATH}?${PREFIX_PARAM}=${encodeURIComponent(prefix)}`;
+
 // What explains a class the manager knows, by its topic (about/topics.ts), or the list of them without one. It
 // is over the page that is open, so it is a parameter of that page's URL.
 export const ABOUT_PARAM = "about";

@@ -3,6 +3,7 @@ import { Suspense, use } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
 import type { HeadingActions } from "../app/SubjectHeading.tsx";
+import { Found } from "../app/Found.tsx";
 import { useGraphTypes } from "../app/graphTypes.ts";
 import { NAMED_GRAPH_PATH } from "../app/NamedGraphPage.tsx";
 import { useRendererProps } from "../app/rendererProps.ts";
@@ -36,7 +37,11 @@ export const newResourceRoute = newRoute("data/new/:kind?/:folder?");
 
 export const resourceRoute: RouteObject = {
   path: "data/:resource",
-  element: <ResourcePage />,
+  element: (
+    <Found param="resource">
+      <ResourcePage />
+    </Found>
+  ),
   children: [editRoute],
 };
 

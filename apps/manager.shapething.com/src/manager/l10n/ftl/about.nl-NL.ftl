@@ -12,9 +12,13 @@ about-intro =
 
     Kies er een om te lezen wat het is en wat je ermee kunt. Je komt er ook door op het type vóór de titel van een pagina te klikken.
 about-group-knowledge = Kennis: OWL en RDF Schema
+about-group-knowledge-intro = Wat de woorden betekenen. Een [ontologie](ontology) benoemt de soorten dingen in je kennisgebied, als [klassen](class), en de eigenschappen die ze beschrijven en verbinden. Begin hier om termen af te spreken, of importeer een ontologie die ze al heeft.
 about-group-shapes = Shapes: SHACL
+about-group-shapes-intro = Hoe de gegevens eruit moeten zien. Een [node shape](node-shape) zegt welke velden een ding heeft, en welke waarden daarin mogen. De manager gebruikt shapes om gegevens te controleren, en om de formulieren te maken waarmee je ze bewerkt.
 about-group-data = Data
+about-group-data-intro = De dingen zelf: dit recept, die kok. Een [datagraaf](data-graph) bevat wat erover bekend is, in de woorden van een ontologie en in de vorm die de shapes vragen. De grafen van een project vormen samen een [dataset](dataset), met een beschrijving van wie hem gemaakt heeft en hoe je hem mag gebruiken.
 about-group-visualisations = Query's en visualisaties
+about-group-visualisations-intro = Wat er in de data zit. Een [query](query) stelt een vraag aan je grafen, en een visualisatie laat het antwoord zien, bijvoorbeeld als tabel, grafiek of kaart. Ze worden bewaard in een eigen graaf, en laten de data zien zoals die nu is.
 about-uses = Wat je ermee kunt
 about-example = Voorbeeld
 about-history = Een beetje geschiedenis

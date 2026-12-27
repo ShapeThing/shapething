@@ -1,6 +1,9 @@
 import { Localized } from "@fluent/react";
 import { Suspense, useId, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useOutlet } from "react-router";
+import { useDataModel } from "../data-model/dataModelContext.ts";
+import { isImported, isOwn } from "../data-model/editGraphs.ts";
+import { segmentToTerm } from "../data-model/segments.ts";
 import { useKeepAliveOutlet } from "./KeepAliveOutlet.tsx";
 import "./listDetail.css";
 import { listIcon, PanelButton } from "./PanelButtons.tsx";
@@ -116,7 +119,12 @@ export function ListDetail({
 }
 
 // Selects the first item (`to` is its segment) when none is, so the detail column is never empty.
+// Not one that was just deleted: right after an edit the list still shows it, until its query has
+// run again (useCached).
 export function SelectFirst({ to }: { to: string | undefined }) {
   const outlet = useOutlet();
-  return !outlet && to ? <Navigate to={`./${to}`} replace /> : null;
+  const dataModel = useDataModel();
+  const term = to === undefined ? undefined : segmentToTerm(to, dataModel);
+  const exists = term && (isOwn(dataModel, term) || isImported(dataModel, term));
+  return !outlet && exists ? <Navigate to={`./${to}`} replace /> : null;
 }

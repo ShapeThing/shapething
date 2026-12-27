@@ -6,7 +6,7 @@ import { itemKindMessage } from "../app/SubjectHeading.tsx";
 import { visualisationShapes } from "../visualisations/shapes.ts";
 import { sh } from "@shapething/shacl-renderer";
 import { linksIn } from "./Prose.tsx";
-import { topicById, topicOf, topics, topicTitle } from "./topics.ts";
+import { topicById, topicGroups, topicOf, topics, topicTitle } from "./topics.ts";
 
 const bundleOf = async (locale: string) => {
   const bundle = new FluentBundle(locale);
@@ -24,6 +24,10 @@ test.each(["en-GB", "nl-NL"])(
       expect(pattern, id).toBeTruthy();
       return bundle.formatPattern(pattern!);
     };
+    for (const group of topicGroups) {
+      for (const link of linksIn(textOf(`about-group-${group}-intro`)))
+        expect(topicById(link), link).toBeDefined();
+    }
     for (const topic of topics) {
       textOf(topicTitle(topic));
       const texts = [

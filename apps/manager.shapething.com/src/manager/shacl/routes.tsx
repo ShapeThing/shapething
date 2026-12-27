@@ -1,6 +1,7 @@
 import { sh } from "@shapething/shacl-renderer";
 import { Navigate, type RouteObject } from "react-router";
 import { editRoute, newRoute } from "../app/edit/routes.ts";
+import { Found } from "../app/Found.tsx";
 import { MetaPage } from "../app/MetaView.tsx";
 import { route } from "../app/route.tsx";
 import { VocabularyRoute } from "../app/VocabularyRoute.tsx";
@@ -114,6 +115,13 @@ export const shaclRoutes: RouteObject = {
     originRoute("managed", "origin-managed"),
     originRoute("imported", "origin-imported"),
     // Across origins: a form merges the shapes of both.
-    { path: "form/:class", element: <FormPage /> },
+    {
+      path: "form/:class",
+      element: (
+        <Found param="class">
+          <FormPage />
+        </Found>
+      ),
+    },
   ],
 };

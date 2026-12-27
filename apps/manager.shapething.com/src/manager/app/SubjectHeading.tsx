@@ -14,6 +14,8 @@ import { st } from "../hierarchy/roles.ts";
 import { isDeactivated } from "../data-model/editGraphs.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
+import { graphIcon } from "../data-model/graphIcon.ts";
+import { GraphIcon } from "./GraphIcon.tsx";
 import { graphKindMessage } from "./graphTypes.ts";
 import { ActionsMenu } from "./ActionsMenu.tsx";
 import { CopyButton } from "./CopyButton.tsx";
@@ -272,6 +274,10 @@ export function SubjectHeading({
   // Its prefix, as its row in the sidebar's tree has it: an imported term's from its import.
   const placement = { origin, ...placementOf(dataModel, term) };
   const prefix = prefixMarkOf(term, placement, dataModel);
+  const { dataModelIRI } = dataModel;
+  const icon = term.equals(dataModelIRI)
+    ? graphIcon(dataModel.store.getQuads(dataModelIRI, st("icon")), dataModelIRI)
+    : undefined;
 
   return (
     <header
@@ -285,7 +291,7 @@ export function SubjectHeading({
         <ul className="st-heading__types">
           {prefix && (
             <li className="st-heading__prefix">
-              <PrefixChip mark={prefix} own={placement.origin === "managed"} />
+              <PrefixChip mark={prefix} own={placement.origin === "managed"} link />
             </li>
           )}
           {[...types.entries()].map(([key, type], index) =>
@@ -304,6 +310,7 @@ export function SubjectHeading({
         </ul>
       )}
       <h2>
+        {icon && <GraphIcon icon={icon} />}
         {label ?? termLabel(term, fallbacks.label?.(term, dataModel.store, bestByLanguage, l10n))}
         {isDeprecated(dataModel, term) && (
           <Localized id="term-deprecated">

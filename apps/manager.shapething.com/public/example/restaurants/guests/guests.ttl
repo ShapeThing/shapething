@@ -7,6 +7,7 @@
 @prefix gst: <http://demo.manager.shapething.com/restaurants/guests/guest-model#>.
 @prefix restaurant: <http://demo.manager.shapething.com/id/restaurant/>.
 @prefix guests: <http://demo.manager.shapething.com/id/guests/>.
+@prefix st: <http://shapething.com/>.
 
 # How many guests four of the restaurants had in each month of 2026, up to November, and how many meals
 # they sold to take away. Made-up numbers.
@@ -15,6 +16,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "guests" ;
     rdfs:label "Guests"@en, "Gasten"@nl ;
+    st:icon "mdi:account-group-outline"^^<https://iconify.design> ;
     dct:description "The number of guests and takeaway meals of the restaurants, by month."@en,
         "Het aantal gasten en afhaalmaaltijden van de restaurants, per maand."@nl ;
     sh:shapesGraph <guest-model> ;

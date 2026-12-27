@@ -14,6 +14,7 @@ import { GraphMenu } from "./GraphMenu.tsx";
 import { HelpButton } from "./HelpButton.tsx";
 import {
   ExpandBelowHint,
+  GraphIcon,
   graphKindMessage,
   GraphTypeChips,
   isExpandBelowClick,
@@ -357,10 +358,14 @@ type FileRowProps = {
 // heading shows them, and how much it holds: the columns of a row.
 export function GraphSummary({ entry }: { entry: Entry }) {
   const iri = (describedBy(entry)?.iri ?? entry.file).value;
+  const icon = describedBy(entry)?.icon;
   return (
     <>
       <span className="file-browser__graph">
-        <span className="file-browser__title">{nameOf(entry)}</span>
+        <span className="file-browser__title">
+          {icon && <GraphIcon icon={icon} />}
+          {nameOf(entry)}
+        </span>
         <span className="file-browser__iri" title={iri}>
           {iri}
         </span>

@@ -94,6 +94,8 @@ export { suggestAt } from "./visualisations/suggestAtEndpoint.ts";
 export { constructParts, constructResult, hasFrom } from "./visualisations/constructTable.ts";
 export { commonLabels, queryFunctions, usesLabelFunction } from "./visualisations/labelFunction.ts";
 export { graphKindMessage } from "./app/graphTypes.ts";
+export { GraphIcon } from "./app/GraphIcon.tsx";
+export { graphIcon } from "./data-model/graphIcon.ts";
 export { graphContents, type GraphContents } from "./data-model/graphContents.ts";
 export type { GraphLink } from "./app/graphLink.ts";
 export type { GraphSuggestion } from "./app/graphSuggestions.ts";

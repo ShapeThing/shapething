@@ -8,6 +8,7 @@
 @prefix vann: <http://purl.org/vocab/vann/>.
 @prefix ing: <http://demo.manager.shapething.com/food/ingredients/ingredients#>.
 @prefix allergen: <http://demo.manager.shapething.com/id/allergen/>.
+@prefix st: <http://shapething.com/>.
 
 # The fourteen allergens EU Regulation 1169/2011 requires on menus and labels, numbered as in its
 # Annex II. Cereals and tree nuts are named one by one in the regulation, so they have narrower
@@ -19,6 +20,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "allergen" ;
     rdfs:label "Allergens"@en, "Allergenen"@nl ;
+    st:icon "mdi:peanut-outline"^^<https://iconify.design> ;
     dct:description "The fourteen allergens of EU Regulation 1169/2011, Annex II."@en,
         "De veertien allergenen van EU-verordening 1169/2011, bijlage II."@nl ;
     owl:imports <../ingredients/ingredients> .

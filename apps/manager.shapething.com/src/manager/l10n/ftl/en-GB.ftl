@@ -17,6 +17,10 @@ more-actions =
     .aria-label = More actions
     .title = More actions
 blank-node = (blank node)
+not-found-title = Page not found
+not-found-term = This graph and what it imports say nothing (anymore) about:
+not-found-page = There is nothing (anymore) at this address.
+not-found-start = To the graph’s start page
 breadcrumb =
     .aria-label = Breadcrumb
 

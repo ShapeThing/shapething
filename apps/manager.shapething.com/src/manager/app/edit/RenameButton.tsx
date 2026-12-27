@@ -13,6 +13,7 @@ import {
 } from "../../data-model/editGraphs.ts";
 import { segmentToIri } from "../../data-model/prefixes.ts";
 import { termToSegment } from "../../data-model/segments.ts";
+import { useLeave } from "../Found.tsx";
 import { Dialog, DialogActions, useDialog } from "../Dialog.tsx";
 
 // The new IRI as typed: a prefixed name with one of the data model's prefixes, or a full IRI.
@@ -34,6 +35,7 @@ export function RenameButton({ term }: { term: NamedNode }) {
   const dataModel = useDataModel();
   const commit = useCommit();
   const navigate = useNavigate();
+  const leave = useLeave();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [renamed, setRenamed] = useState<{ from: string; to: NamedNode }>();
@@ -66,6 +68,7 @@ export function RenameButton({ term }: { term: NamedNode }) {
           <RenameForm
             term={term}
             onRename={(iri) => {
+              leave();
               setRenamed({ from: termToSegment(term, dataModel), to: iri });
               commit(renameNode(dataModel, term, iri));
             }}

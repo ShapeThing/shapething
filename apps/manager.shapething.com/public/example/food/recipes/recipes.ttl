@@ -13,6 +13,7 @@
 @prefix cuisine: <http://demo.manager.shapething.com/id/cuisine/>.
 @prefix chef: <http://demo.manager.shapething.com/id/chef/>.
 @prefix recipe: <http://demo.manager.shapething.com/id/recipe/>.
+@prefix st: <http://shapething.com/>.
 
 # The recipes of Kitchen Atlas. The dishes are real; the chefs who wrote these versions are not.
 # Every recipe links into three other graphs: its chef (chefs), its cuisine (cuisines) and, line by
@@ -28,6 +29,7 @@
     a sh:DataGraph ;
     vann:preferredNamespacePrefix "recipe" ;
     rdfs:label "Recipes"@en, "Recepten"@nl ;
+    st:icon "mdi:book-open-page-variant-outline"^^<https://iconify.design> ;
     dct:description "Recipes from the chefs of Kitchen Atlas, with their ingredients, steps and the dishes they were adapted from."@en,
         "Recepten van de chef-koks van Kitchen Atlas, met hun ingrediënten, stappen en de gerechten waarvan ze zijn afgeleid."@nl ;
     sh:shapesGraph <recipe-shapes> ;

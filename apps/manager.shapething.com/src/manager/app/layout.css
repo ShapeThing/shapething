@@ -423,6 +423,19 @@ button.st-manager__icon-button {
   }
 }
 
+/* The "+N" chip that has the rest in its tooltip: above the row's own link, to be hovered. */
+.st-hierarchy__item .st-classification-chips__more {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  margin-inline-start: 0;
+
+  & .st-hierarchy__chip {
+    max-width: none;
+  }
+}
+
 /* The disclosure chevron, as the other trees have it, in a gutter leaf rows keep free too. */
 .st-hierarchy__toggle {
   flex: none;
@@ -1187,6 +1200,21 @@ a.active > .st-manager__tab-count {
   background-color: var(--st-primary-color-lighter);
 }
 
+/* Opens where its prefix is defined (PrefixChip). */
+.st-tree__source--link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.st-tree__source--link:hover {
+  text-decoration: underline;
+}
+
+.st-tree__source--link:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 1px;
+}
+
 /* The active row already has that background. */
 :is(.st-tree) a.active .st-tree__source--own {
   color: var(--st-manager-surface);
@@ -1565,6 +1593,21 @@ a.active > .st-manager__tab-count {
   overflow-wrap: anywhere;
 }
 
+/* The icon a graph gives itself (GraphIcon), as tall as the text around it. */
+.st-graph-icon {
+  display: inline-block;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.st-heading h2 > .st-graph-icon {
+  margin-inline: 0.25em 0.5em;
+  vertical-align: -0.125em;
+}
+
 .st-section > h2 {
   padding: var(--size-5) var(--st-manager-gutter) var(--size-3);
 }
@@ -1753,7 +1796,7 @@ a.st-chip {
 }
 
 /* An origin's title only heads its own intro page; deeper down the breadcrumb already says it. */
-.st-section:has(.st-section) > :is(h2, .st-heading) {
+.st-section:has(.st-section, > .st-not-found) > :is(h2, .st-heading) {
   display: none;
 }
 
@@ -2243,6 +2286,26 @@ a.st-button {
 .st-problem .tooltip {
   font-size: var(--st-font-size-small);
   line-height: 1.5;
+}
+
+/* Nothing (anymore) at this address, see Found.tsx. */
+.st-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--size-3);
+  padding: var(--size-5);
+
+  & :is(h2, p) {
+    margin: 0;
+  }
+}
+
+.st-not-found__iri {
+  font-family: var(--st-font-mono);
+  font-size: var(--st-font-size-small);
+  color: var(--st-manager-text-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Its prefix first in the heading's line, as in the tree (.st-tree__source). */

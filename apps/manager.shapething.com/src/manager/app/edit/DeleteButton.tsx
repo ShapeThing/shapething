@@ -5,6 +5,7 @@ import { useCommit, useDataModel } from "../../data-model/dataModelContext.ts";
 import { deleteNode, isOwn } from "../../data-model/editGraphs.ts";
 import type { Resource } from "../../data-model/rdf.ts";
 import { ask } from "../Dialog.tsx";
+import { useLeave } from "../Found.tsx";
 import { useTermLabel } from "../termLabel.ts";
 
 // Deletes a node of the data model's own graph, after asking. Its page is gone then: this goes up
@@ -16,6 +17,7 @@ export function DeleteButton({ term, label }: { term: Resource; label?: string }
   const dataModel = useDataModel();
   const commit = useCommit();
   const navigate = useNavigate();
+  const leave = useLeave();
   const termLabel = useTermLabel();
   const { l10n } = useLocalization();
   const [deleting, setDeleting] = useState(false);
@@ -36,6 +38,7 @@ export function DeleteButton({ term, label }: { term: Resource; label?: string }
     });
     if (!yes) return;
     setDeleting(true);
+    leave();
     commit(deleteNode(dataModel, term));
   };
 

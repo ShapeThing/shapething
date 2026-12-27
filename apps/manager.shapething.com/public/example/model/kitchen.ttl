@@ -11,6 +11,7 @@
 @prefix unit: <http://qudt.org/vocab/unit/>.
 @prefix ing: <http://demo.manager.shapething.com/food/ingredients/ingredients#>.
 @prefix ka: <http://demo.manager.shapething.com/model/kitchen#>.
+@prefix st: <http://shapething.com/>.
 
 # The Kitchen Atlas ontology: chefs, the restaurants they cook in, their recipes and the cuisines
 # those belong to. It builds on schema.org wherever schema.org already has the word (a ka:Recipe is
@@ -24,6 +25,7 @@
 <>
     a owl:Ontology ;
     rdfs:label "Kitchen Atlas"@en, "Kitchen Atlas"@nl ;
+    st:icon "mdi:silverware-fork-knife"^^<https://iconify.design> ;
     dct:title "Kitchen Atlas ontology"@en, "Kitchen Atlas-ontologie"@nl ;
     dct:description "Chefs, restaurants, recipes and cuisines, on top of schema.org and the ingredients ontology."@en,
         "Chef-koks, restaurants, recepten en keukens, bovenop schema.org en de ingrediëntenontologie."@nl ;
