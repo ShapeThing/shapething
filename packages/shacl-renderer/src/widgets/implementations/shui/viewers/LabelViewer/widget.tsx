@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useState } from "react";
 import { useContentLanguage } from "@/outputs/render/hooks/useContentLanguage.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
@@ -126,9 +127,13 @@ export default function LabelViewer({ shape, term }: WidgetProps) {
       </Link>
       {classificationChip}
       {canViewInPlace && (
-        <Modal open={open} onClose={() => setOpen(false)} title={label}>
-          {nodeUiElement && <NodeUIElementChildren nodeUiElement={nodeUiElement} />}
-        </Modal>
+        <ModalPresence>
+          {open && (
+            <Modal open onClose={() => setOpen(false)} title={label}>
+              {nodeUiElement && <NodeUIElementChildren nodeUiElement={nodeUiElement} />}
+            </Modal>
+          )}
+        </ModalPresence>
       )}
     </>
   );

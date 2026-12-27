@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { Quad, Quad_Subject, Term } from "@rdfjs/types";
@@ -173,39 +174,43 @@ function ReifiersOfTriple({
         </button>
       )}
       {/* On <body>, as ResourceEditButton's modal: the form in it can't be inside the outer form. */}
-      {viewed &&
-        viewedNode &&
-        createPortal(
-          <Modal open onClose={() => setViewed(undefined)} title={labelOf(viewed)}>
-            <div className="st-view-mode">
-              <NodeUIElementChildren nodeUiElement={viewedNode} />
-            </div>
-            {editable && !isReadOnly(viewed) && (
-              <ModalActions>
-                <button type="button" className="st-button" onClick={() => remove(viewed)}>
-                  <Localized id="reifiers-remove">Remove</Localized>
-                </button>
-                <button type="button" className="st-button" onClick={() => edit(viewed)}>
-                  <Localized id="reifiers-edit">Edit</Localized>
-                </button>
-              </ModalActions>
-            )}
-          </Modal>,
-          document.body,
-        )}
-      {draft &&
-        createPortal(
-          <ReifierForm
-            {...draft}
-            propertyUIElement={propertyUIElement}
-            nodeShapes={nodeShapes}
-            name={name}
-            label={label}
-            title={draft.isNew ? undefined : labelOf(draft.reifier)}
-            onClose={() => setDraft(undefined)}
-          />,
-          document.body,
-        )}
+      <ModalPresence>
+        {viewed &&
+          viewedNode &&
+          createPortal(
+            <Modal open onClose={() => setViewed(undefined)} title={labelOf(viewed)}>
+              <div className="st-view-mode">
+                <NodeUIElementChildren nodeUiElement={viewedNode} />
+              </div>
+              {editable && !isReadOnly(viewed) && (
+                <ModalActions>
+                  <button type="button" className="st-button" onClick={() => remove(viewed)}>
+                    <Localized id="reifiers-remove">Remove</Localized>
+                  </button>
+                  <button type="button" className="st-button" onClick={() => edit(viewed)}>
+                    <Localized id="reifiers-edit">Edit</Localized>
+                  </button>
+                </ModalActions>
+              )}
+            </Modal>,
+            document.body,
+          )}
+      </ModalPresence>
+      <ModalPresence>
+        {draft &&
+          createPortal(
+            <ReifierForm
+              {...draft}
+              propertyUIElement={propertyUIElement}
+              nodeShapes={nodeShapes}
+              name={name}
+              label={label}
+              title={draft.isNew ? undefined : labelOf(draft.reifier)}
+              onClose={() => setDraft(undefined)}
+            />,
+            document.body,
+          )}
+      </ModalPresence>
     </div>
   );
 }

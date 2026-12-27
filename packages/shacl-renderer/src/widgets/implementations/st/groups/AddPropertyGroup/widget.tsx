@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { Localized } from "@fluent/react";
@@ -51,7 +52,9 @@ export default function AddPropertyGroup({ group }: GroupWidgetProps) {
           </button>
         )}
       </div>
-      {adding && <AddPropertyModal group={group} onClose={() => setAdding(false)} />}
+      <ModalPresence>
+        {adding && <AddPropertyModal group={group} onClose={() => setAdding(false)} />}
+      </ModalPresence>
     </fieldset>
   );
 }

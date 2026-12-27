@@ -4,6 +4,8 @@ import { Close } from "@/helpers/icons.tsx";
 import { Localized } from "@fluent/react";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { undoRedoScopeContext } from "@/outputs/render/contexts/undoRedoScopeContext.tsx";
+import { closeDialog, isLeaving, stayDialog } from "./closeDialog.ts";
+import { usePresentDialog } from "./ModalPresence.tsx";
 import "./style.css";
 
 type Props = {
@@ -56,9 +58,12 @@ export default function Modal({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open) {
+      stayDialog(dialog);
+      if (!dialog.open) dialog.showModal();
+    } else void closeDialog(dialog);
   }, [open]);
+  usePresentDialog(dialogRef);
 
   // Pushed for as long as this modal is actually open and editing a graph of its own - popped on
   // close/unmount, so EditModeWrapper's single Ctrl+Z/Ctrl+Y listener (see undoRedoScopeContext)
@@ -84,6 +89,7 @@ export default function Modal({
         if (event.target !== dialogRef.current) return;
         // Not closed by its `open`: a browser closes a dialog without "cancel" at a second Escape in
         // a row. Back open, for onClose to decide, as below.
+        if (isLeaving(dialogRef.current)) return;
         if (open) dialogRef.current.showModal();
         onClose();
       }}
@@ -95,6 +101,8 @@ export default function Modal({
       onCancel={(event) => {
         if (event.target !== dialogRef.current) return;
         event.preventDefault();
+        // On its way out already.
+        if (isLeaving(dialogRef.current)) return;
         // A typed value is only written when its field loses focus, which Escape doesn't cause as a
         // click elsewhere does - onClose would find nothing changed.
         const active = document.activeElement;

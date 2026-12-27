@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useMemo, useState } from "react";
 import SelectListbox from "@/outputs/render/components/SelectListbox/index.tsx";
 import CreateLanguageModal from "@/outputs/render/components/CreateLanguageModal/index.tsx";
@@ -81,19 +82,21 @@ export default function ValueLanguageSelect({ ariaLabelledby, value, options, on
           these exists per value, so leaving it always-mounted would litter every value's own DOM
           subtree with a hidden dialog + form, colliding with anything that queries a value's
           widget wrapper for its own input (e.g. ".st-property-object__widget input.st-input"). */}
-        {createModalOpen && (
-          <CreateLanguageModal
-            open
-            onClose={() => setCreateModalOpen(false)}
-            languages={languages}
-            onAdd={(language) => {
-              setAddedLanguages((current) =>
-                current.includes(language) ? current : [...current, language],
-              );
-              onChange(language);
-            }}
-          />
-        )}
+        <ModalPresence>
+          {createModalOpen && (
+            <CreateLanguageModal
+              open
+              onClose={() => setCreateModalOpen(false)}
+              languages={languages}
+              onAdd={(language) => {
+                setAddedLanguages((current) =>
+                  current.includes(language) ? current : [...current, language],
+                );
+                onChange(language);
+              }}
+            />
+          )}
+        </ModalPresence>
       </>
     )
   );

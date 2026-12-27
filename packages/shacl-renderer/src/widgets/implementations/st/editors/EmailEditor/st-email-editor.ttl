@@ -1,0 +1,43 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+@prefix schema: <http://schema.org/>.
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+@prefix ex: <http://example.org/>.
+
+<#shape>
+    a sh:NodeShape ;
+    sh:targetClass ex:Contact ;
+    sh:closed true ;
+    sh:ignoredProperties (rdf:type) ;
+    sh:property ex:Contact-hasEmail, ex:Contact-email ;
+    .
+
+# Both get st:EmailEditor by their path alone (see score.ttl); any other property asks for it with
+# shui:editor st:EmailEditor. vCard's is a link: the field shows and takes the plain address, the data
+# holds <mailto:...>.
+ex:Contact-hasEmail
+    a sh:PropertyShape ;
+    sh:path vcard:hasEmail ;
+    sh:name "Email, stored as a link"@en, "E-mail, opgeslagen als link"@nl ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^mailto:[^@\\s]+@[^@\\s]+$" ;
+    sh:message "Fill in a valid email address."@en, "Vul een geldig e-mailadres in."@nl ;
+    sh:maxCount 1 ;
+    sh:order 0 ;
+    .
+
+ex:Contact-email
+    a sh:PropertyShape ;
+    sh:path schema:email ;
+    sh:name "Email, stored as text"@en, "E-mail, opgeslagen als tekst"@nl ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:order 1 ;
+    .
+
+<#data>
+    a ex:Contact ;
+    vcard:hasEmail <mailto:robin@lantern-press.example> ;
+    schema:email "robin@lantern-press.example" ;
+    .

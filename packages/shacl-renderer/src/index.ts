@@ -51,6 +51,13 @@ export { owl, rdf, rdfs, sh, shui, xsd } from "@/helpers/namespaces.ts";
 export { prefixes as wellKnownPrefixes } from "@/helpers/namespaces.ts";
 // The renderer's tooltip, for tools around it to look the same.
 export { default as Tooltip } from "@/outputs/render/components/Tooltip/index.tsx";
+// How the renderer's modals leave, for a host's own dialogs to do it the same way: around one that is only
+// rendered while it is open (and which registers itself with usePresentDialog), and to close one.
+export {
+  default as ModalPresence,
+  usePresentDialog,
+} from "@/outputs/render/components/Modal/ModalPresence.tsx";
+export { closeDialog, isLeaving } from "@/outputs/render/components/Modal/closeDialog.ts";
 // The renderer's shui:ClassificationRole chip, for a host that shows the same chips in its own
 // trees (the Manager's hierarchy) - so they look and read identically to a page's.
 export {

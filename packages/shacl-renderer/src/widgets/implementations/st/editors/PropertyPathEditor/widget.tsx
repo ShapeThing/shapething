@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import type { WidgetProps } from "@/widgets/types.ts";
 import "./style.css";
 import {
@@ -293,17 +294,19 @@ export default function PropertyPathEditor({ shape, term, setTerm }: WidgetProps
           />
         )}
       </div>
-      {pendingPick && (
-        <PredicateModal
-          shape={shape}
-          initial={pendingPick.initial}
-          onClose={() => setPendingPick(undefined)}
-          onPick={(predicate) => {
-            setPendingPick(undefined);
-            pendingPick.onPick(predicate);
-          }}
-        />
-      )}
+      <ModalPresence>
+        {pendingPick && (
+          <PredicateModal
+            shape={shape}
+            initial={pendingPick.initial}
+            onClose={() => setPendingPick(undefined)}
+            onPick={(predicate) => {
+              setPendingPick(undefined);
+              pendingPick.onPick(predicate);
+            }}
+          />
+        )}
+      </ModalPresence>
     </EditorContext.Provider>
   );
 }

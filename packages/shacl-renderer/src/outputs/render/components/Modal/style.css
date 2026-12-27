@@ -23,10 +23,31 @@ html:has(dialog.st-modal[open]) {
      .st-autocomplete__facet-search-results), not by relying on this clipping the dialog's edge. */
   overflow: visible;
   max-height: 80vh;
+  /* In and out with its backdrop; data-closing is while it goes out (see closeDialog.ts). */
+  --st-modal-transition: 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity var(--st-modal-transition);
 
   &::backdrop {
     background-color: var(--gray-12);
     opacity: 0.5;
+    transition: opacity var(--st-modal-transition);
+  }
+
+  @starting-style {
+    opacity: 0;
+
+    &::backdrop {
+      opacity: 0;
+    }
+  }
+
+  &[data-closing],
+  &[data-closing]::backdrop {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    --st-modal-transition: 0s;
   }
 }
 

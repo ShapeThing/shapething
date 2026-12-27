@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Localized } from "@fluent/react";
 import { Loading, Search } from "@/helpers/icons.tsx";
@@ -209,14 +210,19 @@ export default function AutoCompleteEditor({
   // Rendered from both modes below - creating stays in "edit" mode until the modal is submitted
   // (see submitCreate), so the modal has to stay reachable from the "edit" mode search UI that
   // triggers it, not just from "view".
-  const createModal = draft && (
-    <CreateInPlaceModal
-      draft={draft}
-      hasChanges={hasChanges}
-      cancel={cancelCreate}
-      renameSubject={renameSubject}
-      onCreate={submitCreate}
-    />
+  // Keyed, to be the same one in both: it is submitted in one and fades out in the other.
+  const createModal = (
+    <ModalPresence key="create">
+      {draft && (
+        <CreateInPlaceModal
+          draft={draft}
+          hasChanges={hasChanges}
+          cancel={cancelCreate}
+          renameSubject={renameSubject}
+          onCreate={submitCreate}
+        />
+      )}
+    </ModalPresence>
   );
 
   if (mode === "view") {
@@ -265,19 +271,21 @@ export default function AutoCompleteEditor({
           </button>
         </Localized>
         {createModal}
-        {facetSearching && (
-          <FacetSearchModal
-            onClose={() => setFacetSearching(false)}
-            shape={shape}
-            facetProperties={facetProperties}
-            term={term}
-            createChoices={createChoices}
-            onSelect={(result) => {
-              apply(result);
-              setFacetSearching(false);
-            }}
-          />
-        )}
+        <ModalPresence key="search">
+          {facetSearching && (
+            <FacetSearchModal
+              onClose={() => setFacetSearching(false)}
+              shape={shape}
+              facetProperties={facetProperties}
+              term={term}
+              createChoices={createChoices}
+              onSelect={(result) => {
+                apply(result);
+                setFacetSearching(false);
+              }}
+            />
+          )}
+        </ModalPresence>
       </div>
     );
   }

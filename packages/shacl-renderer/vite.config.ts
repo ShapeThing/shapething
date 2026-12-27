@@ -205,7 +205,9 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({}),
+            // Without animations: a modal is there, and gone, at once (Modal/style.css). What they do is
+            // tested by modal-presence.stories.tsx, which turns them back on.
+            provider: playwright({ contextOptions: { reducedMotion: "reduce" } }),
             instances: [
               {
                 browser: "chromium",

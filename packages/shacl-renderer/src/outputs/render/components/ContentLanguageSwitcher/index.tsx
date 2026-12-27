@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useId, useMemo, useState } from "react";
 import FormElement from "@/outputs/render/components/FormElement/index.tsx";
 import SelectListbox from "@/outputs/render/components/SelectListbox/index.tsx";
@@ -146,27 +147,31 @@ export default function ContentLanguageSwitcher() {
           onAdd={addLanguage}
         />
       )}
-      <DeleteLanguageModal
-        language={languageToDelete}
-        label={languageToDelete ? labels[languageToDelete] : undefined}
-        onCancel={() => setLanguageToDelete(undefined)}
-        onConfirm={() => {
-          if (languageToDelete) {
-            transact(dataGraph, () => {
-              deleteLiteralsByLanguage(dataGraph, languageToDelete);
-              removeLanguage(languageToDelete);
-              // removeLanguage() is local React state, not a dataGraph write - undo/redo would
-              // otherwise restore the deleted literals without ever bringing the language itself
-              // back into the switcher's own list, leaving them unreachable again.
-              recordEffect(dataGraph, {
-                undo: () => addLanguage(languageToDelete),
-                redo: () => removeLanguage(languageToDelete),
-              });
-            });
-          }
-          setLanguageToDelete(undefined);
-        }}
-      />
+      <ModalPresence>
+        {languageToDelete && (
+          <DeleteLanguageModal
+            language={languageToDelete}
+            label={languageToDelete ? labels[languageToDelete] : undefined}
+            onCancel={() => setLanguageToDelete(undefined)}
+            onConfirm={() => {
+              if (languageToDelete) {
+                transact(dataGraph, () => {
+                  deleteLiteralsByLanguage(dataGraph, languageToDelete);
+                  removeLanguage(languageToDelete);
+                  // removeLanguage() is local React state, not a dataGraph write - undo/redo would
+                  // otherwise restore the deleted literals without ever bringing the language itself
+                  // back into the switcher's own list, leaving them unreachable again.
+                  recordEffect(dataGraph, {
+                    undo: () => addLanguage(languageToDelete),
+                    redo: () => removeLanguage(languageToDelete),
+                  });
+                });
+              }
+              setLanguageToDelete(undefined);
+            }}
+          />
+        )}
+      </ModalPresence>
     </>
   );
 }

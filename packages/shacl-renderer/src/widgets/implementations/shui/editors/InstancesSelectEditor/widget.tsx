@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useMemo } from "react";
 import type { Quad_Subject } from "@rdfjs/types";
 import { factory } from "@/helpers/factory.ts";
@@ -98,15 +99,17 @@ export default function InstancesSelectEditor({
           onActivate: choice.start,
         }))}
       />
-      {draft && (
-        <CreateInPlaceModal
-          draft={draft}
-          hasChanges={hasChanges}
-          cancel={cancel}
-          renameSubject={renameSubject}
-          onCreate={commit}
-        />
-      )}
+      <ModalPresence>
+        {draft && (
+          <CreateInPlaceModal
+            draft={draft}
+            hasChanges={hasChanges}
+            cancel={cancel}
+            renameSubject={renameSubject}
+            onCreate={commit}
+          />
+        )}
+      </ModalPresence>
     </>
   );
 }

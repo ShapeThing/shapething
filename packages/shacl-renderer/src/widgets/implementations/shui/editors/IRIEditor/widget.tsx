@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAllowedUrls } from "@/helpers/requestGuard.ts";
 import { Localized } from "@fluent/react";
@@ -555,9 +556,13 @@ export default function IRIEditor({ shape, term, setTerm, labelledBy, autoFocus 
         )}
       </div>
       {canViewInPlace && (
-        <Modal open={viewing} onClose={() => setViewing(false)} title={displayName}>
-          {viewNodeUiElement && <ViewNodeUIElementChildren nodeUiElement={viewNodeUiElement} />}
-        </Modal>
+        <ModalPresence>
+          {viewing && (
+            <Modal open onClose={() => setViewing(false)} title={displayName}>
+              {viewNodeUiElement && <ViewNodeUIElementChildren nodeUiElement={viewNodeUiElement} />}
+            </Modal>
+          )}
+        </ModalPresence>
       )}
       {showPreview && (
         <div className="st-iri-editor__preview">

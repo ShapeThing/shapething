@@ -1,0 +1,47 @@
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shui: <http://www.w3.org/ns/shacl-ui/>
+PREFIX st: <http://shapething.com/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+st:EmailEditor
+    a shui:Editor ;
+    rdfs:isDefinedBy st: ;
+    rdfs:label "Email"@en, "E-mail"@nl ;
+    rdfs:comment "An email address, stored as text or as a mailto: link."@en, "Een e-mailadres, opgeslagen als tekst of als mailto:-link."@nl .
+
+# By the property's own path, with or without a value. Above TextFieldEditor's 30 for any string and
+# IRIEditor's 20 for any IRI, below the 40 of the editors that pick a resource. Not by a value that
+# starts with mailto:, since a rule that reads a value's text would make every value of every form be
+# scored on its own (see scoring/helpers.ts's scoringValueKey).
+st:emailEditorScore35
+    a shui:WidgetScore ;
+    shui:widget st:EmailEditor ;
+    shui:score 35 ;
+    shui:shapesGraphShape st:hasEmailPath, st:hasEmailValueType, st:hasNoEmailOptions ;
+.
+
+st:hasEmailPath
+    a sh:NodeShape ;
+    sh:property [
+        sh:path sh:path ;
+        sh:minCount 1 ;
+        sh:in (
+            <http://www.w3.org/2006/vcard/ns#hasEmail>
+            <http://xmlns.com/foaf/0.1/mbox>
+            <http://schema.org/email>
+            <https://schema.org/email>
+        ) ;
+    ] ;
+.
+
+# The two ways this editor writes an address.
+st:hasEmailValueType
+    a sh:NodeShape ;
+    sh:or ( shui:hasNodeKindIRIConstraint shui:hasDatatypeStringConstraint ) ;
+.
+
+# A choice from sh:in is EnumSelectEditor's.
+st:hasNoEmailOptions
+    a sh:NodeShape ;
+    sh:not shui:hasInConstraint ;
+.

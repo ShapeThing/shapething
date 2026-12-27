@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import type { Quad_Subject, Term } from "@rdfjs/types";
 import "./style.css";
 import { useMemo, useState } from "react";
@@ -162,65 +163,67 @@ export default function ResourceEditButton({ term, label, resourceEditor, classN
           <Edit />
         </span>
       </Localized>
-      {staging &&
-        // This can itself be rendered inside another clickable trigger (EnumSelectEditor's own
-        // open/close button) - a <dialog>, and any interactive content inside it (e.g. Modal's own
-        // close button), can't validly nest inside a <button> at all, so this portals straight to
-        // <body> rather than rendering inline. A portal only changes where React mounts the DOM
-        // node, not which React tree it bubbles events through, so a click inside it would still
-        // reach that outer trigger's own onClick unless stopped here too.
-        createPortal(
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops portaled events from bubbling to the outer trigger through the React tree
-          <span
-            onMouseDown={(event) => event.stopPropagation()}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Modal
-              open={true}
-              onClose={requestCloseEditor}
-              title={
-                <Localized
-                  id="autocomplete-option-edit-resource-title"
-                  vars={{ label }}
-                  elems={{ label: <em /> }}
-                >
-                  <span>
-                    Edit <em>{label}</em>
-                  </span>
-                </Localized>
-              }
-              size="large"
-              dataGraph={staging.dataGraph}
+      <ModalPresence>
+        {staging &&
+          // This can itself be rendered inside another clickable trigger (EnumSelectEditor's own
+          // open/close button) - a <dialog>, and any interactive content inside it (e.g. Modal's own
+          // close button), can't validly nest inside a <button> at all, so this portals straight to
+          // <body> rather than rendering inline. A portal only changes where React mounts the DOM
+          // node, not which React tree it bubbles events through, so a click inside it would still
+          // reach that outer trigger's own onClick unless stopped here too.
+          createPortal(
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only stops portaled events from bubbling to the outer trigger through the React tree
+            <span
+              onMouseDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
             >
-              {/* A real <form>, not a plain div: unlike Modal's other consumers, this one is
+              <Modal
+                open={true}
+                onClose={requestCloseEditor}
+                title={
+                  <Localized
+                    id="autocomplete-option-edit-resource-title"
+                    vars={{ label }}
+                    elems={{ label: <em /> }}
+                  >
+                    <span>
+                      Edit <em>{label}</em>
+                    </span>
+                  </Localized>
+                }
+                size="large"
+                dataGraph={staging.dataGraph}
+              >
+                {/* A real <form>, not a plain div: unlike Modal's other consumers, this one is
                 portaled to <body>, so it's never actually nested inside the page's own edit
                 <form> - only wherever it renders in the React tree, which doesn't apply here. */}
-              <form
-                className="st-autocomplete-option__resource-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  commitEditor();
-                }}
-              >
-                {nodeUiElement && <NodeUIElementChildren nodeUiElement={nodeUiElement} />}
-                <ModalActions>
-                  <button type="button" className="st-button" onClick={requestCloseEditor}>
-                    <Localized id="modal-cancel">Cancel</Localized>
-                  </button>
-                  <button type="submit" className="st-button st-button--primary">
-                    <Localized id="node-ui-submit-update">Update</Localized>
-                  </button>
-                </ModalActions>
-              </form>
-            </Modal>
-            <DiscardModal open={confirmDiscard} onKeep={keepEditing} onDiscard={discardChanges}>
-              <Localized id="autocomplete-option-discard-message" vars={{ label }}>
-                {`Discard your changes to ${label}? This cannot be undone.`}
-              </Localized>
-            </DiscardModal>
-          </span>,
-          document.body,
-        )}
+                <form
+                  className="st-autocomplete-option__resource-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    commitEditor();
+                  }}
+                >
+                  {nodeUiElement && <NodeUIElementChildren nodeUiElement={nodeUiElement} />}
+                  <ModalActions>
+                    <button type="button" className="st-button" onClick={requestCloseEditor}>
+                      <Localized id="modal-cancel">Cancel</Localized>
+                    </button>
+                    <button type="submit" className="st-button st-button--primary">
+                      <Localized id="node-ui-submit-update">Update</Localized>
+                    </button>
+                  </ModalActions>
+                </form>
+              </Modal>
+              <DiscardModal open={confirmDiscard} onKeep={keepEditing} onDiscard={discardChanges}>
+                <Localized id="autocomplete-option-discard-message" vars={{ label }}>
+                  {`Discard your changes to ${label}? This cannot be undone.`}
+                </Localized>
+              </DiscardModal>
+            </span>,
+            document.body,
+          )}
+      </ModalPresence>
     </>
   );
 }

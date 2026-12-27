@@ -260,6 +260,17 @@
     ] ;
 
     sh:property [
+        sh:name "st:EmailEditor" ;
+        sh:description "http://shapething.com/EmailEditor" ;
+        sh:path ex:emailEditor ;
+        sh:nodeKind sh:IRI ;
+        sh:maxCount 1 ;
+        shui:editor st:EmailEditor ;
+        sh:group <#stGroup> ;
+        sh:order 21 ;
+    ] ;
+
+    sh:property [
         sh:name "st:EditorJsEditor" ;
         sh:description "http://shapething.com/EditorJsEditor" ;
         sh:path ex:editorJsEditor ;
@@ -267,7 +278,7 @@
         sh:maxCount 1 ;
         shui:editor st:EditorJsEditor ;
         sh:group <#stGroup> ;
-        sh:order 21 ;
+        sh:order 22 ;
     ] ;
 
     sh:property [
@@ -278,7 +289,7 @@
         shui:editor st:FileUploadEditor ;
         st:uploadUrl "/storage-service-worker" ;
         sh:group <#stGroup> ;
-        sh:order 22 ;
+        sh:order 23 ;
     ] ;
 
     sh:property [
@@ -288,7 +299,7 @@
         sh:datatype geosparql:wktLiteral ;
         shui:editor st:GeoEditor ;
         sh:group <#stGroup> ;
-        sh:order 23 ;
+        sh:order 24 ;
     ] ;
 
     sh:property [
@@ -298,7 +309,7 @@
         sh:datatype <https://iconify.design> ;
         shui:editor st:IconifyEditor ;
         sh:group <#stGroup> ;
-        sh:order 24 ;
+        sh:order 25 ;
     ] ;
 
     sh:property [
@@ -307,7 +318,7 @@
         sh:path sh:path ;
         shui:editor st:PropertyPathEditor ;
         sh:group <#stGroup> ;
-        sh:order 25 ;
+        sh:order 26 ;
     ] ;
 
     sh:property [
@@ -318,7 +329,7 @@
         sh:nodeKind sh:IRI ;
         shui:editor st:RadiosCheckboxesEditor ;
         sh:group <#stGroup> ;
-        sh:order 26 ;
+        sh:order 27 ;
     ] ;
     .
 
@@ -404,6 +415,7 @@ ex:mother rdfs:label "mother"@en, "moeder"@nl .
     ] ;
     sh:datatype xsd:string ;
     ex:durationEditor "PT1H15M"^^xsd:duration ;
+    ex:emailEditor <mailto:robin@lantern-press.example> ;
     ex:editorJsEditor [
         a ed:OutputData ;
         ed:time 1234 ;

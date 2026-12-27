@@ -1,3 +1,4 @@
+import ModalPresence from "@/outputs/render/components/Modal/ModalPresence.tsx";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Localized, useLocalization } from "@fluent/react";
 import {
@@ -429,16 +430,20 @@ export default function PropertyEditor({ shape }: WidgetProps) {
         </footer>
       )}
 
-      {draft && <DraftModal draft={draft} onClose={() => setDraft(undefined)} />}
-      {deleting && (
-        <DeleteGroupModal
-          group={deleting.group}
-          name={deleting.name}
-          shape={shape.focusNode}
-          dataGraph={dataGraph}
-          onClose={() => setDeleting(undefined)}
-        />
-      )}
+      <ModalPresence>
+        {draft && <DraftModal draft={draft} onClose={() => setDraft(undefined)} />}
+      </ModalPresence>
+      <ModalPresence>
+        {deleting && (
+          <DeleteGroupModal
+            group={deleting.group}
+            name={deleting.name}
+            shape={shape.focusNode}
+            dataGraph={dataGraph}
+            onClose={() => setDeleting(undefined)}
+          />
+        )}
+      </ModalPresence>
     </div>
   );
 }
