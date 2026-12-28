@@ -96,10 +96,14 @@ function kindOf(page: string): string {
 }
 
 // What only has a page on that of its shape.
-const parts = new Set(
-  ["PropertyShape", "PropertyGroup", "SPARQLConstraint", "SPARQLRule", "TripleRule"].map(
-    (name) => sh(name).value,
-  ),
+const parts = new Set<string>(
+  [
+    sh("PropertyShape"),
+    sh("PropertyGroup"),
+    sh("SPARQLConstraint"),
+    sh("SPARQLRule"),
+    sh("TripleRule"),
+  ].map(({ value }) => value),
 );
 
 // Where a thing has its page: in the graph that says most about it (datasetPages), or that of the shape it is
