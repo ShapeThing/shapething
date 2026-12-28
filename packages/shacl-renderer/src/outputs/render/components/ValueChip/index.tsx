@@ -1,6 +1,7 @@
 import { Localized } from "@fluent/react";
 import type { Term } from "@rdfjs/types";
-import { Close, Link } from "@/helpers/icons.tsx";
+import { Close, Link as LinkIcon } from "@/helpers/icons.tsx";
+import Link from "@/outputs/render/components/Link/index.tsx";
 import "./style.css";
 
 type Props = {
@@ -27,7 +28,7 @@ export default function ValueChip({
   size = "medium",
   iriLink = true,
 }: Props) {
-  const icon = <Link />;
+  const icon = <LinkIcon />;
   return (
     <span
       className={`st-value-chip ${size ? `st-value-chip--${size}` : ""} ${colors ? `st-value-chip--colored--${colors.length}` : ""}`}
@@ -36,14 +37,14 @@ export default function ValueChip({
       <span className="st-value-chip__label">{label}</span>
       {term.termType === "NamedNode" &&
         (iriLink ? (
-          <a
+          <Link
             className="st-value-chip__iri"
             href={term.value}
             target="_blank"
             rel="noopener noreferrer"
           >
             {icon}
-          </a>
+          </Link>
         ) : (
           <span className="st-value-chip__iri" aria-hidden="true">
             {icon}

@@ -72,3 +72,38 @@ export const rewritesLinks: Story = {
     await expect(website).toHaveAttribute("target", "_blank");
   },
 };
+
+export const rewritesChipLinks: Story = {
+  name: "The link icon of a classification chip goes through resolveLink too",
+  args: {
+    ...rewritesLinks.args,
+    shapesGraph: `
+      @prefix sh: <http://www.w3.org/ns/shacl#> .
+      @prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:shape a sh:NodeShape ;
+        sh:property [ sh:name "Knows"@en ; sh:path schema:knows ; sh:node ex:person ; shui:viewer shui:LabelViewer ] .
+      ex:person a sh:NodeShape ;
+        sh:property [ sh:path rdfs:label ; shui:propertyRole shui:LabelRole ] ;
+        sh:property [ sh:path schema:memberOf ; shui:propertyRole shui:ClassificationRole ] .
+    `,
+    dataGraph: `
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      @prefix schema: <http://schema.org/> .
+      @prefix ex: <http://example.org/> .
+      ex:alice schema:knows ex:bob .
+      ex:bob rdfs:label "Bob" ; schema:memberOf ex:chessclub .
+      ex:chessclub rdfs:label "Chess club" .
+    `,
+  },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole("link", { name: "Bob" });
+    const icon = canvasElement.querySelector(".st-value-chip a.st-value-chip__iri")!;
+    await expect(icon).toHaveAttribute("href", "#chessclub");
+    await expect(icon).not.toHaveAttribute("target");
+    await userEvent.click(icon);
+    await expect(onBobClick).toHaveBeenCalledWith("http://example.org/chessclub");
+  },
+};
