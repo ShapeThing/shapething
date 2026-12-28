@@ -15,8 +15,8 @@ import influenceTimeline from "../assets/screenshots/app-influence-timeline.png"
 import manager from "../assets/screenshots/app-manager.png";
 import managerEdit from "../assets/screenshots/app-manager-edit.png";
 import managerGraph from "../assets/screenshots/app-manager-graph.png";
+import managerChart from "../assets/screenshots/app-manager-chart.png";
 import managerOverview from "../assets/screenshots/app-manager-overview.png";
-import managerPreview from "../assets/screenshots/app-manager-preview.png";
 import managerResources from "../assets/screenshots/app-manager-resources.png";
 import { packages } from "./packages";
 
@@ -49,17 +49,16 @@ export const apps: App[] = [
       {
         image: managerOverview,
         caption:
-          "The data model's own page: its shapes, property groups and classes counted, next to the hierarchy of classes and shapes.",
+          "The page of a dataset: what it is about, and its graphs, each with whether it holds knowledge, shapes, data or visualisations.",
       },
       {
         image: managerResources,
         caption:
-          "The data graph's own page: its chefs and recipes in the Resources hierarchy the shapes' roles describe, with a recipe shown through its shape.",
+          "A recipe shown through its shape, next to the other recipes and the filters, which are made from the same shapes.",
       },
       {
         image: managerGraph,
-        caption:
-          "The Graph view: shapes with their properties and how they relate, such as a recipe's author being a chef.",
+        caption: "The Graph view: classes and shapes with their properties, and how they relate.",
       },
       {
         image: managerEdit,
@@ -67,9 +66,9 @@ export const apps: App[] = [
           "Editing a property shape, in a form that is itself made from SHACL shapes by @shapething/shacl-renderer.",
       },
       {
-        image: managerPreview,
+        image: managerChart,
         caption:
-          "A preview of the form the Chef shape makes, filled with generated test data by @shapething/shacl-renderer.",
+          "The guests of each restaurant through the year, a chart made from a saved SPARQL query. Queries can also become tables, calendars, timelines, maps, galleries and networks.",
       },
     ],
     packages: ["shacl-renderer", "typed-sparql", "text-store", "local-store"],
