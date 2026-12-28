@@ -22,7 +22,7 @@ Fetches resources via CBD (concise bounded description) and SHACL shapes from SP
 
 [![Unit tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-manager-unit.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-manager.yml) [![Storybook tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ShapeThing/shapething/badges/test-manager-storybook.json)](https://github.com/ShapeThing/shapething/actions/workflows/test-manager.yml)
 
-A tool yet to be developed to create and manage SHACL shapes.
+An app to edit ontologies, SHACL shapes and data in the browser: open a folder of Turtle files, connect a SPARQL endpoint, or look around in the example. Try it at [manager.shapething.com](https://manager.shapething.com/?dataset=example).
 
 ## Typed SPARQL
 

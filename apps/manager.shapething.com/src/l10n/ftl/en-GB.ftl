@@ -19,13 +19,19 @@ dialog-discard = Discard
 dialog-keep-editing = Keep editing
 help-open = Help: what is what?
 
+## The footer
+
+footer-source = Source code
+footer-feedback = Questions and feedback
+footer-about = About ShapeThing
+
 ## Choosing a dataset
 
 start-intro = Manage linked data, quickly and easily. Data, models, ontologies, thesauri, anything…
 start-help = New to linked data? Read what everything is.
 start-unsupported = This browser can't open folders on your computer. For those, use a Chromium-based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
-open-folder-description = Edit the Turtle files on your computer in place. They never leave your machine, and in a git repository you can commit and push from here.
+open-folder-description = Edit the Turtle files on your computer in place. They stay on your computer, unless you publish them: in a git repository you can commit and push from here.
 connect-sparql = Connect a SPARQL endpoint…
 connect-sparql-description = Edit the named graphs of an endpoint, in any browser.
 open-example = Open the example
@@ -214,7 +220,7 @@ git-waiting = { $count ->
    *[other] { $count } earlier changes are waiting to be published.
 }
 git-to = To
-git-token-hint = Publishing needs an access token that may change { $online }, such as a GitHub fine-grained token with the Contents permission. It is forgotten when you close this tab.
+git-token-hint = Publishing needs an access token that may change { $online }, such as a GitHub fine-grained token with the Contents permission. It is forgotten when you close this tab. A browser can't reach a git host directly, so your changes and the token go there through our server, <code>{ $proxy }</code>.
 git-token = Access token
 git-username = Username <hint>(only when your host asks for one)</hint>
 git-kept-unpublished = Your changes are kept, but could not be published yet: { $error }

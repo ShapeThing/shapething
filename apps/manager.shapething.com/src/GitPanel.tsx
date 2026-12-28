@@ -1,6 +1,7 @@
 import { ModalPresence } from "@shapething/shacl-renderer";
 import { Localized, useLocalization } from "@fluent/react";
 import { useEffect, useState, type ReactNode } from "react";
+import { CORS_PROXY_URL } from "./corsProxy.ts";
 import { Dialog, DialogActions, useDialog } from "./manager/index.tsx";
 import {
   httpsRemote,
@@ -231,9 +232,13 @@ export function GitPanel({ repository, refresh }: { repository: Repository; refr
                   <summary>
                     <Localized id="git-to" /> <span className="app-hint">{online}</span>
                   </summary>
-                  <p className="app-hint">
-                    <Localized id="git-token-hint" vars={{ online }} />
-                  </p>
+                  <Localized
+                    id="git-token-hint"
+                    vars={{ online, proxy: new URL(CORS_PROXY_URL).host }}
+                    elems={{ code: <code /> }}
+                  >
+                    <p className="app-hint" />
+                  </Localized>
                   <label>
                     <Localized id="git-token" />
                     <input

@@ -1,7 +1,7 @@
 import { useLocalization } from "@fluent/react";
 import type { Quad } from "@rdfjs/types";
 import { ModalPresence, ShaclRenderer } from "@shapething/shacl-renderer";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { commitEdit, editDataGraph, importedQuads } from "../../data-model/editGraphs.ts";
@@ -54,6 +54,15 @@ function EditForm({ term, startingQuads, isNew, fixedType, onSubmit, ...shape }:
   const dialog = useDialog()!;
   useLeaveGuard(dialog);
   const rendererProps = useRendererProps(shape);
+  // A link in the form opens the same page, but in a new tab: what is filled in here stays.
+  const { resolveLink } = rendererProps;
+  const linkInNewTab = useCallback(
+    (href: string) => {
+      const link = resolveLink(href);
+      return link && { ...link, target: "_blank", rel: "noopener noreferrer", onClick: undefined };
+    },
+    [resolveLink],
+  );
   const [dataGraph] = useState(() => editDataGraph(dataModel, startingQuads));
   // A new node's type is what it is being created as, and a kind with a fixed type keeps it:
   // shown, not removable.
@@ -71,6 +80,7 @@ function EditForm({ term, startingQuads, isNew, fixedType, onSubmit, ...shape }:
   return (
     <ShaclRenderer
       {...rendererProps}
+      resolveLink={linkInNewTab}
       mode="edit"
       dataGraph={dataGraph}
       readOnlyGraph={readOnlyGraph}

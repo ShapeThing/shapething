@@ -19,13 +19,19 @@ dialog-discard = Weggooien
 dialog-keep-editing = Verder bewerken
 help-open = Hulp: wat is wat?
 
+## The footer
+
+footer-source = Broncode
+footer-feedback = Vragen en feedback
+footer-about = Over ShapeThing
+
 ## Choosing a dataset
 
 start-intro = Beheer linked data, makkelijk en snel. Data, modellen, ontologieën, thesauri, alles…
 start-help = Nog niet bekend met linked data? Lees wat alles is.
 start-unsupported = Deze browser kan geen mappen op je computer openen. Gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
-open-folder-description = Bewerk de Turtle-bestanden op je computer ter plekke. Ze verlaten je computer nooit, en in een git-repository kun je van hieruit committen en pushen.
+open-folder-description = Bewerk de Turtle-bestanden op je computer ter plekke. Ze blijven op je computer, tenzij je ze publiceert: in een git-repository kun je van hieruit committen en pushen.
 connect-sparql = Een SPARQL-endpoint koppelen…
 connect-sparql-description = Bewerk de benoemde grafen van een endpoint, in elke browser.
 open-example = Het voorbeeld openen
@@ -214,7 +220,7 @@ git-waiting = { $count ->
    *[other] { $count } eerdere wijzigingen wachten op publicatie.
 }
 git-to = Naar
-git-token-hint = Publiceren vraagt om een toegangstoken dat { $online } mag wijzigen, zoals een fine-grained token van GitHub met de Contents-permissie. Het wordt vergeten wanneer je dit tabblad sluit.
+git-token-hint = Publiceren vraagt om een toegangstoken dat { $online } mag wijzigen, zoals een fine-grained token van GitHub met de Contents-permissie. Het wordt vergeten wanneer je dit tabblad sluit. Een browser kan een git-host niet rechtstreeks bereiken, dus je wijzigingen en het token gaan erheen via onze server, <code>{ $proxy }</code>.
 git-token = Toegangstoken
 git-username = Gebruikersnaam <hint>(alleen als je host erom vraagt)</hint>
 git-kept-unpublished = Je wijzigingen zijn bewaard, maar konden nog niet gepubliceerd worden: { $error }

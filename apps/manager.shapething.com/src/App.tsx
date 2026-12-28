@@ -148,9 +148,28 @@ function AppInLanguage() {
         >
           <Shell />
         </Suspense>
+        <Footer />
         <Questions />
       </L10nProvider>
     </Suspense>
+  );
+}
+
+// Where the app comes from, under every page. In a tab of their own: a graph can have changes that
+// are not saved yet.
+function Footer() {
+  return (
+    <footer className="app-footer">
+      <a href="https://github.com/ShapeThing/shapething" target="_blank" rel="noreferrer">
+        <Localized id="footer-source" />
+      </a>
+      <a href="https://github.com/ShapeThing/shapething/issues" target="_blank" rel="noreferrer">
+        <Localized id="footer-feedback" />
+      </a>
+      <a href="https://shapething.com" target="_blank" rel="noreferrer">
+        <Localized id="footer-about" />
+      </a>
+    </footer>
   );
 }
 

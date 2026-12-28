@@ -2355,8 +2355,9 @@ a.st-button {
 }
 
 /* A link the manager's resolveLink left alone leaves the app (e.g. a vocabulary term's IRI, in a new
-   tab): an external-link icon after its text, in its color. Not on a link around an image. */
-.st-link--unresolved:not(:has(img))::after {
+   tab): an external-link icon after its text, in its color. Not on a link around an image,
+   nor on the link of a chip, which is an icon itself. */
+.st-link--unresolved:not(:has(img), .st-value-chip__iri)::after {
   content: "";
   display: inline-block;
   inline-size: 0.8em;

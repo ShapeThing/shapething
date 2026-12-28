@@ -23,10 +23,64 @@ body {
   background: white;
 }
 
+/* Links without a colour of their own, instead of the browser's blue and purple. In the renderer's
+   first layer, so every other rule for a link goes before it. */
+@layer reset {
+  a:any-link {
+    color: var(--st-primary-color);
+  }
+}
+
+/* The language after a value: the renderer's muted grey is too light for text this small. With its
+   element, to go before the renderer's own rule in whichever order they load. */
+span.st-lang-string-viewer__lang {
+  color: var(--gray-7);
+}
+
+/* The page with the footer under it: at the end of the window, or of a page longer than that. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+
+  /* These fill the window and scroll inside it, so the footer stays in sight below them. */
+  &:has(> .app > :is(.st-manager-root, .app-query, .app-dependencies)) {
+    height: 100dvh;
+
+    & > .app {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+
+  /* In a column their own auto margins would shrink them to their contents. */
+  & > :is(.app-start, .app-message) {
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+}
+
 .app {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  flex: 1 0 auto;
+}
+
+.app-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-1) var(--size-5);
+  margin-block-start: auto;
+  padding: var(--size-2) var(--app-gutter);
+  border-block-start: 1px solid var(--st-color-border);
+  font-size: var(--st-font-size-small);
+  background: white;
+}
+
+/* Under a page in a column in the middle, the links start where the column does. */
+#root:has(> .app-start--wide, > .app > .app-start--wide) > .app-footer {
+  padding-inline: max(var(--app-gutter), (100% - 64rem) / 2 + var(--app-gutter));
 }
 
 /* The manager sizes itself to the viewport; here it shares it with the bar above. */
@@ -605,6 +659,7 @@ button.app-path__segment:focus-visible {
   border: 0;
   background: none;
   font: inherit;
+  text-align: start;
   color: var(--st-primary-color);
   text-decoration: underline;
   cursor: pointer;
