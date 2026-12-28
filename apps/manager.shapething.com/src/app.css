@@ -518,10 +518,11 @@ button.app-path__segment:focus-visible {
   initial-value: transparent;
 }
 
-/* All from coral to a warm pink, brighter under the pointer, with the dark blue of the logo for the details of the drawings. */
+/* All in the light blue of the logo, softened, and stronger under the pointer, with its dark blue for
+   the details of the drawings. */
 .app-card {
-  --card-from: #f5a07c;
-  --card-to: #cc5a84;
+  --card-from: #74acf8;
+  --card-to: #3f82e6;
   --card-solid: #ffeccb;
   --card-detail: #0044aa;
 
@@ -543,12 +544,12 @@ button.app-path__segment:focus-visible {
   transition:
     translate 0.25s ease-out,
     box-shadow 0.25s ease-out,
-    --card-from 0.25s ease-out,
-    --card-to 0.25s ease-out;
+    --card-from 0.4s ease-out,
+    --card-to 0.4s ease-out;
 
   &:is(:hover, :focus-visible):not(:disabled) {
-    --card-from: #ff8a55;
-    --card-to: #d62f74;
+    --card-from: #559cff;
+    --card-to: #1a6cf0;
 
     translate: 0 -6px;
     box-shadow:

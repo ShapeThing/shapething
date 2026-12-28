@@ -27,8 +27,8 @@
 
 /* The top of the start screen, see StartHero.tsx. */
 .start-hero {
-  /* A soft yellow, the complement of the blues of the logo, deeper towards the cards. */
-  --hero-color: linear-gradient(#fff7dc, #ffe38a);
+  /* A soft yellow, the complement of the blues of the logo. */
+  --hero-color: #fff8e0;
   --hero-ink: #062555;
   --hero-accent: #d400aa;
   --hero-event: #0044aa;
@@ -41,7 +41,7 @@
   padding-block: var(--size-8) 12rem;
   background: var(--hero-color);
   /* The colour runs the full width of the window, without anything to scroll to. */
-  border-image: var(--hero-color) fill 0 / 0 / 0 100vw;
+  border-image: conic-gradient(var(--hero-color) 0 0) fill 0 / 0 / 0 100vw;
   color: var(--hero-ink);
 
   & h1 {
