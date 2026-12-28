@@ -929,6 +929,11 @@ button.app-path__segment:focus-visible {
   outline: none;
   background: none;
   font: inherit;
+
+  /* More room before the text than between the chips. */
+  .graph-filter__type + & {
+    margin-inline-start: var(--size-1);
+  }
 }
 
 /* A chosen type: the chip itself takes it away. */

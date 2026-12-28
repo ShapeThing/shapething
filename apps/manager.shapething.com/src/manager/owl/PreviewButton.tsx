@@ -2,7 +2,7 @@ import { Localized } from "@fluent/react";
 import type { NamedNode, Quad_Subject } from "@rdfjs/types";
 import { owl, rdf, rdfs, sh, ShaclRenderer } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { Fragment, use, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, use, useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { useVocabularies } from "../data-model/vocabularies.ts";
@@ -14,6 +14,8 @@ import { placementOf } from "../app/navigation/navigation.ts";
 import { subjectPath } from "../app/paths.ts";
 import { termToSegment } from "../data-model/segments.ts";
 import { classShapes } from "./classShapes.ts";
+import { linkedResources } from "./linkedResources.ts";
+import { RunQueryContext } from "../visualisations/runQuery.ts";
 
 type Tab = "view" | "edit";
 // Labels are message ids.
@@ -257,13 +259,27 @@ function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogP
 }
 
 // An example instance of the shapes, generated once per opening. It starts from a copy of the data
-// model, so references can point at resources it already has.
+// model and the resources of the dataset the shapes can link to, so links point at something real.
 function useGenerated(nodeShapes: Quad_Subject[], type?: Resource) {
   const { store } = useDataModel();
-  const [language] = use(LanguagesContext);
+  const languages = use(LanguagesContext);
+  const [language] = languages;
+  const runQuery = use(RunQueryContext);
   const [preview, setPreview] = useState<
     { focusNode: NamedNode; dataGraph: RdfStore } | { error: unknown }
   >();
+
+  // The host may give another runQuery with each render: that is no reason for another example.
+  const linkedTo = useEffectEvent(async () => {
+    if (!runQuery) return [];
+    try {
+      return await linkedResources(store, nodeShapes, runQuery, languages);
+    } catch (error) {
+      // There is still an example then, with fewer links.
+      console.warn("[manager] Could not read what a preview can link to:", error);
+      return [];
+    }
+  });
 
   useEffect(() => {
     let current = true;
@@ -271,9 +287,10 @@ function useGenerated(nodeShapes: Quad_Subject[], type?: Resource) {
       // Loaded on demand: generating brings in faker.
       const { generate } = await import("@shapething/shacl-renderer/tools");
       const focusNode = factory.namedNode(`urn:shapething:preview:${crypto.randomUUID()}`);
+      const linked = await linkedTo();
       const dataGraph = await generate({
         shapesGraph: store,
-        dataGraph: store,
+        dataGraph: [...store.getQuads(), ...linked],
         focusNode,
         nodeShapes,
         // The store already holds every import (as in useRendererSettings).
