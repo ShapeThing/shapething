@@ -23,8 +23,13 @@ The Graph button in the sidebar draws what the sidebar's filters leave of its tr
 the page. A box in it leads to the page of what it stands for, and the button again to the page that was open.
 
 A data graph no shape describes, such as one of only names, has nothing to list and so no sidebar. Its page
-has every triple in a table, below what the graph says about itself, to search, edit, add and remove. Imported
+has every triple in a table, below what the graph says about itself, to search, edit, add and remove. Every edit is
+a change to save at once, without a form to submit. Imported
 triples are not in it. A graph that declares no kind and has no class or shape is shown the same way.
+
+The search in the top bar (Ctrl+K) searches the graph that is open, or all graphs with the
+switch beside the field. On the dataset's page it always searches all graphs, as they are saved: their names, and every named thing in them by its IRI and its texts in any language. A thing in
+several graphs is found once, and opens in the one that says what it is.
 
 A metadata graph describes the dataset itself: it says that the dataset's base IRI is a
 `dcat:Dataset`, with a title, a description, a publisher and so on in DCAT. The dataset's page shows it

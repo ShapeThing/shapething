@@ -82,6 +82,7 @@ lens-data = Data
 
 ## Kinds of node
 
+kind-graph = Graph
 kind-class = Class
 kind-shape = Shape
 kind-group = Property group
@@ -116,12 +117,19 @@ search-open =
 search-open-data =
     .aria-label = Search the data graph (Ctrl+K)
     .title = Search the data graph (Ctrl+K)
+search-open-dataset =
+    .aria-label = Search all graphs (Ctrl+K)
+    .title = Search all graphs (Ctrl+K)
 search-input =
-    .placeholder = Search classes, shapes, properties, queries, rules and explanations
+    .placeholder = Search classes, shapes and more
     .aria-label = Search the data model
 search-input-data =
-    .placeholder = Search resources, their properties and explanations
+    .placeholder = Search resources and more
     .aria-label = Search the data graph
+search-input-dataset =
+    .placeholder = Search graphs and what is in them
+    .aria-label = Search all graphs
+search-everywhere = Search whole dataset
 kind-explanation = Explanation
 search-in = in { $shape }
 search-hint-move = to move

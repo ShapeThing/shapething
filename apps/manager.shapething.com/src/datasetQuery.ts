@@ -16,6 +16,35 @@ import {
   type RunQuery,
 } from "./manager/index.tsx";
 
+// All graphs of a dataset as they are saved, in one store. One that can't be read is left out, as it is
+// listed without its contents.
+export async function datasetStore(dataset: Dataset): Promise<RdfStore> {
+  const store = RdfStore.createDefault();
+  await Promise.all(
+    (await dataset.listGraphs()).map(async (graph) => {
+      for (const { subject, predicate, object } of await dataset.readGraph(graph).catch(() => [])) {
+        store.addQuad(DataFactory.quad(subject, predicate, object, graph));
+      }
+    }),
+  );
+  return store;
+}
+
+// The same, kept until the dataset is changed: to search and to suggest from.
+const stores = new WeakMap<Dataset, Promise<RdfStore>>();
+
+export function keptStore(dataset: Dataset): Promise<RdfStore> {
+  let reading = stores.get(dataset);
+  if (!reading) {
+    reading = datasetStore(dataset);
+    stores.set(dataset, reading);
+    reading.catch(() => stores.delete(dataset));
+  }
+  return reading;
+}
+
+export const forgetStore = (dataset: Dataset) => stores.delete(dataset);
+
 // Runs a SELECT or CONSTRUCT query over a dataset, all its graphs as they are saved: at the endpoint that has them,
 // or else here, over the graphs read into one store.
 export async function queryDataset(
@@ -24,16 +53,7 @@ export async function queryDataset(
   languages: BCP47[],
 ): Promise<QueryResult> {
   if (dataset.query) return dataset.query(query, languages);
-  const store = RdfStore.createDefault();
-  const graphs = await dataset.listGraphs();
-  await Promise.all(
-    graphs.map(async (graph) => {
-      // One that can't be read is left out, as it is listed without its contents.
-      for (const { subject, predicate, object } of await dataset.readGraph(graph).catch(() => [])) {
-        store.addQuad(DataFactory.quad(subject, predicate, object, graph));
-      }
-    }),
-  );
+  const store = await datasetStore(dataset);
   // A CONSTRUCT query by its rows, so st:label works in it too.
   const construct = await constructParts(query);
   const rows = await select(

@@ -82,6 +82,7 @@ lens-data = Data
 
 ## Kinds of node
 
+kind-graph = Graaf
 kind-class = Klasse
 kind-shape = Shape
 kind-group = Eigenschapsgroep
@@ -116,12 +117,19 @@ search-open =
 search-open-data =
     .aria-label = Zoeken in de datagraaf (Ctrl+K)
     .title = Zoeken in de datagraaf (Ctrl+K)
+search-open-dataset =
+    .aria-label = Zoeken in alle grafen (Ctrl+K)
+    .title = Zoeken in alle grafen (Ctrl+K)
 search-input =
-    .placeholder = Zoek klassen, shapes, eigenschappen, query's, regels en uitleg
+    .placeholder = Zoek klassen, shapes en meer
     .aria-label = Zoeken in het datamodel
 search-input-data =
-    .placeholder = Zoek resources, hun eigenschappen en uitleg
+    .placeholder = Zoek resources en meer
     .aria-label = Zoeken in de datagraaf
+search-input-dataset =
+    .placeholder = Zoek grafen, en alles wat erin staat
+    .aria-label = Zoeken in alle grafen
+search-everywhere = Hele dataset doorzoeken
 kind-explanation = Uitleg
 search-in = in { $shape }
 search-hint-move = om te bewegen

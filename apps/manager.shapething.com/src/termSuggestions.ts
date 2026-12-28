@@ -1,34 +1,23 @@
-import { DataFactory } from "n3";
-import { RdfStore } from "rdf-stores";
 import type { Dataset, DatasetGraphs } from "./dataset.ts";
+import { forgetStore, keptStore } from "./datasetQuery.ts";
 import { rank, suggestAt, suggestFrom, type TermSuggestions } from "./manager/index.tsx";
 
-// What is kept to suggest from, by dataset: its graphs in one store, until one is saved.
+// What is kept to suggest from, by dataset, until one of its graphs is saved.
 const stores = new WeakMap<Dataset, Promise<ReturnType<typeof suggestFrom>>>();
 
-export const forgetSuggestions = (dataset: Dataset) => stores.delete(dataset);
+export function forgetSuggestions(dataset: Dataset) {
+  stores.delete(dataset);
+  forgetStore(dataset);
+}
 
 function read(dataset: Dataset) {
   let reading = stores.get(dataset);
   if (!reading) {
-    reading = readAll(dataset);
+    reading = keptStore(dataset).then(suggestFrom);
     stores.set(dataset, reading);
     reading.catch(() => stores.delete(dataset));
   }
   return reading;
-}
-
-async function readAll(dataset: Dataset) {
-  const store = RdfStore.createDefault();
-  await Promise.all(
-    (await dataset.listGraphs()).map(async (graph) => {
-      // One that can't be read has nothing to suggest.
-      for (const { subject, predicate, object } of await dataset.readGraph(graph).catch(() => [])) {
-        store.addQuad(DataFactory.quad(subject, predicate, object, graph));
-      }
-    }),
-  );
-  return suggestFrom(store);
 }
 
 // What the query editor completes with over a dataset, as it is saved: what a query runs over.

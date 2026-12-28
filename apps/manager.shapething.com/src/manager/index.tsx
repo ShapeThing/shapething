@@ -18,6 +18,7 @@ import { createShaclManagerRouter } from "./app/router.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { LanguagesContext } from "./app/termLabel.ts";
 import { SearchContainerContext } from "./app/search/searchContainer.ts";
+import { SearchedDatasetContext, type SearchedDataset } from "./app/search/useDatasetResults.ts";
 import { CorsProxyContext } from "./app/corsProxy.ts";
 import { GraphLinkContext, type GraphLink } from "./app/graphLink.ts";
 import { GraphSuggestionsContext, type GraphSuggestion } from "./app/graphSuggestions.ts";
@@ -78,6 +79,8 @@ export {
   type DependencyPart,
 } from "./app/graph/DependencyGraph.tsx";
 export { HelpDialog } from "./about/HelpDialog.tsx";
+export { DatasetSearch } from "./app/search/DatasetSearch.tsx";
+export type { SearchedDataset } from "./app/search/useDatasetResults.ts";
 export { toTurtle } from "./data-model/turtle.ts";
 export { ActionsMenu } from "./app/ActionsMenu.tsx";
 export {
@@ -154,6 +157,8 @@ export type ShaclManagerProps = {
   // An element of the host's to show the search button in, such as its own top bar; by default it
   // is in the sidebar's bar. Ctrl+K opens the search either way.
   searchContainer?: Element | null;
+  // Lets the search go over all graphs of the host's too, which graphLink opens.
+  searchedDataset?: SearchedDataset;
   // A CORS proxy URL prefix, such as "https://cors.shapething.com/?url=": the forms fetch through it
   // what a host without CORS headers serves, when a direct fetch fails.
   corsProxyUrl?: string;
@@ -175,6 +180,7 @@ export function ShaclManager({
   interfaceLocales,
   onSubmit,
   searchContainer = null,
+  searchedDataset,
   corsProxyUrl,
   ref,
 }: ShaclManagerProps) {
@@ -226,27 +232,29 @@ export function ShaclManager({
         >
           <LanguagesContext value={languages}>
             <SearchContainerContext value={searchContainer}>
-              <TermSuggestionsContext value={termSuggestions}>
-                <RunQueryContext value={runQuery}>
-                  <CorsProxyContext value={corsProxyUrl}>
-                    <LinkedGraphTypesContext value={linkedGraphTypes}>
-                      <GraphLinkContext value={graphLink}>
-                        <GraphSuggestionsContext value={graphs}>
-                          <ShapesGraphsContext value={shapes.promise}>
-                            <DataModelView
-                              key={load.dataModelIRI.value}
-                              dataModelPromise={load.promise}
-                              loadGraph={load.loadGraph}
-                              onSubmit={onSubmit}
-                              handle={ref}
-                            />
-                          </ShapesGraphsContext>
-                        </GraphSuggestionsContext>
-                      </GraphLinkContext>
-                    </LinkedGraphTypesContext>
-                  </CorsProxyContext>
-                </RunQueryContext>
-              </TermSuggestionsContext>
+              <SearchedDatasetContext value={searchedDataset}>
+                <TermSuggestionsContext value={termSuggestions}>
+                  <RunQueryContext value={runQuery}>
+                    <CorsProxyContext value={corsProxyUrl}>
+                      <LinkedGraphTypesContext value={linkedGraphTypes}>
+                        <GraphLinkContext value={graphLink}>
+                          <GraphSuggestionsContext value={graphs}>
+                            <ShapesGraphsContext value={shapes.promise}>
+                              <DataModelView
+                                key={load.dataModelIRI.value}
+                                dataModelPromise={load.promise}
+                                loadGraph={load.loadGraph}
+                                onSubmit={onSubmit}
+                                handle={ref}
+                              />
+                            </ShapesGraphsContext>
+                          </GraphSuggestionsContext>
+                        </GraphLinkContext>
+                      </LinkedGraphTypesContext>
+                    </CorsProxyContext>
+                  </RunQueryContext>
+                </TermSuggestionsContext>
+              </SearchedDatasetContext>
             </SearchContainerContext>
           </LanguagesContext>
         </Suspense>

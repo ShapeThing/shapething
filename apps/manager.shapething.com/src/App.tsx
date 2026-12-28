@@ -34,6 +34,7 @@ import {
   rememberFolder,
   rememberedFolders,
 } from "./folder.ts";
+import { AppSearch, searchedDataset } from "./AppSearch.tsx";
 import {
   dataModelSource,
   fileGraph,
@@ -864,9 +865,23 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
             <img src="/logo.svg" alt="" className="app-logo" />
             Manager
           </span>
-          {/* The manager's search button and the app's settings button, side by side. */}
+          {/* The search, the manager's own in a graph, and the app's buttons, side by side. */}
           <span className="app-bar-actions">
-            <span ref={setSearchContainer} className="app-search" />
+            {selection ? (
+              <span key="graph" ref={setSearchContainer} className="app-search" />
+            ) : (
+              <span key="dataset" className="app-search">
+                <ErrorBoundary key={dataset.baseIri()} fallback={() => null}>
+                  <Suspense>
+                    <AppSearch
+                      dataset={dataset}
+                      modelsPromise={modelsPromise}
+                      onOpen={(file, page) => select({ file }, page)}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
+              </span>
+            )}
             <AppHelpButton />
             <AppSettingsButton />
           </span>
@@ -1362,6 +1377,7 @@ function Manager({
     forgetSuggestions(dataset);
     return termSuggestions(dataset, listed);
   }, [dataset, listed]);
+  const searched = useMemo(() => searchedDataset(dataset, listed), [dataset, listed]);
   // An existing file decides its own IRI; a new one is named after its file. A data graph opens
   // in the manager too, by the IRI it declares.
   const data = dataGraphs.find(({ file }) => file.equals(selection.file));
@@ -1416,6 +1432,7 @@ function Manager({
       graphLink={graphLink}
       graphs={graphs}
       searchContainer={searchContainer}
+      searchedDataset={searched}
       corsProxyUrl={CORS_PROXY_URL}
       interfaceLanguage={language}
       runQuery={runQueryOf(dataset, l10n)}

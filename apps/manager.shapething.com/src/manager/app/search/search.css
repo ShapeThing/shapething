@@ -1,5 +1,6 @@
-/* The search dialog, a command palette: near the top, so the results grow downwards. */
-.st-manager-root .st-modal.st-search {
+/* The search dialog, a command palette: near the top, so the results grow downwards. On the
+   body, outside the manager's root (see Search). */
+body > .st-modal.st-search {
   width: min(90vw, 42rem);
   max-width: none;
   margin-block-start: 12vh;
@@ -74,6 +75,11 @@
   cursor: pointer;
 }
 
+/* A graph's name, instead of a prefix. */
+.st-search__results--wide-sources > li {
+  grid-template-columns: auto minmax(0, 1fr) auto min(11rem, 28vw);
+}
+
 .st-search__results > li[aria-selected="true"] {
   background-color: var(--st-manager-row-hover);
 }
@@ -122,6 +128,15 @@
   color: var(--st-color-owl);
   background-color: currentColor;
   transform: rotate(45deg) scale(0.85);
+}
+
+/* A graph: a triangle, as a data graph has in the sidebar. */
+.st-search__icon--graph {
+  border: none;
+  border-radius: 0;
+  color: var(--st-manager-text-muted);
+  background-color: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 /* An explanation, no thing of the graph. As wide as the other markers, so the names are in line. */

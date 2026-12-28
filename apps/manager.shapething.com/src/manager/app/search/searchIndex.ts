@@ -74,7 +74,8 @@ function nodePath(node: TreeNode, segment: string): string {
 const flatten = (nodes: TreeNode[]): TreeNode[] =>
   nodes.flatMap((node) => [node, ...flatten(node.children)]);
 
-const members = [
+// What a shape holds that has a page below its own.
+export const members = [
   {
     tab: listTabs.properties,
     predicate: sh("property"),
