@@ -28,16 +28,21 @@ It returns a new data graph, an `RdfStore`: the given `dataGraph` with the gener
 Each property gets, in this order:
 
 1. its `sh:hasValue`,
-2. a new nested resource, when it has `sh:node`,
-3. a random pick from its `sh:in`,
+2. a random pick from its `sh:in`,
+3. a new nested resource, when it has `sh:node` and is no link to another resource, see below,
 4. the value of its `faker:generator`, see below,
 5. a random pick from its `st:suggestedValues` (its bundles left out),
 6. a value that fits its `sh:datatype`, with a guess from the name of the property: a property
    called `email` gets an email address.
 
-A link to another resource, `sh:class` without `sh:node`, can't be made up. It gets a resource
-from the `shui:searchQuery` of the property, or else an existing instance of the class in
+A link to another resource can't be made up: `sh:class` without `sh:node`, or with
+`sh:nodeKind sh:IRI`, where `sh:node` tells how the linked resource is shown. It gets a resource from the `shui:searchQuery` of the property, or else an existing instance of the class in
 `dataGraph`. Without either, it stays empty.
+
+The values also follow `sh:pattern`, `sh:lessThan` and `sh:lessThanOrEquals`. When no value of step 6 fits the
+`sh:pattern`, the property stays empty: give it a `faker:generator`. With `sh:reificationRequired`, each value gets a
+reifier made from the `sh:reifierShape`. A property is skipped when its path has no one place to write to, such as
+`sh:zeroOrMorePath`.
 
 ## faker:generator
 

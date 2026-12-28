@@ -19,6 +19,8 @@ import { childrenForShape } from "@/structure/childrenForShape.ts";
 import { choiceBranchShapes } from "@/structure/choiceBranches.ts";
 import { logicalBranches, withBranch } from "@/structure/logicalBranches.ts";
 import { NodeUIElement } from "@/structure/NodeUIElement.ts";
+import { isWritablePath } from "@/structure/paths/isWritablePath.ts";
+import { reifiersOf, tripleTerm } from "@/structure/reifiers.ts";
 import { PropertyUIElement } from "@/structure/PropertyUIElement.ts";
 import type { BCP47 } from "@/types/BCP47.ts";
 import { NO_WIDGETS } from "@/widgets/lookup.ts";
@@ -52,13 +54,14 @@ export interface GenerateOptions {
  * selection) is all reused from there rather than duplicated here; this module only has to invent
  * *values*, structured the same way jsToRdf/rdfToJs's own `data` objects are.
  *
- * A property is faked, in order: its fixed sh:hasValue; a fresh nested object when sh:node is
- * declared (recursing into the referenced shape); a random pick among sh:in; the property's own
+ * A property is faked, in order: its fixed sh:hasValue; a random pick among sh:in; a fresh nested
+ * object when sh:node is declared (recursing into the referenced shape), unless it links to a
+ * resource (sh:class with sh:nodeKind sh:IRI, see isLink); the property's own
  * faker:generator annotation (see generateFromFakerAnnotation); a random pick among
  * st:suggestedValues; or, with no annotation at all, a
  * default derived from sh:datatype plus a keyword guess from the property's own name (see
  * generateDefaultValue) - so a shape with no faker: vocabulary usage whatsoever still fakes
- * sensibly. A plain resource reference (sh:class, no sh:node/sh:in/sh:hasValue) can't be invented
+ * sensibly. A resource reference (sh:class, no nested sh:node/sh:in/sh:hasValue) can't be invented
  * out of nothing, so it's instead resolved against something real - the property's own
  * shui:searchQuery if declared, else any existing sh:class instance already in `dataGraph` (see
  * generateMatchingResource) - and only left unset when neither turns up a candidate. That lookup
@@ -118,6 +121,8 @@ async function generateIntoStores(
     contentLanguage,
   });
 
+  await generateReifiers(options, dataGraph, { fakerSettings, existingDataGraph, contentLanguage });
+
   // The generated resource is an instance of the classes its shapes target, so those shapes (and
   // anything querying by class) find it the same way they find real data.
   for (const nodeShape of options.nodeShapes) {
@@ -127,6 +132,51 @@ async function generateIntoStores(
   }
 
   return dataGraph;
+}
+
+// What has to be said about a statement itself (sh:reifierShape with sh:reificationRequired), such
+// as the proof of a claim: a reifier for each value of the property.
+async function generateReifiers(
+  {
+    shapesGraph,
+    focusNode,
+    nodeShapes,
+  }: { shapesGraph: RdfStore } & Pick<GenerateOptions, "focusNode" | "nodeShapes">,
+  dataGraph: RdfStore,
+  context: Omit<GenerationContext, "depth">,
+): Promise<void> {
+  const node = new NodeUIElement({
+    widgetRegistry: NO_WIDGETS,
+    shapesGraph,
+    dataGraph,
+    focusNode,
+    nodeShapes,
+  });
+  for (const child of node.children()) {
+    if (child.kind !== "property" || !child.get(sh("reificationRequired"))) continue;
+    const reifierShapes = child.reifierShapes();
+    const path = child.propertyPath();
+    if (reifierShapes.length === 0 || path?.type !== "predicate") continue;
+
+    for (const statement of dataGraph.getQuads(focusNode, path.predicate)) {
+      const triple = tripleTerm(statement);
+      if (reifiersOf(triple, dataGraph).length > 0) continue;
+      const reifier = factory.blankNode();
+      const data = await generateEmbeddedObject(shapesGraph, reifierShapes, {
+        ...context,
+        depth: 0,
+      });
+      jsToRdfFromStores({
+        shapesGraph,
+        dataGraph,
+        focusNode: reifier,
+        nodeShapes: reifierShapes,
+        data: data ?? {},
+        contentLanguage: context.contentLanguage,
+      });
+      dataGraph.addQuad(factory.quad(reifier, rdf("reifies"), triple));
+    }
+  }
 }
 
 type FakerValue = string | number | boolean | Date;
@@ -160,6 +210,7 @@ async function generateChildren(
   // generateMatchingResource) resolve in a data-dependent order instead.
   for (const child of children) {
     if (child.kind === "property") {
+      if (!canWrite(child)) continue;
       const value = await generateProperty(child, context);
       if (value === undefined) continue;
       result[getCodeIdentifier(child.shapesGraph, child.propertyShapes[0])] = value;
@@ -168,7 +219,41 @@ async function generateChildren(
     }
   }
 
+  putInOrder(children, result);
   return result;
+}
+
+// A path such as an alternative of an inverse path has no one place to write a value to.
+function canWrite(property: PropertyUIElement): boolean {
+  const path = property.propertyPath();
+  return !path || isWritablePath(path) || property.alternativePathBranches() !== undefined;
+}
+
+// Swaps two values that sh:lessThan or sh:lessThanOrEquals wants the other way around, such as the
+// start and end of an event.
+function putInOrder(
+  children: (PropertyUIElement | ChoiceElement)[],
+  data: Record<string, unknown>,
+): void {
+  const properties = children.filter((child) => child.kind === "property");
+  const identifier = (property: PropertyUIElement) =>
+    getCodeIdentifier(property.shapesGraph, property.propertyShapes[0]);
+  for (const property of properties) {
+    const greater = [...property.get(sh("lessThan")), ...property.get(sh("lessThanOrEquals"))];
+    for (const predicate of greater as Term[]) {
+      const other = properties.find((candidate) => {
+        const path = candidate.propertyPath();
+        return path?.type === "predicate" && path.predicate.equals(predicate);
+      });
+      if (!other) continue;
+      const [less, more] = [identifier(property), identifier(other)];
+      const [a, b] = [data[less], data[more]];
+      const comparable =
+        (typeof a === "number" && typeof b === "number") ||
+        (a instanceof Date && b instanceof Date);
+      if (comparable && a > b) [data[less], data[more]] = [b, a];
+    }
+  }
 }
 
 async function generateProperty(
@@ -266,12 +351,13 @@ async function generateValue(
   const [hasValue] = property.get(sh("hasValue"));
   if (hasValue) return termToPlainValue(hasValue);
 
-  const nodeShapes = property.get(sh("node")) as Term[];
-  if (nodeShapes.length > 0)
-    return generateEmbeddedObject(property.shapesGraph, nodeShapes, context);
-
   const inValues = property.get(sh("in")) as Term[];
   if (inValues.length > 0) return termToPlainValue(pickRandom(inValues));
+
+  // The sh:node of a link describes the resource that is linked, for its label say: nothing to nest.
+  const nodeShapes = property.get(sh("node")) as Term[];
+  if (nodeShapes.length > 0 && !isLink(property))
+    return generateEmbeddedObject(property.shapesGraph, nodeShapes, context);
 
   const annotated = generateFromFakerAnnotation(property, context.fakerSettings);
   if (annotated !== undefined) return annotated;
@@ -288,7 +374,32 @@ async function generateValue(
   const matchedResource = await generateMatchingResource(property, context);
   if (matchedResource !== undefined) return matchedResource;
 
-  return generateDefaultValue(property, context.fakerSettings);
+  return generateMatchingPattern(property, context.fakerSettings);
+}
+
+// Tries before a sh:pattern is taken to be one that no default value fits.
+const PATTERN_TRIES = 20;
+
+// A default value that fits sh:pattern. Without one the property is left unset, as a link without
+// anything to link to is: faker:generator is there to give such a property its values.
+function generateMatchingPattern(
+  property: PropertyUIElement,
+  fakerSettings: Record<string, unknown>,
+): unknown {
+  const pattern = property.get(sh("pattern"));
+  for (let attempt = 0; attempt < PATTERN_TRIES; attempt++) {
+    const value = generateDefaultValue(property, fakerSettings);
+    if (!pattern || typeof value !== "string" || pattern.test(value)) return value;
+  }
+  return undefined;
+}
+
+// A value that has to be the IRI of a resource of a class: one that exists, not one to make up.
+function isLink(property: PropertyUIElement): boolean {
+  return (
+    (property.get(sh("class")) as Term[]).length > 0 &&
+    (property.get(sh("nodeKind")) as Term[]).some((nodeKind) => nodeKind.equals(sh("IRI")))
+  );
 }
 
 async function generateEmbeddedObject(

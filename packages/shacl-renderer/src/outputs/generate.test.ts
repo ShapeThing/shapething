@@ -644,3 +644,133 @@ test("generate - leaves a text without a datatype untagged when nothing asks for
   const [code] = dataGraph.getQuads(ex("recipe1"), ex("code"));
   expect((code.object as { language: string }).language).toBe("");
 });
+
+const chefShapes = `
+  @prefix sh: <http://www.w3.org/ns/shacl#> .
+  @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+  @prefix ex: <http://example.org/> .
+
+  ex:Name a sh:NodeShape ; sh:property [ sh:path rdfs:label ] .
+  ex:Chef a sh:NodeShape ;
+    sh:property [
+      sh:path ex:role ; sh:class ex:Role ; sh:node ex:Name ; sh:in ( ex:owner ex:cook ) ;
+      sh:minCount 1 ; sh:maxCount 1 ;
+    ], [
+      sh:path ex:cuisine ; sh:class ex:Cuisine ; sh:node ex:Name ; sh:nodeKind sh:IRI ;
+      sh:minCount 1 ; sh:maxCount 1 ;
+    ] .
+`;
+
+test("generate - links to an existing resource when sh:node only describes the linked resource", async () => {
+  const dataGraph = await generate({
+    shapesGraph: await parseRdf(chefShapes, "text/turtle"),
+    dataGraph: await parseRdf(
+      `@prefix ex: <http://example.org/> . ex:basque a ex:Cuisine .`,
+      "text/turtle",
+    ),
+    focusNode: ex("chef1"),
+    nodeShapes: [ex("Chef")],
+    seed: 1,
+  });
+
+  const [role] = dataGraph.getQuads(ex("chef1"), ex("role"));
+  expect([ex("owner").value, ex("cook").value]).toContain(role.object.value);
+  expect(role.object.termType).toBe("NamedNode");
+  const [cuisine] = dataGraph.getQuads(ex("chef1"), ex("cuisine"));
+  expect(cuisine.object).toEqual(ex("basque"));
+});
+
+test("generate - leaves a link unset when there is no resource to link to", async () => {
+  const dataGraph = await generate({
+    shapesGraph: await parseRdf(chefShapes, "text/turtle"),
+    focusNode: ex("chef1"),
+    nodeShapes: [ex("Chef")],
+    seed: 1,
+  });
+
+  expect(dataGraph.getQuads(ex("chef1"), ex("cuisine"))).toEqual([]);
+});
+
+const generateFrom = async (properties: string, seed: number) =>
+  generate({
+    shapesGraph: await parseRdf(
+      `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+        @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+        ex:Proof sh:property [ sh:path ex:page ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+        ex:Shape sh:property ${properties} .
+      `,
+      "text/turtle",
+    ),
+    focusNode: ex("thing"),
+    nodeShapes: [ex("Shape")],
+    seed,
+  });
+
+test("generate - leaves a property unset when no default value fits its sh:pattern", async () => {
+  const dataGraph = await generateFrom(
+    `[ sh:path ex:hours ; sh:datatype xsd:string ; sh:pattern "^[A-Z][a-z] [0-9]{2}:00$" ; sh:minCount 1 ],
+     [ sh:path ex:word ; sh:datatype xsd:string ; sh:pattern "^[a-z ]+$" ; sh:minCount 1 ]`,
+    1,
+  );
+  expect(dataGraph.getQuads(ex("thing"), ex("hours"))).toEqual([]);
+  expect(dataGraph.getQuads(ex("thing"), ex("word")).length).toBeGreaterThan(0);
+});
+
+test("generate - puts values in the order of sh:lessThanOrEquals", async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const dataGraph = await generateFrom(
+      `[ sh:path ex:booked ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:lessThanOrEquals ex:seats ],
+       [ sh:path ex:seats ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ]`,
+      seed,
+    );
+    const value = (name: string) =>
+      Number(dataGraph.getQuads(ex("thing"), ex(name))[0].object.value);
+    expect(value("booked")).toBeLessThanOrEqual(value("seats"));
+  }
+});
+
+test("generate - skips a property whose path has no one place to write to", async () => {
+  const dataGraph = await generateFrom(
+    `[ sh:path [ sh:alternativePath ( ex:partOf [ sh:inversePath ex:hasPart ] ) ] ; sh:nodeKind sh:IRI ; sh:minCount 1 ],
+     [ sh:path ex:word ; sh:datatype xsd:string ; sh:minCount 1 ]`,
+    1,
+  );
+  expect(dataGraph.getQuads(ex("thing"), ex("partOf"))).toEqual([]);
+  expect(dataGraph.getQuads(ex("thing"), ex("word")).length).toBeGreaterThan(0);
+});
+
+test("generate - reifies a statement that sh:reificationRequired asks it for", async () => {
+  const dataGraph = await generateFrom(
+    `[ sh:path ex:claim ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+       sh:reifierShape ex:Proof ; sh:reificationRequired true ]`,
+    1,
+  );
+  const [reifies] = dataGraph.getQuads(null, rdf("reifies"));
+  expect(reifies.object.termType).toBe("Quad");
+  expect(dataGraph.getQuads(reifies.subject, ex("page"))).toHaveLength(1);
+});
+
+test("generate - skips a property whose path repeats a step on the way", async () => {
+  const dataGraph = await generate({
+    shapesGraph: await parseRdf(
+      `
+        @prefix sh: <http://www.w3.org/ns/shacl#> .
+        @prefix ex: <http://example.org/> .
+
+        ex:Recipe a sh:NodeShape ;
+          sh:property
+            [ sh:path ( ex:line [ sh:zeroOrMorePath ex:next ] ex:ingredient ) ; sh:minCount 1 ],
+            [ sh:path ex:title ; sh:minCount 1 ; sh:maxCount 1 ] .
+      `,
+      "text/turtle",
+    ),
+    focusNode: ex("recipe1"),
+    nodeShapes: [ex("Recipe")],
+    seed: 1,
+  });
+
+  expect(dataGraph.getQuads(ex("recipe1"), ex("line"))).toHaveLength(0);
+  expect(dataGraph.getQuads(ex("recipe1"), ex("title"))).toHaveLength(1);
+});
