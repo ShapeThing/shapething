@@ -505,9 +505,25 @@ button.app-path__segment:focus-visible {
   margin-block: var(--size-6) var(--size-8);
 }
 
+/* As colours, so they fade from one to the other. */
+@property --card-from {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --card-to {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* All from coral to a warm pink, brighter under the pointer, with the dark blue of the logo for the details of the drawings. */
 .app-card {
-  --card-from: var(--indigo-5);
-  --card-to: var(--blue-8);
+  --card-from: #f5a07c;
+  --card-to: #cc5a84;
+  --card-solid: #ffeccb;
+  --card-detail: #0044aa;
 
   appearance: none;
   display: flex;
@@ -526,19 +542,14 @@ button.app-path__segment:focus-visible {
   cursor: pointer;
   transition:
     translate 0.25s ease-out,
-    box-shadow 0.25s ease-out;
-
-  &[data-kind="sparql"] {
-    --card-from: var(--teal-5);
-    --card-to: var(--green-9);
-  }
-
-  &[data-kind="example"] {
-    --card-from: var(--orange-5);
-    --card-to: var(--pink-7);
-  }
+    box-shadow 0.25s ease-out,
+    --card-from 0.25s ease-out,
+    --card-to 0.25s ease-out;
 
   &:is(:hover, :focus-visible):not(:disabled) {
+    --card-from: #ff8a55;
+    --card-to: #d62f74;
+
     translate: 0 -6px;
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--card-to) 40%, transparent),
@@ -550,7 +561,7 @@ button.app-path__segment:focus-visible {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--card-to);
+    outline: 3px solid var(--st-primary-color);
     outline-offset: 3px;
   }
 
@@ -567,7 +578,7 @@ button.app-path__segment:focus-visible {
 .app-card__art {
   align-self: stretch;
   background:
-    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 0.35), transparent 55%),
+    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 0.15), transparent 55%),
     linear-gradient(135deg, var(--card-from), var(--card-to));
 
   & > svg {
@@ -588,7 +599,7 @@ button.app-path__segment:focus-visible {
 }
 
 .app-art__solid {
-  fill: color-mix(in srgb, var(--card-from) 35%, white);
+  fill: var(--card-solid);
 }
 
 .app-art__soft {
@@ -603,8 +614,7 @@ button.app-path__segment:focus-visible {
 }
 
 .app-art__ink {
-  stroke: var(--card-to);
-  opacity: 0.55;
+  stroke: var(--card-detail);
 }
 
 .app-card__title {
@@ -645,7 +655,7 @@ button.app-path__segment:focus-visible {
 .app-start__icon {
   flex: none;
   fill: none;
-  stroke: var(--st-color-text-muted);
+  stroke: var(--gray-7);
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -659,7 +669,7 @@ button.app-path__segment:focus-visible {
   border: 0;
   border-radius: var(--radius-2);
   background: none;
-  color: var(--gray-6);
+  color: var(--gray-7);
   cursor: pointer;
 
   & svg {
@@ -685,7 +695,7 @@ button.app-path__segment:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--st-color-text-muted);
+  color: var(--gray-7);
   font-size: 0.9em;
 }
 

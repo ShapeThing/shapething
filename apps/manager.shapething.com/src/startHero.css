@@ -20,11 +20,18 @@
   }
 }
 
+/* The headings below the hero take the blue of its text. */
+.app-start:has(> .start-hero) > section > h2 {
+  color: #062555;
+}
+
 /* The top of the start screen, see StartHero.tsx. */
 .start-hero {
-  --hero-color: #221836;
-  --hero-ink: white;
-  --hero-accent: #f2d48a;
+  /* A soft yellow, the complement of the blues of the logo, deeper towards the cards. */
+  --hero-color: linear-gradient(#fff7dc, #ffe38a);
+  --hero-ink: #062555;
+  --hero-accent: #d400aa;
+  --hero-event: #0044aa;
 
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -34,7 +41,7 @@
   padding-block: var(--size-8) 12rem;
   background: var(--hero-color);
   /* The colour runs the full width of the window, without anything to scroll to. */
-  border-image: conic-gradient(var(--hero-color) 0 0) fill 0 / 0 / 0 100vw;
+  border-image: var(--hero-color) fill 0 / 0 / 0 100vw;
   color: var(--hero-ink);
 
   & h1 {
@@ -57,7 +64,7 @@
   display: flex;
   align-items: baseline;
   gap: 0.42em;
-  margin: 0 0 var(--size-7);
+  margin: 0 0 var(--size-8);
   font-size: 1.35rem;
 
   & > img {
@@ -94,30 +101,29 @@
 .start-demo__views {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 5px;
-  border-radius: 10px;
-  background: rgb(0 0 0 / 0.25);
+  gap: var(--size-2);
 
   & label {
     position: relative;
     padding: 0.6em 0.24em;
-    border-radius: 7px;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.6);
     font-size: 0.95rem;
     text-align: center;
     cursor: pointer;
 
     &:hover {
-      background: rgb(255 255 255 / 0.12);
+      background: white;
     }
 
     &:has(:checked) {
-      background: white;
-      color: var(--hero-color);
+      background: var(--hero-accent);
+      color: white;
       font-weight: 600;
     }
 
     &:has(:focus-visible) {
-      outline: 3px solid var(--hero-accent);
+      outline: 3px solid var(--hero-ink);
       outline-offset: 2px;
     }
   }
@@ -157,8 +163,8 @@
     padding-inline: 1.08rem;
     overflow: hidden;
     border-radius: 8px;
-    background: var(--hero-accent);
-    color: var(--hero-color);
+    background: var(--hero-event);
+    color: white;
     font-size: 0.95rem;
     white-space: nowrap;
     transition: 0.7s cubic-bezier(0.3, 0, 0.1, 1) calc(var(--index) * 45ms);
@@ -202,7 +208,7 @@
 
 .start-demo__links path {
   fill: none;
-  stroke: rgb(from var(--hero-ink) r g b / 0.3);
+  stroke: rgb(from var(--hero-ink) r g b / 0.55);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -214,7 +220,7 @@
 
   & > span {
     padding: 0.2rem 0.4rem;
-    border-block-start: 1px solid rgb(from var(--hero-ink) r g b / 0.3);
+    border-block-start: 1px solid rgb(from var(--hero-ink) r g b / 0.55);
     font-size: 0.8rem;
   }
 }
@@ -281,7 +287,7 @@
   }
 
   .start-hero__brand {
-    margin-block-end: var(--size-5);
+    margin-block-end: var(--size-7);
   }
 }
 

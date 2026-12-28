@@ -35,7 +35,7 @@ export function StartHero() {
     <header className="start-hero">
       <div className="start-hero__text">
         <p className="start-hero__brand">
-          <img src="/logo-on-dark.svg" alt="ShapeThing" /> Manager
+          <img src="/logo.svg" alt="ShapeThing" /> Manager
         </p>
         <h1>
           <Localized id="why-title" />
