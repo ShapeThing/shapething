@@ -29,7 +29,7 @@ const removeButtons = (canvasElement: HTMLElement) =>
   within(canvasElement).findAllByRole("button", { name: "Remove triple" }, { timeout: 5000 });
 
 export const editing: Story = {
-  name: "Edits, removes and adds triples, and submits what changed",
+  name: "Edits, removes and adds triples, each submitted by itself",
   args: { shapesGraph: "", dataGraph, mode: "triples", onSubmit: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -66,13 +66,22 @@ export const editing: Story = {
     await userEvent.click(within(draft).getByRole("button", { name: "Add" }));
     await waitFor(async () => expect(await removeButtons(canvasElement)).toHaveLength(8));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Update" }));
-    await waitFor(() => expect(args.onSubmit).toHaveBeenCalled());
-    const [{ additions, deletions }] = (args.onSubmit as ReturnType<typeof fn>).mock.calls[0];
+    // Undo is an edit too.
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await waitFor(async () => expect(await removeButtons(canvasElement)).toHaveLength(7));
+
     const values = (quads: { object: { value: string } }[]) =>
-      quads.map(({ object }) => object.value).sort();
-    expect(values(additions)).toEqual(["Rye bread", "Sweet"]);
-    expect(values(deletions)).toEqual(["Bread", "Soep"]);
+      quads.map(({ object }) => object.value);
+    const { calls } = (args.onSubmit as ReturnType<typeof fn>).mock;
+    expect(
+      calls.map(([{ additions, deletions }]) => [values(additions), values(deletions)]),
+    ).toEqual([
+      [["Rye bread"], ["Bread"]],
+      [[], ["Soep"]],
+      [["Sweet"], []],
+      [[], ["Sweet"]],
+    ]);
+    expect(canvas.queryByRole("button", { name: "Update" })).toBeNull();
   },
 };
 

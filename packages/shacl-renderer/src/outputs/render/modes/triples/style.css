@@ -71,14 +71,10 @@
   }
 }
 
-.st-triples-mode__draft-actions,
-.st-triples-mode__actions {
+.st-triples-mode__draft-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--size-2);
-}
-
-.st-triples-mode__draft-actions {
   margin-block-start: var(--size-2);
 }

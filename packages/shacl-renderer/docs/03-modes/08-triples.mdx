@@ -13,4 +13,4 @@ An object has the editor edit mode would give it: by the shapes that target its 
   <BookTriples client:only="react" />
 </Example>
 
-What is submitted is the same as in edit mode, but it is not validated. A triple that is also in [`readOnlyGraph`](/documentation/shacl-renderer/props/graphs) shows read-only, and one that came in by `owl:imports` doesn't show at all.
+There is no submit button: `onSubmit` is called after every edit, also an undo, with the whole data graph and the `additions` and `deletions` of that edit. Edits are not validated. A triple that is also in [`readOnlyGraph`](/documentation/shacl-renderer/props/graphs) shows read-only, and one that came in by `owl:imports` doesn't show at all.

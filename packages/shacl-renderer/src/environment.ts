@@ -255,6 +255,7 @@ export type Environment = {
   // shape (see structure/filterShape.ts and facetChangeMode below). Both hand back the same
   // SubmitResult shape (a fresh, non-reactive RdfStore plus its additions/deletions since the
   // session started empty), so a caller doesn't need mode-specific handling to consume either.
+  // In triples mode, after every edit, with the additions/deletions since the last call.
   onSubmit?: (result: SubmitResult) => void;
   // Edit mode only. Called with true once the form holds changes that submitting would save, and
   // with false when it no longer does (an undo back to where it started) - e.g. for an embedder

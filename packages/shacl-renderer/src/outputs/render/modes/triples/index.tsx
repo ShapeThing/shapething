@@ -1,25 +1,13 @@
 import type { Quad_Subject } from "@rdfjs/types";
 import { Localized } from "@fluent/react";
 import { clsx } from "clsx";
-import {
-  useContext,
-  useDeferredValue,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-import { diffQuads } from "@/helpers/diffQuads.ts";
+import { useDeferredValue, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Plus } from "@/helpers/icons.tsx";
-import { snapshotStore } from "@/helpers/snapshotStore.ts";
 import { termKey } from "@/helpers/termKey.ts";
-import { withoutImported } from "@/helpers/withoutImported.ts";
 import InterfaceLanguageSwitcher from "@/outputs/render/components/InterfaceLanguageSwitcher/index.tsx";
 import { environmentContext } from "@/outputs/render/contexts/environmentContext.tsx";
-import { formActionsContext } from "@/outputs/render/contexts/formActionsContext.tsx";
 import { undoRedoScopeContext } from "@/outputs/render/contexts/undoRedoScopeContext.tsx";
-import { useDirtyChange } from "@/outputs/render/hooks/useDirtyChange.ts";
+import { useAutoSubmit } from "@/outputs/render/hooks/useAutoSubmit.ts";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
 import { useReactiveRead } from "@/outputs/render/hooks/useReactiveRead.tsx";
 import { useUndoRedoKeys } from "@/outputs/render/hooks/useUndoRedoKeys.ts";
@@ -48,8 +36,9 @@ const DEFAULT_PAGE_SIZE = 25;
  * triples together. An object has the shui:editor edit mode would pick for it, by the shapes that
  * target its subject, or else by what its value is; a triple that is also in readOnlyGraph has its
  * viewer instead. Read from the graph itself, not through its shapes: nothing in it is left out,
- * in whatever language it is. Edits go to dataGraph, and are submitted as in
- * edit mode, but not validated: there is no focus node whose shapes they would have to fit.
+ * in whatever language it is. Edits go to dataGraph, and each
+ * is submitted by itself, there is no submit button. They are not validated: there is no focus node
+ * whose shapes they would have to fit.
  */
 export default function TriplesModeWrapper({ className }: ModeProps) {
   const environment = useEnvironment();
@@ -63,10 +52,8 @@ export default function TriplesModeWrapper({ className }: ModeProps) {
     sourcePrefixes,
     enableUndoRedo,
     onSubmit,
-    onDirtyChange,
     pageSize = DEFAULT_PAGE_SIZE,
   } = environment;
-  const formActions = useContext(formActionsContext);
   const baseId = useId();
   const ids = {
     subject: `${baseId}-subject`,
@@ -79,8 +66,7 @@ export default function TriplesModeWrapper({ className }: ModeProps) {
     [environment],
   );
 
-  const [openedStore] = useState(() => snapshotStore(dataGraph));
-  useDirtyChange(dataGraph, openedStore, onDirtyChange);
+  useAutoSubmit(dataGraph, importedDataGraph, onSubmit);
   const { undoRedoScope, claimUndo } = useUndoRedoKeys(dataGraph, enableUndoRedo ?? true);
 
   const [search, setSearch] = useState("");
@@ -130,27 +116,23 @@ export default function TriplesModeWrapper({ className }: ModeProps) {
   );
   const subjects = bySubject(found.slice(offset, offset + pageSize));
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    // A value typed just now is only written when its field loses focus - see edit mode.
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && event.currentTarget.contains(active)) {
-      active.blur();
-      active.focus({ preventScroll: true });
-    }
-    const quads = dataGraph.getQuads();
-    onSubmit?.({
-      dataGraph: withoutImported(quads, importedDataGraph),
-      ...diffQuads(openedStore.getQuads(), quads),
-    });
+  // Enter in a field writes what is typed, as leaving the field does: there is no form to submit.
+  const handleEnter = (event: KeyboardEvent<HTMLElement>) => {
+    const { target } = event;
+    if (event.key !== "Enter" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!(target instanceof HTMLInputElement)) return;
+    target.blur();
+    target.focus({ preventScroll: true });
   };
 
   return (
     <environmentContext.Provider value={cellEnvironment}>
       <undoRedoScopeContext.Provider value={undoRedoScope}>
-        <form
+        <div
+          // Only listens for its fields.
+          role="presentation"
           className={clsx("st-table-mode st-triples-mode", className)}
-          onSubmit={handleSubmit}
+          onKeyDown={handleEnter}
           onFocusCapture={claimUndo}
           onPointerDownCapture={claimUndo}
         >
@@ -166,8 +148,6 @@ export default function TriplesModeWrapper({ className }: ModeProps) {
                 aria-label="Search triples"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                // Enter searches, which it did already: it doesn't submit the form.
-                onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
               />
             </Localized>
             <button type="button" className="st-button" onClick={() => setDraft({})}>
@@ -265,13 +245,7 @@ export default function TriplesModeWrapper({ className }: ModeProps) {
             total={found.length}
             goTo={(offset) => setPaging({ offset, words })}
           />
-          <div className="st-triples-mode__actions">
-            {formActions}
-            <button className="st-button st-button--primary" type="submit">
-              <Localized id="node-ui-submit-update">Update</Localized>
-            </button>
-          </div>
-        </form>
+        </div>
       </undoRedoScopeContext.Provider>
     </environmentContext.Provider>
   );
