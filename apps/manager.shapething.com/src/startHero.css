@@ -1,0 +1,304 @@
+/* The start screen is airier than the rest of the app: open-props' sizes, 1.2 times as large. On its
+   sections and not on the page, which has dialogs in it too. */
+.app-start:has(> .start-hero) {
+  /* The hero goes up to the top of the window. */
+  padding-block: 0 2.1rem;
+
+  & > :is(.start-hero, .app-start__cards, .app-start__recent, .app-why) {
+    --size-1: 0.3rem;
+    --size-2: 0.6rem;
+    --size-3: 1.2rem;
+    --size-4: 1.5rem;
+    --size-5: 1.8rem;
+    --size-6: 2.1rem;
+    --size-7: 2.4rem;
+    --size-8: 3.6rem;
+  }
+
+  & > .app-start__recent > h2 {
+    margin-block: 1em;
+  }
+}
+
+/* The top of the start screen, see StartHero.tsx. */
+.start-hero {
+  --hero-color: #221836;
+  --hero-ink: white;
+  --hero-accent: #f2d48a;
+
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--size-8);
+  align-items: center;
+  /* The cards below lie over its end. */
+  padding-block: var(--size-8) 12rem;
+  background: var(--hero-color);
+  /* The colour runs the full width of the window, without anything to scroll to. */
+  border-image: conic-gradient(var(--hero-color) 0 0) fill 0 / 0 / 0 100vw;
+  color: var(--hero-ink);
+
+  & h1 {
+    margin: 0 0 var(--size-4);
+    max-inline-size: none;
+    font-size: clamp(2.2rem, 6vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  & + .app-start__cards {
+    position: relative;
+    margin-block-start: -6rem;
+  }
+}
+
+.start-hero__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.42em;
+  margin: 0 0 var(--size-7);
+  font-size: 1.35rem;
+
+  & > img {
+    block-size: 1.15em;
+    translate: 0 0.2em;
+  }
+}
+
+.start-hero__intro {
+  margin: 0 0 var(--size-4);
+  font-size: 1.1rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.start-hero .start-hero__help {
+  color: var(--hero-ink);
+  text-align: start;
+}
+
+.start-demo {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  & > legend {
+    padding: 0;
+    margin-block-end: var(--size-3);
+    font-weight: 600;
+  }
+}
+
+.start-demo__views {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 5px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.25);
+
+  & label {
+    position: relative;
+    padding: 0.6em 0.24em;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    text-align: center;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+
+    &:has(:checked) {
+      background: white;
+      color: var(--hero-color);
+      font-weight: 600;
+    }
+
+    &:has(:focus-visible) {
+      outline: 3px solid var(--hero-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  & input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.start-demo__stage {
+  position: relative;
+  block-size: 20rem;
+  margin-block-start: var(--size-5);
+
+  & > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & li {
+    --pill: 34%;
+
+    position: absolute;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 0fr 0fr;
+    align-items: center;
+    inset-inline-start: min(var(--x) * 1%, 100% - var(--pill));
+    inset-block-start: calc(var(--y) * 1%);
+    inline-size: var(--pill);
+    block-size: 3rem;
+    padding-inline: 1.08rem;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--hero-accent);
+    color: var(--hero-color);
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition: 0.7s cubic-bezier(0.3, 0, 0.1, 1) calc(var(--index) * 45ms);
+    transition-property:
+      inset-inline-start, inset-block-start, inline-size, block-size, border-radius,
+      grid-template-columns;
+
+    /* When the page opens they come out of one pile. */
+    @starting-style {
+      inset-inline-start: 33%;
+      inset-block-start: 42%;
+    }
+  }
+}
+
+.start-demo__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+:is(.start-demo__date, .start-demo__guests) {
+  min-inline-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  transition: opacity 0.3s;
+}
+
+/* What a view draws around the events. */
+:is(.start-demo__links, .start-demo__days) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.start-demo__links path {
+  fill: none;
+  stroke: rgb(from var(--hero-ink) r g b / 0.3);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.start-demo__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+
+  & > span {
+    padding: 0.2rem 0.4rem;
+    border-block-start: 1px solid rgb(from var(--hero-ink) r g b / 0.3);
+    font-size: 0.8rem;
+  }
+}
+
+.start-demo:has([value="graph"]:checked) .start-demo__links,
+.start-demo:has([value="calendar"]:checked) .start-demo__days {
+  opacity: 1;
+}
+
+.start-demo:has([value="table"]:checked) {
+  & li {
+    grid-template-columns: minmax(0, 1fr) 8rem 6rem;
+    inset-inline-start: 0;
+    inset-block-start: calc(var(--index) * 20%);
+    inline-size: 100%;
+    block-size: calc(20% - 4px);
+    border-radius: 4px;
+  }
+
+  & .start-demo__name {
+    text-align: start;
+  }
+
+  & :is(.start-demo__date, .start-demo__guests) {
+    opacity: 1;
+    transition-delay: 0.35s;
+  }
+}
+
+.start-demo:has([value="calendar"]:checked) li {
+  inset-inline-start: calc(var(--weekday) * 100% / 7);
+  inset-block-start: calc(var(--week) * 20% + 1.5rem);
+  inline-size: calc(var(--days) * 100% / 7 - 4px);
+  block-size: 2rem;
+  padding-inline: 0.5rem;
+  border-radius: 6px;
+}
+
+.start-demo:has([value="chart"]:checked) {
+  & li {
+    grid-template-columns: minmax(0, 1fr) 0rem 5rem;
+    inset-inline-start: 0;
+    inset-block-start: calc(var(--index) * 20% + 2%);
+    inline-size: calc(var(--guests) * 1%);
+    block-size: 16%;
+    border-radius: 0 4px 4px 0;
+  }
+
+  & .start-demo__name {
+    text-align: start;
+  }
+
+  & .start-demo__guests {
+    opacity: 1;
+    font-weight: 700;
+    transition-delay: 0.35s;
+  }
+}
+
+@media (max-width: 56rem) {
+  .start-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-start: var(--size-6);
+  }
+
+  .start-hero__brand {
+    margin-block-end: var(--size-5);
+  }
+}
+
+@media (max-width: 30rem) {
+  .start-demo__stage li {
+    --pill: 40%;
+    padding-inline: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .start-demo:has([value="table"]:checked) li {
+    grid-template-columns: minmax(0, 1fr) 6rem 4.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-demo__stage :is(li, li > span, svg, div) {
+    transition: none;
+  }
+}

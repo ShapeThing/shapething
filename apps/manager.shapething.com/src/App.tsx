@@ -70,7 +70,8 @@ import { saveFavorites } from "./favorites.ts";
 import { FileBrowser } from "./FileBrowser.tsx";
 import { GraphSwitcher } from "./GraphSwitcher.tsx";
 import { GitPanel } from "./GitPanel.tsx";
-import { AppHelpButton, HelpButton } from "./HelpButton.tsx";
+import { AppHelpButton } from "./HelpButton.tsx";
+import { StartHero } from "./StartHero.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
 import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
 import { openGraphSearch } from "./manager/hierarchy/urlFilter.ts";
@@ -457,15 +458,7 @@ function DatasetPicker({
 
   return (
     <div className="app-start app-start--wide">
-      <h1 className="app-start__title">
-        <img src="/logo.svg" alt="" className="app-logo" /> Manager
-      </h1>
-      <p>
-        <Localized id="start-intro" />{" "}
-        <HelpButton className="app-link">
-          <Localized id="start-help" />
-        </HelpButton>
-      </p>
+      <StartHero />
       <div className="app-start__cards">
         <StartCard
           kind="folder"
@@ -535,12 +528,40 @@ function DatasetPicker({
       )}
       {error && <p className="app-error">{error}</p>}
       {removeError && <p className="app-error">{removeError}</p>}
+      <WhyLinkedData />
       <ModalPresence>
         {connecting && (
           <SparqlDialog onSaved={onOpenEndpoint} onClose={() => setConnecting(false)} />
         )}
       </ModalPresence>
     </div>
+  );
+}
+
+// The messages of each point, `why-…-title` and `why-…-text`: first what linked data gives you, then
+// what the manager adds.
+const whyPoints = ["outlives", "shared", "links", "shapes", "standards", "insight"];
+
+// Below the ways to start, for who does not know yet why they would.
+function WhyLinkedData() {
+  return (
+    <section className="app-why" aria-labelledby="app-why-title">
+      <h2 id="app-why-title">
+        <Localized id="why-heading" />
+      </h2>
+      <ul className="app-why__points">
+        {whyPoints.map((point) => (
+          <li key={point}>
+            <h3>
+              <Localized id={`why-${point}-title`} />
+            </h3>
+            <p>
+              <Localized id={`why-${point}-text`} />
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

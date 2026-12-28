@@ -65,6 +65,8 @@ function shapeLink(
 
 // The shapes a resource is shown and edited through, as chips after its classes in the heading, each
 // linking to the shape's page: here when the open graph has the shape itself, else in its own graph.
+// Of several only the first shows, with how many more there are, and all of them in a tooltip
+// (layout.css).
 export function ShapeChips({
   term,
   shapes,
@@ -88,7 +90,15 @@ export function ShapeChips({
     .some(({ object }) => isModelClass(object as Resource));
   const className = vocabularyClass("st-chip", "shacl");
 
-  return shapes.map((shape) => {
+  // Its prefixed name, or without a prefix only the end of its IRI.
+  const shortIri = (shape: NamedNode) => {
+    const prefixed = prefixedIri(shape, dataModel.prefixes);
+    return prefixed && prefixed !== shape.value
+      ? prefixed
+      : (shape.value.match(/[^#/]+$/)?.[0] ?? shape.value);
+  };
+
+  const chipOf = (shape: NamedNode, hasTooltip: boolean) => {
     const label = labelOf(shape);
     const graphs = declaredIn(shapesGraph, shape);
     const title = graphs[0]
@@ -105,30 +115,55 @@ export function ShapeChips({
       dataModel.store.countQuads(shape, rdf("type"), sh("NodeShape"), null) > 0;
     const link =
       !isOwn && graphLink ? shapeLink(dataModel, shape, graphs, graphLink, title) : undefined;
-    return (
-      <li key={shape.value}>
-        {isOwn ? (
-          <Link
-            to={subjectPath(
-              placementOf(dataModel, shape).origin ?? "managed",
-              "shape",
-              termToSegment(shape, dataModel),
-            )}
-            className={className}
-            title={title}
-          >
-            {content}
-          </Link>
-        ) : link ? (
-          <a {...link} className={className}>
-            {content}
-          </a>
-        ) : (
-          <span className={className} title={title}>
-            {content}
-          </span>
+    return isOwn ? (
+      <Link
+        to={subjectPath(
+          placementOf(dataModel, shape).origin ?? "managed",
+          "shape",
+          termToSegment(shape, dataModel),
         )}
-      </li>
+        className={className}
+        title={hasTooltip ? undefined : title}
+      >
+        {content}
+      </Link>
+    ) : link ? (
+      <a {...link} className={className} title={hasTooltip ? undefined : link.title}>
+        {content}
+      </a>
+    ) : (
+      <span className={className} title={hasTooltip ? undefined : title}>
+        {content}
+      </span>
     );
-  });
+  };
+
+  const [first] = shapes;
+  if (!first) return null;
+  if (shapes.length === 1) return <li>{chipOf(first, false)}</li>;
+  return (
+    <li className="st-shape-chips">
+      {chipOf(first, true)}
+      <button
+        type="button"
+        className={className}
+        aria-label={l10n.getString("all-shapes", { count: shapes.length })}
+      >
+        +{shapes.length - 1}
+      </button>
+      <div className="st-shape-chips__tooltip">
+        <ul>
+          {shapes.map((shape) => (
+            <li key={shape.value}>
+              {chipOf(shape, false)}
+              {/* Tells shapes with the same name apart. */}
+              <code className="st-shape-chips__iri" title={shape.value}>
+                {shortIri(shape)}
+              </code>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </li>
+  );
 }

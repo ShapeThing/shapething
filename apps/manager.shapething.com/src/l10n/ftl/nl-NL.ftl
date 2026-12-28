@@ -28,7 +28,6 @@ footer-about = Over ShapeThing
 
 ## Choosing a dataset
 
-start-intro = Beheer linked data, makkelijk en snel. Data, modellen, ontologieën, thesauri, alles…
 start-help = Nog niet bekend met linked data? Lees wat alles is.
 start-unsupported = Deze browser kan geen mappen op je computer openen. Gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
@@ -46,6 +45,36 @@ recent-remove =
        *[folder] { $name } uit de recente datasets verwijderen; de map blijft bestaan
     }
     .aria-label = { $name } uit de recente datasets verwijderen
+
+## Why linked data, on the start screen
+
+why-title = Jouw data, niet{"\u00A0"}die van je app
+why-intro = De meeste software sluit data op in de applicatie. Hier is het andersom: je beschrijft je data in open standaarden, en apps worden daarop gebouwd. Vervang de app, ook deze, en houd de data.
+demo-legend = Dezelfde vijf evenementen. Kies een andere manier om ze te zien.
+demo-graph = Graaf
+demo-table = Tabel
+demo-calendar = Kalender
+demo-chart = Grafiek
+demo-event-pasta = Pastales
+demo-event-truffle = Truffeldagen
+demo-event-cheese = Kaasmarkt
+demo-event-wine = Wijnproeverij
+demo-event-dinner = Lentediner
+demo-date = { $from }–{ $to } maart
+demo-guests = { $guests } gasten
+why-heading = Wat je daaraan hebt
+why-outlives-title = Data gaat langer mee dan de app
+why-outlives-text = Wat je data betekent, is erbij opgeslagen, in standaarden van het W3C. Andere software kan ze lezen, ook over jaren nog.
+why-shared-title = Eén bron, veel apps
+why-shared-text = Een formulier, een website en een rapport kunnen dezelfde data gebruiken, zonder export of kopie voor elk.
+why-links-title = Verbonden met andere datasets
+why-links-text = Alles heeft een eigen webadres. Verwijs naar een persoon of plaats in een andere dataset in plaats van die over te typen.
+why-shapes-title = De editor volgt je model
+why-shapes-text = Formulieren, filters en pagina's worden gemaakt van je shapes. Wijzig een shape, en ze veranderen mee.
+why-standards-title = Bouw op wat er al is
+why-standards-text = Importeer een vocabulaire of een standaard die anderen ook gebruiken, en voeg alleen toe wat van jezelf is.
+why-insight-title = Zie wat erin zit
+why-insight-text = Bewaar query's, en maak er grafieken, kaarten, tijdlijnen en tabellen van.
 
 ## The base IRI
 

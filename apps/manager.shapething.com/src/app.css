@@ -1,6 +1,12 @@
 /* The app's own chrome around the manager, on the renderer's theme tokens (open-props, --st-*). */
 :root {
   --app-gutter: var(--size-3, 1rem);
+  /* The app bar and the footer: white, so the data gets the attention. The start screen's hero has
+     colours of its own (startHero.css). */
+  --app-frame: white;
+  --app-frame-ink: #221836;
+  --app-frame-ink-muted: rgb(from var(--app-frame-ink) r g b / 0.8);
+  --app-frame-ink-border: rgb(from var(--app-frame-ink) r g b / 0.15);
   /* Shared with the manager, so the bar's columns line up with its sidebar and page. */
   --st-sidebar-width: 22rem;
   /* Room for the logo and the app's name above the sidebar, and for a row of filter chips
@@ -14,6 +20,12 @@
   --st-color-data: var(--blue-7);
   --st-color-metadata: var(--pink-8);
   --st-color-visualisations: var(--cyan-8);
+}
+
+/* What is scrolled to, such as by the Tab key, stops below the sticky app bar: on a narrow screen it
+   has two lines. */
+html:has(.app-bar) {
+  scroll-padding-block-start: 6rem;
 }
 
 body {
@@ -72,13 +84,13 @@ span.st-lang-string-viewer__lang {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--size-1) var(--size-5);
+  gap: var(--size-2) var(--size-8);
   margin-block-start: auto;
-  padding: var(--size-2) var(--app-gutter);
-  border-block-start: 1px solid var(--st-color-border);
-  color: var(--st-color-text-muted);
+  padding: var(--size-3) var(--app-gutter);
+  border-block-start: 1px solid var(--app-frame-ink-border);
+  color: var(--app-frame-ink-muted);
   font-size: var(--st-font-size-small);
-  background: white;
+  background: var(--app-frame);
 
   & > p {
     margin: 0;
@@ -87,7 +99,7 @@ span.st-lang-string-viewer__lang {
   & > nav {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--size-1) var(--size-5);
+    gap: var(--size-2) var(--size-8);
   }
 
   & a {
@@ -96,7 +108,7 @@ span.st-lang-string-viewer__lang {
 
     &:hover,
     &:focus-visible {
-      color: var(--st-color-text);
+      color: var(--app-frame-ink);
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }
@@ -115,8 +127,12 @@ span.st-lang-string-viewer__lang {
   min-height: 0;
 }
 
-/* The app's name over the sidebar, the path over the page, the actions at the end. */
+/* The app's name over the sidebar, the path over the page, the actions at the end. It stays in sight
+   on a page that scrolls. */
 .app-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 100;
   display: grid;
   grid-template-columns:
     max(var(--st-sidebar-min-width), var(--st-sidebar-width))
@@ -124,7 +140,14 @@ span.st-lang-string-viewer__lang {
   align-items: center;
   min-height: var(--st-manager-bar-height, 3.5rem);
   padding-inline-end: var(--app-gutter);
-  border-bottom: 1px solid var(--st-color-border);
+  border-block-end: 1px solid var(--app-frame-ink-border);
+  color: var(--app-frame-ink);
+  background: var(--app-frame);
+
+  /* What opens from it has the colours of the page. */
+  & :is(dialog, [popover]) {
+    color: var(--st-color-text);
+  }
 }
 
 /* With a data graph's filters in a column before the sidebar (the manager's .st-manager__facets),
@@ -151,7 +174,7 @@ span.st-lang-string-viewer__lang {
   justify-content: space-between;
   gap: var(--size-2);
   padding-inline: var(--size-3) var(--size-2);
-  border-inline-end: 1px solid var(--st-color-border);
+  border-inline-end: 1px solid var(--app-frame-ink-border);
 }
 
 .app-brand {
@@ -164,10 +187,10 @@ span.st-lang-string-viewer__lang {
   white-space: nowrap;
 }
 
-/* Outside the manager's root: the muted colour its buttons take there. */
+/* Muted, as its buttons are in the manager. */
 .app-search {
   display: flex;
-  color: var(--gray-7);
+  color: var(--app-frame-ink-muted);
 }
 
 .app-search > .st-manager__icon-button {
@@ -175,7 +198,8 @@ span.st-lang-string-viewer__lang {
 }
 
 .app-search > .st-manager__icon-button:hover {
-  color: var(--st-color-text);
+  color: var(--app-frame-ink);
+  background-color: var(--app-frame-ink-border);
 }
 
 /* The manager's search button and the app's settings button, side by side at the end of the box. */
@@ -185,13 +209,18 @@ span.st-lang-string-viewer__lang {
   gap: var(--size-1);
 }
 
-/* Outside the manager's root: the muted colour its buttons take there. */
+/* Muted, as its buttons are in the manager. */
 .app-bar-actions > .st-manager__icon-button {
-  color: var(--gray-7);
+  color: var(--app-frame-ink-muted);
 }
 
 .app-bar-actions > .st-manager__icon-button:hover {
-  color: var(--st-color-text);
+  color: var(--app-frame-ink);
+  background-color: var(--app-frame-ink-border);
+}
+
+:is(.app-search, .app-bar-actions) > .st-manager__icon-button:focus-visible {
+  outline-color: var(--app-frame-ink);
 }
 
 /* Set as a word in the text beside it: its capitals (73% of its height) as tall as the text's, and
@@ -227,7 +256,7 @@ span.st-lang-string-viewer__lang {
 .app-path > ol > li + li::before {
   content: "›";
   padding-inline: 0.8ch;
-  color: var(--gray-5);
+  color: var(--app-frame-ink-muted);
 }
 
 .app-path__segment {
@@ -238,7 +267,7 @@ span.st-lang-string-viewer__lang {
   border: 0;
   background: none;
   font: inherit;
-  color: var(--gray-7);
+  color: var(--app-frame-ink-muted);
 }
 
 /* Where it leads somewhere, it is underlined. */
@@ -248,18 +277,18 @@ button.app-path__segment {
   text-underline-offset: 0.2em;
 
   &:hover {
-    color: var(--st-primary-color);
+    color: var(--app-frame-ink);
   }
 }
 
 button.app-path__segment:focus-visible {
-  outline: 2px solid var(--st-primary-color);
+  outline: 2px solid var(--app-frame-ink);
   outline-offset: 2px;
   border-radius: var(--radius-1);
 }
 
 .app-path__segment[aria-current="page"] {
-  color: var(--st-color-text);
+  color: var(--app-frame-ink);
   font-weight: var(--font-weight-6);
 }
 
@@ -276,7 +305,7 @@ button.app-path__segment:focus-visible {
     flex: none;
     margin-inline-start: -16px;
     fill: none;
-    stroke: var(--gray-6);
+    stroke: var(--app-frame-ink-muted);
     stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -294,19 +323,19 @@ button.app-path__segment:focus-visible {
   cursor: pointer;
 
   &:hover {
-    color: var(--st-primary-color);
+    color: var(--app-frame-ink);
   }
 
   &:focus {
     min-width: 12rem;
-    color: var(--st-color-text);
+    color: var(--app-frame-ink);
     cursor: text;
   }
 }
 
 .app-switcher:focus-within {
   border-radius: var(--radius-1);
-  outline: 2px solid var(--st-primary-color);
+  outline: 2px solid var(--app-frame-ink);
   outline-offset: 2px;
 }
 
@@ -750,6 +779,23 @@ button.app-path__segment:focus-visible {
   min-width: 0;
 }
 
+/* In the colours of the app bar. */
+.git-panel > .st-button {
+  border-color: var(--app-frame-ink-muted);
+  background: none;
+  color: var(--app-frame-ink);
+
+  &:is(:hover, :focus):not(:disabled) {
+    outline-color: var(--app-frame-ink);
+    background: var(--app-frame-ink-border);
+    color: var(--app-frame-ink);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
 .git-panel__branch {
   font-family: var(--font-mono);
   font-size: var(--st-font-size-small);
@@ -770,7 +816,7 @@ button.app-path__segment:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--st-severity-error);
+  color: var(--red-9);
   font-size: var(--st-font-size-small);
 }
 
@@ -900,6 +946,40 @@ button.app-path__segment:focus-visible {
   /* In the app's column its own auto margins would shrink it to its contents. */
   inline-size: 100%;
   max-width: 64rem;
+}
+
+/* Why linked data, under the ways to start. */
+.app-why {
+  margin-block-start: var(--size-8);
+  padding-block-start: var(--size-6);
+  border-block-start: 1px solid var(--st-color-border);
+
+  & h2 {
+    margin-block: 0 var(--size-2);
+  }
+}
+
+.app-why__points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--size-6) var(--size-5);
+  margin: var(--size-6) 0 0;
+  padding: 0;
+  list-style: none;
+
+  & h3 {
+    margin: 0 0 var(--size-1);
+    font-size: var(--font-size-2);
+    font-weight: var(--font-weight-7);
+    line-height: 1.25;
+  }
+
+  & p {
+    margin: 0;
+    color: var(--gray-7);
+    font-size: var(--st-font-size-small);
+    line-height: 1.5;
+  }
 }
 
 /* Above the graphs: the field to search them in, and the button to create one. */

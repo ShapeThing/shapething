@@ -105,6 +105,7 @@ kind-resource = Resource
 # The class and the shape of a resource, side by side in its heading.
 chip-knowledge = { $label } (kennis)
 chip-shapes = { $label } (shapes)
+all-shapes = Alle { $count } shapes
 # The tooltip of a shape in the heading of a resource it describes.
 described-by-shape = Beschreven door de shape { $shape }
 described-by-shape-in = Beschreven door de shape { $shape } in { $graph }

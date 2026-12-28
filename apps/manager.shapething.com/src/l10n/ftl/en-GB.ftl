@@ -28,7 +28,6 @@ footer-about = About ShapeThing
 
 ## Choosing a dataset
 
-start-intro = Manage linked data, quickly and easily. Data, models, ontologies, thesauri, anything…
 start-help = New to linked data? Read what everything is.
 start-unsupported = This browser can't open folders on your computer. For those, use a Chromium-based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
@@ -46,6 +45,36 @@ recent-remove =
        *[folder] Remove { $name } from the recent datasets; its folder is kept
     }
     .aria-label = Remove { $name } from the recent datasets
+
+## Why linked data, on the start screen
+
+why-title = Your data, not{"\u00A0"}your{"\u00A0"}app's
+why-intro = Most software locks data inside the application. Here it is the other way around: you describe your data in open standards, and apps are built on top of it. Replace the app, this one too, and keep the data.
+demo-legend = The same five events. Pick another way to see them.
+demo-graph = Graph
+demo-table = Table
+demo-calendar = Calendar
+demo-chart = Chart
+demo-event-pasta = Pasta class
+demo-event-truffle = Truffle days
+demo-event-cheese = Cheese market
+demo-event-wine = Wine tasting
+demo-event-dinner = Spring dinner
+demo-date = { $from }–{ $to } March
+demo-guests = { $guests } guests
+why-heading = What that gives you
+why-outlives-title = Data outlives the app
+why-outlives-text = What your data means is stored with it, in W3C standards. Other software can read it, also years from now.
+why-shared-title = One source, many apps
+why-shared-text = A form, a website and a report can use the same data, without an export or a copy for each.
+why-links-title = Linked across datasets
+why-links-text = Everything has a web address of its own. Link to a person or a place in another dataset instead of typing it over.
+why-shapes-title = The editor follows your model
+why-shapes-text = Forms, filters and pages are made from your shapes. Change a shape, and they change with it.
+why-standards-title = Build on what exists
+why-standards-text = Import a vocabulary or a standard that others use too, and add only what is your own.
+why-insight-title = See what is in it
+why-insight-text = Save queries, and turn them into charts, maps, timelines and tables.
 
 ## The base IRI
 
