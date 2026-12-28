@@ -1035,6 +1035,36 @@ a.active > .st-manager__tab-count {
   background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
 }
 
+/* A restriction: half a circle filled, as it is a part of a class. */
+.st-tree__icon--restriction {
+  border-radius: 50%;
+  color: var(--st-color-owl);
+  background: linear-gradient(to right, currentColor 50%, transparent 50%);
+}
+
+/* An individual: one dot in the circle of its class. */
+.st-tree__icon--individual {
+  border-radius: 50%;
+  color: var(--st-color-owl);
+  background: radial-gradient(circle, currentColor 1.25px, transparent 1.75px);
+}
+
+/* A SPARQL constraint: a check. */
+.st-tree__icon--constraint {
+  border: 0;
+  color: var(--st-color-shacl);
+  background-color: currentColor;
+  clip-path: polygon(0% 55%, 16% 38%, 38% 60%, 84% 10%, 100% 26%, 38% 92%);
+}
+
+/* A rule: an arrow to what follows from it. */
+.st-tree__icon--rule {
+  border: 0;
+  color: var(--st-color-shacl);
+  background-color: currentColor;
+  clip-path: polygon(0% 38%, 48% 38%, 48% 6%, 100% 50%, 48% 94%, 48% 62%, 0% 62%);
+}
+
 /* A data graph: a triangle, apart from a class's circle and a shape's square. It takes the colour
    of the text around it, as the chips and the breadcrumb give it (see TypeMark). */
 .st-tree__icon--triangle {

@@ -10,14 +10,16 @@ export type Layer = (typeof layers)[number];
 export type TopicGroup = "knowledge" | "shapes" | "data" | "visualisations";
 export const topicGroups: TopicGroup[] = ["knowledge", "shapes", "data", "visualisations"];
 
-// What explains a class the manager knows by itself. Its texts are the messages about-<id>-short
+// What explains a class the manager knows by itself, or the standard a group of them is from. Its texts are the messages about-<id>-short
 // (a few words, for the list), about-<id>-intro and about-<id>-uses, a use on each line
 // (l10n/ftl/about.*.ftl).
 export type Topic = {
   id: string;
   group: TopicGroup;
-  // The classes it is about. The first one is the class it has the mark of.
+  // The classes it is about, none for a standard.
   types: NamedNode[];
+  // The class it has the mark of, when that is not the first one it is about.
+  mark?: NamedNode;
   // The message id of its title: about-<id>, unless the class already has a word.
   title?: string;
   // Where it is among the standards, and whose history it tells: about-history-<history>.
@@ -48,6 +50,29 @@ const visualisation = (id: string, name: string, ...related: string[]): Topic =>
 });
 
 export const topics: Topic[] = [
+  {
+    id: "owl",
+    group: "knowledge",
+    types: [],
+    mark: owl("Ontology"),
+    layer: "owl",
+    history: "owl",
+    example: `ex:Dish a owl:Class .
+
+ex:Soup
+    a owl:Class ;
+    rdfs:subClassOf ex:Dish .
+
+ex:hasIngredient
+    a owl:ObjectProperty ;
+    rdfs:domain ex:Dish ;
+    rdfs:range ex:Ingredient .`,
+    specs: [
+      ["OWL 2 Web Ontology Language Overview", "https://www.w3.org/TR/owl2-overview/"],
+      OWL_PRIMER,
+    ],
+    related: ["shacl", "ontology", "class", "object-property", "restriction"],
+  },
   {
     id: "ontology",
     group: "knowledge",
@@ -192,6 +217,29 @@ ex:garlicBulb ex:partOf ex:garlicPlant .`,
     rdfs:label "Vegan"@en .`,
     specs: [["OWL 2: Individuals", `${OWL_SPEC}#Individuals`], OWL_PRIMER],
     related: ["class", "data-graph"],
+  },
+  {
+    id: "shacl",
+    group: "shapes",
+    types: [],
+    mark: sh("ShapesGraph"),
+    layer: "shacl",
+    history: "shacl",
+    example: `ex:DishShape
+    a sh:NodeShape ;
+    sh:targetClass ex:Dish ;
+    sh:property [
+        a sh:PropertyShape ;
+        sh:path ex:hasIngredient ;
+        sh:class ex:Ingredient ;
+        sh:minCount 1 ;
+        sh:message "A dish needs an ingredient."@en
+    ] .`,
+    specs: [
+      ["Shapes Constraint Language (SHACL)", SHACL_SPEC],
+      ["SHACL Advanced Features", "https://www.w3.org/TR/shacl-af/"],
+    ],
+    related: ["owl", "shapes-graph", "node-shape", "property-shape", "rule"],
   },
   {
     id: "shapes-graph",

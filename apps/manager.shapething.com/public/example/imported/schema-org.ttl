@@ -1,7 +1,8 @@
 # A subset of schema.org: the terms the Kitchen Atlas ontology builds on, with every statement
 # schema.org itself makes about them, kept to links between terms that are in this subset. Imported
 # by kitchen instead of the whole of schema.org (16,000 triples for some fifty terms). Regenerate it
-# from the release named by prov:wasDerivedFrom when schema.org publishes a new version.
+# from the release named by prov:wasDerivedFrom when schema.org publishes a new version, all but the
+# Dutch translation at the end.
 
 @prefix schema: <https://schema.org/>.
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
@@ -13,7 +14,8 @@
 
 <> a owl:Ontology;
     rdfs:label "schema.org (subset)"@en, "schema.org (deel)"@nl;
-    dct:description "The schema.org classes, properties and values Kitchen Atlas uses, copied unchanged from the current schema.org release."@en, "De klassen, eigenschappen en waarden van schema.org die Kitchen Atlas gebruikt, ongewijzigd overgenomen uit de huidige release van schema.org."@nl;
+    dct:description "The schema.org classes, properties and values Kitchen Atlas uses, copied from the current schema.org release, with a Dutch translation added."@en, "De klassen, eigenschappen en waarden van schema.org die Kitchen Atlas gebruikt, overgenomen uit de huidige release van schema.org, met een Nederlandse vertaling erbij."@nl;
+    owl:imports <vocabulary-names>;
     prov:wasDerivedFrom <https://schema.org/version/latest/schemaorg-current-https.ttl>;
     dct:license <https://creativecommons.org/licenses/by-sa/3.0/>;
     dct:created "2026-12-21"^^xsd:date.
@@ -380,3 +382,83 @@ schema:location a rdf:Property;
     owl:equivalentProperty <https://www.omg.org/spec/Commons/Locations/isLocatedIn>;
     schema:domainIncludes schema:Event, schema:Organization;
     schema:rangeIncludes schema:Place, schema:PostalAddress, schema:Text.
+
+# Dutch, for the forms and lists: schema.org itself is only in English. This is Kitchen Atlas's own
+# translation, not part of the release: keep it when the terms above are regenerated. The labels of the
+# diets and event statuses are in kitchen.
+schema:Boolean rdfs:label "Booleaanse waarde"@nl; rdfs:comment "Waar of onwaar."@nl.
+schema:ContactPoint rdfs:label "Contactpunt"@nl; rdfs:comment "Een contactpunt, bijvoorbeeld een klantenservice."@nl.
+schema:CreativeWork rdfs:label "Creatief werk"@nl; rdfs:comment "De algemeenste soort creatief werk, zoals boeken, films, foto's en software."@nl.
+schema:Date rdfs:label "Datum"@nl; rdfs:comment "Een datum in de notatie van ISO 8601."@nl.
+schema:DateTime rdfs:label "Datum en tijd"@nl; rdfs:comment "Een datum met een tijdstip, in de notatie van ISO 8601."@nl.
+schema:Duration rdfs:label "Duur"@nl; rdfs:comment "Een tijdsduur, in de notatie van ISO 8601."@nl.
+schema:EducationEvent rdfs:label "Educatief evenement"@nl; rdfs:comment "Een evenement om iets te leren."@nl.
+schema:Enumeration rdfs:label "Opsomming"@nl; rdfs:comment "Een lijst met vaste waarden, bijvoorbeeld van keukens of muziekgenres."@nl.
+schema:Event rdfs:label "Evenement"@nl; rdfs:comment "Iets wat op een bepaald moment en een bepaalde plaats gebeurt, zoals een concert, lezing of festival."@nl.
+schema:EventStatusType rdfs:label "Evenementstatus"@nl; rdfs:comment "De toestanden waarin een evenement kan zijn."@nl.
+schema:FoodEstablishment rdfs:label "Eetgelegenheid"@nl; rdfs:comment "Een bedrijf waar het om eten draait."@nl.
+schema:FoodEvent rdfs:label "Culinair evenement"@nl; rdfs:comment "Een evenement waar het om eten draait."@nl.
+schema:HowTo rdfs:label "Handleiding"@nl; rdfs:comment "Instructies die uitleggen hoe je met een reeks stappen een resultaat bereikt."@nl.
+schema:HowToStep rdfs:label "Stap in een handleiding"@nl; rdfs:comment "Een stap in de instructies om een resultaat te bereiken."@nl.
+schema:Intangible rdfs:label "Iets ontastbaars"@nl; rdfs:comment "Een verzamelklasse voor ontastbare dingen, zoals hoeveelheden en gestructureerde waarden."@nl.
+schema:Integer rdfs:label "Geheel getal"@nl; rdfs:comment "Een geheel getal."@nl.
+schema:ItemList rdfs:label "Lijst"@nl; rdfs:comment "Een lijst van dingen van welke soort ook, bijvoorbeeld de honderd beste feestnummers."@nl.
+schema:ListItem rdfs:label "Lijstonderdeel"@nl; rdfs:comment "Een onderdeel van een lijst, bijvoorbeeld een stap in een checklist."@nl.
+schema:LocalBusiness rdfs:label "Lokaal bedrijf"@nl; rdfs:comment "Een fysiek bedrijf of een vestiging van een organisatie, zoals een restaurant, een bankfiliaal of een club."@nl.
+schema:Number rdfs:label "Getal"@nl; rdfs:comment "Een getal, met een punt als decimaalteken."@nl.
+schema:Organization rdfs:label "Organisatie"@nl; rdfs:comment "Een organisatie, zoals een school, een ngo, een bedrijf of een club."@nl.
+schema:Person rdfs:label "Persoon"@nl; rdfs:comment "Een persoon (levend, dood, ondood of verzonnen)."@nl.
+schema:Place rdfs:label "Plaats"@nl; rdfs:comment "Iets met een min of meer vaste, fysieke omvang."@nl.
+schema:PostalAddress rdfs:label "Postadres"@nl; rdfs:comment "Het postadres."@nl.
+schema:Recipe rdfs:label "Recept"@nl; rdfs:comment "Een recept. Voor welke diëten het geschikt is, staat bij schema:suitableForDiet."@nl.
+schema:Restaurant rdfs:label "Restaurant"@nl; rdfs:comment "Een restaurant."@nl.
+schema:RestrictedDiet rdfs:label "Dieet"@nl; rdfs:comment "Een dieet dat om culturele of religieuze redenen, of voor gezondheid of levensstijl, beperkt is tot bepaald voedsel of bepaalde bereidingen."@nl.
+schema:StatusEnumeration rdfs:label "Statusopsomming"@nl; rdfs:comment "Een lijst met vaste waarden voor een status."@nl.
+schema:StructuredValue rdfs:label "Gestructureerde waarde"@nl; rdfs:comment "Een waarde die uit meer bestaat dan een tekst of een verwijzing naar iets anders."@nl.
+schema:Text rdfs:label "Tekst"@nl; rdfs:comment "Een tekst."@nl.
+schema:Thing rdfs:label "Ding"@nl; rdfs:comment "De algemeenste soort."@nl.
+schema:URL rdfs:label "URL"@nl; rdfs:comment "Een webadres."@nl.
+schema:EventCancelled rdfs:comment "Het evenement gaat niet door."@nl.
+schema:EventPostponed rdfs:comment "Het evenement is uitgesteld, en er is nog geen nieuwe datum."@nl.
+schema:EventScheduled rdfs:comment "Het evenement vindt plaats, of vond plaats, op de geplande begindatum."@nl.
+schema:GlutenFreeDiet rdfs:comment "Een dieet zonder gluten."@nl.
+schema:HalalDiet rdfs:comment "Een dieet volgens de islamitische voedselvoorschriften."@nl.
+schema:LowLactoseDiet rdfs:comment "Een dieet dat geschikt is voor mensen met lactose-intolerantie."@nl.
+schema:VeganDiet rdfs:comment "Een dieet zonder dierlijke producten."@nl.
+schema:VegetarianDiet rdfs:comment "Een dieet zonder vlees."@nl.
+schema:address rdfs:label "adres"@nl; rdfs:comment "Het fysieke adres."@nl.
+schema:addressCountry rdfs:label "land"@nl; rdfs:comment "Het land, bij voorkeur als tweeletterige code van ISO 3166-1, bijvoorbeeld NL."@nl.
+schema:addressLocality rdfs:label "plaats"@nl; rdfs:comment "De plaats waar het adres ligt, bijvoorbeeld Utrecht."@nl.
+schema:addressRegion rdfs:label "regio"@nl; rdfs:comment "De regio waarin de plaats ligt, bijvoorbeeld een provincie."@nl.
+schema:author rdfs:label "auteur"@nl; rdfs:comment "De auteur van de inhoud of de beoordeling."@nl.
+schema:birthDate rdfs:label "geboortedatum"@nl; rdfs:comment "De geboortedatum."@nl.
+schema:cookTime rdfs:label "kooktijd"@nl; rdfs:comment "De tijd die het koken van het gerecht zelf kost, in de notatie van ISO 8601."@nl.
+schema:description rdfs:label "beschrijving"@nl; rdfs:comment "Een beschrijving van het ding."@nl.
+schema:email rdfs:label "e-mailadres"@nl; rdfs:comment "Het e-mailadres."@nl.
+schema:endDate rdfs:label "einddatum"@nl; rdfs:comment "De datum en tijd waarop het eindigt, in de notatie van ISO 8601."@nl.
+schema:eventStatus rdfs:label "status van het evenement"@nl; rdfs:comment "De status van een evenement, vooral nuttig als het geannuleerd of verplaatst is."@nl.
+schema:foundingDate rdfs:label "oprichtingsdatum"@nl; rdfs:comment "De datum waarop de organisatie is opgericht."@nl.
+schema:image rdfs:label "afbeelding"@nl; rdfs:comment "Een afbeelding van het ding."@nl.
+schema:inLanguage rdfs:label "taal"@nl; rdfs:comment "De taal van de inhoud of de uitvoering, als taalcode van IETF BCP 47."@nl.
+schema:jobTitle rdfs:label "functietitel"@nl; rdfs:comment "De functietitel van de persoon, bijvoorbeeld financieel manager."@nl.
+schema:keywords rdfs:label "trefwoorden"@nl; rdfs:comment "Trefwoorden of tags die iets beschrijven, gescheiden door komma's of als losse waarden."@nl.
+schema:location rdfs:label "locatie"@nl; rdfs:comment "Waar bijvoorbeeld een evenement plaatsvindt of een organisatie gevestigd is."@nl.
+schema:maximumAttendeeCapacity rdfs:label "maximaal aantal bezoekers"@nl; rdfs:comment "Het totale aantal mensen dat bij een evenement of op een locatie aanwezig mag zijn."@nl.
+schema:name rdfs:label "naam"@nl; rdfs:comment "De naam van het ding."@nl.
+schema:openingHours rdfs:label "openingstijden"@nl; rdfs:comment "De gebruikelijke openingstijden van een bedrijf, als dagen met tijden, bijvoorbeeld Tu,Th 16:00-20:00."@nl.
+schema:organizer rdfs:label "organisator"@nl; rdfs:comment "Wie een evenement organiseert."@nl.
+schema:position rdfs:label "positie"@nl; rdfs:comment "De positie van een onderdeel in een reeks."@nl.
+schema:postalCode rdfs:label "postcode"@nl; rdfs:comment "De postcode, bijvoorbeeld 3511 AB."@nl.
+schema:prepTime rdfs:label "voorbereidingstijd"@nl; rdfs:comment "De tijd die het voorbereiden kost, in de notatie van ISO 8601."@nl.
+schema:priceRange rdfs:label "prijsklasse"@nl; rdfs:comment "De prijsklasse van het bedrijf, bijvoorbeeld $$$."@nl.
+schema:recipeCategory rdfs:label "receptcategorie"@nl; rdfs:comment "De categorie van het recept, bijvoorbeeld voorgerecht of hoofdgerecht."@nl.
+schema:recipeYield rdfs:label "opbrengst"@nl; rdfs:comment "Hoeveel het recept oplevert, bijvoorbeeld het aantal personen of porties."@nl.
+schema:startDate rdfs:label "begindatum"@nl; rdfs:comment "De datum en tijd waarop het begint, in de notatie van ISO 8601."@nl.
+schema:step rdfs:label "stap"@nl; rdfs:comment "Eén stap van de instructies."@nl.
+schema:streetAddress rdfs:label "straat en huisnummer"@nl; rdfs:comment "De straat met het huisnummer, bijvoorbeeld Dorpsstraat 12."@nl.
+schema:suitableForDiet rdfs:label "geschikt voor dieet"@nl; rdfs:comment "Een dieet of voedingsrichtlijn waarvoor het recept geschikt is, bijvoorbeeld halal."@nl.
+schema:telephone rdfs:label "telefoonnummer"@nl; rdfs:comment "Het telefoonnummer."@nl.
+schema:text rdfs:label "tekst"@nl; rdfs:comment "De tekst van het creatieve werk."@nl.
+schema:totalTime rdfs:label "totale tijd"@nl; rdfs:comment "De totale tijd die de instructies kosten, met de voorbereiding erbij, in de notatie van ISO 8601."@nl.
+schema:url rdfs:label "URL"@nl; rdfs:comment "Het webadres van het ding."@nl.
+schema:worksFor rdfs:label "werkt voor"@nl; rdfs:comment "De organisaties waarvoor de persoon werkt."@nl.

@@ -72,6 +72,22 @@ about-history-dcat =
 
 ## Knowledge
 
+about-owl = OWL
+about-owl-short = The language to say what words mean
+about-owl-intro =
+    OWL, the Web Ontology Language, is a language to describe what the words in your data mean. You write an [ontology](ontology) in it: the kinds of things there are, as [classes](class), and the properties that connect them, such as an [object property](object-property) or a [datatype property](datatype-property).
+
+    What you write down has a precise meaning, so a program can draw conclusions from it. If every soup is a dish, and this is a soup, then it is a dish, also when nobody said so. A program that does this is called a reasoner.
+
+    OWL does not check whether data is complete. A dish without an ingredient is not wrong to OWL: the ingredient is just not known yet. To ask for one you use [SHACL](shacl). The two go well together: OWL says what a dish is, SHACL what you want to know about each dish.
+about-owl-uses =
+    Agree on the words of your field, in a form both people and computers can read.
+    Build on ontologies others have made, and connect your data to theirs.
+    Put classes and properties in a hierarchy, from general to precise.
+    Say what can't both be true, such as a dish that is also a person, so a reasoner finds contradictions.
+    Describe a class by its properties, with a [restriction](restriction).
+    Start your shapes from it: Create shape on the page of a class makes a [node shape](node-shape) of what the ontology says.
+
 about-ontology = Ontology
 about-ontology-short = The words of a field of knowledge, and what they mean
 about-ontology-intro =
@@ -197,6 +213,22 @@ about-individual-uses =
     Say that two IRIs are the same thing with `owl:sameAs`, or that they are not with `owl:differentFrom`.
 
 ## Shapes
+
+about-shacl = SHACL
+about-shacl-short = The language to say what data has to look like
+about-shacl-intro =
+    SHACL, the Shapes Constraint Language, is a language to describe what data has to look like. You write shapes in it: a [node shape](node-shape) says which things it is about, and its [property shapes](property-shape) say which values those have, how many, and of what kind.
+
+    A validator puts data next to the shapes and makes a report: what is wrong, where, and why. The shapes are RDF themselves, so you keep, share and query them just as the data.
+
+    SHACL is often confused with [OWL](owl), but does something else. OWL says what words mean and draws conclusions, SHACL checks the data that is there. If a dish must have an ingredient and has none, that is an error in SHACL. You can use SHACL without an ontology, but they are stronger together.
+about-shacl-uses =
+    Check data before you publish it, or when you get it from someone else.
+    Make forms: the manager builds the form of a thing from its shapes, with a field for each property.
+    Agree with others on the data you exchange, in a [shapes graph](shapes-graph) that both sides can check with.
+    Make a profile of a standard: the same words, with stricter rules.
+    Check what goes further than one field with a [SPARQL constraint](sparql-constraint).
+    Add what follows from the data with [rules](rule).
 
 about-shapes-graph = Shapes graph
 about-shapes-graph-short = The rules the data has to follow, together

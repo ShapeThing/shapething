@@ -1,0 +1,374 @@
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix prov: <http://www.w3.org/ns/prov#>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix vann: <http://purl.org/vocab/vann/>.
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix schema: <https://schema.org/>.
+@prefix sh: <http://www.w3.org/ns/shacl#>.
+
+# Names in English and Dutch for the terms of vocabularies that come without a Dutch one. Imported by
+# the graphs of Kitchen Atlas, so that everything reads in the language that is chosen.
+#
+# A data graph and not an ontology: it does not define the terms, so their pages stay those of the
+# vocabulary itself. Classes the manager explains (owl:Class, sh:NodeShape...) are left out: a graph
+# that says something about them would take the link to that explanation.
+
+<>
+    a sh:DataGraph ;
+    vann:preferredNamespacePrefix "names" ;
+    rdfs:label "Vocabulary names"@en, "Namen uit vocabulaires"@nl ;
+    dct:description "English and Dutch names for the terms of the vocabularies Kitchen Atlas uses."@en,
+        "Engelse en Nederlandse namen voor de termen uit de vocabulaires die Kitchen Atlas gebruikt."@nl .
+
+# Dublin Core terms
+
+dct:Agent rdfs:label "Agent"@en, "Actor"@nl .
+dct:AgentClass rdfs:label "Agent class"@en, "Soort actor"@nl .
+dct:BibliographicResource rdfs:label "Bibliographic resource"@en, "Bibliografische bron"@nl .
+dct:Box rdfs:label "DCMI box"@en, "DCMI-gebied"@nl .
+dct:DCMIType rdfs:label "DCMI type vocabulary"@en, "DCMI-typevocabulaire"@nl .
+dct:FileFormat rdfs:label "File format"@en, "Bestandsformaat"@nl .
+dct:Frequency rdfs:label "Frequency"@en, "Frequentie"@nl .
+dct:Jurisdiction rdfs:label "Jurisdiction"@en, "Rechtsgebied"@nl .
+dct:LicenseDocument rdfs:label "License document"@en, "Licentiedocument"@nl .
+dct:LinguisticSystem rdfs:label "Linguistic system"@en, "Taalsysteem"@nl .
+dct:Location rdfs:label "Location"@en, "Locatie"@nl .
+dct:LocationPeriodOrJurisdiction rdfs:label "Location, period, or jurisdiction"@en, "Locatie, periode of rechtsgebied"@nl .
+dct:MediaType rdfs:label "Media type"@en, "Mediatype"@nl .
+dct:MediaTypeOrExtent rdfs:label "Media type or extent"@en, "Mediatype of omvang"@nl .
+dct:MethodOfAccrual rdfs:label "Method of accrual"@en, "Aanvulmethode"@nl .
+dct:MethodOfInstruction rdfs:label "Method of instruction"@en, "Onderwijsmethode"@nl .
+dct:Period rdfs:label "DCMI period"@en, "DCMI-periode"@nl .
+dct:PeriodOfTime rdfs:label "Period of time"@en, "Tijdsperiode"@nl .
+dct:PhysicalMedium rdfs:label "Physical medium"@en, "Fysieke drager"@nl .
+dct:PhysicalResource rdfs:label "Physical resource"@en, "Fysieke bron"@nl .
+dct:Point rdfs:label "DCMI point"@en, "DCMI-punt"@nl .
+dct:Policy rdfs:label "Policy"@en, "Beleid"@nl .
+dct:ProvenanceStatement rdfs:label "Provenance statement"@en, "Herkomstverklaring"@nl .
+dct:RightsStatement rdfs:label "Rights statement"@en, "Rechtenverklaring"@nl .
+dct:SizeOrDuration rdfs:label "Size or duration"@en, "Omvang of duur"@nl .
+dct:Standard rdfs:label "Standard"@en, "Standaard"@nl .
+dct:abstract rdfs:label "Abstract"@en, "Samenvatting"@nl .
+dct:accessRights rdfs:label "Access rights"@en, "Toegangsrechten"@nl .
+dct:accrualMethod rdfs:label "Accrual method"@en, "Aanvulmethode"@nl .
+dct:accrualPeriodicity rdfs:label "Accrual periodicity"@en, "Aanvulfrequentie"@nl .
+dct:accrualPolicy rdfs:label "Accrual policy"@en, "Aanvulbeleid"@nl .
+dct:alternative rdfs:label "Alternative title"@en, "Alternatieve titel"@nl .
+dct:audience rdfs:label "Audience"@en, "Doelgroep"@nl .
+dct:available rdfs:label "Date available"@en, "Datum van beschikbaarheid"@nl .
+dct:bibliographicCitation rdfs:label "Bibliographic citation"@en, "Bibliografische verwijzing"@nl .
+dct:conformsTo rdfs:label "Conforms to"@en, "Voldoet aan"@nl .
+dct:contributor rdfs:label "Contributor"@en, "Bijdrager"@nl .
+dct:coverage rdfs:label "Coverage"@en, "Dekking"@nl .
+dct:created rdfs:label "Date created"@en, "Aanmaakdatum"@nl .
+dct:creator rdfs:label "Creator"@en, "Maker"@nl .
+dct:date rdfs:label "Date"@en, "Datum"@nl .
+dct:dateAccepted rdfs:label "Date accepted"@en, "Datum van aanvaarding"@nl .
+dct:dateCopyrighted rdfs:label "Date copyrighted"@en, "Datum van auteursrecht"@nl .
+dct:dateSubmitted rdfs:label "Date submitted"@en, "Datum van indiening"@nl .
+dct:description rdfs:label "Description"@en, "Beschrijving"@nl .
+dct:educationLevel rdfs:label "Audience education level"@en, "Opleidingsniveau van de doelgroep"@nl .
+dct:extent rdfs:label "Extent"@en, "Omvang"@nl .
+dct:format rdfs:label "Format"@en, "Formaat"@nl .
+dct:hasFormat rdfs:label "Has format"@en, "Heeft formaat"@nl .
+dct:hasPart rdfs:label "Has part"@en, "Heeft onderdeel"@nl .
+dct:hasVersion rdfs:label "Has version"@en, "Heeft versie"@nl .
+dct:identifier rdfs:label "Identifier"@en, "Identificatie"@nl .
+dct:instructionalMethod rdfs:label "Instructional method"@en, "Onderwijsmethode"@nl .
+dct:isFormatOf rdfs:label "Is format of"@en, "Is formaat van"@nl .
+dct:isPartOf rdfs:label "Is part of"@en, "Is onderdeel van"@nl .
+dct:isReferencedBy rdfs:label "Is referenced by"@en, "Wordt naar verwezen door"@nl .
+dct:isReplacedBy rdfs:label "Is replaced by"@en, "Is vervangen door"@nl .
+dct:isRequiredBy rdfs:label "Is required by"@en, "Is vereist voor"@nl .
+dct:isVersionOf rdfs:label "Is version of"@en, "Is versie van"@nl .
+dct:issued rdfs:label "Date issued"@en, "Publicatiedatum"@nl .
+dct:language rdfs:label "Language"@en, "Taal"@nl .
+dct:license rdfs:label "License"@en, "Licentie"@nl .
+dct:mediator rdfs:label "Mediator"@en, "Bemiddelaar"@nl .
+dct:medium rdfs:label "Medium"@en, "Drager"@nl .
+dct:modified rdfs:label "Date modified"@en, "Wijzigingsdatum"@nl .
+dct:provenance rdfs:label "Provenance"@en, "Herkomst"@nl .
+dct:publisher rdfs:label "Publisher"@en, "Uitgever"@nl .
+dct:references rdfs:label "References"@en, "Verwijst naar"@nl .
+dct:relation rdfs:label "Relation"@en, "Relatie"@nl .
+dct:replaces rdfs:label "Replaces"@en, "Vervangt"@nl .
+dct:requires rdfs:label "Requires"@en, "Vereist"@nl .
+dct:rights rdfs:label "Rights"@en, "Rechten"@nl .
+dct:rightsHolder rdfs:label "Rights holder"@en, "Rechthebbende"@nl .
+dct:source rdfs:label "Source"@en, "Bron"@nl .
+dct:spatial rdfs:label "Spatial coverage"@en, "Ruimtelijke dekking"@nl .
+dct:subject rdfs:label "Subject"@en, "Onderwerp"@nl .
+dct:tableOfContents rdfs:label "Table of contents"@en, "Inhoudsopgave"@nl .
+dct:temporal rdfs:label "Temporal coverage"@en, "Dekking in de tijd"@nl .
+dct:title rdfs:label "Title"@en, "Titel"@nl .
+dct:type rdfs:label "Type"@en, "Type"@nl .
+dct:valid rdfs:label "Date valid"@en, "Geldigheidsdatum"@nl .
+
+# PROV-O
+
+prov:Activity rdfs:label "Activity"@en, "Activiteit"@nl .
+prov:ActivityInfluence rdfs:label "Activity influence"@en, "Invloed van een activiteit"@nl .
+prov:Agent rdfs:label "Agent"@en, "Actor"@nl .
+prov:AgentInfluence rdfs:label "Agent influence"@en, "Invloed van een actor"@nl .
+prov:Association rdfs:label "Association"@en, "Betrokkenheid"@nl .
+prov:Attribution rdfs:label "Attribution"@en, "Toeschrijving"@nl .
+prov:Bundle rdfs:label "Bundle"@en, "Bundel"@nl .
+prov:Collection rdfs:label "Collection"@en, "Verzameling"@nl .
+prov:Communication rdfs:label "Communication"@en, "Communicatie"@nl .
+prov:Delegation rdfs:label "Delegation"@en, "Delegatie"@nl .
+prov:Derivation rdfs:label "Derivation"@en, "Afleiding"@nl .
+prov:EmptyCollection rdfs:label "Empty collection"@en, "Lege verzameling"@nl .
+prov:End rdfs:label "End"@en, "Einde"@nl .
+prov:Entity rdfs:label "Entity"@en, "Entiteit"@nl .
+prov:EntityInfluence rdfs:label "Entity influence"@en, "Invloed van een entiteit"@nl .
+prov:Generation rdfs:label "Generation"@en, "Totstandkoming"@nl .
+prov:Influence rdfs:label "Influence"@en, "Invloed"@nl .
+prov:InstantaneousEvent rdfs:label "Instantaneous event"@en, "Gebeurtenis op één moment"@nl .
+prov:Invalidation rdfs:label "Invalidation"@en, "Ongeldigverklaring"@nl .
+prov:Location rdfs:label "Location"@en, "Locatie"@nl .
+prov:Organization rdfs:label "Organization"@en, "Organisatie"@nl .
+prov:Person rdfs:label "Person"@en, "Persoon"@nl .
+prov:Plan rdfs:label "Plan"@en, "Plan"@nl .
+prov:PrimarySource rdfs:label "Primary source"@en, "Primaire bron"@nl .
+prov:Quotation rdfs:label "Quotation"@en, "Citaat"@nl .
+prov:Revision rdfs:label "Revision"@en, "Herziening"@nl .
+prov:Role rdfs:label "Role"@en, "Rol"@nl .
+prov:SoftwareAgent rdfs:label "Software agent"@en, "Softwareactor"@nl .
+prov:Start rdfs:label "Start"@en, "Begin"@nl .
+prov:Usage rdfs:label "Usage"@en, "Gebruik"@nl .
+prov:actedOnBehalfOf rdfs:label "Acted on behalf of"@en, "Handelde namens"@nl .
+prov:activity rdfs:label "Activity"@en, "Activiteit"@nl .
+prov:agent rdfs:label "Agent"@en, "Actor"@nl .
+prov:alternateOf rdfs:label "Alternate of"@en, "Alternatief van"@nl .
+prov:aq rdfs:label "Access and query"@en, "Toegang en bevraging"@nl .
+prov:atLocation rdfs:label "At location"@en, "Op locatie"@nl .
+prov:atTime rdfs:label "At time"@en, "Op tijdstip"@nl .
+prov:category rdfs:label "Category"@en, "Categorie"@nl .
+prov:component rdfs:label "Component"@en, "Component"@nl .
+prov:constraints rdfs:label "Constraints"@en, "Beperkingen"@nl .
+prov:definition rdfs:label "Definition"@en, "Definitie"@nl .
+prov:dm rdfs:label "Data model"@en, "Datamodel"@nl .
+prov:editorialNote rdfs:label "Editorial note"@en, "Redactionele opmerking"@nl .
+prov:editorsDefinition rdfs:label "Editor's definition"@en, "Definitie van de redactie"@nl .
+prov:endedAtTime rdfs:label "Ended at time"@en, "Eindigde op"@nl .
+prov:entity rdfs:label "Entity"@en, "Entiteit"@nl .
+prov:generated rdfs:label "Generated"@en, "Bracht voort"@nl .
+prov:generatedAtTime rdfs:label "Generated at time"@en, "Voortgebracht op"@nl .
+prov:hadActivity rdfs:label "Had activity"@en, "Had activiteit"@nl .
+prov:hadGeneration rdfs:label "Had generation"@en, "Had totstandkoming"@nl .
+prov:hadMember rdfs:label "Had member"@en, "Had lid"@nl .
+prov:hadPlan rdfs:label "Had plan"@en, "Had plan"@nl .
+prov:hadPrimarySource rdfs:label "Had primary source"@en, "Had primaire bron"@nl .
+prov:hadRole rdfs:label "Had role"@en, "Had rol"@nl .
+prov:hadUsage rdfs:label "Had usage"@en, "Had gebruik"@nl .
+prov:influenced rdfs:label "Influenced"@en, "Beïnvloedde"@nl .
+prov:influencer rdfs:label "Influencer"@en, "Beïnvloeder"@nl .
+prov:invalidated rdfs:label "Invalidated"@en, "Maakte ongeldig"@nl .
+prov:invalidatedAtTime rdfs:label "Invalidated at time"@en, "Ongeldig gemaakt op"@nl .
+prov:inverse rdfs:label "Inverse"@en, "Omgekeerde"@nl .
+prov:n rdfs:label "Notation"@en, "Notatie"@nl .
+prov:order rdfs:label "Order"@en, "Volgorde"@nl .
+prov:qualifiedAssociation rdfs:label "Qualified association"@en, "Nader beschreven betrokkenheid"@nl .
+prov:qualifiedAttribution rdfs:label "Qualified attribution"@en, "Nader beschreven toeschrijving"@nl .
+prov:qualifiedCommunication rdfs:label "Qualified communication"@en, "Nader beschreven communicatie"@nl .
+prov:qualifiedDelegation rdfs:label "Qualified delegation"@en, "Nader beschreven delegatie"@nl .
+prov:qualifiedDerivation rdfs:label "Qualified derivation"@en, "Nader beschreven afleiding"@nl .
+prov:qualifiedEnd rdfs:label "Qualified end"@en, "Nader beschreven einde"@nl .
+prov:qualifiedForm rdfs:label "Qualified form"@en, "Nader beschreven vorm"@nl .
+prov:qualifiedGeneration rdfs:label "Qualified generation"@en, "Nader beschreven totstandkoming"@nl .
+prov:qualifiedInfluence rdfs:label "Qualified influence"@en, "Nader beschreven invloed"@nl .
+prov:qualifiedInvalidation rdfs:label "Qualified invalidation"@en, "Nader beschreven ongeldigverklaring"@nl .
+prov:qualifiedPrimarySource rdfs:label "Qualified primary source"@en, "Nader beschreven primaire bron"@nl .
+prov:qualifiedQuotation rdfs:label "Qualified quotation"@en, "Nader beschreven citaat"@nl .
+prov:qualifiedRevision rdfs:label "Qualified revision"@en, "Nader beschreven herziening"@nl .
+prov:qualifiedStart rdfs:label "Qualified start"@en, "Nader beschreven begin"@nl .
+prov:qualifiedUsage rdfs:label "Qualified usage"@en, "Nader beschreven gebruik"@nl .
+prov:sharesDefinitionWith rdfs:label "Shares definition with"@en, "Deelt definitie met"@nl .
+prov:specializationOf rdfs:label "Specialization of"@en, "Specialisatie van"@nl .
+prov:startedAtTime rdfs:label "Started at time"@en, "Begon op"@nl .
+prov:todo rdfs:label "To do"@en, "Nog te doen"@nl .
+prov:unqualifiedForm rdfs:label "Unqualified form"@en, "Eenvoudige vorm"@nl .
+prov:used rdfs:label "Used"@en, "Gebruikte"@nl .
+prov:value rdfs:label "Value"@en, "Waarde"@nl .
+prov:wasAssociatedWith rdfs:label "Was associated with"@en, "Was verbonden met"@nl .
+prov:wasAttributedTo rdfs:label "Was attributed to"@en, "Is toegeschreven aan"@nl .
+prov:wasDerivedFrom rdfs:label "Was derived from"@en, "Is afgeleid van"@nl .
+prov:wasEndedBy rdfs:label "Was ended by"@en, "Is beëindigd door"@nl .
+prov:wasGeneratedBy rdfs:label "Was generated by"@en, "Is voortgebracht door"@nl .
+prov:wasInfluencedBy rdfs:label "Was influenced by"@en, "Is beïnvloed door"@nl .
+prov:wasInformedBy rdfs:label "Was informed by"@en, "Is geïnformeerd door"@nl .
+prov:wasInvalidatedBy rdfs:label "Was invalidated by"@en, "Is ongeldig gemaakt door"@nl .
+prov:wasQuotedFrom rdfs:label "Was quoted from"@en, "Is geciteerd uit"@nl .
+prov:wasRevisionOf rdfs:label "Was revision of"@en, "Is een herziening van"@nl .
+prov:wasStartedBy rdfs:label "Was started by"@en, "Is gestart door"@nl .
+
+# SKOS
+
+skos:Collection rdfs:label "Collection"@en, "Verzameling"@nl .
+skos:Concept rdfs:label "Concept"@en, "Begrip"@nl .
+skos:ConceptScheme rdfs:label "Concept scheme"@en, "Begrippenkader"@nl .
+skos:OrderedCollection rdfs:label "Ordered collection"@en, "Geordende verzameling"@nl .
+skos:altLabel rdfs:label "Alternative label"@en, "Alternatieve naam"@nl .
+skos:broadMatch rdfs:label "Has broader match"@en, "Heeft bredere overeenkomst"@nl .
+skos:broader rdfs:label "Has broader"@en, "Heeft breder begrip"@nl .
+skos:broaderTransitive rdfs:label "Has broader transitive"@en, "Heeft breder begrip (transitief)"@nl .
+skos:changeNote rdfs:label "Change note"@en, "Wijzigingsnotitie"@nl .
+skos:closeMatch rdfs:label "Has close match"@en, "Komt sterk overeen met"@nl .
+skos:definition rdfs:label "Definition"@en, "Definitie"@nl .
+skos:editorialNote rdfs:label "Editorial note"@en, "Redactionele opmerking"@nl .
+skos:exactMatch rdfs:label "Has exact match"@en, "Komt exact overeen met"@nl .
+skos:example rdfs:label "Example"@en, "Voorbeeld"@nl .
+skos:hasTopConcept rdfs:label "Has top concept"@en, "Heeft topbegrip"@nl .
+skos:hiddenLabel rdfs:label "Hidden label"@en, "Verborgen naam"@nl .
+skos:historyNote rdfs:label "History note"@en, "Historische notitie"@nl .
+skos:inScheme rdfs:label "Is in scheme"@en, "Zit in begrippenkader"@nl .
+skos:mappingRelation rdfs:label "Is in mapping relation with"@en, "Heeft een overeenkomst met"@nl .
+skos:member rdfs:label "Has member"@en, "Heeft lid"@nl .
+skos:memberList rdfs:label "Has member list"@en, "Heeft ledenlijst"@nl .
+skos:narrowMatch rdfs:label "Has narrower match"@en, "Heeft smallere overeenkomst"@nl .
+skos:narrower rdfs:label "Has narrower"@en, "Heeft smaller begrip"@nl .
+skos:narrowerTransitive rdfs:label "Has narrower transitive"@en, "Heeft smaller begrip (transitief)"@nl .
+skos:notation rdfs:label "Notation"@en, "Notatie"@nl .
+skos:note rdfs:label "Note"@en, "Notitie"@nl .
+skos:prefLabel rdfs:label "Preferred label"@en, "Voorkeursnaam"@nl .
+skos:related rdfs:label "Has related"@en, "Heeft verwant begrip"@nl .
+skos:relatedMatch rdfs:label "Has related match"@en, "Heeft verwante overeenkomst"@nl .
+skos:scopeNote rdfs:label "Scope note"@en, "Toelichting op het gebruik"@nl .
+skos:semanticRelation rdfs:label "Is in semantic relation with"@en, "Heeft een semantische relatie met"@nl .
+skos:topConceptOf rdfs:label "Is top concept in scheme"@en, "Is topbegrip van"@nl .
+
+# FOAF
+
+foaf:Agent rdfs:label "Agent"@en, "Actor"@nl .
+foaf:Document rdfs:label "Document"@en, "Document"@nl .
+foaf:Group rdfs:label "Group"@en, "Groep"@nl .
+foaf:Image rdfs:label "Image"@en, "Afbeelding"@nl .
+foaf:LabelProperty rdfs:label "Label property"@en, "Naameigenschap"@nl .
+foaf:OnlineAccount rdfs:label "Online account"@en, "Online account"@nl .
+foaf:OnlineChatAccount rdfs:label "Online chat account"@en, "Online chataccount"@nl .
+foaf:OnlineEcommerceAccount rdfs:label "Online e-commerce account"@en, "Online winkelaccount"@nl .
+foaf:OnlineGamingAccount rdfs:label "Online gaming account"@en, "Online spelaccount"@nl .
+foaf:Organization rdfs:label "Organization"@en, "Organisatie"@nl .
+foaf:Person rdfs:label "Person"@en, "Persoon"@nl .
+foaf:PersonalProfileDocument rdfs:label "Personal profile document"@en, "Persoonlijk profieldocument"@nl .
+foaf:Project rdfs:label "Project"@en, "Project"@nl .
+foaf:account rdfs:label "Account"@en, "Account"@nl .
+foaf:accountName rdfs:label "Account name"@en, "Accountnaam"@nl .
+foaf:accountServiceHomepage rdfs:label "Account service homepage"@en, "Homepage van de accountdienst"@nl .
+foaf:age rdfs:label "Age"@en, "Leeftijd"@nl .
+foaf:aimChatID rdfs:label "AIM chat ID"@en, "AIM-chat-ID"@nl .
+foaf:based_near rdfs:label "Based near"@en, "Gevestigd bij"@nl .
+foaf:birthday rdfs:label "Birthday"@en, "Verjaardag"@nl .
+foaf:currentProject rdfs:label "Current project"@en, "Huidig project"@nl .
+foaf:depiction rdfs:label "Depiction"@en, "Afbeelding"@nl .
+foaf:depicts rdfs:label "Depicts"@en, "Beeldt af"@nl .
+foaf:dnaChecksum rdfs:label "DNA checksum"@en, "DNA-controlegetal"@nl .
+foaf:familyName rdfs:label "Family name"@en, "Achternaam"@nl .
+foaf:family_name rdfs:label "Family name"@en, "Achternaam"@nl .
+foaf:firstName rdfs:label "First name"@en, "Voornaam"@nl .
+foaf:focus rdfs:label "Focus"@en, "Focus"@nl .
+foaf:fundedBy rdfs:label "Funded by"@en, "Gefinancierd door"@nl .
+foaf:geekcode rdfs:label "Geek code"@en, "Geekcode"@nl .
+foaf:gender rdfs:label "Gender"@en, "Gender"@nl .
+foaf:givenName rdfs:label "Given name"@en, "Voornaam"@nl .
+foaf:givenname rdfs:label "Given name"@en, "Voornaam"@nl .
+foaf:holdsAccount rdfs:label "Holds account"@en, "Heeft account"@nl .
+foaf:homepage rdfs:label "Homepage"@en, "Homepage"@nl .
+foaf:icqChatID rdfs:label "ICQ chat ID"@en, "ICQ-chat-ID"@nl .
+foaf:img rdfs:label "Image"@en, "Foto"@nl .
+foaf:interest rdfs:label "Interest"@en, "Interesse"@nl .
+foaf:isPrimaryTopicOf rdfs:label "Is primary topic of"@en, "Is hoofdonderwerp van"@nl .
+foaf:jabberID rdfs:label "Jabber ID"@en, "Jabber-ID"@nl .
+foaf:knows rdfs:label "Knows"@en, "Kent"@nl .
+foaf:lastName rdfs:label "Last name"@en, "Achternaam"@nl .
+foaf:logo rdfs:label "Logo"@en, "Logo"@nl .
+foaf:made rdfs:label "Made"@en, "Maakte"@nl .
+foaf:maker rdfs:label "Maker"@en, "Maker"@nl .
+foaf:mbox rdfs:label "Email address"@en, "E-mailadres"@nl .
+foaf:member rdfs:label "Member"@en, "Lid"@nl .
+foaf:membershipClass rdfs:label "Membership class"@en, "Lidmaatschapsklasse"@nl .
+foaf:msnChatID rdfs:label "MSN chat ID"@en, "MSN-chat-ID"@nl .
+foaf:myersBriggs rdfs:label "Myers-Briggs type"@en, "Myers-Briggs-type"@nl .
+foaf:name rdfs:label "Name"@en, "Naam"@nl .
+foaf:nick rdfs:label "Nickname"@en, "Bijnaam"@nl .
+foaf:openid rdfs:label "OpenID"@en, "OpenID"@nl .
+foaf:page rdfs:label "Page"@en, "Pagina"@nl .
+foaf:pastProject rdfs:label "Past project"@en, "Eerder project"@nl .
+foaf:phone rdfs:label "Phone"@en, "Telefoon"@nl .
+foaf:plan rdfs:label "Plan"@en, "Plan"@nl .
+foaf:primaryTopic rdfs:label "Primary topic"@en, "Hoofdonderwerp"@nl .
+foaf:publications rdfs:label "Publications"@en, "Publicaties"@nl .
+foaf:schoolHomepage rdfs:label "School homepage"@en, "Homepage van de school"@nl .
+foaf:skypeID rdfs:label "Skype ID"@en, "Skype-ID"@nl .
+foaf:status rdfs:label "Status"@en, "Status"@nl .
+foaf:surname rdfs:label "Surname"@en, "Achternaam"@nl .
+foaf:theme rdfs:label "Theme"@en, "Thema"@nl .
+foaf:thumbnail rdfs:label "Thumbnail"@en, "Miniatuur"@nl .
+foaf:tipjar rdfs:label "Tip jar"@en, "Fooienpot"@nl .
+foaf:title rdfs:label "Title"@en, "Aanspreektitel"@nl .
+foaf:topic rdfs:label "Topic"@en, "Onderwerp"@nl .
+foaf:topic_interest rdfs:label "Topic of interest"@en, "Onderwerp van interesse"@nl .
+foaf:weblog rdfs:label "Weblog"@en, "Weblog"@nl .
+foaf:workInfoHomepage rdfs:label "Work info homepage"@en, "Homepage over het werk"@nl .
+foaf:workplaceHomepage rdfs:label "Workplace homepage"@en, "Homepage van de werkplek"@nl .
+foaf:yahooChatID rdfs:label "Yahoo chat ID"@en, "Yahoo-chat-ID"@nl .
+
+# VANN
+
+vann:changes rdfs:label "Changes"@en, "Wijzigingen"@nl .
+vann:example rdfs:label "Example"@en, "Voorbeeld"@nl .
+vann:preferredNamespacePrefix rdfs:label "Preferred prefix"@en, "Voorkeursprefix"@nl .
+vann:preferredNamespaceUri rdfs:label "Preferred namespace IRI"@en, "Voorkeurs-IRI van de namespace"@nl .
+vann:termGroup rdfs:label "Term group"@en, "Termengroep"@nl .
+vann:usageNote rdfs:label "Usage note"@en, "Gebruiksnotitie"@nl .
+
+# RDF
+
+rdf:type rdfs:label "Type"@en, "Type"@nl .
+rdf:value rdfs:label "Value"@en, "Waarde"@nl .
+rdf:first rdfs:label "First"@en, "Eerste"@nl .
+rdf:rest rdfs:label "Rest"@en, "Rest"@nl .
+rdf:reifies rdfs:label "Reifies"@en, "Gaat over de uitspraak"@nl .
+
+# RDF Schema
+
+rdfs:comment rdfs:label "Comment"@en, "Toelichting"@nl .
+rdfs:domain rdfs:label "Domain"@en, "Domein"@nl .
+rdfs:isDefinedBy rdfs:label "Is defined by"@en, "Is gedefinieerd door"@nl .
+rdfs:label rdfs:label "Label"@en, "Naam"@nl .
+rdfs:member rdfs:label "Member"@en, "Lid"@nl .
+rdfs:range rdfs:label "Range"@en, "Bereik"@nl .
+rdfs:seeAlso rdfs:label "See also"@en, "Zie ook"@nl .
+rdfs:subClassOf rdfs:label "Subclass of"@en, "Subklasse van"@nl .
+rdfs:subPropertyOf rdfs:label "Subproperty of"@en, "Subeigenschap van"@nl .
+
+# OWL
+
+owl:backwardCompatibleWith rdfs:label "Backward compatible with"@en, "Achterwaarts compatibel met"@nl .
+owl:complementOf rdfs:label "Complement of"@en, "Complement van"@nl .
+owl:deprecated rdfs:label "Deprecated"@en, "Verouderd"@nl .
+owl:differentFrom rdfs:label "Different from"@en, "Verschillend van"@nl .
+owl:disjointWith rdfs:label "Disjoint with"@en, "Disjunct met"@nl .
+owl:equivalentClass rdfs:label "Equivalent class"@en, "Gelijkwaardige klasse"@nl .
+owl:equivalentProperty rdfs:label "Equivalent property"@en, "Gelijkwaardige eigenschap"@nl .
+owl:imports rdfs:label "Imports"@en, "Importeert"@nl .
+owl:incompatibleWith rdfs:label "Incompatible with"@en, "Niet compatibel met"@nl .
+owl:intersectionOf rdfs:label "Intersection of"@en, "Doorsnede van"@nl .
+owl:inverseOf rdfs:label "Inverse of"@en, "Omgekeerde van"@nl .
+owl:priorVersion rdfs:label "Prior version"@en, "Vorige versie"@nl .
+owl:sameAs rdfs:label "Same as"@en, "Hetzelfde als"@nl .
+owl:unionOf rdfs:label "Union of"@en, "Vereniging van"@nl .
+owl:versionIRI rdfs:label "Version IRI"@en, "Versie-IRI"@nl .
+owl:versionInfo rdfs:label "Version"@en, "Versie"@nl .
+
+# schema.org: what the subset in schema-org uses, but does not declare
+
+schema:DataType rdfs:label "Data type"@en, "Gegevenstype"@nl .
+schema:contributor rdfs:label "contributor"@en, "bijdrager"@nl .
+schema:datePublished rdfs:label "date published"@en, "publicatiedatum"@nl .
+schema:domainIncludes rdfs:label "domain includes"@en, "domein omvat"@nl .
+schema:rangeIncludes rdfs:label "range includes"@en, "bereik omvat"@nl .
+schema:source rdfs:label "source"@en, "bron"@nl .

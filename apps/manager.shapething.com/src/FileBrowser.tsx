@@ -362,10 +362,8 @@ export function GraphSummary({ entry }: { entry: Entry }) {
   return (
     <>
       <span className="file-browser__graph">
-        <span className="file-browser__title">
-          {icon && <GraphIcon icon={icon} />}
-          {nameOf(entry)}
-        </span>
+        <span className="file-browser__icon">{icon ? <GraphIcon icon={icon} /> : <NoIcon />}</span>
+        <span className="file-browser__title">{nameOf(entry)}</span>
         <span className="file-browser__iri" title={iri}>
           {iri}
         </span>
@@ -440,6 +438,15 @@ const iconProps = {
   strokeLinejoin: "round",
   "aria-hidden": true,
 } as const;
+
+// For a graph that gives itself no icon: a database.
+const NoIcon = () => (
+  <svg {...iconProps} className="file-browser__no-icon">
+    <ellipse cx="8" cy="3.75" rx="5" ry="2" />
+    <path d="M3 3.75v8.5c0 1.1 2.24 2 5 2s5-.9 5-2v-8.5" />
+    <path d="M3 8c0 1.1 2.24 2 5 2s5-.9 5-2" />
+  </svg>
+);
 
 const Chevron = () => (
   <svg {...iconProps} className="file-browser__chevron">

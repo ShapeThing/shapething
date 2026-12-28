@@ -228,8 +228,8 @@ function AboutTopic({ topic }: { topic: Topic }) {
   );
 }
 
-function TopicMark({ topic: { types } }: { topic: Topic }) {
-  return <TypeMark type={types[0]!} metadata />;
+function TopicMark({ topic: { types, mark = types[0]! } }: { topic: Topic }) {
+  return <TypeMark type={mark} metadata />;
 }
 
 function TopicLink({ topic, isCurrent = false }: { topic: Topic; isCurrent?: boolean }) {
@@ -300,8 +300,9 @@ function Columns({ topic }: { topic: Topic }) {
   const { l10n } = useLocalization();
   const language = use(InterfaceLanguageContext);
   const shapes = visualisationShapes();
-  const inputs = shapes
-    .getQuads(null, sh("targetClass"), topic.types[0])
+  const inputs = topic.types
+    .slice(0, 1)
+    .flatMap((type) => shapes.getQuads(null, sh("targetClass"), type))
     .flatMap(({ subject }) => shapes.getQuads(subject, sh("property")))
     .filter(({ object }) => shapes.countQuads(object as Resource, sh("path"), st("series")) > 0)
     .flatMap(({ object }) => shapes.getQuads(object as Resource, sh("node")))

@@ -160,15 +160,20 @@ function AppInLanguage() {
 function Footer() {
   return (
     <footer className="app-footer">
-      <a href="https://github.com/ShapeThing/shapething" target="_blank" rel="noreferrer">
-        <Localized id="footer-source" />
-      </a>
-      <a href="https://github.com/ShapeThing/shapething/issues" target="_blank" rel="noreferrer">
-        <Localized id="footer-feedback" />
-      </a>
-      <a href="https://shapething.com" target="_blank" rel="noreferrer">
-        <Localized id="footer-about" />
-      </a>
+      <p>
+        <Localized id="footer-license" />
+      </p>
+      <nav>
+        <a href="https://shapething.com" target="_blank" rel="noreferrer">
+          <Localized id="footer-about" />
+        </a>
+        <a href="https://github.com/ShapeThing/shapething" target="_blank" rel="noreferrer">
+          <Localized id="footer-source" />
+        </a>
+        <a href="https://github.com/ShapeThing/shapething/issues" target="_blank" rel="noreferrer">
+          <Localized id="footer-feedback" />
+        </a>
+      </nav>
     </footer>
   );
 }

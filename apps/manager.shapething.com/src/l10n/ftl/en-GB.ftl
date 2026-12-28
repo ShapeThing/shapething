@@ -21,6 +21,7 @@ help-open = Help: what is what?
 
 ## The footer
 
+footer-license = Open source, under the GPL-3.0 licence
 footer-source = Source code
 footer-feedback = Questions and feedback
 footer-about = About ShapeThing

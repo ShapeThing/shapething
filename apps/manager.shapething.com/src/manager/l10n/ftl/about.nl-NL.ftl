@@ -72,6 +72,22 @@ about-history-dcat =
 
 ## Kennis
 
+about-owl = OWL
+about-owl-short = De taal om te zeggen wat woorden betekenen
+about-owl-intro =
+    OWL, de Web Ontology Language, is een taal om te beschrijven wat de woorden in je gegevens betekenen. Je schrijft er een [ontologie](ontology) in: welke soorten dingen er zijn, als [klassen](class), en de eigenschappen die ze verbinden, zoals een [objecteigenschap](object-property) of een [datatype-eigenschap](datatype-property).
+
+    Wat je opschrijft heeft een precieze betekenis, dus een programma kan er conclusies uit trekken. Als elke soep een gerecht is, en dit is een soep, dan is het een gerecht, ook als niemand dat gezegd heeft. Een programma dat dit doet heet een reasoner.
+
+    OWL controleert niet of gegevens compleet zijn. Een gerecht zonder ingrediënt is voor OWL niet fout: het ingrediënt is alleen nog niet bekend. Om er een te vragen gebruik je [SHACL](shacl). De twee gaan goed samen: OWL zegt wat een gerecht is, SHACL wat je van elk gerecht wilt weten.
+about-owl-uses =
+    Spreek de woorden van je kennisgebied af, in een vorm die mensen en computers kunnen lezen.
+    Bouw voort op ontologieën die anderen hebben gemaakt, en verbind je gegevens met die van hen.
+    Zet klassen en eigenschappen in een hiërarchie, van algemeen naar precies.
+    Zeg wat niet allebei waar kan zijn, zoals een gerecht dat ook een persoon is, zodat een reasoner tegenstrijdigheden vindt.
+    Beschrijf een klasse met haar eigenschappen, met een [restrictie](restriction).
+    Begin er je shapes mee: Shape maken op de pagina van een klasse maakt een [node shape](node-shape) van wat de ontologie zegt.
+
 about-ontology = Ontologie
 about-ontology-short = De woorden van een kennisgebied, en wat ze betekenen
 about-ontology-intro =
@@ -197,6 +213,22 @@ about-individual-uses =
     Zeg dat twee IRI's hetzelfde ding zijn met `owl:sameAs`, of juist niet met `owl:differentFrom`.
 
 ## Shapes
+
+about-shacl = SHACL
+about-shacl-short = De taal om te zeggen hoe gegevens eruit moeten zien
+about-shacl-intro =
+    SHACL, de Shapes Constraint Language, is een taal om te beschrijven hoe gegevens eruit moeten zien. Je schrijft er shapes in: een [node shape](node-shape) zegt over welke dingen hij gaat, en zijn [property shapes](property-shape) zeggen welke waarden die hebben, hoeveel, en van welke soort.
+
+    Een validator legt gegevens naast de shapes en maakt een rapport: wat er fout is, waar, en waarom. De shapes zijn zelf ook RDF, dus je bewaart, deelt en bevraagt ze net als de gegevens.
+
+    SHACL wordt vaak verward met [OWL](owl), maar doet iets anders. OWL zegt wat woorden betekenen en trekt conclusies, SHACL controleert de gegevens die er zijn. Moet een gerecht een ingrediënt hebben en heeft het er geen, dan is dat in SHACL een fout. Je kunt SHACL zonder ontologie gebruiken, maar samen zijn ze sterker.
+about-shacl-uses =
+    Controleer gegevens voordat je ze publiceert, of als je ze van iemand anders krijgt.
+    Maak formulieren: de manager bouwt het formulier van een ding uit de shapes, met een veld voor elke eigenschap.
+    Spreek met anderen af welke gegevens je uitwisselt, in een [shapesgraaf](shapes-graph) waarmee beide kanten kunnen controleren.
+    Maak een profiel van een standaard: dezelfde woorden, met strengere regels.
+    Controleer wat verder gaat dan één veld met een [SPARQL-beperking](sparql-constraint).
+    Voeg toe wat uit de gegevens volgt met [regels](rule).
 
 about-shapes-graph = Shapesgraaf
 about-shapes-graph-short = De regels voor de gegevens, bij elkaar

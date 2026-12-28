@@ -250,6 +250,10 @@ meta:other
     sh:name "Other"@en, "Overig"@nl ;
     sh:order 3 .
 
+# What a graph can be, in the language of the page.
+owl:Ontology rdfs:label "Ontology"@en, "Ontologie"@nl .
+sh:ShapesGraph rdfs:label "Shapes graph"@en, "Shapesgraaf"@nl .
+sh:DataGraph rdfs:label "Data graph"@en, "Datagraaf"@nl .
 st:VisualisationGraph rdfs:label "Visualisations"@en, "Visualisaties"@nl .
 
 # Names for the suggested imports.

@@ -111,7 +111,7 @@ two is remembered in the browser, for all folders of the graph.
 The classes the manager knows by itself, such as a node shape, an OWL class or a bar chart, are explained in a
 fly-out at the right of the page (`AboutFlyOut`), with a list of them beside the text: what it is and what you
 can do with it, and for those of a W3C standard also an example, a little history and their place among the
-standards. The type in the heading of a page opens it. It is a parameter of the page it is over, such as
+standards. OWL and SHACL themselves have a page too, first in their group. The type in the heading of a page opens it. It is a parameter of the page it is over, such as
 `#/?about=node-shape`, so Back closes it. They are in `about/topics.ts`, their texts in `l10n/ftl/about.*.ftl`. What a
 visualisation needs from a query is read from the shape of its form.
 

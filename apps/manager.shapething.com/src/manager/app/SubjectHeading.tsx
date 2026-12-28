@@ -67,13 +67,18 @@ export type HeadingActions = {
   turtle?: TurtleScope;
 };
 
-// The mark a type is shown with: a circle for a class or property (knowledge), a square for a
-// shape, the group mark for a property group, a triangle for a data graph, a diamond for the
+// The mark a type is shown with: a circle for a class or property (knowledge), half of one for a
+// restriction and one around a dot for an individual, a square for a shape, a check for a SPARQL
+// constraint, an arrow for a rule, the group mark for a property group, a triangle for a data graph, a diamond for the
 // dataset's metadata, bars for saved queries, with a mark for its folders and its queries. It says which
 // perspective a page is in, as the sidebar's rows do.
 type Mark =
   | "class"
+  | "restriction"
+  | "individual"
   | "shape"
+  | "constraint"
+  | "rule"
   | "group"
   | "triangle"
   | "diamond"
@@ -108,10 +113,16 @@ const marks: Record<string, Mark> = {
       "IrreflexiveProperty",
     ].map((name) => [owl(name).value, "class" as const]),
   ),
+  [owl("Restriction").value]: "restriction",
+  [owl("NamedIndividual").value]: "individual",
   [sh("NodeShape").value]: "shape",
   [sh("PropertyShape").value]: "shape",
   [sh("Shape").value]: "shape",
   [sh("PropertyGroup").value]: "group",
+  [sh("SPARQLConstraint").value]: "constraint",
+  [sh("SPARQLRule").value]: "rule",
+  [sh("TripleRule").value]: "rule",
+  [sh("Rule").value]: "rule",
   // The named graph itself: an ontology is OWL's, a shapes graph a square and a data graph a
   // triangle of SHACL's.
   [owl("Ontology").value]: "class",

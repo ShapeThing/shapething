@@ -21,6 +21,7 @@ help-open = Hulp: wat is wat?
 
 ## The footer
 
+footer-license = Open source, onder de GPL-3.0-licentie
 footer-source = Broncode
 footer-feedback = Vragen en feedback
 footer-about = Over ShapeThing

@@ -36,7 +36,8 @@
     owl:imports
         <http://www.w3.org/2004/02/skos/core>,
         <http://purl.org/dc/terms/>,
-        <http://xmlns.com/foaf/0.1/> .
+        <http://xmlns.com/foaf/0.1/>,
+        <../../imported/vocabulary-names> .
 
 ################################################################################################
 # Classes
