@@ -907,6 +907,9 @@ importers:
       '@codemirror/view':
         specifier: 6.43.13
         version: 6.43.13
+      '@comunica/query-sparql':
+        specifier: ^5.4.1
+        version: 5.5.1
       '@comunica/query-sparql-rdfjs':
         specifier: ^5.4.1
         version: 5.5.1

@@ -17,6 +17,11 @@ export default defineConfig({
     rehypePlugins: [rehypeGlossary],
   },
   vite: {
+    ssr: {
+      // CommonJS that Vite would bundle, as it comes in through @shapething/shacl-renderer, a linked
+      // package: its require calls fail in the bundle. It's a dependency of this app for Node to find it.
+      external: ["@comunica/query-sparql"],
+    },
     resolve: {
       // Docs in .mdx live in packages/{directory}/docs, outside this app: they import the
       // components and examples of the website through this alias.
