@@ -13,7 +13,7 @@ import { useDataModel } from "../data-model/dataModelContext.ts";
 import type { DataModel } from "../data-model/loadDataModel.ts";
 import { termKey, type Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
-import { classShapes } from "../owl/classShapes.ts";
+import { formShapes } from "../owl/classShapes.ts";
 import { PreviewButton } from "../owl/PreviewButton.tsx";
 import { listTabs } from "./listTabs.ts";
 import { readTree } from "./propertyTree.ts";
@@ -27,7 +27,7 @@ const shapePage = (dataModel: DataModel, shape: Resource) =>
     termToSegment(shape, dataModel),
   );
 
-// What a form for an instance of the class shows: every shape that applies to it (classShapes)
+// What a form for an instance of the class shows: every shape that applies to it (formShapes)
 // merged, their property shapes grouped and ordered as the form has them, each with the shape it
 // comes from. Read-only: each row opens where it is edited.
 export function FormPage() {
@@ -36,7 +36,7 @@ export function FormPage() {
   const { store } = dataModel;
   const termLabel = useTermLabel();
   const itemLabel = useItemLabel(listTabs.properties);
-  const shapes = useMemo(() => (cls ? classShapes(store, cls) : []), [store, cls]);
+  const shapes = useMemo(() => (cls ? formShapes(dataModel, cls) : []), [dataModel, cls]);
 
   // Each property shape with the first shape that has it.
   const sources = new Map<string, Quad_Subject>();

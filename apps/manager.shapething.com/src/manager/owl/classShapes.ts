@@ -1,7 +1,9 @@
 import type { Quad_Subject, Term } from "@rdfjs/types";
 import { rdf, rdfs, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import { termKey } from "../data-model/rdf.ts";
+import { isDeactivated } from "../data-model/editGraphs.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
+import { termKey, type Resource } from "../data-model/rdf.ts";
 
 // The node shapes an instance of the class is validated against: the shapes targeting it or one
 // of its superclasses through sh:targetClass, and the class itself when it is a node shape too
@@ -30,3 +32,10 @@ export function classShapes(store: RdfStore, classTerm: Term): Quad_Subject[] {
   }
   return [...shapes.values()];
 }
+
+// The shapes a form for an instance of the class merges: its classShapes, without the deactivated
+// ones, such as a shape that only adds a filter.
+export const formShapes = (dataModel: DataModel, classTerm: Term): Quad_Subject[] =>
+  classShapes(dataModel.store, classTerm).filter(
+    (shape) => !isDeactivated(dataModel, shape as Resource),
+  );

@@ -5,6 +5,8 @@ import type { RdfStore } from "rdf-stores";
 import { Fragment, use, useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { isDeactivated } from "../data-model/editGraphs.ts";
+import type { DataModel } from "../data-model/loadDataModel.ts";
 import { useVocabularies } from "../data-model/vocabularies.ts";
 import { factory, termKey, type Resource } from "../data-model/rdf.ts";
 import { Dialog, DialogActions } from "../app/Dialog.tsx";
@@ -13,7 +15,7 @@ import { LanguagesContext, termTitle, useTermLabel } from "../app/termLabel.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
 import { subjectPath } from "../app/paths.ts";
 import { termToSegment } from "../data-model/segments.ts";
-import { classShapes } from "./classShapes.ts";
+import { formShapes } from "./classShapes.ts";
 import { linkedResources } from "./linkedResources.ts";
 import { RunQueryContext } from "../visualisations/runQuery.ts";
 
@@ -28,9 +30,10 @@ const tabs: { value: Tab; label: string }[] = [
 // shown when those shapes have a property shape between them: without one there is nothing to
 // generate (as for ShapePreviewButton). Shapes are SHACL: none without a sh:ShapesGraph.
 export function PreviewButton({ term }: { term: Resource }) {
-  const { store } = useDataModel();
+  const dataModel = useDataModel();
+  const { store } = dataModel;
   const vocabularies = useVocabularies();
-  const nodeShapes = useMemo(() => classShapes(store, term), [store, term]);
+  const nodeShapes = useMemo(() => formShapes(dataModel, term), [dataModel, term]);
   if (!vocabularies.shacl) return null;
   if (!nodeShapes.some((shape) => store.getQuads(shape, sh("property")).length)) return null;
   return (
@@ -45,27 +48,29 @@ export function PreviewButton({ term }: { term: Resource }) {
 }
 
 // Opens an example instance of this shape. A form for an instance of its class merges every shape
-// that applies to it (classShapes): when there are others, the dialog switches between this shape
+// that applies to it (formShapes): when there are others, the dialog switches between this shape
 // alone and that whole form, on the same example. Only shown when the shape has property shapes,
 // since without them there is nothing to generate.
 export function ShapePreviewButton({ term }: { term: Resource }) {
-  const { store } = useDataModel();
+  const dataModel = useDataModel();
+  const { store } = dataModel;
   const only = useMemo(() => [term], [term]);
-  const form = useMemo(() => formOf(store, term), [store, term]);
+  const form = useMemo(() => formOf(dataModel, term), [dataModel, term]);
   if (!store.getQuads(term, sh("property")).length) return null;
   return (
     <PreviewDialogButton
       term={term}
       nodeShapes={only}
       label="preview-shape"
-      {...(form.nodeShapes.length > 1 && { form })}
+      {...(form.exampleShapes.length > 1 && { form })}
     />
   );
 }
 
 // The classes the shape targets (sh:targetClass, or itself when it is a class too) and every shape
-// a form for their instances merges, this one first.
-function formOf(store: RdfStore, shape: Resource): Form {
+// a form for their instances merges, this one first unless it is deactivated.
+function formOf(dataModel: DataModel, shape: Resource): Form {
+  const { store } = dataModel;
   const targets = store.getQuads(shape, sh("targetClass")).map(({ object }) => object);
   const isClass =
     store.getQuads(shape, rdf("type"), owl("Class")).length > 0 ||
@@ -73,19 +78,22 @@ function formOf(store: RdfStore, shape: Resource): Form {
   if (isClass) targets.push(shape);
   const shapes = new Map<string, Quad_Subject>([[termKey(shape), shape]]);
   for (const target of targets) {
-    for (const other of classShapes(store, target)) shapes.set(termKey(other), other);
+    for (const other of formShapes(dataModel, target)) shapes.set(termKey(other), other);
   }
   const [type] = targets;
+  const exampleShapes = [...shapes.values()];
   return {
-    nodeShapes: [...shapes.values()],
+    nodeShapes: isDeactivated(dataModel, shape) ? exampleShapes.slice(1) : exampleShapes,
+    exampleShapes,
     ...(targets.length === 1 && (type.termType === "NamedNode" || type.termType === "BlankNode")
       ? { type: type as Resource }
       : {}),
   };
 }
 
-// The whole form a shape is part of: its shapes, and the class its example is an instance of.
-type Form = { nodeShapes: Quad_Subject[]; type?: Resource };
+// The whole form a shape is part of: its shapes, those its example is generated from (the shape
+// itself too when it is deactivated, to show it alone), and the class the example is an instance of.
+type Form = { nodeShapes: Quad_Subject[]; exampleShapes: Quad_Subject[]; type?: Resource };
 
 type PreviewDialogButtonProps = {
   term: Resource;
@@ -144,9 +152,11 @@ function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogP
   // This shape alone, or the whole form it is part of.
   const [whole, setWhole] = useState(false);
   const shown = form && whole ? form.nodeShapes : nodeShapes;
+  const others = form?.nodeShapes.filter((shape) => !shape.equals(term)) ?? [];
+  const merged = form?.nodeShapes.length !== others.length;
   // One example for both: generated from the whole form, so switching shows what the other shapes
   // add to it.
-  const generated = useGenerated(form?.nodeShapes ?? nodeShapes, form ? form.type : type);
+  const generated = useGenerated(form?.exampleShapes ?? nodeShapes, form ? form.type : type);
   const preview = generated && "focusNode" in generated ? generated : undefined;
   // An edit replaces the generated data, so the View tab shows it too.
   const [edited, setEdited] = useState<RdfStore>();
@@ -176,27 +186,31 @@ function PreviewDialog({ term, nodeShapes, type, form, onClose }: PreviewDialogP
           </div>
           <p>
             <Localized
-              id={whole ? "preview-scope-form-description" : "preview-scope-shape-description"}
-              vars={{ count: form.nodeShapes.length - 1 }}
+              id={
+                !whole
+                  ? "preview-scope-shape-description"
+                  : merged
+                    ? "preview-scope-form-description"
+                    : "preview-scope-form-without-description"
+              }
+              vars={{ count: others.length }}
             />{" "}
-            {form.nodeShapes
-              .filter((shape) => !shape.equals(term))
-              .map((shape, index) => (
-                <Fragment key={termKey(shape)}>
-                  {index > 0 && ", "}
-                  <Link
-                    to={subjectPath(
-                      placementOf(dataModel, shape as Resource).origin ?? "imported",
-                      "shape",
-                      termToSegment(shape as Resource, dataModel),
-                    )}
-                    title={termTitle(shape as Resource, dataModel)}
-                    onClick={onClose}
-                  >
-                    {termLabel(shape as Resource)}
-                  </Link>
-                </Fragment>
-              ))}
+            {others.map((shape, index) => (
+              <Fragment key={termKey(shape)}>
+                {index > 0 && ", "}
+                <Link
+                  to={subjectPath(
+                    placementOf(dataModel, shape as Resource).origin ?? "imported",
+                    "shape",
+                    termToSegment(shape as Resource, dataModel),
+                  )}
+                  title={termTitle(shape as Resource, dataModel)}
+                  onClick={onClose}
+                >
+                  {termLabel(shape as Resource)}
+                </Link>
+              </Fragment>
+            ))}
             .
           </p>
         </div>

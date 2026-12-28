@@ -408,11 +408,15 @@ preview-scope-shape-description = Een formulier voor de klasse heeft ook { $coun
    *[other] { $count } andere shapes
 }:
 preview-scope-form-description = Zoals een formulier voor de klasse het toont: deze shape samengevoegd met
+preview-scope-form-without-description = Zoals een formulier voor de klasse het toont, zonder deze gedeactiveerde shape:
 form-link = Het hele formulier
     .title = Wat een formulier voor de instanties toont: deze shapes samengevoegd
 form-chip = Formulier
 form-title = Formulier voor { $label }
-form-intro = Een formulier voor een { $label } voegt deze { $count } shapes samen. Hun eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape waar ze vandaan komt.
+form-intro = { $count ->
+    [one] Een formulier voor een { $label } gebruikt deze shape. De eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape.
+   *[other] Een formulier voor een { $label } voegt deze { $count } shapes samen. Hun eigenschappen hieronder staan gegroepeerd en geordend zoals het formulier ze toont; elke opent in de shape waar ze vandaan komt.
+}
 form-empty = Geen van deze shapes heeft eigenschappen.
 preview-title = Voorbeeld van { $label }
 preview-view = Bekijken

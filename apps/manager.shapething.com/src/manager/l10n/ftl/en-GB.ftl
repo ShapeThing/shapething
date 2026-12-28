@@ -408,11 +408,15 @@ preview-scope-shape-description = A form for its class also has { $count ->
    *[other] { $count } other shapes
 }:
 preview-scope-form-description = As a form for its class shows it: this shape merged with
+preview-scope-form-without-description = As a form for its class shows it, without this deactivated shape:
 form-link = The whole form
     .title = What a form for its instances shows: these shapes merged
 form-chip = Form
 form-title = Form for { $label }
-form-intro = A form for a { $label } merges these { $count } shapes. Their properties below are grouped and ordered as the form shows them; each opens in the shape it comes from.
+form-intro = { $count ->
+    [one] A form for a { $label } uses this shape. Its properties below are grouped and ordered as the form shows them; each opens in the shape.
+   *[other] A form for a { $label } merges these { $count } shapes. Their properties below are grouped and ordered as the form shows them; each opens in the shape it comes from.
+}
 form-empty = None of these shapes has properties.
 preview-title = Preview of { $label }
 preview-view = View
