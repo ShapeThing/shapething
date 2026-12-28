@@ -202,10 +202,15 @@ const typeChipClass = (type: Resource, metadata = false) =>
         ? "st-chip vocabulary-visualisations"
         : vocabularyClass("st-chip", vocabularyOf(type));
 
+// A type that is a class of a model, not one the manager knows by itself, such as a node shape.
+export const isModelClass = (type: Resource): boolean =>
+  type.termType === "NamedNode" && !topicOf(type) && !vocabularyOf(type) && !markOf(type, false);
+
 // A type in the heading. One the manager knows by itself, such as a node shape, opens what explains it
 // (AboutFlyOut). Any other links to where it is described, as a link to it in the page is (useClassLink):
 // its class page, here or in another graph of the host's. A dcat:Dataset is as often a class of the data as
-// the manager's, so its own page goes first.
+// the manager's, so its own page goes first. A class the manager does not know has the mark and colour
+// of one, apart from the shapes beside it (ShapeChips).
 function TypeChip({
   type,
   title,
@@ -221,28 +226,30 @@ function TypeChip({
     type.termType === "NamedNode" && (!topic || type.equals(dcatDataset))
       ? resolveLink(type.value)
       : undefined;
+  const isClass = isModelClass(type);
+  const className = isClass ? vocabularyClass("st-chip", "owl") : typeChipClass(type);
   const content = (
     <>
-      <TypeMark type={type} />
+      <TypeMark type={isClass ? owl("Class") : type} />
       {children}
     </>
   );
   if (topic && !described) {
     return (
-      <Link to={aboutLink(topic.id)} className={typeChipClass(type)} title={title}>
+      <Link to={aboutLink(topic.id)} className={className} title={title}>
         {content}
       </Link>
     );
   }
   if (!described) {
     return (
-      <span className={typeChipClass(type)} title={title}>
+      <span className={className} title={title}>
         {content}
       </span>
     );
   }
   return (
-    <a {...described} className={typeChipClass(type)} title={title}>
+    <a {...described} className={className} title={title}>
       {content}
     </a>
   );
@@ -255,6 +262,7 @@ export function SubjectHeading({
   label,
   fallbacks = {},
   actions = {},
+  shapeChips,
 }: {
   term: Resource;
   // Its label, when it is known by other means than the data model's, such as a data graph's
@@ -262,6 +270,9 @@ export function SubjectHeading({
   label?: string;
   fallbacks?: HeadingFallbacks;
   actions?: HeadingActions;
+  // After its classes, the shapes it is shown through (ShapeChips), for a data graph's resource. A
+  // class and its shape often have the same name, so with both, each says which it is.
+  shapeChips?: ReactNode;
 }) {
   const dataModel = useDataModel();
   const origin = useOrigin();
@@ -298,7 +309,7 @@ export function SubjectHeading({
           : "st-heading"
       }
     >
-      {(prefix || types.size > 0) && (
+      {(prefix || types.size > 0 || shapeChips) && (
         <ul className="st-heading__types">
           {prefix && (
             <li className="st-heading__prefix">
@@ -313,11 +324,14 @@ export function SubjectHeading({
             ) : (
               <li key={key}>
                 <TypeChip type={type} title={termTitle(type, dataModel)}>
-                  {chipLabels[index]}
+                  {shapeChips && isModelClass(type)
+                    ? l10n.getString("chip-knowledge", { label: chipLabels[index] })
+                    : chipLabels[index]}
                 </TypeChip>
               </li>
             ),
           )}
+          {shapeChips}
         </ul>
       )}
       <h2>

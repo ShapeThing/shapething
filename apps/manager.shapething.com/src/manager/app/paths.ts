@@ -34,6 +34,9 @@ export const PREFIX_PARAM = "prefix";
 export const prefixPath = (prefix: string) =>
   `${NAMED_GRAPH_PATH}?${PREFIX_PARAM}=${encodeURIComponent(prefix)}`;
 
+// What is in the graph, drawn (GraphPage).
+export const GRAPH_PATH = "/graph";
+
 // What explains a class the manager knows, by its topic (about/topics.ts), or the list of them without one. It
 // is over the page that is open, so it is a parameter of that page's URL.
 export const ABOUT_PARAM = "about";

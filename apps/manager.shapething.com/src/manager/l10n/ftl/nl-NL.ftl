@@ -101,6 +101,12 @@ kind-folder = Map
 kind-rule = Regel
 kind-individual = Individu
 kind-resource = Resource
+# The class and the shape of a resource, side by side in its heading.
+chip-knowledge = { $label } (kennis)
+chip-shapes = { $label } (shapes)
+# The tooltip of a shape in the heading of a resource it describes.
+described-by-shape = Beschreven door de shape { $shape }
+described-by-shape-in = Beschreven door de shape { $shape } in { $graph }
 
 ## Search
 
@@ -221,7 +227,10 @@ sidebar-toggle-all =
 sidebar-chip-other-prefix = Overig
     .title = IRI's buiten de namespaces van de prefixen
 sidebar-view-hierarchy = Hiërarchie
-sidebar-view-graph = Graaf
+sidebar-graph =
+    .aria-label = Als graaf tonen
+    .title = Als graaf tonen
+triples-title = Triples
 sidebar-settings-button =
     .aria-label = Welke filters tonen
     .title = Welke filters tonen
@@ -245,14 +254,8 @@ filter-setting-prefixes = Prefix
     .title = Per prefix
 filter-setting-status = Status
     .title = Actuele of verouderde termen
-filter-setting-graph = Graaf-tab
-    .title = Het datamodel als graaf, naast de hiërarchie
-graph-expand =
-    .title = De graaf over de pagina tonen
-    .aria-label = De graaf over de pagina tonen
-graph-collapse =
-    .title = De pagina weer tonen
-    .aria-label = De pagina weer tonen
+filter-setting-graph = Graaf-knop
+    .title = Het datamodel als graaf, in plaats van de pagina
 graph-zoom-in =
     .title = Inzoomen
     .aria-label = Inzoomen

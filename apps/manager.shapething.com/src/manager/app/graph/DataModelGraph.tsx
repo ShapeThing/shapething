@@ -81,7 +81,6 @@ export function DataModelGraph({
   trees,
   allTrees,
   propertyTargets: showTargets,
-  moving = false,
   ...links
 }: {
   trees: TreeNode[][];
@@ -89,9 +88,6 @@ export function DataModelGraph({
   // its place whatever the filters leave of it, and a moved box's position means the same in all.
   allTrees: TreeNode[][];
   propertyTargets?: boolean;
-  // The panel it is in is growing or shrinking: the graph holds still, and only moves to the active
-  // node once that is done.
-  moving?: boolean;
 } & LinkProps) {
   const dataModel = useDataModel();
   const commit = useCommit();
@@ -262,7 +258,6 @@ export function DataModelGraph({
       labels={labels}
       edgeTitle={edgeTitle}
       onToggleOpened={toggleOpened}
-      moving={moving}
       href={(node) => links.linkTo(segmentOf(node), nodeOf(node))}
       alsoActiveAt={
         links.alsoActiveAt && ((node) => links.alsoActiveAt!(segmentOf(node), nodeOf(node)))

@@ -30,18 +30,10 @@ const MIN_WIDTH = 96;
 const MAX_WIDTH = 260;
 
 // The data graph's resources as a graph: the same hierarchy the tree shows, drawn with the graph
-// view the data model's sidebar uses (GraphView). A box per resource, a line from a resource to the
-// one above it (the role's parent path), so the roots are on top. What the filters above let
+// view the data model's uses (GraphView). A box per resource, a line from a resource to the
+// one above it (the role's parent path), so the roots are on top. What the filters let
 // through is what shows; what is left out still keeps the boxes' places (the index).
-export function HierarchyGraph({
-  hierarchy,
-  filter,
-  moving,
-}: {
-  hierarchy: Hierarchy;
-  filter: string;
-  moving: boolean;
-}) {
+export function HierarchyGraph({ hierarchy, filter }: { hierarchy: Hierarchy; filter: string }) {
   const dataModel = useDataModel();
   const commit = useCommit();
   const { pathname } = useLocation();
@@ -52,7 +44,7 @@ export function HierarchyGraph({
   const { index, details } = useCached(graphOf(store, hierarchy, filter));
 
   // A data graph with a great many resources (a thesaurus's tens of thousands) is not drawn: the
-  // layout would freeze the page. The filters above narrow what the graph would show.
+  // layout would freeze the page. The filters narrow what the graph would show.
   if (index.nodes.size > graphNodeLimit) {
     return (
       <p className="st-manager__lens-empty">
@@ -161,7 +153,6 @@ export function HierarchyGraph({
       labels={new Map()}
       edgeTitle={edgeTitle}
       onToggleOpened={() => {}}
-      moving={moving}
       href={(node) => resourcePath(termToSegment(node.term, dataModel))}
       pathname={pathname}
       exportName={termLabel(dataModelIRI, "resources")}

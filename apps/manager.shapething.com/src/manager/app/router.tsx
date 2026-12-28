@@ -4,6 +4,7 @@ import { newResourceRoute, resourceRoute } from "../hierarchy/ResourcePage.tsx";
 import { shaclRoutes } from "../shacl/routes.tsx";
 import { namedGraphRoute } from "./NamedGraphPage.tsx";
 import { NotFound } from "./Found.tsx";
+import { graphRoute } from "./GraphPage.tsx";
 import { Layout } from "./Layout.tsx";
 
 // In the hash, so the host page's own path and query stay untouched.
@@ -14,6 +15,7 @@ export function createShaclManagerRouter() {
       element: <Layout />,
       children: [
         namedGraphRoute,
+        graphRoute,
         resourceRoute,
         newResourceRoute,
         shaclRoutes,

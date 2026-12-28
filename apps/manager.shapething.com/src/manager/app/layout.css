@@ -69,6 +69,22 @@
   }
 }
 
+/* A graph with nothing to list (Unlisted) has no sidebar, nor what opens it: the page has it all. */
+.st-manager:has(> .st-manager__unlisted) {
+  --st-manager-sidebar-width: 0px;
+
+  & > .st-manager__sidebar {
+    visibility: hidden;
+    overflow: hidden;
+    border: 0;
+  }
+
+  & > :is(.st-manager__panel-buttons, .st-manager__start-browsing),
+  & .st-manager__sidebar-expand {
+    display: none;
+  }
+}
+
 /* A data graph's filters, in a column of their own before the sidebar (DataSidebar's
    FacetsColumn), as wide as its resizer left it. */
 .st-manager:has(> .st-manager__facets) {
@@ -328,7 +344,7 @@ button.st-manager__icon-button {
 }
 
 /* The hierarchy view's panel (DataSidebar): transparent to layout, so the header and the tree stay
-   the sidebar's own flex children, the tree filling what is left below the tabs. */
+   the sidebar's own flex children, the tree filling what is left. */
 .st-hierarchy-panel {
   display: contents;
 }
@@ -478,6 +494,11 @@ button.st-hierarchy__toggle {
 
 .st-manager__lens-empty {
   margin: var(--size-3);
+  color: var(--st-color-text-muted);
+}
+
+.st-manager__hint {
+  margin-block: 0 var(--size-4);
   color: var(--st-color-text-muted);
 }
 
@@ -858,34 +879,29 @@ a.active > .st-manager__tab-count {
   font-weight: 600;
 }
 
-/* The sidebar's Hierarchy and Graph tabs, with Expand all and Collapse all at their end: a row
-   that stays put while the tree scrolls. */
-.st-manager__sidebar-tabs {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--size-2);
-  padding-inline-end: var(--size-2);
-  border-block-end: 1px solid var(--st-color-border);
-
-  & > .st-section__tabs {
-    flex: 1;
-    min-width: 0;
-    border-block-end: none;
-  }
+/* Filled while what it shows is open: the graph (GraphButton). */
+.st-manager__icon-button[aria-pressed="true"],
+.st-manager__icon-button[aria-pressed="true"]:hover {
+  color: white;
+  background-color: var(--st-primary-color);
 }
 
-/* Expand all, Collapse all and the sidebar's settings: at the end, with or without the tabs. */
-.st-manager__sidebar-tools {
-  display: flex;
-  gap: var(--size-1);
-  margin-inline-start: auto;
-  padding-block: var(--size-1);
+/* The heading of the sidebar's tree, with Expand all, Collapse all and the button for a new class or
+   shape: it stays put while the tree scrolls, over all of it, so out to the edges of the sidebar's
+   padding. */
+.st-manager__sidebar-content > section:first-child > .st-manager__section-header {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--size-2));
+  margin: calc(-1 * var(--size-2)) calc(-1 * var(--size-2)) 0;
+  padding: var(--size-2) var(--size-2) var(--size-1);
+  z-index: 1;
+  background-color: var(--st-manager-surface);
 }
 
-/* Expand all and Collapse all, in a row that doesn't scroll with the tree. */
+/* Expand all and Collapse all. */
 .st-tree__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--size-1);
 }
@@ -1293,6 +1309,7 @@ a.active > .st-manager__tab-count {
 /* Two create buttons side by side in a section's header. */
 .st-manager__section-actions {
   display: flex;
+  align-items: center;
   flex: none;
   gap: var(--size-1);
 }
@@ -2399,201 +2416,12 @@ a.st-button {
     center / contain no-repeat;
 }
 
-/* The sidebar's Graph view: the graph fills what is left below the tabs. */
-.st-manager__graph-panel {
+/* The page of the graph: all that is left below the toolbar. */
+.st-manager__graph-page {
   position: relative;
   flex: 1;
   min-height: 0;
-}
-
-/* At the bottom, in line with the graph's zoom buttons (.st-graph__controls), at the other end:
-   the graph over the main page, and back. */
-.st-manager__graph-expand.st-manager__icon-button {
-  position: absolute;
-  inset-inline-end: var(--size-2);
-  inset-block-end: var(--size-2);
-  /* The same frame as theirs: a 1px border, 2px around the button. */
-  box-sizing: content-box;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 2px;
-  border: 1px solid var(--st-color-border);
-  background-color: white;
-}
-
-/* As the renderer's .st-icon-button: the primary colour with an outline. */
-.st-manager__graph-expand.st-manager__icon-button:is(:hover, :focus-visible) {
-  z-index: 1;
-  color: var(--st-primary-color);
-  background-color: white;
-  outline: 2px solid var(--st-primary-color);
-}
-
-/* Expanded, it is filled with the primary colour, hovered or not. */
-.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"] {
-  color: white;
-  background-color: var(--st-primary-color);
-  border-color: var(--st-primary-color);
-}
-
-/* Hovered, a shade darker, as the renderer's filled buttons. */
-.st-manager__graph-expand.st-manager__icon-button[aria-expanded="true"]:hover {
-  background-color: hsl(from var(--st-primary-color) h s calc(l - 8));
-}
-
-@media (width > 48rem) {
-  /* Expanded, the sidebar takes the whole width: the page waits behind it. */
-  /* Only with the sidebar shown: a hidden sidebar's expanded graph would hide the page, and show
-   nothing in its place. */
-  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* With the filters' column, that stays: the graph takes the rest. */
-  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__facets):has(
-      > .st-manager__sidebar.is-graph-expanded
-    ) {
-    grid-template-columns: var(--st-manager-facets-width) minmax(0, 1fr);
-  }
-
-  .st-manager:not([data-sidebar="collapsed"]):has(> .st-manager__sidebar.is-graph-expanded)
-    > .st-manager__main {
-    display: none;
-  }
-
-  /* ...the graph filling the whole sidebar, up to the bar above; the data model's header, the
-   filters and the tabs keep the sidebar's width and lie on top of it. */
-  .st-manager__sidebar.is-graph-expanded > .st-manager__graph-panel {
-    position: absolute;
-    inset: 0;
-  }
-}
-
-/* A data graph's own filters (when above the resources) and tabs (DataSidebar): the data model
-   keeps them in its header, a data graph renders them apart, so they are lifted over the expanded
-   graph the same way. */
-.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving)
-  > :is(.st-hierarchy__facets, .st-manager__sidebar-tabs) {
-  position: relative;
-  z-index: 2;
-  box-sizing: border-box;
-  width: var(--st-manager-sidebar-width);
   background-color: var(--st-manager-surface);
-  border-inline-end: 1px solid var(--st-color-border);
-}
-
-/* The save button, where the page's toolbar has it: at the top right, over the graph. */
-.st-manager__graph-save {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: var(--size-3);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  height: var(--st-manager-tabs-height);
-  margin-block-start: var(--size-2);
-}
-
-/* Collapsing or expanding (Sidebar.tsx), the page is laid out as collapsed, and the graph lies over
-   it at the whole page's width, cut off at an edge that moves between the sidebar's width and the
-   page's: the panel slides left and what is in it slides right as far, so the graph stays put and
-   only the edge moves. Transforms only, so the browser runs it without waiting for the page. */
-.st-manager {
-  container: st-manager / inline-size;
-}
-
-.st-manager__sidebar.is-graph-moving {
-  z-index: 2;
-}
-
-/* ...and nothing on the page comes over it, not the sticky property group titles either: the page
-   is a layer of its own meanwhile. */
-.st-manager:has(> .st-manager__sidebar.is-graph-moving) > .st-manager__main {
-  isolation: isolate;
-}
-
-.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel {
-  /* The manager's width less the filters' column, which stays where it is. */
-  --st-graph-travel: calc(
-    100cqw - var(--st-manager-facets-width, 0px) - var(--st-manager-sidebar-width)
-  );
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: calc(100cqw - var(--st-manager-facets-width, 0px));
-  overflow: clip;
-  background-color: var(--st-manager-surface);
-  animation: st-graph-collapse 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-.st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
-  animation: st-graph-collapse-content 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel {
-  animation-name: st-graph-expand;
-}
-
-.st-manager__sidebar.is-graph-moving--expand > .st-manager__graph-panel > * {
-  animation-name: st-graph-expand-content;
-}
-
-@keyframes st-graph-collapse {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-1 * var(--st-graph-travel)));
-  }
-}
-
-@keyframes st-graph-collapse-content {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(var(--st-graph-travel));
-  }
-}
-
-@keyframes st-graph-expand {
-  from {
-    transform: translateX(calc(-1 * var(--st-graph-travel)));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes st-graph-expand-content {
-  from {
-    transform: translateX(var(--st-graph-travel));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* Without motion it still ends, so the graph takes its place. */
-@media (prefers-reduced-motion: reduce) {
-  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel,
-  .st-manager__sidebar.is-graph-moving > .st-manager__graph-panel > * {
-    animation-duration: 1ms;
-  }
-}
-
-.st-manager__sidebar-top {
-  display: contents;
-}
-
-.st-manager__sidebar:is(.is-graph-expanded, .is-graph-moving) > .st-manager__sidebar-top {
-  display: block;
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  width: var(--st-manager-sidebar-width);
-  background-color: var(--st-manager-surface);
-  border-inline-end: 1px solid var(--st-color-border);
 }
 
 /* A narrow screen: the page has it all, and what is beside it otherwise, such as a data graph's
@@ -2631,9 +2459,7 @@ a.st-button {
     & .st-manager__filter:has(.st-manager__lens-title),
     & .st-manager__sidebar-collapse,
     & .st-manager__resizer,
-    & .st-manager__sidebar-expand,
-    & .st-manager__graph-expand,
-    & .st-manager__graph-save {
+    & .st-manager__sidebar-expand {
       display: none;
     }
 

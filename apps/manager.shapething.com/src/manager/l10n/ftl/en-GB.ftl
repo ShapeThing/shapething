@@ -101,6 +101,12 @@ kind-folder = Folder
 kind-rule = Rule
 kind-individual = Individual
 kind-resource = Resource
+# The class and the shape of a resource, side by side in its heading.
+chip-knowledge = { $label } (knowledge)
+chip-shapes = { $label } (shapes)
+# The tooltip of a shape in the heading of a resource it describes.
+described-by-shape = Described by the shape { $shape }
+described-by-shape-in = Described by the shape { $shape } in { $graph }
 
 ## Search
 
@@ -221,7 +227,10 @@ sidebar-toggle-all =
 sidebar-chip-other-prefix = Other
     .title = IRIs in none of the prefixes' namespaces
 sidebar-view-hierarchy = Hierarchy
-sidebar-view-graph = Graph
+sidebar-graph =
+    .aria-label = Show as a graph
+    .title = Show as a graph
+triples-title = Triples
 sidebar-settings-button =
     .aria-label = Which filters to show
     .title = Which filters to show
@@ -245,14 +254,8 @@ filter-setting-prefixes = Prefix
     .title = Per prefix
 filter-setting-status = Status
     .title = Current or deprecated terms
-filter-setting-graph = Graph tab
-    .title = The data model as a graph, next to the hierarchy
-graph-expand =
-    .title = Show the graph over the page
-    .aria-label = Show the graph over the page
-graph-collapse =
-    .title = Show the page again
-    .aria-label = Show the page again
+filter-setting-graph = Graph button
+    .title = The data model as a graph, in place of the page
 graph-zoom-in =
     .title = Zoom in
     .aria-label = Zoom in

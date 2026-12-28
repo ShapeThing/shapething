@@ -1,7 +1,7 @@
 import { Breadcrumb } from "./Breadcrumb.tsx";
 import { ContentLanguageProvider, ContentLanguageSelect } from "./contentLanguage.tsx";
 import { KeepAliveOutlet } from "./KeepAliveOutlet.tsx";
-import { usePerspective } from "./paths.ts";
+import { GRAPH_PATH, usePerspective } from "./paths.ts";
 import { SaveButton } from "./SaveButton.tsx";
 import { ClearFiltersButton, DataSidebar, ResourceCount } from "./DataSidebar.tsx";
 import { GraphLensProvider, useGraphLens } from "./graphLens.tsx";
@@ -9,6 +9,7 @@ import { useGraphTypes } from "./graphTypes.ts";
 import { listIcon, PanelButtons, type Panel } from "./PanelButtons.tsx";
 import { Sidebar, SidebarIcon } from "./Sidebar.tsx";
 import { useStored } from "./storage.ts";
+import { Unlisted } from "./Unlisted.tsx";
 import { Localized } from "@fluent/react";
 import { Suspense, useState } from "react";
 import { Navigate, useLocation, useMatch } from "react-router";
@@ -45,6 +46,7 @@ function Frame() {
   const { isDataModel, isVisualisations } = useGraphTypes();
   const atStart = useMatch("/");
   const editing = useMatch("/edit");
+  const atGraph = useMatch(GRAPH_PATH);
   // A resource of a data graph, a concept say, in the data graph's colour.
   const resource = useMatch("/data/*");
   const perspective =
@@ -53,7 +55,7 @@ function Frame() {
       ? isVisualisations
         ? "visualisations"
         : "data-graph"
-      : atStart || editing
+      : atStart || editing || atGraph
         ? lens === "data"
           ? isVisualisations
             ? "visualisations"
@@ -102,6 +104,12 @@ function Frame() {
       ) : (
         <Sidebar onCollapse={() => setCollapsed(true)} />
       )}
+      {/* Hides the sidebar, and what opens it (layout.css). */}
+      <Suspense fallback={null}>
+        <Unlisted>
+          <div className="st-manager__unlisted" hidden />
+        </Unlisted>
+      </Suspense>
       <main className="st-manager__main">
         <div className="st-manager__toolbar">
           {collapsed && (

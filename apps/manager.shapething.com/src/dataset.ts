@@ -157,15 +157,17 @@ function selfDescription(quads: Quad[], iri: NamedNode): { title?: string; types
 }
 
 // The things a graph holds: its named resources with a type, such as classes, shapes or recipes. Not
-// the graph itself, nor the blank nodes that are only part of another thing.
+// the graph itself, nor the blank nodes that are only part of another thing. When none has a type, such
+// as in a graph of only names, every named resource it says something about.
 function countThings(quads: Quad[], ...graph: NamedNode[]): number {
+  const subjects = new Set<string>();
   const things = new Set<string>();
   for (const { subject, predicate } of quads) {
-    if (subject.termType === "NamedNode" && predicate.equals(rdf("type")))
-      things.add(subject.value);
+    if (subject.termType !== "NamedNode" || graph.some((iri) => iri.equals(subject))) continue;
+    subjects.add(subject.value);
+    if (predicate.equals(rdf("type"))) things.add(subject.value);
   }
-  for (const { value } of graph) things.delete(value);
-  return things.size;
+  return things.size || subjects.size;
 }
 
 export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs> {

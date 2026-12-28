@@ -116,9 +116,6 @@ export type GraphViewProps = {
   labels: Map<string, EdgeLabel>;
   edgeTitle?: (edge: GraphEdge) => string;
   onToggleOpened: (key: string) => void;
-  // The panel it is in is growing or shrinking: the graph holds still, and only moves to the active
-  // node once that is done.
-  moving?: boolean;
   // Where a box's page is, and another route that counts as that page being open (a class's shape
   // page). Both are given the node, whose term and kind they use. `pathname` is the page now open.
   href?: (node: ViewNode) => string;
@@ -178,7 +175,6 @@ export function GraphView({
   labels,
   edgeTitle,
   onToggleOpened,
-  moving = false,
   href,
   pathname,
   alsoActiveAt,
@@ -278,10 +274,6 @@ export function GraphView({
     if (!dx && !dy) return;
     setView((current) => ({ ...current, x: current.x + dx, y: current.y + dy }));
   };
-  // The panel settling into the sidebar or over the page moves the wrapper: kept in place before
-  // that is painted, not a frame later as the observer would.
-  useLayoutEffect(keepPlace, [moving]);
-
   // Opening or closing a box's list lays the graph out again; that box stays where it was on screen.
   const anchor = useRef<{ key: string; x: number; y: number } | null>(null);
   const toggleOpened = (key: string) => {
@@ -296,6 +288,9 @@ export function GraphView({
     onToggleOpened(key);
   };
 
+  // The layout the view started with: coming back to the page the graph is on (KeepAliveOutlet)
+  // keeps the view.
+  const startedAs = useRef<Layout>(undefined);
   useLayoutEffect(() => {
     const kept = anchor.current && layout.nodes.get(anchor.current.key);
     if (anchor.current && kept) {
@@ -305,14 +300,15 @@ export function GraphView({
         x: x - kept.x * current.scale,
         y: y - kept.y * current.scale,
       }));
-    } else {
+    } else if (startedAs.current !== baseLayout) {
       touched.current = false;
       startView();
     }
+    startedAs.current = baseLayout;
     anchor.current = null;
     const element = wrapper.current;
     if (!element) return;
-    // Expanding or collapsing the graph, or resizing the sidebar, keeps the zoom and the graph
+    // Resizing the sidebar keeps the zoom and the graph
     // where it is on screen: only the edges of what shows of it move.
     placed.current = element.getBoundingClientRect();
     const observer = new ResizeObserver(keepPlace);
@@ -334,16 +330,10 @@ export function GraphView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownKeys]);
 
-  // When another node becomes active, it moves to the middle, at the same zoom; while the panel is
-  // growing or shrinking, once it is done, in the size it has then. Once the panel is done, the
-  // active node moves to the middle anyway, active before or not. A frame later, so the graph has
-  // first kept its place on screen through the panel's last change of size (keepPlace).
+  // When another node becomes active, it moves to the middle, at the same zoom.
   const previousActive = useRef(activeKey);
-  const wasMoving = useRef(moving);
   useEffect(() => {
-    const settled = wasMoving.current && !moving;
-    wasMoving.current = moving;
-    if (moving || (activeKey === previousActive.current && !settled)) return;
+    if (activeKey === previousActive.current) return;
     previousActive.current = activeKey;
     const laidOut = activeKey && layout.nodes.get(activeKey);
     const element = wrapper.current;
@@ -360,7 +350,7 @@ export function GraphView({
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, baseLayout, moving]);
+  }, [activeKey, baseLayout]);
 
   const zoomAt = (factor: number, cx: number, cy: number) => {
     touched.current = true;

@@ -1,4 +1,4 @@
-/* The data model as a graph, in the sidebar's Graph tab. */
+/* A graph (GraphView), as large as what it is in. */
 
 .st-graph {
   position: absolute;
@@ -9,7 +9,7 @@
   user-select: none;
 }
 
-/* A fade at the bottom, over the graph and under its buttons (and the expand button beside them):
+/* A fade at the bottom, over the graph and under its buttons:
    the graph goes on below, the buttons stay clear. Positioned before the buttons, so under them;
    the svg isn't positioned, so under it. */
 .st-graph::before {

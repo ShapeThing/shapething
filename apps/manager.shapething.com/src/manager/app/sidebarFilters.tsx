@@ -1,4 +1,4 @@
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, useState, type ReactNode } from "react";
 import { useStored } from "./storage.ts";
 
 // What the sidebar shows, each toggled on its own: knowledge (OWL classes) and shapes (SHACL shapes
@@ -42,14 +42,14 @@ const rowToggles: Partial<Record<FilterRow, Toggle[]>> = {
   status: ["current", "deprecated"],
 };
 
-// Which filter rows a place shows, and whether the sidebar has the Graph tab
-// next to Hierarchy.
+// Which filter rows a place shows, and whether the sidebar has the Graph button
+// (GraphButton).
 export type SidebarSettings = Record<FilterRow, boolean> & { graph: boolean };
 export type SidebarSetting = keyof SidebarSettings;
 
 // The places with filters, each with its own toggles and settings: the sidebar, the property list
 // of a class and that of a shape. A property list has no Show row (every row is a property) and no
-// Graph tab; a shape's has no Profile row either (every row is a property shape).
+// Graph button; a shape's has no Profile row either (every row is a property shape).
 export type FilterScope = "sidebar" | "properties" | "shapeProperties";
 
 const defaultSettings: Record<FilterScope, SidebarSettings> = {
@@ -240,8 +240,17 @@ export function useFilterState(scope: FilterScope): Filters {
 
 // The sidebar's filters, held above it so a page can set them.
 export function SidebarFiltersProvider({ children }: { children: ReactNode }) {
-  return <FiltersContext value={useFilterState("sidebar")}>{children}</FiltersContext>;
+  const [text, setText] = useState("");
+  return (
+    <SidebarSearchContext value={{ text, setText }}>
+      <FiltersContext value={useFilterState("sidebar")}>{children}</FiltersContext>
+    </SidebarSearchContext>
+  );
 }
+
+// What is typed in the sidebar's search field: it filters the tree, and the graph on its page.
+const SidebarSearchContext = createContext({ text: "", setText: (_text: string) => {} });
+export const useSidebarSearch = () => use(SidebarSearchContext);
 
 // Another place's filters (useFilterState) for what it holds: its chips, its list and the button
 // for its settings read them with useFilters.

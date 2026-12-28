@@ -3,16 +3,7 @@ import { owl, sh } from "@shapething/shacl-renderer";
 import { NavLink } from "react-router";
 import type { Resource } from "../data-model/rdf.ts";
 import { termToSegment } from "../data-model/segments.ts";
-import {
-  Suspense,
-  use,
-  useDeferredValue,
-  useId,
-  useState,
-  type AnimationEvent,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { Suspense, use, useDeferredValue, useId, useState, type ReactNode } from "react";
 import { hasDeprecated, matchesStatus } from "../data-model/deprecated.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { hasShape } from "../data-model/fromOntology.ts";
@@ -40,38 +31,14 @@ import { vocabularyClass } from "./vocabulary.ts";
 import {
   filterRows,
   useFilters,
+  useSidebarSearch,
   type SidebarSettings,
   type Toggle,
   type Toggles,
 } from "./sidebarFilters.tsx";
 import { DataModelGraph } from "./graph/DataModelGraph.tsx";
-import { SaveButton } from "./SaveButton.tsx";
-import { useStored } from "./storage.ts";
-import { ExpansionButtons, ExpansionContext, Tree, useExpansion, type Expansion } from "./Tree.tsx";
-
-// The sidebar's two views of what the filters leave: the class and shape tree, and a graph.
-export type View = "hierarchy" | "graph";
-export const views: { value: View; label: string }[] = [
-  { value: "hierarchy", label: "sidebar-view-hierarchy" },
-  { value: "graph", label: "sidebar-view-graph" },
-];
-
-const asIs = (value: string) => value;
-
-// A choice among `values` kept per browser and data model, `values[0]` until one is made.
-export function useStoredChoice<T extends string>(
-  name: string,
-  values: readonly T[],
-): [T, (value: T) => void] {
-  return useStored<T>(
-    name,
-    (stored) => values.find((known) => known === stored) ?? values[0]!,
-    asIs,
-  );
-}
-
-export const viewValues = ["hierarchy", "graph"] as const;
-export const expansionValues = ["collapsed", "expanded"] as const;
+import { GraphButton } from "./GraphButton.tsx";
+import { ExpansionButtons, ExpansionContext, Tree, useExpansion } from "./Tree.tsx";
 
 type Chip = { value: Toggle; label: string };
 
@@ -306,12 +273,26 @@ function hiddenInUse(hidden: string[], inUse: () => string[]): Set<string> {
   return new Set(used.length < 2 ? [] : used.filter((item) => hidden.includes(item)));
 }
 
+// The sidebar's chips and search field, as they filter the tree and the graph.
+function useSidebarFilters(): Filters {
+  const vocabularies = useVocabularies();
+  const { toggles, hidden } = useFilters();
+  const { text } = useSidebarSearch();
+  return {
+    toggles: available(toggles, vocabularies),
+    hiddenPrefixes: hidden.prefixes,
+    hiddenImports: hidden.imports,
+    vocabularies,
+    query: useDeferredValue(text.trim().toLowerCase()),
+  };
+}
+
 // One tree for classes and shapes, from the data model and its imports together. Where something
 // comes from is a marker on its row and a filter, not a separate tab.
 // `onCollapse`: hides the sidebar, for more room for the page (Layout).
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const vocabularies = useVocabularies();
-  const { toggles, setToggles, settings, hidden } = useFilters();
+  const { toggles, setToggles, settings } = useFilters();
   const toggle = (key: Toggle) => setToggles((current) => ({ ...current, [key]: !current[key] }));
   // A row's label: all its chips on, or off when they all are on already.
   const toggleAll = (keys: Toggle[]) =>
@@ -319,45 +300,8 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       const on = !keys.every((key) => current[key]);
       return { ...current, ...Object.fromEntries(keys.map((key) => [key, on])) };
     });
-  const [text, setText] = useState("");
-  // A search field the settings hide doesn't filter either.
-  const query = useDeferredValue(text.trim().toLowerCase());
-  // Held here, so Expand all and Collapse all sit beside the tabs, out of the scrolling tree.
-  const { expansion: treeExpansion, expand: expandTree } = useExpansion(query);
-  const shown = available(toggles, vocabularies);
-  const [storedView, setView] = useStoredChoice("st-sidebar-view", viewValues);
-  // Without the Graph tab (see SidebarSettings), only the hierarchy.
-  const view: View = settings.graph ? storedView : "hierarchy";
-  // The graph over the main page as well; only in the Graph view.
-  const [expansion, setExpansion] = useStoredChoice("st-sidebar-graph", expansionValues);
-  const expanded = expansion === "expanded";
-  // Collapsing or expanding, the graph lies over the page at its full width while a clip edge moves
-  // between the sidebar's width and the page's (layout.css). Collapsing, the page is there at once;
-  // expanding, the graph takes its place when it covers it.
-  const [moving, setMoving] = useState<"collapse" | "expand">();
-  const expandGraph = (to: "expanded" | "collapsed") => {
-    if (to === "collapsed") setExpansion("collapsed");
-    setMoving(to === "expanded" ? "expand" : "collapse");
-  };
-  const moved = (event: AnimationEvent) => {
-    if (event.target !== event.currentTarget) return;
-    if (moving === "expand") setExpansion("expanded");
-    setMoving(undefined);
-  };
-  // A class or shape clicked in the expanded graph opens its page: the graph steps aside for it.
-  const collapseOnOpen = (event: MouseEvent) => {
-    if (expanded && (event.target as Element).closest(".st-graph__node a")) {
-      expandGraph("collapsed");
-    }
-  };
-  const id = useId();
-  const filters = {
-    toggles: shown,
-    hiddenPrefixes: hidden.prefixes,
-    hiddenImports: hidden.imports,
-    vocabularies,
-    query,
-  };
+  const { text, setText } = useSidebarSearch();
+  const filters = useSidebarFilters();
   const loading = (
     <p>
       <Localized id="data-model-loading" />
@@ -365,136 +309,67 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   );
 
   return (
-    <aside
-      className={[
-        "st-manager__sidebar",
-        view === "graph" && expanded && "is-graph-expanded",
-        view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {/* One block over the expanded graph, its width still to drag; otherwise not a box at all. */}
-      <div className="st-manager__sidebar-top">
-        <SidebarHeader />
-        <GraphLensTabs />
-        <div className="st-manager__filter">
-          {/* The search field, then the button that sets which filters the sidebar shows, then the one
-              that hides the sidebar. */}
-          <div className="st-manager__filter-search">
-            <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
-              <input
-                type="search"
-                className="st-manager__filter-input"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-              />
-            </Localized>
-            <FilterSettingsButton
-              label="sidebar-settings-button"
-              description="sidebar-settings-description"
-              filters={filterRows}
-              views={["graph"]}
+    <aside className="st-manager__sidebar">
+      <SidebarHeader />
+      <GraphLensTabs />
+      <div className="st-manager__filter">
+        {/* The search field, then the button that sets which filters the sidebar shows, the one
+              that draws the tree as a graph, and the one that hides the sidebar. */}
+        <div className="st-manager__filter-search">
+          <Localized id="sidebar-filter" attrs={{ placeholder: true, "aria-label": true }}>
+            <input
+              type="search"
+              className="st-manager__filter-input"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
             />
-            <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
-              <button
-                type="button"
-                className="st-manager__icon-button st-manager__sidebar-collapse"
-                aria-expanded="true"
-                onClick={onCollapse}
-              >
-                <SidebarIcon />
-              </button>
-            </Localized>
-          </div>
-          <Chips
-            toggles={toggles}
-            onToggle={toggle}
-            onToggleAll={toggleAll}
-            vocabularies={vocabularies}
-            settings={settings}
-          >
-            {/* The imports and prefixes come with the tree: until it is there, their rows are too. */}
-            <Suspense fallback={null}>
-              {settings.imports && <SidebarImportChips toggles={shown} />}
-              {settings.prefixes && <SidebarPrefixChips toggles={shown} />}
-              {settings.status && <SidebarStatusChips toggles={shown} />}
-            </Suspense>
-          </Chips>
-        </div>
-        <div className="st-manager__sidebar-tabs">
-          {/* Hierarchy alone is no choice: no tabs then. */}
-          {settings.graph && (
-            <nav className="st-section__tabs" role="tablist">
-              {views.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  id={`${id}-${value}`}
-                  aria-controls={`${id}-panel`}
-                  aria-selected={view === value}
-                  onClick={() => setView(value)}
-                >
-                  <Localized id={label} />
-                </button>
-              ))}
-            </nav>
-          )}
-          <div className="st-manager__sidebar-tools">
-            {view === "hierarchy" && <ExpansionButtons expand={expandTree} />}
-          </div>
-        </div>
-        <SidebarResizer />
-      </div>
-      {view === "hierarchy" ? (
-        <div
-          id={`${id}-panel`}
-          role={settings.graph ? "tabpanel" : undefined}
-          aria-labelledby={settings.graph ? `${id}-${view}` : undefined}
-          className="st-manager__sidebar-content"
-        >
-          <Suspense fallback={loading}>
-            <Sections {...filters} expansion={treeExpansion} />
-          </Suspense>
-        </div>
-      ) : (
-        <div
-          id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${view}`}
-          className="st-manager__graph-panel"
-          onClickCapture={collapseOnOpen}
-          onAnimationEnd={moved}
-        >
-          <Suspense fallback={loading}>
-            <SidebarGraph {...filters} moving={!!moving} />
-          </Suspense>
-          {/* The page, with its save button, is hidden behind the expanded graph: the graph has it. */}
-          {expanded && !moving && (
-            <div className="st-manager__graph-save">
-              <SaveButton />
-            </div>
-          )}
-          <Localized
-            id={expanded ? "graph-collapse" : "graph-expand"}
-            attrs={{ title: true, "aria-label": true }}
-          >
+          </Localized>
+          <FilterSettingsButton
+            label="sidebar-settings-button"
+            description="sidebar-settings-description"
+            filters={filterRows}
+            views={["graph"]}
+          />
+          <Suspense fallback={null}>{settings.graph && <SidebarGraphButton />}</Suspense>
+          <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
             <button
               type="button"
-              className="st-manager__icon-button st-manager__graph-expand"
-              aria-expanded={expanded}
-              onClick={() => expandGraph(expanded ? "collapsed" : "expanded")}
+              className="st-manager__icon-button st-manager__sidebar-collapse"
+              aria-expanded="true"
+              onClick={onCollapse}
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d={expanded ? "M15 6l-6 6l6 6" : "M9 6l6 6l-6 6"} />
-              </svg>
+              <SidebarIcon />
             </button>
           </Localized>
         </div>
-      )}
+        <Chips
+          toggles={toggles}
+          onToggle={toggle}
+          onToggleAll={toggleAll}
+          vocabularies={vocabularies}
+          settings={settings}
+        >
+          {/* The imports and prefixes come with the tree: until it is there, their rows are too. */}
+          <Suspense fallback={null}>
+            {settings.imports && <SidebarImportChips toggles={filters.toggles} />}
+            {settings.prefixes && <SidebarPrefixChips toggles={filters.toggles} />}
+            {settings.status && <SidebarStatusChips toggles={filters.toggles} />}
+          </Suspense>
+        </Chips>
+      </div>
+      <SidebarResizer />
+      <div className="st-manager__sidebar-content">
+        <Suspense fallback={loading}>
+          <Sections {...filters} />
+        </Suspense>
+      </div>
     </aside>
   );
+}
+
+// None without anything to draw, whatever the filters leave.
+function SidebarGraphButton() {
+  return navigationTrees(useNavigation()).length > 0 ? <GraphButton /> : null;
 }
 
 // The rows the settings show. What kind and the profile only for a data model that is both: one
@@ -830,7 +705,9 @@ function useFilteredNavigation({
 }
 
 // The classes and shapes as a graph.
-function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
+// What the filters leave as a graph, on its own page (GraphPage).
+export function FilteredDataModelGraph() {
+  const filters = useSidebarFilters();
   const { classes, shapesWithoutClass, anonymousClasses } = useFilteredNavigation(filters);
   const navigation = useNavigation();
   return (
@@ -838,14 +715,14 @@ function SidebarGraph({ moving, ...filters }: Filters & { moving: boolean }) {
       trees={[classes, shapesWithoutClass, anonymousClasses]}
       allTrees={[navigation.classes, navigation.shapesWithoutClass, navigation.anonymousClasses]}
       propertyTargets={filters.toggles.owl && filters.toggles.shacl}
-      moving={moving}
       linkTo={linkTo}
       alsoActiveAt={alsoActiveAt}
     />
   );
 }
 
-function Sections({ expansion, ...filters }: Filters & { expansion: Expansion }) {
+function Sections(filters: Filters) {
+  const { expansion, expand } = useExpansion(filters.query);
   const { toggles } = filters;
   const { classes, shapesWithoutClass, anonymousClasses, empty, filtering } =
     useFilteredNavigation(filters);
@@ -866,6 +743,7 @@ function Sections({ expansion, ...filters }: Filters & { expansion: Expansion })
             />
           </h3>
           <div className="st-manager__section-actions">
+            <ExpansionButtons expand={expand} />
             <CreateButton
               types={[
                 ...(toggles.owl

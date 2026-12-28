@@ -9,6 +9,7 @@ import { editRoute } from "./edit/routes.ts";
 import { Search } from "./search/Search.tsx";
 import { metaShapes, MetaView } from "./MetaView.tsx";
 import { NAMED_GRAPH_PATH, PREFIX_PARAM } from "./paths.ts";
+import { TriplesOfUnlisted } from "./Triples.tsx";
 import { useGraphSuggestions, withGraphSearchValues } from "./graphSuggestions.ts";
 import namedGraphLayout from "./shapes/namedGraph.edit.ttl?raw";
 import namedGraph from "./shapes/namedGraph.ttl?raw";
@@ -68,6 +69,7 @@ function NamedGraphPage() {
         heading={{ type: "named-graph" }}
         highlightGraph={highlightGraph}
         actions={{ edit: { shapes: shapes.edit }, turtle: "graph" }}
+        below={<TriplesOfUnlisted />}
       />
     </section>
   );

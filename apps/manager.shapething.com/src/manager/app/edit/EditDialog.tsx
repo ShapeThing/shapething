@@ -1,8 +1,7 @@
 import { useLocalization } from "@fluent/react";
 import type { Quad } from "@rdfjs/types";
 import { ModalPresence, ShaclRenderer } from "@shapething/shacl-renderer";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useBlocker } from "react-router";
+import { useCallback, useState, type ReactNode } from "react";
 import { useDataModel } from "../../data-model/dataModelContext.ts";
 import { commitEdit, editDataGraph, importedQuads } from "../../data-model/editGraphs.ts";
 import { rdf } from "@shapething/shacl-renderer";
@@ -10,6 +9,7 @@ import type { DataModel } from "../../data-model/loadDataModel.ts";
 import type { Resource } from "../../data-model/rdf.ts";
 import { Dialog, DialogFormActions, useDialog } from "../Dialog.tsx";
 import { useRendererProps, type ShapeSource } from "../rendererProps.ts";
+import { useLeaveGuard } from "./useLeaveGuard.ts";
 
 type EditFormProps = ShapeSource & {
   term: Resource;
@@ -97,30 +97,6 @@ function EditForm({ term, startingQuads, isNew, fixedType, onSubmit, ...shape }:
       }}
     />
   );
-}
-
-// The ways out of a form that are not its own buttons: Back, and leaving or reloading the page. Here
-// and not in the dialog, as a router has one blocker at a time and a page has many closed dialogs.
-function useLeaveGuard({ isDirty, mayDiscard }: NonNullable<ReturnType<typeof useDialog>>) {
-  const blocker = useBlocker(isDirty);
-  // Asked once for each time it is blocked, though the effect runs on.
-  const asking = useRef(false);
-  useEffect(() => {
-    if (blocker.state !== "blocked" || asking.current) return;
-    asking.current = true;
-    void mayDiscard().then((yes) => {
-      asking.current = false;
-      if (yes) blocker.proceed();
-      else blocker.reset();
-    });
-  }, [blocker, mayDiscard]);
-  useEffect(() => {
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (isDirty()) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [isDirty]);
 }
 
 function typeQuads(term: Resource, quads: Quad[] = []): Quad[] {

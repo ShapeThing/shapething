@@ -1,16 +1,9 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { localName, sh } from "@shapething/shacl-renderer";
 import type { RdfStore } from "rdf-stores";
-import {
-  Suspense,
-  use,
-  useEffect,
-  useId,
-  useState,
-  type AnimationEvent,
-  type MouseEvent,
-} from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { useDataModel } from "../data-model/dataModelContext.ts";
+import { useCached } from "../data-model/storeCache.ts";
 import { facetShapeOf, filterPattern, type FacetShape } from "../hierarchy/facetShape.ts";
 import { HierarchyFacets } from "../hierarchy/HierarchyFacets.tsx";
 import { HierarchyGraph } from "../hierarchy/HierarchyGraph.tsx";
@@ -26,19 +19,12 @@ import { useGraphTypes } from "./graphTypes.ts";
 import { NewItemButton, NewItemDialogs } from "../visualisations/NewItemButton.tsx";
 import { GraphLensTabs } from "./graphLens.tsx";
 import { SidebarHeader } from "./NamedGraphPage.tsx";
-import { SaveButton } from "./SaveButton.tsx";
 import { termToSegment } from "../data-model/segments.ts";
 import { useTermLabel } from "./termLabel.ts";
-import {
-  SidebarIcon,
-  useStoredChoice,
-  views,
-  viewValues,
-  expansionValues,
-  type View,
-} from "./Sidebar.tsx";
+import { SidebarIcon } from "./Sidebar.tsx";
 import { FacetsResizer, SidebarResizer } from "./SidebarResizer.tsx";
 import { useStored } from "./storage.ts";
+import { GraphButton } from "./GraphButton.tsx";
 
 // The hierarchy of the data graph its shapes graphs describe, and the shape of its filters, with
 // whether there are any: undefined without a hierarchy. Suspends while the shapes graphs load.
@@ -69,33 +55,13 @@ function useHierarchy():
 // roles (st:ParentRole, st:ChildRole, st:RootRole), such as SKOS concepts by skos:broader, and
 // the filters its st:FacetRole property shapes make: in a column of their own before it
 // (FacetsColumn), or above the resources, as the filters' button last left them.
-// Two views of the same hierarchy: the tree, and a graph built from it (HierarchyGraph), which can
-// also open over the page, as the data model's graph does. Without a parent or child role there is
-// no hierarchy: the shapes' target classes show as one flat list, and only the tree.
-// Folders of saved queries have only the tree too.
+// Without a parent or child role there is no hierarchy: the shapes' target classes show as one flat
+// list, and there is no graph (GraphPage). Folders of saved queries have only the tree too.
 export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
   // The lens is named after the data graph itself: its label, or plain Data when it declares none.
   const { dataModelIRI } = useDataModel();
   const termLabel = useTermLabel();
   const { l10n } = useLocalization();
-  const [view, setView] = useStoredChoice("st-data-sidebar-view", viewValues);
-  // Collapsing or expanding, the graph lies over the page at its full width while a clip edge moves
-  // between the sidebar's width and the page's (layout.css).
-  const [expansion, setExpansion] = useStoredChoice("st-data-sidebar-expansion", expansionValues);
-  const expanded = expansion === "expanded";
-  // Whether the sidebar shows only the tree, and no graph (see Hierarchies): until the
-  // hierarchies load, it is assumed, so a remembered expanded graph is not opened on one.
-  const [treeOnly, setTreeOnly] = useState(true);
-  const [moving, setMoving] = useState<"collapse" | "expand">();
-  const expandGraph = (to: "expanded" | "collapsed") => {
-    if (to === "collapsed") setExpansion("collapsed");
-    setMoving(to === "expanded" ? "expand" : "collapse");
-  };
-  const moved = (event: AnimationEvent) => {
-    if (event.target !== event.currentTarget) return;
-    if (moving === "expand") setExpansion("expanded");
-    setMoving(undefined);
-  };
   // Where the filters are, as last left for this data model: their own column, or above the
   // resources, which gives the page the column's room. Until moved, it depends on how many there
   // are (facetsPlaceOf).
@@ -104,52 +70,39 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
     parseFacetsPlace,
     serializeFacetsPlace,
   );
-  // A resource clicked in the expanded graph opens its page: the graph steps aside for it.
-  const collapseOnOpen = (event: MouseEvent) => {
-    if (expanded && (event.target as Element).closest(".st-graph__node a")) {
-      expandGraph("collapsed");
-    }
-  };
   return (
     <>
       <Suspense fallback={null}>
         <FacetsColumn storedPlace={storedFacetsPlace} onMove={setFacetsPlace} />
       </Suspense>
-      <aside
-        className={[
-          "st-manager__sidebar",
-          !treeOnly && view === "graph" && expanded && "is-graph-expanded",
-          !treeOnly && view === "graph" && moving && `is-graph-moving is-graph-moving--${moving}`,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <div className="st-manager__sidebar-top">
-          <SidebarHeader />
-          <GraphLensTabs />
-          <div className="st-manager__filter">
-            <div className="st-manager__filter-search">
-              <span className="st-manager__lens-title" title={dataModelIRI.value}>
-                {termLabel(dataModelIRI, l10n.getString("data-sidebar-title"))}
-              </span>
-              <Suspense fallback={null}>
-                <FacetsPlaceButton
-                  place="above"
-                  storedPlace={storedFacetsPlace}
-                  onMove={setFacetsPlace}
-                />
-              </Suspense>
-              <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
-                <button
-                  type="button"
-                  className="st-manager__icon-button"
-                  aria-expanded="true"
-                  onClick={onCollapse}
-                >
-                  <SidebarIcon />
-                </button>
-              </Localized>
-            </div>
+      <aside className="st-manager__sidebar">
+        <SidebarHeader />
+        <GraphLensTabs />
+        <div className="st-manager__filter">
+          <div className="st-manager__filter-search">
+            <span className="st-manager__lens-title" title={dataModelIRI.value}>
+              {termLabel(dataModelIRI, l10n.getString("data-sidebar-title"))}
+            </span>
+            <Suspense fallback={null}>
+              <FacetsPlaceButton
+                place="above"
+                storedPlace={storedFacetsPlace}
+                onMove={setFacetsPlace}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <HierarchyGraphButton />
+            </Suspense>
+            <Localized id="sidebar-collapse" attrs={{ "aria-label": true, title: true }}>
+              <button
+                type="button"
+                className="st-manager__icon-button"
+                aria-expanded="true"
+                onClick={onCollapse}
+              >
+                <SidebarIcon />
+              </button>
+            </Localized>
           </div>
         </div>
         <Suspense
@@ -159,17 +112,7 @@ export function DataSidebar({ onCollapse }: { onCollapse: () => void }) {
             </p>
           }
         >
-          <Hierarchies
-            view={view}
-            setView={setView}
-            expanded={expanded}
-            expandGraph={expandGraph}
-            moving={moving}
-            moved={moved}
-            collapseOnOpen={collapseOnOpen}
-            onTreeOnly={setTreeOnly}
-            storedFacetsPlace={storedFacetsPlace}
-          />
+          <Hierarchies storedFacetsPlace={storedFacetsPlace} />
         </Suspense>
         <SidebarResizer />
       </aside>
@@ -313,24 +256,8 @@ function FacetsPlaceButton({
 }
 
 function Hierarchies({
-  view,
-  setView,
-  expanded,
-  expandGraph,
-  moving,
-  moved,
-  collapseOnOpen,
-  onTreeOnly,
   storedFacetsPlace,
 }: {
-  view: View;
-  setView: (value: View) => void;
-  expanded: boolean;
-  expandGraph: (to: "expanded" | "collapsed") => void;
-  moving: "collapse" | "expand" | undefined;
-  moved: (event: AnimationEvent) => void;
-  collapseOnOpen: (event: MouseEvent) => void;
-  onTreeOnly: (treeOnly: boolean) => void;
   // Where the filters were last moved to, if anywhere (facetsPlaceOf): above the resources, they
   // are rendered here rather than in their own column (FacetsColumn).
   storedFacetsPlace: FacetsPlace | undefined;
@@ -338,15 +265,9 @@ function Hierarchies({
   const found = useHierarchy();
   const { shapesGraph: store, hierarchy } = found;
   const { store: data } = useDataModel();
-  // What the facets make: the tree and graph show only what it lets through.
+  // What the facets make: the tree shows only what it lets through.
   const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
   const { isVisualisations } = useGraphTypes();
-  // Without a parent or child role there is no graph to draw: one flat Resources list, no tabs. Nor
-  // is there one of folders: it would only say what their tree does.
-  const treeOnly = hierarchy?.up === undefined || isVisualisations;
-  const id = useId();
-  // The sidebar outside needs to know: an expanded graph over a tree alone would hide the page.
-  useEffect(() => onTreeOnly(treeOnly), [treeOnly, onTreeOnly]);
   if (!hierarchy) {
     return (
       <p className="st-manager__lens-empty">
@@ -360,92 +281,65 @@ function Hierarchies({
       {found.hierarchy && facetsPlaceOf(found, storedFacetsPlace) === "above" && (
         <HierarchyFacets facetShape={found.facetShape} />
       )}
-      {/* The tree alone is no choice: the tabs are there whenever there is a graph too. */}
-      {!treeOnly && (
-        <div className="st-manager__sidebar-tabs">
-          <nav className="st-section__tabs" role="tablist">
-            {views.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                id={`${id}-${value}`}
-                aria-controls={`${id}-panel`}
-                aria-selected={view === value}
-                onClick={() => setView(value)}
-              >
-                <Localized id={label} />
-              </button>
-            ))}
-          </nav>
-        </div>
-      )}
       {/* Apart from the button here: a folder's page has one too. */}
       {isVisualisations && <NewItemDialogs shapesGraph={store!} />}
-      {treeOnly || view === "hierarchy" ? (
-        <div
-          id={`${id}-panel`}
-          role={treeOnly ? undefined : "tabpanel"}
-          aria-labelledby={treeOnly ? undefined : `${id}-${view}`}
-          className="st-hierarchy-panel"
-        >
-          <div className="st-manager__section-header st-hierarchy__header">
-            <h3>
-              <Localized id={isVisualisations ? "sidebar-queries" : "sidebar-resources"} />
-            </h3>
-            <div className="st-manager__section-actions">
-              {isVisualisations ? (
-                <NewItemButton shapesGraph={store!} />
-              ) : (
-                <NewResourceButton hierarchy={hierarchy} shapesGraph={store!} />
-              )}
-            </div>
+      <div className="st-hierarchy-panel">
+        <div className="st-manager__section-header st-hierarchy__header">
+          <h3>
+            <Localized id={isVisualisations ? "sidebar-queries" : "sidebar-resources"} />
+          </h3>
+          <div className="st-manager__section-actions">
+            {isVisualisations ? (
+              <NewItemButton shapesGraph={store!} />
+            ) : (
+              <NewResourceButton hierarchy={hierarchy} shapesGraph={store!} />
+            )}
           </div>
-          <HierarchyTree hierarchy={hierarchy} filter={filter} />
         </div>
-      ) : (
-        <div
-          id={`${id}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${id}-${view}`}
-          className="st-manager__graph-panel"
-          onClickCapture={collapseOnOpen}
-          onAnimationEnd={moved}
-        >
-          {/* The tabs and filters stay while the graph and its layout load. */}
-          <Suspense
-            fallback={
-              <p className="st-manager__lens-empty">
-                <Localized id="loading" />
-              </p>
-            }
-          >
-            <HierarchyGraph hierarchy={hierarchy} filter={filter} moving={!!moving} />
-          </Suspense>
-          {/* The page, with its save button, is hidden behind the expanded graph: the graph has it. */}
-          {expanded && !moving && (
-            <div className="st-manager__graph-save">
-              <SaveButton />
-            </div>
-          )}
-          <Localized
-            id={expanded ? "graph-collapse" : "graph-expand"}
-            attrs={{ title: true, "aria-label": true }}
-          >
-            <button
-              type="button"
-              className="st-manager__icon-button st-manager__graph-expand"
-              aria-expanded={expanded}
-              onClick={() => expandGraph(expanded ? "collapsed" : "expanded")}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d={expanded ? "M15 6l-6 6l6 6" : "M9 6l6 6l-6 6"} />
-              </svg>
-            </button>
-          </Localized>
-        </div>
-      )}
+        <HierarchyTree hierarchy={hierarchy} filter={filter} />
+      </div>
     </>
+  );
+}
+
+// None without anything to draw, whatever the filters leave.
+function HierarchyGraphButton() {
+  const { hierarchy } = useHierarchy();
+  const { store } = useDataModel();
+  const { isVisualisations } = useGraphTypes();
+  const count = useCached(
+    hierarchy && hasGraph(hierarchy, isVisualisations) ? countOf(store, hierarchy, "") : nothing,
+  );
+  return count > 0 ? <GraphButton /> : null;
+}
+
+// One promise, so a render never suspends anew.
+const nothing = Promise.resolve(0);
+
+// Without a parent or child role there is no graph to draw. Nor is there one of folders: it would only
+// say what their tree does.
+const hasGraph = (hierarchy: Hierarchy | undefined, isVisualisations: boolean) =>
+  hierarchy?.up !== undefined && !isVisualisations;
+
+// The hierarchy as a graph, on its own page (GraphPage): what the filters let through of it.
+export function FilteredHierarchyGraph() {
+  const found = useHierarchy();
+  const { shapesGraph, hierarchy } = found;
+  const { store } = useDataModel();
+  const { filterShape } = useUrlFilter(found.hierarchy && found.facetShape);
+  const { isVisualisations } = useGraphTypes();
+  if (!hierarchy || !hasGraph(hierarchy, isVisualisations)) {
+    return (
+      <p className="st-manager__lens-empty">
+        <Localized id={shapesGraph ? "data-sidebar-no-hierarchy" : "data-sidebar-no-shapes"} />
+      </p>
+    );
+  }
+  return (
+    <HierarchyGraph
+      hierarchy={hierarchy}
+      filter={filterPattern(filterShape, shapesGraph!, store)}
+    />
   );
 }
 

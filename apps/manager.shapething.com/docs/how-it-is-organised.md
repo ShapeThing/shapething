@@ -19,6 +19,13 @@ a `sh:ShapesGraph`, the data (the resources its shapes describe) for a `sh:DataG
 is both at once has both sides, and tabs at the top of the sidebar switch between them. Which side
 was last open is remembered per graph.
 
+The Graph button in the sidebar draws what the sidebar's filters leave of its tree as a graph, in place of
+the page. A box in it leads to the page of what it stands for, and the button again to the page that was open.
+
+A data graph no shape describes, such as one of only names, has nothing to list and so no sidebar. Its page
+has every triple in a table, below what the graph says about itself, to search, edit, add and remove. Imported
+triples are not in it. A graph that declares no kind and has no class or shape is shown the same way.
+
 A metadata graph describes the dataset itself: it says that the dataset's base IRI is a
 `dcat:Dataset`, with a title, a description, a publisher and so on in DCAT. The dataset's page shows it
 at the top, with its title as the dataset's name, and edits it there: the first edit makes the graph,
@@ -100,7 +107,7 @@ a SPARQL endpoint, where the shapes are not read, that is by common properties s
 - A gallery has a card for each row: a picture, a label, a type and a description, which opens the page of its
   `st:thingColumn`. The renderer's list draws it, by the shape in `galleryCards.ttl`.
 - A network has a line for each row, from its `st:fromColumn` to its `st:toColumn`, with the `st:relationColumn`
-  on it. All rows about the same two things share a line. The graph view of the sidebars draws it
+  on it. All rows about the same two things share a line. The view of the sidebar's graph draws it
   (`GraphView`). One of more than 150 things or 300 lines is not drawn.
 - A table has a row for each row of its queries, those of one below those of another, or merged. The renderer's table draws it, so the viewer of a value follows from
   what it is, and a heading sorts.

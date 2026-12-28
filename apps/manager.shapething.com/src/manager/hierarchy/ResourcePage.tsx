@@ -19,6 +19,7 @@ import { isFolder } from "../visualisations/folders.ts";
 import { SavedQuery } from "../visualisations/SavedQuery.tsx";
 import { ResourceLabel } from "./resourceLabel.tsx";
 import { st } from "./roles.ts";
+import { ShapeChips, shapesOf } from "./ShapeChips.tsx";
 import { useShapesGraphs } from "./shapesGraphs.ts";
 import { NEW_RESOURCE_PATH, resourcePath } from "../app/paths.ts";
 import { Localized } from "@fluent/react";
@@ -83,7 +84,12 @@ function ResourcePage() {
 function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTermParam>> }) {
   const shapes = useShapesGraphs();
   const shapesGraph = shapes && use(shapes);
-  const { dataModelIRI } = useDataModel();
+  const dataModel = useDataModel();
+  const { dataModelIRI } = dataModel;
+  const { isVisualisations } = useGraphTypes();
+  // Not the manager's own shapes for saved queries, which are in no graph to open.
+  const described =
+    shapesGraph && !isVisualisations ? shapesOf(term, shownData(dataModel), shapesGraph) : [];
   const actions: HeadingActions = {
     // Not what describes the graph itself.
     delete: !term.equals(dataModelIRI),
@@ -91,7 +97,19 @@ function ResourceHeading({ term }: { term: NonNullable<ReturnType<typeof useTerm
   };
   return (
     <ResourceLabel term={term}>
-      {(label) => <SubjectHeading term={term} label={label} actions={actions} />}
+      {(label) => (
+        <SubjectHeading
+          term={term}
+          label={label}
+          actions={actions}
+          shapeChips={
+            shapesGraph &&
+            described.length > 0 && (
+              <ShapeChips term={term} shapes={described} shapesGraph={shapesGraph} />
+            )
+          }
+        />
+      )}
     </ResourceLabel>
   );
 }
