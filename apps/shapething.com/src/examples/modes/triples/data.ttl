@@ -1,0 +1,11 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <http://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+ex:lighthouse
+  rdfs:label "The Lighthouse Keeper"@en , "De vuurtorenwachter"@nl ;
+  schema:datePublished "2021-04-09"^^xsd:date ;
+  schema:author ex:noor .
+
+ex:noor rdfs:label "Noor Winterberg" .

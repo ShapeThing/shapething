@@ -1,7 +1,7 @@
 import { RdfStore } from "rdf-stores";
 import type { Environment, RawEnvironment } from "@/environment.ts";
 
-const MODES = ["edit", "view", "facet", "report", "table", "calendar", "list"] as const;
+const MODES = ["edit", "view", "facet", "report", "table", "triples", "calendar", "list"] as const;
 const LANGUAGE_MODES = ["switcher", "individual"] as const;
 const BCP47_PATTERN = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
 
@@ -36,7 +36,8 @@ export const assertValidEnvironment = (environment: RawEnvironment): Environment
     if (!(environment.validationReport instanceof RdfStore)) {
       errors.push("validationReport must resolve to an RdfStore in report mode");
     }
-  } else if (environment.mode !== "facet") {
+    // Triples mode shows the data graph as it is: no focus node, and no shapes needed.
+  } else if (environment.mode !== "facet" && environment.mode !== "triples") {
     // Table, calendar and list mode show the targets of nodeShapes, so they need those but no
     // focus node.
     if (

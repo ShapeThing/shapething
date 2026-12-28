@@ -170,3 +170,13 @@ export const listMode: Story = {
     expect(canvas.queryAllByRole("textbox")).toHaveLength(0);
   },
 };
+
+export const triplesMode: Story = {
+  name: '"triples": no focusNode or shapes needed - every triple of dataGraph, to edit',
+  args: { shapesGraph: "", dataGraph, mode: "triples" } as ShaclRendererProps,
+  parameters: { maxWidth: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(await canvas.findByDisplayValue("Hendrik", {}, { timeout: 5000 })).toBeEnabled();
+  },
+};

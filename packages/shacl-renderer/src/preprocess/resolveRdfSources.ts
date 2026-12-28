@@ -576,9 +576,9 @@ export const resolveRdfSources = async (raw: RawEnvironment): Promise<Environmen
   if (!dataGraph) throw new Error("dataGraph could not be resolved");
 
   // A report renders fine without shapes (see preprocess/validationReport.ts), so report mode never
-  // goes looking for them through the data's own rdf:type/sh:shapesGraph.
+  // goes looking for them through the data's own rdf:type/sh:shapesGraph. Nor does triples mode.
   const shapesGraph =
-    resolvedShapesGraph.size === 0 && raw.mode !== "report"
+    resolvedShapesGraph.size === 0 && raw.mode !== "report" && raw.mode !== "triples"
       ? ((await dereferenceShapeTargets(
           dataGraph,
           quadCache,

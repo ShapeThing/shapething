@@ -17,7 +17,7 @@ export function PersonForm() {
       dataGraph={new URL("https://example.org/people/alice.ttl")}
       focusNode={factory.namedNode("https://example.org/people/alice")}
       nodeShapes={[factory.namedNode("https://example.org/shapes#PersonShape")]}
-      mode="edit" // "edit", "view", "report", "facet", "table", "calendar" or "list"
+      mode="edit" // "edit", "view", "report", "facet", "table", "calendar", "list" or "triples"
       onSubmit={(result: SubmitResult) => {
         // result.dataGraph is a snapshot of the edited data;
         // result.additions / result.deletions are the quads that changed.

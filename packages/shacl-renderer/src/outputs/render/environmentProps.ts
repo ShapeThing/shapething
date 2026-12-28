@@ -65,6 +65,7 @@ export const LIVE_PROPS = [
   "filterGraph",
   "filterShape",
   "pageSize",
+  "namedGraph",
   "calendarView",
   "calendarDate",
   "calendarViews",

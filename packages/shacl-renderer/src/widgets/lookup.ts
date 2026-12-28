@@ -36,8 +36,10 @@ export function categoryFor(mode: WidgetMode, widgets: Widgets) {
 // outputs/render/modes/report/), so it resolves viewers, and so does table mode, whose cells are
 // viewers (see outputs/render/components/ResourceTable/).
 export function widgetModeForEnvironment(
-  mode: WidgetMode | "report" | "table" | "calendar" | "list",
+  mode: WidgetMode | "report" | "table" | "triples" | "calendar" | "list",
 ): WidgetMode {
+  // Its cells are editors.
+  if (mode === "triples") return "edit";
   return mode === "report" || mode === "table" || mode === "calendar" || mode === "list"
     ? "view"
     : mode;

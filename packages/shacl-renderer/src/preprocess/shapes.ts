@@ -266,7 +266,9 @@ function inferredConstraints(
  * exactly like author-written ones.
  */
 export const addMissingShapes: Preprocessor = (environment) => {
-  if (!environment.enableMissingShapesGeneration) return environment;
+  // Triples mode makes a shape for a triple none covers as it shows it (structure/tripleShapes.ts).
+  if (!environment.enableMissingShapesGeneration || environment.mode === "triples")
+    return environment;
 
   const dataGraph = environment.dataGraph as RdfStore;
 
@@ -481,6 +483,7 @@ export const addSuperClassShapes: Preprocessor = (environment) => {
   if (
     environment.mode === "facet" ||
     environment.mode === "table" ||
+    environment.mode === "triples" ||
     environment.mode === "calendar" ||
     environment.mode === "list" ||
     environment.nodeShapes.length === 0

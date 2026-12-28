@@ -47,7 +47,7 @@ export type Environment = {
   // the user's own asserted ones, which shouldn't be directly editable. The shapes graph's
   // shui:readOnlyGraph (3.4) adds dataGraph's triples in the named graphs it lists to this (see
   // preprocess/readOnlyGraphs.ts). Unset (the default) means nothing is read-only, same as before
-  // this field existed. Ignored outside mode "edit".
+  // this field existed. Triples mode does the same for each triple. Ignored in every other mode.
   readOnlyGraph?: RdfStore;
   // View mode only: what changed in dataGraph, rendered as a diff. dataGraph is the data as it is
   // *now*; additionsGraph holds the triples that were added to get there, deletionsGraph the ones
@@ -120,7 +120,7 @@ export type Environment = {
   // array (e.g. an embedder passing in pre-parsed data) - there's no source text left to read a
   // prefix declaration from in that case.
   sourcePrefixes: Record<string, string>;
-  mode: "edit" | "view" | "facet" | "report" | "table" | "calendar" | "list";
+  mode: "edit" | "view" | "facet" | "report" | "table" | "triples" | "calendar" | "list";
   interfaceLanguage: BCP47;
   // Interface locales (Fluent .ftl loaders), keyed by BCP47 tag, layered over the ones the
   // library ships out of the box. A tag already shipped built-in can be given here too, either to
@@ -407,8 +407,13 @@ export type Environment = {
   // The filter shape in filterGraph to use. Unset: its one sh:NodeShape that no other node refers
   // to, as facet mode writes it.
   filterShape?: NamedNode;
-  // Table mode only. How many resources one page shows; list mode shows every one.
+  // Table and triples mode only. How many resources, or triples, one page shows; list mode shows
+  // every one.
   pageSize?: number;
+  // Triples mode only: show the triples of this named graph in dataGraph alone, and what is written
+  // in its default graph, where new values go. The rest of dataGraph is still read, e.g. for
+  // labels. Unset, every triple the data itself holds shows, not what its owl:imports added.
+  namedGraph?: NamedNode;
   // Calendar mode and st:CalendarViewer: the view the calendar opens in - a month grid (the
   // default), a week or a day with times, or an agenda listing the month's events.
   calendarView?: "month" | "week" | "day" | "agenda";

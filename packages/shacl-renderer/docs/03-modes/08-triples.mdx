@@ -1,0 +1,16 @@
+---
+title: Triples
+---
+
+import Example from "@website/components/Example.astro";
+import BookTriples from "@website/examples/modes/triples/triples.tsx";
+
+Every triple of the data graph as a row, also those of resources without a type or a shape. It needs no shapes and no focus node.
+
+An object has the editor edit mode would give it: by the shapes that target its subject, or else by what kind of value it is. Triples can be added, removed and searched. To change the subject or predicate of a triple, remove it and add another one.
+
+<Example name="modes/triples">
+  <BookTriples client:only="react" />
+</Example>
+
+What is submitted is the same as in edit mode, but it is not validated. A triple that is also in [`readOnlyGraph`](/documentation/shacl-renderer/props/graphs) shows read-only, and one that came in by `owl:imports` doesn't show at all.

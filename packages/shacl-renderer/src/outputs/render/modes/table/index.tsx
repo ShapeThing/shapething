@@ -9,6 +9,7 @@ import InterfaceLanguageSwitcher from "@/outputs/render/components/InterfaceLang
 import ResourceTable, { tableColumns } from "@/outputs/render/components/ResourceTable/index.tsx";
 import { useCollection } from "@/outputs/render/hooks/useCollection.tsx";
 import { useEnvironment } from "@/outputs/render/hooks/useEnvironment.tsx";
+import TablePager from "@/outputs/render/modes/table/TablePager.tsx";
 import type { ModeProps } from "@/outputs/render/render.tsx";
 import { resolvedWidgets } from "@/preprocess/widgets.ts";
 import "./style.css";
@@ -81,37 +82,8 @@ export default function TableModeWrapper({ className }: ModeProps) {
           />
         </div>
       )}
-      {total !== undefined && total > pageSize && (
-        <nav className="st-table-mode__pager">
-          <Localized id="table-previous-page">
-            <button
-              type="button"
-              className="st-button"
-              disabled={offset === 0}
-              onClick={() => goTo(Math.max(0, offset - pageSize))}
-            >
-              Previous
-            </button>
-          </Localized>
-          <Localized
-            id="table-page-range"
-            vars={{ start: offset + 1, end: Math.min(offset + pageSize, total), total }}
-          >
-            <span className="st-table-mode__range">
-              {`${offset + 1}–${Math.min(offset + pageSize, total)} of ${total}`}
-            </span>
-          </Localized>
-          <Localized id="table-next-page">
-            <button
-              type="button"
-              className="st-button"
-              disabled={offset + pageSize >= total}
-              onClick={() => goTo(offset + pageSize)}
-            >
-              Next
-            </button>
-          </Localized>
-        </nav>
+      {total !== undefined && (
+        <TablePager offset={offset} pageSize={pageSize} total={total} goTo={goTo} />
       )}
     </div>
   );

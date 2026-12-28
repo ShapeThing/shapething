@@ -250,6 +250,7 @@ const modeLoaders: Record<
   facet: () => import("@/outputs/render/modes/facet/index.tsx"),
   report: () => import("@/outputs/render/modes/report/index.tsx"),
   table: () => import("@/outputs/render/modes/table/index.tsx"),
+  triples: () => import("@/outputs/render/modes/triples/index.tsx"),
   calendar: () => import("@/outputs/render/modes/calendar/index.tsx"),
   list: () => import("@/outputs/render/modes/list/index.tsx"),
 };

@@ -1,0 +1,84 @@
+.st-triples-mode__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-2);
+
+  & > .st-input {
+    flex: 0 1 24rem;
+    width: auto;
+  }
+
+  & > .st-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-1);
+  }
+}
+
+/* Not in a scroller, as table mode's: the editors' lists and fly-outs reach over its edges. */
+.st-triples-mode__table {
+  table-layout: fixed;
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+
+  & thead th:first-child {
+    width: 28%;
+  }
+
+  & thead th:nth-child(2) {
+    width: 22%;
+  }
+
+  /* The subject beside its triples: a cell like the others, not a header in small capitals. */
+  & tbody th {
+    position: static;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+  }
+
+  /* A line below every subject but the last. ResourceTable leaves it out below a body's last row,
+     and here every subject is a body. */
+  & tbody:not(:last-child) tr:last-child td {
+    border-bottom: 1px solid var(--gray-2);
+  }
+
+  & tbody:last-child th {
+    border-bottom: none;
+  }
+}
+
+.st-triples-mode__term {
+  overflow-wrap: anywhere;
+}
+
+.st-triples-mode__subject,
+.st-triples-mode__object {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--size-2);
+
+  & > .st-property-object__widget {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.st-triples-mode__draft-actions,
+.st-triples-mode__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--size-2);
+}
+
+.st-triples-mode__draft-actions {
+  margin-block-start: var(--size-2);
+}
