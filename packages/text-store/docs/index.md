@@ -1,6 +1,6 @@
 ---
 title: Text store
-order: 4
+order: 5
 example: fuzzy-search
 ---
 

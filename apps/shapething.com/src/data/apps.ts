@@ -71,7 +71,7 @@ export const apps: App[] = [
           "The guests of each restaurant through the year, a chart made from a saved SPARQL query. Queries can also become tables, calendars, timelines, maps, galleries and networks.",
       },
     ],
-    packages: ["shacl-renderer", "typed-sparql", "text-store", "local-store"],
+    packages: ["shacl-renderer", "typed-sparql", "sparql-editor", "text-store", "local-store"],
   },
   {
     title: "Influence",

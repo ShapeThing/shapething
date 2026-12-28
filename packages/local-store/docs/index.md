@@ -1,6 +1,6 @@
 ---
 title: Local store
-order: 5
+order: 6
 example: data-storage
 ---
 

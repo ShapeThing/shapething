@@ -7,6 +7,7 @@ import TypedSparqlExample from './TypedSparqlExample.astro'
 import { examples } from '../data/playground'
 import chefWithCuisineLabel from '../examples/chef-with-cuisine-label.ttl?raw'
 import { ChefExample, RecipeExample } from './RecipesAndChefsRenderer'
+import { QueryEditorExample } from './QueryEditorExample'
 import { GenerateExample, TypesExample } from './ShaclToolsExamples'
 ---
 
@@ -83,6 +84,13 @@ import { GenerateExample, TypesExample } from './ShaclToolsExamples'
 
 </section>
 
+<section id="writing-a-query" class="example-panel" role="tabpanel" aria-labelledby="tab-writing-a-query">
+<ExampleHeading id="writing-a-query" />
+<p>To write a <Term id="sparql">SPARQL</Term> query you have to know which properties and values your data has. The SPARQL editor looks them up while you type.</p>
+<p>Try it on the recipes and chefs from <a href="#data-storage">Data storage</a>: change the <code>.</code> after <code>?stars</code> to <code>;</code>, start a new line and press Ctrl+Space to see which other properties a chef has. Pick one, and after it the values it has in the data.</p>
+<QueryEditorExample client:only="react" />
+
+</section>
 <section id="fetching-a-list" class="example-panel" role="tabpanel" aria-labelledby="tab-fetching-a-list">
 <ExampleHeading id="fetching-a-list" />
 <p><Term id="sparql">SPARQL</Term> is the query language for linked data, comparable to SQL. TypedSparql is a Vite plugin that generates TypeScript types for the results of your queries, so a change to a query shows up in your code right away. Try changing the query below: the type next to it updates as you type.</p>

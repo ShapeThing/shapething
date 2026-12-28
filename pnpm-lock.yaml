@@ -934,6 +934,9 @@ importers:
       '@shapething/shacl-renderer':
         specifier: workspace:*
         version: link:../../packages/shacl-renderer
+      '@shapething/sparql-editor':
+        specifier: workspace:*
+        version: link:../../packages/sparql-editor
       '@shapething/textstore':
         specifier: workspace:*
         version: link:../../packages/text-store

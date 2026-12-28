@@ -7,6 +7,7 @@ import viteConfig from "../examples/code/fetching-a-list.vite.config.sample.ts?r
 import fuzzySearch from "../examples/code/fuzzy-search.sample.ts?raw";
 import loadingData from "../examples/code/loading-data.sample.ts?raw";
 import viewingAndEditing from "../examples/code/viewing-and-editing.sample.tsx?raw";
+import writingAQuery from "../examples/code/writing-a-query.sample.tsx?raw";
 import chefShape from "../examples/chef-with-cuisine-label.ttl?raw";
 import recipesQuery from "../examples/recipes.rq?raw";
 import shapes from "../examples/shapes.ttl?raw";
@@ -20,6 +21,7 @@ export type CodeSample = {
 
 export const codeSamples: Record<(typeof examples)[number]["id"], CodeSample[]> = {
   "data-storage": [{ file: "store.ts", language: "ts", code: loadingData }],
+  "writing-a-query": [{ file: "QueryForm.tsx", language: "tsx", code: writingAQuery }],
   "fetching-a-list": [
     { file: "vite.config.ts", language: "ts", code: viteConfig },
     { file: "recipes.rq", language: "sparql", code: recipesQuery },

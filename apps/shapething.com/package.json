@@ -26,6 +26,7 @@
     "@shapething/localstore": "workspace:*",
     "@shapething/resource-fetcher": "workspace:*",
     "@shapething/shacl-renderer": "workspace:*",
+    "@shapething/sparql-editor": "workspace:*",
     "@shapething/textstore": "workspace:*",
     "@shapething/typed-sparql": "workspace:*",
     "@traqula/parser-sparql-1-2": "^1.4.0",

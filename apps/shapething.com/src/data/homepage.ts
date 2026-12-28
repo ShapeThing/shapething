@@ -1,7 +1,6 @@
 // The block of each package on the homepage: a heading, what it gives you, and a short piece of
 // code or a screenshot. Name, summary and links come from packages.ts.
 import type { ImageMetadata } from "astro";
-import managerEdit from "../assets/screenshots/app-manager-edit.png";
 import type { packages } from "./packages";
 
 type PackageDirectory = (typeof packages)[number]["directory"];
@@ -58,6 +57,33 @@ for (const recipe of recipes) {
   // Your editor knows name is there and chefName may not be.
   console.log(recipe.name.value, recipe.chefName?.value);
 }`,
+    },
+  },
+  "sparql-editor": {
+    heading: "A query editor that knows your data",
+    features: [
+      "Completes graphs, subjects, properties and values that fit",
+      "Works with any store or endpoint: you write the lookup",
+      "Marks what is wrong with the query as you type",
+      "SPARQL 1.2, with help for each keyword on hover",
+    ],
+    code: {
+      file: "QueryForm.tsx",
+      language: "tsx",
+      code: `import { SparqlEditor } from "@shapething/sparql-editor";
+
+export const QueryForm = ({ query, setQuery, run }) => (
+  <SparqlEditor
+    value={query}
+    onChange={setQuery}
+    onRun={run}
+    knownPrefixes={{ schema: "http://schema.org/" }}
+    // Which terms fit here? Asked while you type.
+    suggest={({ position, text, about }) =>
+      findTerms({ position, text, types: about.types })
+    }
+  />
+);`,
     },
   },
   "resource-fetcher": {
@@ -127,19 +153,6 @@ await store.mount();
 
 // chefs/julia-child.ttl is the graph <https://example.org/chefs/julia-child>.
 await engine.queryBindings(query, { sources: [store] });`,
-    },
-  },
-  manager: {
-    heading: "Your data model, in the browser",
-    features: [
-      "SHACL shapes and OWL classes side by side",
-      "Follows the owl:imports of your model",
-      "You decide where graphs are loaded from and saved to",
-      "Its own forms are made from shapes, by the SHACL renderer",
-    ],
-    screenshot: {
-      image: managerEdit,
-      alt: "The Manager editing a property shape, in a form made from SHACL shapes.",
     },
   },
 };

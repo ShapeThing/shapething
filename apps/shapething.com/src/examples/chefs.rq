@@ -1,0 +1,10 @@
+PREFIX schema: <http://schema.org/>
+PREFIX ex: <http://example.org/>
+
+SELECT ?name ?stars WHERE {
+  ?chef a ex:Chef ;
+    schema:name ?name ;
+    ex:michelinStars ?stars .
+  FILTER(LANG(?name) = "en")
+}
+ORDER BY DESC(?stars) ?name

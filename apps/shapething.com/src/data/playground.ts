@@ -6,6 +6,11 @@ export const examples = [
     description: "Use a folder on your computer as a database.",
   },
   {
+    id: "writing-a-query",
+    title: "Writing a query",
+    description: "An editor that knows what is in your data.",
+  },
+  {
     id: "fetching-a-list",
     title: "Fetching a list",
     description: "Queries with TypeScript types generated as you type.",

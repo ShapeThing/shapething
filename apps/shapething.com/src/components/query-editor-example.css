@@ -1,0 +1,79 @@
+.query-editor-example {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  font-size: 15px;
+
+  /* The colours of the site, as in the other examples (src/examples/highlighting.ts). */
+  --st-code-background: white;
+  --st-code-keyword: var(--purple);
+  --st-code-variable: var(--blue-light);
+  --st-code-iri: #0b7a75;
+  --st-code-string: #1a7f37;
+  --st-code-number: #b35900;
+  --st-code-comment: #6b7280;
+  --st-code-punctuation: #4b5563;
+  --st-color-border: var(--blue-lightest);
+  --st-primary-color: var(--blue-light);
+}
+
+.query-editor-example__run {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin: 0;
+  font-size: 14px;
+}
+
+.query-editor-example__run button {
+  padding: 0.5em 1.2em;
+  border: none;
+  border-radius: 6px;
+  background: var(--blue-dark);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--purple);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--blue-light);
+    outline-offset: 2px;
+  }
+}
+
+.query-editor-example__results {
+  max-height: 24em;
+  overflow: auto;
+  border: 1px solid var(--blue-lightest);
+  border-radius: 6px;
+
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  & caption {
+    padding: 0.3em 0.8em;
+    background: var(--blue-lightest);
+    font-family: monospace;
+    font-size: 13px;
+    text-align: start;
+  }
+
+  & th,
+  & td {
+    padding: 0.3em 0.8em;
+    border-bottom: 1px solid var(--blue-lightest);
+    text-align: start;
+    white-space: nowrap;
+  }
+}
+
+.query-editor-example__error {
+  margin: 0.6em 0.8em;
+  color: var(--purple);
+}

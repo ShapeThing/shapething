@@ -1,6 +1,6 @@
 ---
 title: Resource fetcher
-order: 3
+order: 4
 example: fetching-a-document
 ---
 
