@@ -1817,11 +1817,10 @@ a.st-chip {
   }
 }
 
-/* The first of several shapes and how many more there are (ShapeChips), with all of them in a tooltip
-   while the pointer or the focus is on it. */
-.st-shape-chips {
+/* A class of a resource and the shapes with its name in one chip (DescribedByChip), with each of them
+   in a tooltip while the pointer or the focus is on it. */
+.st-described-by {
   position: relative;
-  gap: var(--size-1);
 
   & > button.st-chip {
     border: 0;
@@ -1834,55 +1833,66 @@ a.st-chip {
     }
   }
 
-  &:not(:hover, :focus-within) > .st-shape-chips__tooltip {
+  &:not(:hover, :focus-within) > .st-described-by__tooltip {
     display: none;
   }
 }
 
-/* The space above the box is part of it, so the pointer can go there from the chip. */
-.st-shape-chips__tooltip {
+.st-described-by__tooltip {
   position: absolute;
-  inset-block-start: 100%;
+  inset-block-start: calc(100% + var(--size-1));
   inset-inline-start: 0;
   z-index: 10;
-  padding-block-start: var(--size-1);
+  display: grid;
+  grid-template-columns: max-content minmax(0, auto);
+  gap: var(--size-2) var(--size-3);
+  inline-size: max-content;
+  max-inline-size: min(44rem, 45vw);
+  margin: 0;
+  padding: var(--size-2);
+  border: 1px solid var(--st-color-border);
+  border-radius: var(--radius-2);
+  background-color: white;
+  box-shadow: var(--shadow-3);
 
-  & > ul {
-    display: grid;
-    grid-template-columns: max-content minmax(0, auto);
-    gap: var(--size-1) var(--size-3);
-    inline-size: max-content;
-    max-inline-size: min(44rem, 45vw);
-    max-block-size: 50dvh;
-    margin: 0;
-    padding: var(--size-2);
-    overflow-y: auto;
-    border: 1px solid var(--st-color-border);
-    border-radius: var(--radius-2);
-    background-color: white;
-    box-shadow: var(--shadow-3);
-    list-style: none;
+  /* Over the gap to the chip, so the pointer can go from it to the box. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: var(--size-2);
   }
 
-  & li {
+  /* The classes or the shapes: what they are once, then their names after each other. */
+  & > div {
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
-    align-items: center;
-    justify-items: start;
+    align-items: baseline;
   }
-}
 
-.st-shape-chips__iri {
-  overflow-wrap: anywhere;
-  font-family: var(--st-font-mono);
-  color: var(--st-manager-text-muted);
-  font-size: var(--st-font-size-small);
+  & dt {
+    color: var(--st-manager-text-muted);
+    font-size: var(--st-font-size-small);
+  }
+
+  & dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-1);
+    margin: 0;
+  }
 }
 
 /* A chip's mark takes the chip's colour, its vocabulary's. */
 .st-chip > .st-tree__icon {
   color: inherit;
+}
+
+/* The shape's mark beside the class's keeps its own colour. */
+.st-described-by .st-tree__icon.vocabulary-shacl {
+  color: var(--color);
 }
 
 .st-heading__iri {
@@ -2792,27 +2802,19 @@ a.st-button {
      IRI, each on a line of its own. The IRI never breaks; one too long for its line is cut off. */
   .st-section > .st-heading,
   .st-meta > .st-heading {
-    /* The tooltip of the shapes as wide as the row of chips, and under all of it. */
+    /* The tooltip of the classes and shapes as wide as the row of chips, and under all of it. */
     & > .st-heading__types {
       position: relative;
     }
 
-    & .st-shape-chips {
+    & .st-described-by {
       position: static;
     }
 
-    & .st-shape-chips__tooltip {
+    & .st-described-by__tooltip {
       inset-inline: 0;
-
-      & > ul {
-        inline-size: auto;
-        max-inline-size: none;
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      & .st-shape-chips__iri {
-        margin-block-end: var(--size-2);
-      }
+      inline-size: auto;
+      max-inline-size: none;
     }
 
     flex-shrink: 0;

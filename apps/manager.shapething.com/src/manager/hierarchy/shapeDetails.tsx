@@ -10,10 +10,11 @@ import {
 import type { RdfStore } from "rdf-stores";
 import { use } from "react";
 import { Link } from "react-router";
+import type { Detail } from "../app/DescribedByChip.tsx";
 import { GraphLinkContext, type GraphLink } from "../app/graphLink.ts";
 import { placementOf } from "../app/navigation/navigation.ts";
 import { subjectPath } from "../app/paths.ts";
-import { isModelClass, TypeMark } from "../app/SubjectHeading.tsx";
+import { TypeMark } from "../app/SubjectHeading.tsx";
 import { LanguagesContext } from "../app/termLabel.ts";
 import { vocabularyClass } from "../app/vocabulary.ts";
 import { useDataModel } from "../data-model/dataModelContext.ts";
@@ -63,43 +64,21 @@ function shapeLink(
   return undefined;
 }
 
-// The shapes a resource is shown and edited through, as chips after its classes in the heading, each
+// The shapes a resource is shown and edited through, for the chip in its heading (DescribedByChip), each
 // linking to the shape's page: here when the open graph has the shape itself, else in its own graph.
-// Of several only the first shows, with how many more there are, and all of them in a tooltip
-// (layout.css).
-export function ShapeChips({
-  term,
-  shapes,
-  shapesGraph,
-}: {
-  term: Resource;
-  shapes: NamedNode[];
-  shapesGraph: RdfStore;
-}) {
+export function useShapeDetails(shapes: NamedNode[], shapesGraph: RdfStore | undefined): Detail[] {
   const dataModel = useDataModel();
   const graphLink = use(GraphLinkContext);
   const languages = use(LanguagesContext);
   const { l10n } = useLocalization();
+  if (!shapesGraph) return [];
   const labelOf = (term: NamedNode) =>
     termLabel({ term, shapesGraph, languages }) ??
     prefixedIri(term, dataModel.prefixes) ??
     term.value;
-  // Beside a class, which often has the same name, it says that it is the shape.
-  const besideClass = dataModel.store
-    .getQuads(term, rdf("type"))
-    .some(({ object }) => isModelClass(object as Resource));
   const className = vocabularyClass("st-chip", "shacl");
 
-  // Its prefixed name, or without a prefix only the end of its IRI.
-  const shortIri = (shape: NamedNode) => {
-    const prefixed = prefixedIri(shape, dataModel.prefixes);
-    return prefixed && prefixed !== shape.value
-      ? prefixed
-      : (shape.value.match(/[^#/]+$/)?.[0] ?? shape.value);
-  };
-
-  const chipOf = (shape: NamedNode, hasTooltip: boolean) => {
-    const label = labelOf(shape);
+  const chipOf = (shape: NamedNode, label: string) => {
     const graphs = declaredIn(shapesGraph, shape);
     const title = graphs[0]
       ? l10n.getString("described-by-shape-in", { shape: label, graph: labelOf(graphs[0]) })
@@ -107,7 +86,7 @@ export function ShapeChips({
     const content = (
       <>
         <TypeMark type={sh("NodeShape")} />
-        {besideClass ? l10n.getString("chip-shapes", { label }) : label}
+        {label}
       </>
     );
     const isOwn =
@@ -123,47 +102,28 @@ export function ShapeChips({
           termToSegment(shape, dataModel),
         )}
         className={className}
-        title={hasTooltip ? undefined : title}
+        title={title}
       >
         {content}
       </Link>
     ) : link ? (
-      <a {...link} className={className} title={hasTooltip ? undefined : link.title}>
+      <a {...link} className={className}>
         {content}
       </a>
     ) : (
-      <span className={className} title={hasTooltip ? undefined : title}>
+      <span className={className} title={title}>
         {content}
       </span>
     );
   };
 
-  const [first] = shapes;
-  if (!first) return null;
-  if (shapes.length === 1) return <li>{chipOf(first, false)}</li>;
-  return (
-    <li className="st-shape-chips">
-      {chipOf(first, true)}
-      <button
-        type="button"
-        className={className}
-        aria-label={l10n.getString("all-shapes", { count: shapes.length })}
-      >
-        +{shapes.length - 1}
-      </button>
-      <div className="st-shape-chips__tooltip">
-        <ul>
-          {shapes.map((shape) => (
-            <li key={shape.value}>
-              {chipOf(shape, false)}
-              {/* Tells shapes with the same name apart. */}
-              <code className="st-shape-chips__iri" title={shape.value}>
-                {shortIri(shape)}
-              </code>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </li>
-  );
+  return shapes.map((shape) => {
+    const label = labelOf(shape);
+    return {
+      key: `shape ${shape.value}`,
+      kind: "shape" as const,
+      label,
+      chip: chipOf(shape, label),
+    };
+  });
 }

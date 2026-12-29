@@ -102,10 +102,12 @@ kind-folder = Folder
 kind-rule = Rule
 kind-individual = Individual
 kind-resource = Resource
-# The class and the shape of a resource, side by side in its heading.
-chip-knowledge = { $label } (knowledge)
-chip-shapes = { $label } (shapes)
-all-shapes = All { $count } shapes
+# What the classes and the shapes in the tooltip of a resource's chip are, before their names.
+described-by-knowledge = Knowledge:
+described-by-shapes = { $count ->
+    [one] Shape:
+   *[other] Shapes:
+}
 # The tooltip of a shape in the heading of a resource it describes.
 described-by-shape = Described by the shape { $shape }
 described-by-shape-in = Described by the shape { $shape } in { $graph }

@@ -21,6 +21,7 @@ import { ActionsMenu } from "./ActionsMenu.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { CreateShapeButton } from "./edit/CreateShapeButton.tsx";
 import { DeactivateButton } from "./edit/DeactivateButton.tsx";
+import { DescribedByChip, type Detail } from "./DescribedByChip.tsx";
 import { DeleteButton } from "./edit/DeleteButton.tsx";
 import { EditButton, EditLink } from "./edit/EditButton.tsx";
 import { RenameButton } from "./edit/RenameButton.tsx";
@@ -203,14 +204,20 @@ const typeChipClass = (type: Resource, metadata = false) =>
         : vocabularyClass("st-chip", vocabularyOf(type));
 
 // A type that is a class of a model, not one the manager knows by itself, such as a node shape.
-export const isModelClass = (type: Resource): boolean =>
+const isModelClass = (type: Resource): boolean =>
   type.termType === "NamedNode" && !topicOf(type) && !vocabularyOf(type) && !markOf(type, false);
+
+// The type whose mark a type has: a class of a model has that of a class.
+const markedAs = (type: Resource): Resource => (isModelClass(type) ? owl("Class") : type);
+
+const chipClass = (type: Resource) =>
+  isModelClass(type) ? vocabularyClass("st-chip", "owl") : typeChipClass(type);
 
 // A type in the heading. One the manager knows by itself, such as a node shape, opens what explains it
 // (AboutFlyOut). Any other links to where it is described, as a link to it in the page is (useClassLink):
 // its class page, here or in another graph of the host's. A dcat:Dataset is as often a class of the data as
 // the manager's, so its own page goes first. A class the manager does not know has the mark and colour
-// of one, apart from the shapes beside it (ShapeChips).
+// of one, apart from the shapes beside it (DescribedByChip).
 function TypeChip({
   type,
   title,
@@ -226,11 +233,10 @@ function TypeChip({
     type.termType === "NamedNode" && (!topic || type.equals(dcatDataset))
       ? resolveLink(type.value)
       : undefined;
-  const isClass = isModelClass(type);
-  const className = isClass ? vocabularyClass("st-chip", "owl") : typeChipClass(type);
+  const className = chipClass(type);
   const content = (
     <>
-      <TypeMark type={isClass ? owl("Class") : type} />
+      <TypeMark type={markedAs(type)} />
       {children}
     </>
   );
@@ -255,6 +261,8 @@ function TypeChip({
   );
 }
 
+const noShapes: Detail[] = [];
+
 // A node's heading: the classes it is an instance of as chips before its label, its IRI below.
 // A blank node has no IRI to show. A shape, constraint or rule is struck through when deactivated.
 export function SubjectHeading({
@@ -262,7 +270,7 @@ export function SubjectHeading({
   label,
   fallbacks = {},
   actions = {},
-  shapeChips,
+  shapes = noShapes,
 }: {
   term: Resource;
   // Its label, when it is known by other means than the data model's, such as a data graph's
@@ -270,9 +278,9 @@ export function SubjectHeading({
   label?: string;
   fallbacks?: HeadingFallbacks;
   actions?: HeadingActions;
-  // After its classes, the shapes it is shown through (ShapeChips), for a data graph's resource. A
-  // class and its shape often have the same name, so with both, each says which it is.
-  shapeChips?: ReactNode;
+  // The shapes it is shown through, for a data graph's resource: in one chip with its class when they
+  // have the same name (DescribedByChip), else after its classes.
+  shapes?: Detail[];
 }) {
   const dataModel = useDataModel();
   const origin = useOrigin();
@@ -286,6 +294,8 @@ export function SubjectHeading({
     }
   }
   if (types.size === 0 && fallbacks.type) types.set("fallback", fallbacks.type);
+  // The word that stands in for a type.
+  const fallbackType = [...types.values()].find((type) => typeof type === "string");
   // A graph's own kind reads as its word (Knowledge, Shapes, Data); any other type by
   // its label, as the breadcrumb does.
   const kindLabel = (type: Resource) => {
@@ -293,6 +303,24 @@ export function SubjectHeading({
     return kind ? l10n.getString(kind) : undefined;
   };
   const chipLabels = typeChipLabels([...types.values()], termLabel, dataModel, kindLabel);
+  const typeDetails = [...types.entries()].flatMap(([key, type], index) =>
+    typeof type === "string"
+      ? []
+      : {
+          key,
+          type,
+          kind: "class" as const,
+          label: chipLabels[index],
+          chip: (
+            <TypeChip type={type} title={termTitle(type, dataModel)}>
+              {chipLabels[index]}
+            </TypeChip>
+          ),
+        },
+  );
+  // A class and the shapes with its name are one chip; any other shape has its own.
+  const sameName = (a: Detail, b: Detail) => a.label.toLowerCase() === b.label.toLowerCase();
+  const otherShapes = shapes.filter((shape) => !typeDetails.some((type) => sameName(type, shape)));
   // Its prefix, as its row in the sidebar's tree has it: an imported term's from its import.
   const placement = { origin, ...placementOf(dataModel, term) };
   const prefix = prefixMarkOf(term, placement, dataModel);
@@ -309,29 +337,42 @@ export function SubjectHeading({
           : "st-heading"
       }
     >
-      {(prefix || types.size > 0 || shapeChips) && (
+      {(prefix || types.size > 0 || shapes.length > 0) && (
         <ul className="st-heading__types">
           {prefix && (
             <li className="st-heading__prefix">
               <PrefixChip mark={prefix} own={placement.origin === "managed"} link />
             </li>
           )}
-          {[...types.entries()].map(([key, type], index) =>
-            typeof type === "string" ? (
-              <li key={key} className="st-chip">
-                <Localized id={type} />
-              </li>
-            ) : (
-              <li key={key}>
-                <TypeChip type={type} title={termTitle(type, dataModel)}>
-                  {shapeChips && isModelClass(type)
-                    ? l10n.getString("chip-knowledge", { label: chipLabels[index] })
-                    : chipLabels[index]}
-                </TypeChip>
-              </li>
-            ),
+          {fallbackType && (
+            <li className="st-chip">
+              <Localized id={fallbackType} />
+            </li>
           )}
-          {shapeChips}
+          {typeDetails.map((detail) => {
+            const named = shapes.filter((shape) => sameName(detail, shape));
+            if (named.length === 0) return <li key={detail.key}>{detail.chip}</li>;
+            return (
+              <DescribedByChip
+                key={detail.key}
+                label={detail.label}
+                className={chipClass(detail.type)}
+                marks={
+                  <>
+                    <TypeMark type={markedAs(detail.type)} />
+                    {/* One for each shape. */}
+                    {named.map(({ key }) => (
+                      <TypeMark key={key} type={sh("NodeShape")} className="vocabulary-shacl" />
+                    ))}
+                  </>
+                }
+                details={[detail, ...named]}
+              />
+            );
+          })}
+          {otherShapes.map(({ key, chip }) => (
+            <li key={key}>{chip}</li>
+          ))}
         </ul>
       )}
       <h2>
