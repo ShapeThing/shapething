@@ -2,7 +2,7 @@
    sections and not on the page, which has dialogs in it too. */
 .app-start:has(> .start-hero) {
   /* The hero goes up to the top of the window. */
-  padding-block: 0 2.1rem;
+  padding-block: 0 6rem;
 
   & > :is(.start-hero, .app-start__cards, .app-start__recent, .app-why) {
     --size-1: 0.3rem;
@@ -15,8 +15,12 @@
     --size-8: 3.6rem;
   }
 
-  & > .app-start__recent > h2 {
-    margin-block: 1em;
+  & > .app-start__recent {
+    margin-block: 6rem;
+
+    & > h2 {
+      margin-block: 0 1em;
+    }
   }
 }
 
@@ -30,8 +34,6 @@
   /* A soft yellow, the complement of the blues of the logo. */
   --hero-color: #fff8e0;
   --hero-ink: #062555;
-  --hero-accent: #d400aa;
-  --hero-event: #0044aa;
 
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -85,199 +87,18 @@
   text-align: start;
 }
 
-.start-demo {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* As a window of the app. Where the page has room beside its column, it goes on into that. */
+.start-hero__picture {
+  --room: max(0px, (100vw - 64rem) / 2 - var(--size-8));
 
-  & > legend {
-    padding: 0;
-    margin-block-end: var(--size-3);
-    font-weight: 600;
-  }
-}
-
-.start-demo__views {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--size-2);
-
-  & label {
-    position: relative;
-    padding: 0.6em 0.24em;
-    border-radius: 8px;
-    background: rgb(255 255 255 / 0.6);
-    font-size: 0.95rem;
-    text-align: center;
-    cursor: pointer;
-
-    &:hover {
-      background: white;
-    }
-
-    &:has(:checked) {
-      background: var(--hero-accent);
-      color: white;
-      font-weight: 600;
-    }
-
-    &:has(:focus-visible) {
-      outline: 3px solid var(--hero-ink);
-      outline-offset: 2px;
-    }
-  }
-
-  & input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-}
-
-.start-demo__stage {
-  position: relative;
-  block-size: 20rem;
-  margin-block-start: var(--size-5);
-
-  & > ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  & li {
-    --pill: 34%;
-
-    position: absolute;
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 0fr 0fr;
-    align-items: center;
-    inset-inline-start: min(var(--x) * 1%, 100% - var(--pill));
-    inset-block-start: calc(var(--y) * 1%);
-    inline-size: var(--pill);
-    block-size: 3rem;
-    padding-inline: 1.08rem;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--hero-event);
-    color: white;
-    font-size: 0.95rem;
-    white-space: nowrap;
-    transition: 0.7s cubic-bezier(0.3, 0, 0.1, 1) calc(var(--index) * 45ms);
-    transition-property:
-      inset-inline-start, inset-block-start, inline-size, block-size, border-radius,
-      grid-template-columns;
-
-    /* When the page opens they come out of one pile. */
-    @starting-style {
-      inset-inline-start: 33%;
-      inset-block-start: 42%;
-    }
-  }
-}
-
-.start-demo__name {
-  overflow: hidden;
-  font-weight: 600;
-  text-align: center;
-  text-overflow: ellipsis;
-}
-
-:is(.start-demo__date, .start-demo__guests) {
-  min-inline-size: 0;
-  overflow: hidden;
-  opacity: 0;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-  transition: opacity 0.3s;
-}
-
-/* What a view draws around the events. */
-:is(.start-demo__links, .start-demo__days) {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-.start-demo__links path {
-  fill: none;
-  stroke: rgb(from var(--hero-ink) r g b / 0.55);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.start-demo__days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-
-  & > span {
-    padding: 0.2rem 0.4rem;
-    border-block-start: 1px solid rgb(from var(--hero-ink) r g b / 0.55);
-    font-size: 0.8rem;
-  }
-}
-
-.start-demo:has([value="graph"]:checked) .start-demo__links,
-.start-demo:has([value="calendar"]:checked) .start-demo__days {
-  opacity: 1;
-}
-
-.start-demo:has([value="table"]:checked) {
-  & li {
-    grid-template-columns: minmax(0, 1fr) 8rem 6rem;
-    inset-inline-start: 0;
-    inset-block-start: calc(var(--index) * 20%);
-    inline-size: 100%;
-    block-size: calc(20% - 4px);
-    border-radius: 4px;
-  }
-
-  & .start-demo__name {
-    text-align: start;
-  }
-
-  & :is(.start-demo__date, .start-demo__guests) {
-    opacity: 1;
-    transition-delay: 0.35s;
-  }
-}
-
-.start-demo:has([value="calendar"]:checked) li {
-  inset-inline-start: calc(var(--weekday) * 100% / 7);
-  inset-block-start: calc(var(--week) * 20% + 1.5rem);
-  inline-size: calc(var(--days) * 100% / 7 - 4px);
-  block-size: 2rem;
-  padding-inline: 0.5rem;
-  border-radius: 6px;
-}
-
-.start-demo:has([value="chart"]:checked) {
-  & li {
-    grid-template-columns: minmax(0, 1fr) 0rem 5rem;
-    inset-inline-start: 0;
-    inset-block-start: calc(var(--index) * 20% + 2%);
-    inline-size: calc(var(--guests) * 1%);
-    block-size: 16%;
-    border-radius: 0 4px 4px 0;
-  }
-
-  & .start-demo__name {
-    text-align: start;
-  }
-
-  & .start-demo__guests {
-    opacity: 1;
-    font-weight: 700;
-    transition-delay: 0.35s;
-  }
+  display: block;
+  inline-size: min(100% + var(--room), 50rem);
+  max-inline-size: none;
+  block-size: auto;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(from var(--hero-ink) r g b / 0.12),
+    0 24px 48px -16px rgb(from var(--hero-ink) r g b / 0.35);
 }
 
 @media (max-width: 56rem) {
@@ -288,23 +109,5 @@
 
   .start-hero__brand {
     margin-block-end: var(--size-7);
-  }
-}
-
-@media (max-width: 30rem) {
-  .start-demo__stage li {
-    --pill: 40%;
-    padding-inline: 0.5rem;
-    font-size: 0.8rem;
-  }
-
-  .start-demo:has([value="table"]:checked) li {
-    grid-template-columns: minmax(0, 1fr) 6rem 4.6rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .start-demo__stage :is(li, li > span, svg, div) {
-    transition: none;
   }
 }

@@ -28,7 +28,7 @@ footer-about = About ShapeThing
 
 ## Choosing a dataset
 
-start-help = New to linked data? Read what everything is.
+start-help = New to linked data? Read more.
 start-unsupported = This browser can't open folders on your computer. For those, use a Chromium-based browser, such as Chrome or Edge. SPARQL endpoints work in any browser.
 open-folder = Open a folder…
 open-folder-description = Edit the Turtle files on your computer in place. They stay on your computer, unless you publish them: in a git repository you can commit and push from here.
@@ -48,20 +48,10 @@ recent-remove =
 
 ## Why linked data, on the start screen
 
-why-title = Your data, not{"\u00A0"}your{"\u00A0"}app's
+why-title = Your data, not{"\u00A0"}any{"\u00A0"}app's
 why-intro = Most software locks data inside the application. Here it is the other way around: you describe your data in open standards, and apps are built on top of it. Replace the app, this one too, and keep the data.
-demo-legend = The same five events. Pick another way to see them.
-demo-graph = Graph
-demo-table = Table
-demo-calendar = Calendar
-demo-chart = Chart
-demo-event-pasta = Pasta class
-demo-event-truffle = Truffle days
-demo-event-cheese = Cheese market
-demo-event-wine = Wine tasting
-demo-event-dinner = Spring dinner
-demo-date = { $from }–{ $to } March
-demo-guests = { $guests } guests
+start-picture =
+    .alt = The manager with a recipe collection open: a list of recipes to filter, and the page of the recipe for ceviche with its photo.
 why-heading = What that gives you
 why-outlives-title = Data outlives the app
 why-outlives-text = What your data means is stored with it, in W3C standards. Other software can read it, also years from now.
@@ -262,7 +252,8 @@ app-settings-open =
     .title = App settings
     .aria-label = App settings
 app-settings-language = Language
-app-settings-language-hint = The language of the app's own text, such as its buttons and headings. Content labels follow the language of the data, chosen separately in the toolbar.
+app-settings-language-browser = Browser language
+app-settings-language-hint = The language of the app's own text, such as its buttons and headings. The content of a graph is shown in the same language where it has it, unless you choose another in the toolbar.
 
 # A saved query over an endpoint
 query-label-at-endpoint = A SPARQL endpoint does not know st:label. Ask for the label itself, such as with rdfs:label.

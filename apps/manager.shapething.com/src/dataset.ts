@@ -133,10 +133,13 @@ export type PlainGraphFile = {
 
 // What a graph's own source says about the IRI it declares: its label, and the labels of its
 // rdf:type(s) - the type chips the manager shows on the graph's page.
-function selfDescription(quads: Quad[], iri: NamedNode): { title?: string; types: GraphType[] } {
+function selfDescription(
+  quads: Quad[],
+  iri: NamedNode,
+  languages: BCP47[],
+): { title?: string; types: GraphType[] } {
   const graph = RdfStore.createDefault();
   for (const quad of quads) graph.addQuad(quad);
-  const languages = [...navigator.languages] as BCP47[];
   const label = (term: NamedNode) => {
     try {
       return termLabel({ term, shapesGraph: graph, languages });
@@ -170,7 +173,11 @@ function countThings(quads: Quad[], ...graph: NamedNode[]): number {
   return things.size || subjects.size;
 }
 
-export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs> {
+// `languages`: those of the titles and labels, most preferred first.
+export async function listDatasetGraphs(
+  dataset: Dataset,
+  languages: BCP47[],
+): Promise<DatasetGraphs> {
   const files = await dataset.listGraphs();
   // A graph that can't be read is still listed, opening it shows the error.
   const graphs = await Promise.all(
@@ -181,7 +188,7 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
   // that declares itself as <> has the file's own name as its IRI, as an endpoint's often does.
   const describe = (file: NamedNode, iri: NamedNode) => {
     const quads = quadsOf.get(file.value) ?? [];
-    const { title, types } = selfDescription(quads, iri);
+    const { title, types } = selfDescription(quads, iri, languages);
     return {
       title:
         iri.equals(file) && !quads.some(({ subject }) => subject.equals(iri)) ? undefined : title,
@@ -215,7 +222,7 @@ export async function listDatasetGraphs(dataset: Dataset): Promise<DatasetGraphs
           iri: baseIri,
           quads,
           ...described,
-          title: datasetTitle(quads, baseIri, [...navigator.languages] as BCP47[]),
+          title: datasetTitle(quads, baseIri, languages),
           types: types.map((type) => ({ ...type, metadata: type.type.equals(dcatDataset) })),
         };
       })

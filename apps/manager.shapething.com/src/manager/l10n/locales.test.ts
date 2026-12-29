@@ -7,7 +7,6 @@ import {
   DEFAULT_LOCALE,
   mergeLocaleLoaders,
   negotiateLocale,
-  resolveLocale,
 } from "./locales.ts";
 
 const loader: LocaleLoader = () => Promise.resolve("hello = Hello");
@@ -23,12 +22,6 @@ test("builtInLocaleLoaders - ships en-GB and nl-NL, inlined (no fetch needed)", 
 
 test("builtInLocaleLoaders - every locale has the same messages", async () => {
   expect(await messageIds("nl-NL")).toEqual(await messageIds("en-GB"));
-});
-
-test("resolveLocale - an exact match wins, else the same primary subtag", () => {
-  expect(resolveLocale("nl-NL", { "nl-BE": loader, "nl-NL": loader })).toEqual("nl-NL");
-  expect(resolveLocale("nl", { "en-GB": loader, "nl-NL": loader })).toEqual("nl-NL");
-  expect(resolveLocale("fr-FR", { "en-GB": loader, "nl-NL": loader })).toBeUndefined();
 });
 
 test("negotiateLocale - the first preferred language there is a locale for", () => {

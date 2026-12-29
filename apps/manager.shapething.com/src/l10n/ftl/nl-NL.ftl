@@ -28,7 +28,7 @@ footer-about = Over ShapeThing
 
 ## Choosing a dataset
 
-start-help = Nog niet bekend met linked data? Lees wat alles is.
+start-help = Nog niet bekend met linked data? Lees meer.
 start-unsupported = Deze browser kan geen mappen op je computer openen. Gebruik daarvoor een browser op basis van Chromium, zoals Chrome of Edge. SPARQL-endpoints werken in elke browser.
 open-folder = Een map openen…
 open-folder-description = Bewerk de Turtle-bestanden op je computer ter plekke. Ze blijven op je computer, tenzij je ze publiceert: in een git-repository kun je van hieruit committen en pushen.
@@ -50,18 +50,8 @@ recent-remove =
 
 why-title = Jouw data, niet{"\u00A0"}die van je app
 why-intro = De meeste software sluit data op in de applicatie. Hier is het andersom: je beschrijft je data in open standaarden, en apps worden daarop gebouwd. Vervang de app, ook deze, en houd de data.
-demo-legend = Dezelfde vijf evenementen. Kies een andere manier om ze te zien.
-demo-graph = Graaf
-demo-table = Tabel
-demo-calendar = Kalender
-demo-chart = Grafiek
-demo-event-pasta = Pastales
-demo-event-truffle = Truffeldagen
-demo-event-cheese = Kaasmarkt
-demo-event-wine = Wijnproeverij
-demo-event-dinner = Lentediner
-demo-date = { $from }–{ $to } maart
-demo-guests = { $guests } gasten
+start-picture =
+    .alt = De manager met een receptenverzameling: een lijst recepten om te filteren, en de pagina van het recept voor ceviche met de foto.
 why-heading = Wat je daaraan hebt
 why-outlives-title = Data gaat langer mee dan de app
 why-outlives-text = Wat je data betekent, is erbij opgeslagen, in standaarden van het W3C. Andere software kan ze lezen, ook over jaren nog.
@@ -262,7 +252,8 @@ app-settings-open =
     .title = App-instellingen
     .aria-label = App-instellingen
 app-settings-language = Taal
-app-settings-language-hint = De taal van de eigen tekst van de app, zoals de knoppen en koppen. Inhoudslabels volgen de taal van de data, die apart in de werkbalk gekozen wordt.
+app-settings-language-browser = Taal van de browser
+app-settings-language-hint = De taal van de eigen tekst van de app, zoals de knoppen en koppen. De inhoud van een graaf staat in dezelfde taal als die er is, tenzij je in de werkbalk een andere kiest.
 
 # A saved query over an endpoint
 query-label-at-endpoint = Een SPARQL-endpoint kent st:label niet. Vraag het label zelf op, bijvoorbeeld met rdfs:label.

@@ -143,8 +143,9 @@ export type ShaclManagerProps = {
   loadGraph: LoadGraph;
   // Shown while the data model loads; "Loading…" in the interface language by default.
   fallback?: ReactNode;
-  // Most preferred first; the browser's by default. Content labels follow them in order, and the
-  // interface is in the first of them there is a locale for, unless interfaceLanguage says another.
+  // Most preferred first; the browser's by default. The interface is in the first of them there is a
+  // locale for, unless interfaceLanguage says another. Content follows the interface's language where
+  // the data has it, then these in order.
   languages?: BCP47[];
   // The language of the interface alone: the manager's own text and the renderers'.
   interfaceLanguage?: BCP47;

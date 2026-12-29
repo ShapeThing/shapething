@@ -55,13 +55,17 @@ span.st-lang-string-viewer__lang {
   flex-direction: column;
   min-height: 100dvh;
 
-  /* These fill the window and scroll inside it, so the footer stays in sight below them. */
+  /* These fill the window and scroll inside it: the footer comes below that, out of sight until the
+     window is scrolled. */
   &:has(> .app > :is(.st-manager-root, .app-query, .app-dependencies)) {
-    height: 100dvh;
-
     & > .app {
-      flex: 1;
-      min-height: 0;
+      flex: none;
+      height: 100dvh;
+    }
+
+    /* It would slide over the manager's toolbar on the way to the footer. */
+    & .app-bar {
+      position: relative;
     }
   }
 
@@ -102,7 +106,7 @@ span.st-lang-string-viewer__lang {
     gap: var(--size-2) var(--size-8);
   }
 
-  & a {
+  & :is(a, .app-footer__language) {
     color: inherit;
     text-decoration: none;
 
@@ -112,6 +116,30 @@ span.st-lang-string-viewer__lang {
       text-decoration: underline;
       text-underline-offset: 0.2em;
     }
+  }
+}
+
+.app-footer__language {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-1);
+  padding: 0;
+  border: none;
+  font: inherit;
+  background: none;
+  cursor: pointer;
+
+  & > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Elsewhere it is in the app bar. */
+  #root:has(> .app) & {
+    display: none;
   }
 }
 
@@ -962,8 +990,6 @@ button.app-path__segment:focus-visible {
 /* Why linked data, under the ways to start. */
 .app-why {
   margin-block-start: var(--size-8);
-  padding-block-start: var(--size-6);
-  border-block-start: 1px solid var(--st-color-border);
 
   & h2 {
     margin-block: 0 var(--size-2);
@@ -1314,6 +1340,8 @@ button.app-path__segment:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--size-7);
+  /* The table of graphs ends well above the footer, as the start screen does. */
+  padding-block-end: 6rem;
 }
 
 .app-folder > section h2:not(.st-modal__title) {

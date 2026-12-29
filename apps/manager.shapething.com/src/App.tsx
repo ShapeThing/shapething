@@ -11,7 +11,7 @@ import {
   type GraphSuggestion,
   type ShaclManagerHandle,
 } from "./manager/index.tsx";
-import { ModalPresence, rdf, sh, wellKnownPrefixes } from "@shapething/shacl-renderer";
+import { ModalPresence, rdf, sh, wellKnownPrefixes, type BCP47 } from "@shapething/shacl-renderer";
 import { DataFactory } from "n3";
 import {
   startTransition,
@@ -73,7 +73,12 @@ import { GitPanel } from "./GitPanel.tsx";
 import { AppHelpButton } from "./HelpButton.tsx";
 import { StartHero } from "./StartHero.tsx";
 import { L10nProvider } from "./l10n/L10nProvider.tsx";
-import { AppLanguageProvider, AppSettingsButton, useAppLanguage } from "./language.tsx";
+import {
+  AppLanguageProvider,
+  AppSettingsButton,
+  FooterLanguageButton,
+  useAppLanguage,
+} from "./language.tsx";
 import { openGraphSearch } from "./manager/hierarchy/urlFilter.ts";
 import { NewGraphForm } from "./NewGraphForm.tsx";
 import {
@@ -125,8 +130,8 @@ async function datasetFromUrl(): Promise<Dataset | undefined> {
 
 const initialDataset = datasetFromUrl();
 
-// The app's chrome and the manager both take the interface language from here, chosen in the
-// settings dialog (see language.tsx).
+// The app's chrome and the manager both take the interface language from here: the browser's,
+// or the one chosen in the settings dialog (see language.tsx).
 export function App() {
   return (
     <AppLanguageProvider>
@@ -175,6 +180,7 @@ function Footer() {
         <a href="https://github.com/ShapeThing/shapething/issues" target="_blank" rel="noreferrer">
           <Localized id="footer-feedback" />
         </a>
+        <FooterLanguageButton />
       </nav>
     </footer>
   );
@@ -739,14 +745,15 @@ type Selection = { file: NamedNode };
 // The data models of a dataset, listed outside render: Workspace can render many times before it
 // first commits, as the boundary above it retries, and React drops the state of every render that
 // did not commit; a list started in useState would be started anew on each one. Listed again when
-// the base IRI changed, or when asked to.
-const modelLists = new WeakMap<Dataset, { baseIri: string; models: Promise<DatasetGraphs> }>();
+// the base IRI or the preferred languages changed, or when asked to.
+const modelLists = new WeakMap<Dataset, { key: string; models: Promise<DatasetGraphs> }>();
 
-function modelsOf(dataset: Dataset, { fresh = false } = {}) {
+function modelsOf(dataset: Dataset, languages: BCP47[], { fresh = false } = {}) {
+  const key = [dataset.baseIri(), ...languages].join(" ");
   const listed = modelLists.get(dataset);
-  if (!fresh && listed?.baseIri === dataset.baseIri()) return listed.models;
-  const models = listDatasetGraphs(dataset);
-  modelLists.set(dataset, { baseIri: dataset.baseIri(), models });
+  if (!fresh && listed?.key === key) return listed.models;
+  const models = listDatasetGraphs(dataset, languages);
+  modelLists.set(dataset, { key, models });
   return models;
 }
 
@@ -757,7 +764,13 @@ const readView = (): View | undefined =>
 type WorkspaceProps = { dataset: Dataset; onClose: () => void; onEdit: () => void };
 
 function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
-  const [modelsPromise, setModelsPromise] = useState(() => modelsOf(dataset));
+  const { languages } = useAppLanguage();
+  const [modelsPromise, setModelsPromise] = useState(() => modelsOf(dataset, languages));
+  // Another language gives the graphs other titles. In a transition, so the page stays meanwhile; an
+  // open graph keeps its source (sourceOf), and so its unsaved changes.
+  useEffect(() => {
+    startTransition(() => setModelsPromise(modelsOf(dataset, languages)));
+  }, [dataset, languages]);
   const [selection, setSelection] = useState<Selection | undefined>(() => {
     const path = readParam("file");
     return path ? { file: fileGraph(dataset, path) } : undefined;
@@ -843,7 +856,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     // Back at the list: data models may have been added or declare another IRI by now.
     if (!next) {
       forgetSources(dataset);
-      setModelsPromise(modelsOf(dataset, { fresh: true }));
+      setModelsPromise(modelsOf(dataset, languages, { fresh: true }));
     }
     setSaveError(undefined);
     setSelection(next);
@@ -855,7 +868,7 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
     forgetSources(dataset);
     setSaves((saves) => saves + 1);
     // In a transition, so the page stays while the dataset is listed again.
-    startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
+    startTransition(() => setModelsPromise(modelsOf(dataset, languages, { fresh: true })));
   };
 
   const openView = (view: View) => {
@@ -981,7 +994,9 @@ function Workspace({ dataset, onClose, onEdit }: WorkspaceProps) {
                 // manager keeps the page it is on while the dataset is listed. The open graph keeps
                 // its source (sourceOf), and so the data model it already loaded.
                 if (rolesChanged) {
-                  startTransition(() => setModelsPromise(modelsOf(dataset, { fresh: true })));
+                  startTransition(() =>
+                    setModelsPromise(modelsOf(dataset, languages, { fresh: true })),
+                  );
                 }
               }}
               onSaveFailed={setSaveError}

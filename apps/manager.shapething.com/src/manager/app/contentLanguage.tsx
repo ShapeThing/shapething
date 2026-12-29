@@ -5,12 +5,13 @@ import { createContext, use, useId, type ReactNode } from "react";
 import type { BCP47 } from "@shapething/shacl-renderer";
 import { useDataModel } from "../data-model/dataModelContext.ts";
 import { InterfaceLanguageContext } from "../l10n/L10nProvider.tsx";
+import { lookupLanguage } from "../l10n/lookup.ts";
 import { useStored } from "./storage.ts";
 import { LanguagesContext } from "./termLabel.ts";
 
 // The content language the whole manager shows: labels in the sidebar, lists and headings, and the
-// values in every form. "all" shows every translation side by side. The interface text follows the
-// browser, separately (L10nProvider).
+// values in every form. "all" shows every translation side by side. It is the language of the
+// interface when the data model has it, until another is chosen in the toolbar.
 export type ContentLanguage = BCP47 | "all";
 
 type ContentLanguageState = {
@@ -48,22 +49,13 @@ function dataModelLanguages(store: RdfStore): BCP47[] {
   return languages;
 }
 
-// The first preferred language the data model has, by primary subtag; else its first language.
-function defaultLanguage(preferred: BCP47[], languages: BCP47[]): ContentLanguage {
-  for (const language of preferred) {
-    const match = languages.find(
-      (candidate) => primarySubtag(candidate) === primarySubtag(language),
-    );
-    if (match) return match;
-  }
-  return languages[0] ?? "all";
-}
-
 // Holds the choice, per browser and data model, and puts the chosen language first for every
 // label below it.
 export function ContentLanguageProvider({ children }: { children: ReactNode }) {
   const { store } = useDataModel();
-  const preferred = use(LanguagesContext);
+  const interfaceLanguage = use(InterfaceLanguageContext);
+  // The interface's language before the others, whichever of them it was found by.
+  const preferred = [interfaceLanguage, ...use(LanguagesContext)];
   const languages = dataModelLanguages(store);
   const [stored, setLanguage] = useStored(
     "st-content-language",
@@ -74,7 +66,7 @@ export function ContentLanguageProvider({ children }: { children: ReactNode }) {
   const language =
     stored === "all" || (stored && languages.includes(stored))
       ? stored
-      : defaultLanguage(preferred, languages);
+      : (lookupLanguage(preferred, languages) ?? languages[0] ?? "all");
   const labelLanguages = language === "all" ? preferred : [language, ...preferred];
 
   return (
