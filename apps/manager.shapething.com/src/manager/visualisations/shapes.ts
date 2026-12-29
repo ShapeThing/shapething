@@ -18,7 +18,7 @@ export function visualisationShapes(): RdfStore {
   return shapes;
 }
 
-// The shape a visualisation is shown through on its page, if it is one (st:viewOf).
+// The shape a visualisation, query or folder is shown through on its page, if it is one (st:viewOf).
 export const visualisationView = (store: RdfStore, term: Resource): NamedNode | undefined =>
   store
     .getQuads(term, rdf("type"))

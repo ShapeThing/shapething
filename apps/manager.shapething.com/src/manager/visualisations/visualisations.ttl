@@ -18,22 +18,7 @@ viz:item
     # Changed by dragging in the tree: not in the form, nor under its other properties.
     sh:ignoredProperties ( dcterms:isPartOf ) ;
 
-    sh:property [
-        sh:order 0 ;
-        sh:name "Name"@en, "Naam"@nl ;
-        sh:path rdfs:label ;
-        sh:datatype ( xsd:string rdf:langString ) ;
-        sh:minCount 1 ;
-        shui:propertyRole shui:LabelRole ;
-    ] ;
-
-    sh:property [
-        sh:order 1 ;
-        sh:name "Description"@en, "Beschrijving"@nl ;
-        sh:path rdfs:comment ;
-        sh:datatype ( xsd:string rdf:langString ) ;
-        sh:singleLine false ;
-    ] ;
+    sh:property viz:itemName, viz:itemDescription ;
 
     # Says what the tree is made of, and is no field of the form.
     sh:property [
@@ -43,6 +28,23 @@ viz:item
         shui:propertyRole st:ParentRole ;
     ] .
 
+viz:itemName
+    a sh:PropertyShape ;
+    sh:order 0 ;
+    sh:name "Name"@en, "Naam"@nl ;
+    sh:path rdfs:label ;
+    sh:datatype ( xsd:string rdf:langString ) ;
+    sh:minCount 1 ;
+    shui:propertyRole shui:LabelRole .
+
+viz:itemDescription
+    a sh:PropertyShape ;
+    sh:order 1 ;
+    sh:name "Description"@en, "Beschrijving"@nl ;
+    sh:path rdfs:comment ;
+    sh:datatype ( xsd:string rdf:langString ) ;
+    sh:singleLine false .
+
 viz:query
     a sh:NodeShape ;
     sh:targetClass st:Query ;
@@ -50,14 +52,16 @@ viz:query
     # Edited on the page itself, above its results (QueryEditor).
     sh:ignoredProperties ( sh:select sh:construct ) ;
 
-    sh:property [
-        sh:order 4 ;
-        sh:name "Prefixes from"@en, "Prefixen van"@nl ;
-        sh:description "The graph whose prefix declarations the query may use."@en,
-            "De graaf waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
-        sh:path sh:prefixes ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-    ] .
+    sh:property viz:prefixesFrom .
+
+viz:prefixesFrom
+    a sh:PropertyShape ;
+    sh:order 4 ;
+    sh:name "Prefixes from"@en, "Prefixen van"@nl ;
+    sh:description "The graph whose prefix declarations the query may use."@en,
+        "De graaf waarvan de query de prefixdeclaraties mag gebruiken."@nl ;
+    sh:path sh:prefixes ;
+    sh:nodeKind sh:BlankNodeOrIRI .
 
 ################################################################################################
 # Visualisations
@@ -813,6 +817,19 @@ viz:folderView
     st:viewOf st:Folder ;
     sh:ignoredProperties ( rdf:type rdfs:label dcterms:isPartOf ) ;
     sh:property viz:shownDescription .
+
+# A query has its text and what it finds below this. Only here and not in its form: the visualisations it
+# is in, from the query back through their series.
+viz:queryView
+    a sh:NodeShape ;
+    st:viewOf st:Query ;
+    sh:ignoredProperties ( rdf:type dcterms:isPartOf sh:select sh:construct ) ;
+    sh:property viz:itemName, viz:itemDescription, viz:prefixesFrom, [
+        sh:order 5 ;
+        sh:name "Used in"@en, "Gebruikt in"@nl ;
+        sh:path ( [ sh:inversePath st:query ] [ sh:inversePath st:series ] ) ;
+        sh:nodeKind sh:IRI ;
+    ] .
 
 viz:barChartView
     a sh:NodeShape ;

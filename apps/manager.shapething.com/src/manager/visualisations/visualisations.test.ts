@@ -729,7 +729,7 @@ test("a network: one line for two things, however many rows are about them", () 
   });
 });
 
-test("every visualisation has a shape its page is shown through", () => {
+test("every visualisation and query has a shape its page is shown through", () => {
   for (const name of [
     "seats-chart",
     "guests-chart",
@@ -750,7 +750,18 @@ test("every visualisation has a shape its page is shown through", () => {
     expect(shapesStore.getQuads(view!, sh("property")), name).toHaveLength(2);
   }
   const query = DataFactory.namedNode(`${base}visualisations/kitchen-figures#events`);
-  expect(visualisationView(queries, query)).toBeUndefined();
+  expect(visualisationView(queries, query)?.value).toMatch(/#queryView$/);
+});
+
+test("a query's page has the visualisations it is in, and its form does not", () => {
+  const usedIn = shapesStore
+    .getQuads(null, sh("name"))
+    .filter(({ object }) => object.value === "Used in")
+    .map(({ subject }) => subject);
+  expect(usedIn).toHaveLength(1);
+  const holders = shapesStore.getQuads(null, sh("property"), usedIn[0]);
+  expect(holders.map(({ subject }) => subject.value.split("#")[1])).toEqual(["queryView"]);
+  expect(shapesStore.getQuads(holders[0]!.subject, sh("targetClass"))).toHaveLength(0);
 });
 
 test("values read as what they are called, and dates as the language writes them", () => {
