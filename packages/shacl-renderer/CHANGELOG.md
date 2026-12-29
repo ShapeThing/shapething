@@ -1,5 +1,11 @@
 # @shapething/shacl-renderer
 
+## 2.3.0
+
+### Minor Changes
+
+- f7d8cb9: A `"triples"` mode: every triple of the data graph in one table, also of resources without a type or a shape, to search, edit, add and remove. Objects have the editors of edit mode, and triples in `readOnlyGraph` show read-only. Every edit calls `onSubmit` by itself. `namedGraph` limits it to one named graph.
+
 ## 2.2.0
 
 ### Minor Changes
