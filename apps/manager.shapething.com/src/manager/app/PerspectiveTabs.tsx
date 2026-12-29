@@ -17,9 +17,6 @@ export function isClassAndShape(store: RdfStore, term: Resource): boolean {
   return typed(sh("NodeShape")) && (typed(owl("Class")) || typed(rdfs("Class")));
 }
 
-// Tabs both pages share; any other tab opens the other page on its Meta tab.
-const shared = new Set(["meta", "properties"]);
-
 // Above the subject's tabs, for a class that is a shape too: its class page (Knowledge) and its
 // shape page (Shapes), each in the origin it is declared in. Nothing for anything else, nor when the
 // data model is only one of an owl:Ontology and a sh:ShapesGraph.
@@ -42,7 +39,9 @@ export function PerspectiveTabs({ param }: { param: string }) {
   if (!current) return null;
 
   const tab = pathname.slice(current.length + 1).split("/")[0];
-  const keep = shared.has(tab) ? `/${tab}` : "";
+  // Meta stays open. Any other tab opens the other page where it opens by itself, as its
+  // properties may be empty.
+  const keep = tab === "meta" ? "/meta" : "";
 
   return (
     <Localized id="perspective" attrs={{ "aria-label": true }}>

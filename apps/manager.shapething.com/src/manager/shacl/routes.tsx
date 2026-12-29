@@ -16,6 +16,7 @@ import {
   RulesCount,
   GROUP,
   NEW_GROUP,
+  OpenFirstList,
   SubjectList,
   SubjectMeta,
 } from "./subjectPages.tsx";
@@ -81,8 +82,8 @@ const subjectRoute = (kind: "class" | "shape", title: string): RouteObject =>
     `${kind}/:${kind}`,
     title,
     [
-      // Meta first, but Properties opens, where the work is.
-      { index: true, element: <Navigate to="properties" replace /> },
+      // Meta first, but the first list with something in it opens, where the work is.
+      { index: true, element: <OpenFirstList /> },
       metaRoute,
       propertiesRoute,
       listRoute("queries", listTabs.queries, QueriesCount),

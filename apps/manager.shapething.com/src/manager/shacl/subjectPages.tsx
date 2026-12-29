@@ -1,6 +1,6 @@
 import { Localized, useLocalization } from "@fluent/react";
 import { Suspense, useDeferredValue, useState } from "react";
-import { NavLink } from "react-router";
+import { Navigate, NavLink } from "react-router";
 import { CreateButton } from "../app/edit/CreateButton.tsx";
 import { ListDetail, SelectFirst } from "../app/ListDetail.tsx";
 import { PropertyCount } from "../app/PropertyCount.tsx";
@@ -18,6 +18,7 @@ import { useCached } from "../data-model/storeCache.ts";
 import { listItems, listTabs, type ListTab } from "./listTabs.ts";
 import { shaclMeta } from "./metaShapes.ts";
 import { RelatedShapesSection } from "./RelatedShapes.tsx";
+import { shapePropertyCount } from "./propertyTree.ts";
 import { ShapePropertyChips, ShapePropertyTree, useShapeProperties } from "./ShapePropertyTree.tsx";
 import { FilterSettingsButton } from "../app/FilterSettings.tsx";
 import { FiltersScope, useFilterState, type FilterRow } from "../app/sidebarFilters.tsx";
@@ -43,6 +44,44 @@ export function SubjectMeta() {
       below={<RelatedShapesSection subject={subject} origin={origin} />}
     />
   );
+}
+
+// Where a subject's page opens: on its properties, or without any on its queries, or else its rules, as
+// a shape can be nothing but queries. With none of them on the properties, to add the first.
+export function OpenFirstList() {
+  const subject = useSubject();
+  return (
+    subject && (
+      <Suspense
+        fallback={
+          <p>
+            <Localized id="loading" />
+          </p>
+        }
+      >
+        <FirstList subject={subject} />
+      </Suspense>
+    )
+  );
+}
+
+function FirstList({ subject }: { subject: Subject }) {
+  const dataModel = useDataModel();
+  const origin = useOrigin();
+  const properties = useCached(listItems(dataModel, listTabs.properties, subject, origin));
+  const queries = useCached(listItems(dataModel, listTabs.queries, subject, origin));
+  const rules = useCached(listItems(dataModel, listTabs.rules, subject, origin));
+  // A shape's list has its inherited properties too.
+  const hasProperties =
+    properties.length > 0 ||
+    (subject.kind === "shape" && shapePropertyCount(dataModel, subject.term) > 0);
+  const first =
+    hasProperties || (queries.length === 0 && rules.length === 0)
+      ? "properties"
+      : queries.length > 0
+        ? "queries"
+        : "rules";
+  return <Navigate to={first} replace />;
 }
 
 export function SubjectList({ tab }: { tab: ListTab }) {
